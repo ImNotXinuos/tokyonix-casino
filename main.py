@@ -1300,6 +1300,8 @@ async def admin_overview(request: Request):
 async def admin_players(request: Request):
     body, admin_id = await require_admin(request)
     query = str(body.get("query","")).strip()[:100]
+    if query.startswith("@"):
+        query = query[1:].strip()
     try:
         offset=max(0,min(int(body.get("offset",0)),1000000))
     except (TypeError,ValueError):
@@ -1308,7 +1310,7 @@ async def admin_players(request: Request):
     async with pool.acquire() as db:
         if query:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
-                FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR first_name ILIKE $1
+                FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR COALESCE(first_name,'') ILIKE $1
                 ORDER BY last_seen DESC LIMIT $2 OFFSET $3""", "%"+query+"%", limit+1, offset)
         else:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen

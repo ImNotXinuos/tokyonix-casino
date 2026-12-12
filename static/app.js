@@ -23,6 +23,22 @@ const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } cat
 document.addEventListener("click", event => {
   const target = event.target instanceof Element ? event.target : event.target?.parentElement;
   if (!target) return;
+  const adminSearchButton = target.closest("#admPlayerSearch");
+  if (adminSearchButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    loadAdminPlayers(true);
+    return;
+  }
+  const adminPlayerButton = target.closest("#admPlayerList [data-admin-player]");
+  if (adminPlayerButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    selectAdminPlayer(adminPlayerButton.dataset.adminPlayer);
+    return;
+  }
   const adminTabButton = target.closest(".admin-tab");
   if (adminTabButton) {
     event.preventDefault();
@@ -1288,7 +1304,8 @@ async function loadAdminPlayers(reset=true){
     const d=await api("/api/admin/players",{query,offset:adminPlayerOffset,limit:50});
     const rows=d.players.map(p=>{
       adminPlayersCache[String(p.id)]=p;
-      return '<button class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
+      adminPlayersCache[String(p.player_id)]=p;
+      return '<button type="button" class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
     }).join("");
     if(reset)$("admPlayerList").innerHTML=rows||'<p class="muted">Игроки не найдены.</p>';
     else $("admPlayerList").insertAdjacentHTML("beforeend",rows);
@@ -1299,9 +1316,11 @@ async function loadAdminPlayers(reset=true){
   }catch(e){if(reset)$("admPlayerList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';else adminMessage(e.message,true);}
 }
 function selectAdminPlayer(id){
-  const p=adminPlayersCache[String(id)];if(!p)return;
+  const p=adminPlayersCache[String(id)];
+  if(!p){adminMessage("Не удалось найти данные выбранного игрока. Повтори поиск.",true);return;}
   adminTab("players");
-  $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
+  $("admTargetId").value=p.id;
+  $("admSelectedPlayer").textContent=(p.first_name||p.username||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
   $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
   $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
   $("admBanReason").value=p.ban_reason||"";
