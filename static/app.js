@@ -91,7 +91,7 @@ function renderMarketItems(){
     const preview=item.type==="avatar"?(item.effect_value||"🎁"):"✦";
     const previewStyle=item.type==="frame"?"border:2px solid "+item.effect_value+";":item.type==="nickname_color"?"color:"+item.effect_value+";":"";
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
     return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+esc(preview)+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p><div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
@@ -105,7 +105,7 @@ async function loadInventory(){
     const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
     $("inventoryList").innerHTML=d.items.map(item=>{
       const equipable=["avatar","frame","nickname_color"].includes(item.type);
-      return '<div class="inventory-item"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В коллекции</span>')+'</div>';
+      return '<div class="inventory-item"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -191,7 +191,7 @@ $("spin").addEventListener("click", async () => {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     $("reels").innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");showBalance(data.balance);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures()]);
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase()]);
   } catch(e){$("result").textContent=e.message;}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
@@ -229,7 +229,7 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo(0,0);
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadInventory();}}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
