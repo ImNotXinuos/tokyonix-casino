@@ -3,6 +3,7 @@ import json
 import hmac
 import hashlib
 import logging
+import math
 import secrets
 import asyncio
 import sqlite3
@@ -76,6 +77,20 @@ async def init_db():
             choice TEXT NOT NULL, result_json TEXT NOT NULL, payout TEXT NOT NULL,
             net TEXT NOT NULL, balance_after TEXT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS crash_rounds (
+            id BIGSERIAL PRIMARY KEY, status TEXT NOT NULL DEFAULT 'betting',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            betting_ends_at TIMESTAMPTZ NOT NULL, started_at TIMESTAMPTZ,
+            crashed_at TIMESTAMPTZ, crash_at NUMERIC NOT NULL)""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS crash_bets (
+            id BIGSERIAL PRIMARY KEY, round_id BIGINT NOT NULL REFERENCES crash_rounds(id),
+            telegram_id BIGINT NOT NULL, request_id TEXT NOT NULL UNIQUE,
+            bet TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+            payout TEXT NOT NULL DEFAULT '0', net TEXT NOT NULL DEFAULT '0',
+            cashout_multiplier TEXT, balance_after TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            UNIQUE(round_id, telegram_id))""")
+        await db.execute("CREATE INDEX IF NOT EXISTS crash_bets_round_status_idx ON crash_bets(round_id,status)")
         await db.execute("""CREATE TABLE IF NOT EXISTS transactions (
             id BIGSERIAL PRIMARY KEY, telegram_id BIGINT NOT NULL, kind TEXT NOT NULL,
             amount TEXT NOT NULL, balance_after TEXT NOT NULL, description TEXT NOT NULL,
