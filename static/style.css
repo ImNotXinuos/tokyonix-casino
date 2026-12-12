@@ -78,3 +78,65 @@ body[data-season="spring"]{background-image:radial-gradient(ellipse at 12% 9%,#a
 body[data-season="summer"]{background-image:radial-gradient(ellipse at 12% 9%,#c77d2e66 0,transparent 34%),radial-gradient(ellipse at 92% 24%,#168f9b66 0,transparent 32%),linear-gradient(180deg,#17100a,#090711)}
 body[data-season="autumn"]{background-image:radial-gradient(ellipse at 12% 9%,#b65b2d66 0,transparent 34%),radial-gradient(ellipse at 92% 24%,#75401f55 0,transparent 32%),linear-gradient(180deg,#1a0e0a,#090711)}
 @media(min-width:600px){.bottom-nav{bottom:16px}}
+
+/* TOKYONIX seasonal visual system */
+:root{--season-a:#a65cff;--season-b:#54247c;--season-c:#21142f;--season-line:#70469a;--season-glow:#a65cff55;--season-ink:#f7f2ff}
+body{background-color:#090711;transition:background .5s ease,color .4s ease}
+.season-effects{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.app-shell{z-index:1}
+.top,.welcome,.balance-card,main>.section,main>.notice,footer,.bottom-nav{position:relative;z-index:1}
+.nav-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s,filter .25s}
+.nav-item.active svg{transform:translateY(-2px);filter:drop-shadow(0 0 7px var(--season-glow))}
+.nav-item.active{background:linear-gradient(145deg,color-mix(in srgb,var(--season-a) 30%,transparent),color-mix(in srgb,var(--season-b) 30%,transparent));border-color:var(--season-line);box-shadow:inset 0 0 18px var(--season-glow)}
+.brand-mark{background:linear-gradient(135deg,var(--season-a),var(--season-b));box-shadow:0 0 25px var(--season-glow)}
+.balance-card,.slot-panel,.game-panel,.profile-tools,.setting-card,.market-hero{border-color:var(--season-line);box-shadow:0 14px 36px #0005,0 0 24px color-mix(in srgb,var(--season-glow) 45%,transparent)}
+.balance-card{background:linear-gradient(125deg,var(--season-c),#100d19 78%)}
+.spin,.game-tab.active{background:linear-gradient(105deg,var(--season-a),var(--season-b));box-shadow:0 7px 22px var(--season-glow)}
+.spin{color:var(--season-ink)}
+.game-tab,.bet-adjust,.bet-controls input,.bet-presets button,.game-choice,.small-action,.claim-reward,.season-choice{border-color:var(--season-line)}
+.game-tab.active,.season-choice.selected{border-color:var(--season-a);box-shadow:0 0 18px var(--season-glow)}
+.slot-panel,.game-panel,.profile-tools{background:linear-gradient(150deg,var(--season-c),#100d19 82%)}
+.reels div{border-color:var(--season-line);background:linear-gradient(145deg,color-mix(in srgb,var(--season-a) 20%,#20172e),#100d19);box-shadow:inset 0 0 24px #0006,0 0 15px var(--season-glow)}
+.market-hero{background:radial-gradient(circle at 88% 12%,var(--season-glow),transparent 40%),linear-gradient(135deg,var(--season-c),#11101b 82%)}
+.market-orb{background:linear-gradient(135deg,var(--season-a),var(--season-b));box-shadow:0 0 28px var(--season-glow)}
+.live-tag{color:var(--season-a);border-color:var(--season-line)}
+.season-choice{background:color-mix(in srgb,var(--season-c) 60%,#100c19)}
+.bottom-nav{background:color-mix(in srgb,var(--season-c) 88%,#090711);border-color:var(--season-line)}
+/* WINTER: animated snowfall, frosted glass, ice-blue game surfaces */
+body[data-season="winter"]{--season-a:#a9eaff;--season-b:#347da9;--season-c:#102b40;--season-line:#4d9fc1;--season-glow:#65d9ff66;--season-ink:#f2fbff;background-image:linear-gradient(180deg,#071827,#0b1c2b 48%,#080f1c)}
+body[data-season="winter"] .season-effects:before,body[data-season="winter"] .season-effects:after{content:"";position:absolute;inset:-30% 0 0;background-repeat:repeat;background-size:190px 190px;background-image:radial-gradient(2px 2px at 20px 30px,#fff 98%,transparent),radial-gradient(2px 2px at 90px 80px,#dff8ff 98%,transparent),radial-gradient(3px 3px at 150px 140px,#fff 98%,transparent),radial-gradient(1px 1px at 55px 160px,#bdeeff 98%,transparent);animation:snowfall 13s linear infinite;opacity:.65}
+body[data-season="winter"] .season-effects:after{background-size:270px 270px;background-position:80px 20px;animation-duration:21s;opacity:.38;filter:blur(1px)}
+@keyframes snowfall{from{transform:translate3d(0,-8%,0)}to{transform:translate3d(-5%,35%,0)}}
+body[data-season="winter"] .balance-card,body[data-season="winter"] .slot-panel,body[data-season="winter"] .game-panel,body[data-season="winter"] .profile-tools,body[data-season="winter"] .setting-card{background:linear-gradient(145deg,#173b53dd,#0b1c2bef 78%);backdrop-filter:blur(12px)}
+body[data-season="winter"] .spin,body[data-season="winter"] .game-tab.active{background:linear-gradient(110deg,#b8f1ff,#347da9);color:#082033}
+body[data-season="winter"] .reels div{background:linear-gradient(145deg,#28546d,#10283a);border-color:#82d8f4}
+body[data-season="winter"] .season-choice{background:linear-gradient(145deg,#173b53,#0b1c2b)}
+body[data-season="winter"] .market-orb{border-radius:50%;color:#0b2940}
+body[data-season="winter"] .nav-item.active{background:linear-gradient(145deg,#b8f1ff35,#347da955)}
+/* SPRING: drifting blossom petals, rose and fresh-leaf colors */
+body[data-season="spring"]{--season-a:#ff9bc9;--season-b:#8c579e;--season-c:#321b35;--season-line:#a85f8d;--season-glow:#ff91c955;--season-ink:#fff7fc;background-image:radial-gradient(ellipse at 12% 8%,#a74b8055,transparent 38%),linear-gradient(180deg,#211020,#110d19 65%,#0b0a12)}
+body[data-season="spring"] .season-effects:before{content:"";position:absolute;inset:-15% 0;background-image:radial-gradient(ellipse 5px 9px at 30px 40px,#ffb6d8cc 98%,transparent),radial-gradient(ellipse 4px 8px at 120px 110px,#f6d5f0cc 98%,transparent),radial-gradient(ellipse 5px 8px at 210px 180px,#ff8fbeaa 98%,transparent);background-size:240px 230px;animation:petals 18s linear infinite}
+@keyframes petals{0%{transform:translateY(-8%) rotate(0)}50%{transform:translate3d(2%,18%,0) rotate(90deg)}100%{transform:translate3d(-3%,42%,0) rotate(190deg)}}
+body[data-season="spring"] .balance-card,body[data-season="spring"] .slot-panel,body[data-season="spring"] .game-panel,body[data-season="spring"] .profile-tools,body[data-season="spring"] .setting-card{background:linear-gradient(145deg,#38203cdd,#17101f 80%)}
+body[data-season="spring"] .spin,body[data-season="spring"] .game-tab.active{background:linear-gradient(110deg,#ffacd0,#9562aa)}
+body[data-season="spring"] .reels div{background:linear-gradient(145deg,#4c2b4a,#211426);border-color:#c77ca8}
+body[data-season="spring"] .market-orb{border-radius:50% 50% 45% 45%;background:linear-gradient(135deg,#ffc0dc,#8c579e)}
+/* SUMMER: glowing sun, turquoise sea, bright tropical game tables */
+body[data-season="summer"]{--season-a:#ffd166;--season-b:#08aeb5;--season-c:#17404a;--season-line:#38c5bd;--season-glow:#22d6ce66;--season-ink:#082c32;background-image:linear-gradient(165deg,#123b4a 0%,#126b78 38%,#123b4a 70%,#091c27)}
+body[data-season="summer"] .season-effects:before{content:"";position:absolute;width:210px;height:210px;right:-65px;top:7%;border-radius:50%;background:radial-gradient(circle,#fff0a5 0 34%,#ffd16688 35% 48%,transparent 70%);animation:sunshine 7s ease-in-out infinite alternate}
+body[data-season="summer"] .season-effects:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-70px;height:230px;background:repeating-radial-gradient(ellipse at 50% 0%,transparent 0 22px,#65e1d455 24px 27px,transparent 30px 48px);opacity:.55;transform:rotate(-4deg)}
+@keyframes sunshine{from{transform:scale(.94);opacity:.75}to{transform:scale(1.06);opacity:1}}
+body[data-season="summer"] .balance-card,body[data-season="summer"] .slot-panel,body[data-season="summer"] .game-panel,body[data-season="summer"] .profile-tools,body[data-season="summer"] .setting-card{background:linear-gradient(145deg,#176071ee,#10333fef 78%);border-color:#48d2c8}
+body[data-season="summer"] .spin,body[data-season="summer"] .game-tab.active{background:linear-gradient(105deg,#ffe08a,#18c5bc);color:#10353b}
+body[data-season="summer"] .reels div{background:linear-gradient(145deg,#1b7580,#12414d);border-color:#62e1d5}
+body[data-season="summer"] .market-orb{background:linear-gradient(135deg,#ffe08a,#ff9b54);color:#563516;border-radius:50%}
+body[data-season="summer"] .season-choice{background:linear-gradient(145deg,#176071,#10333f)}
+/* AUTUMN: drifting amber leaves, copper frames and warm velvet cards */
+body[data-season="autumn"]{--season-a:#ffb45c;--season-b:#a84e2d;--season-c:#3b2119;--season-line:#a65c38;--season-glow:#e88a4266;--season-ink:#fff7ed;background-image:radial-gradient(ellipse at 14% 12%,#b95c3155,transparent 38%),linear-gradient(180deg,#24130e,#120d0b 70%,#090807)}
+body[data-season="autumn"] .season-effects:before{content:"";position:absolute;inset:-15% 0;background-image:radial-gradient(ellipse 7px 4px at 30px 40px,#e99a4acc 98%,transparent),radial-gradient(ellipse 6px 4px at 120px 110px,#c85d35dd 98%,transparent),radial-gradient(ellipse 7px 4px at 210px 180px,#f2bd66cc 98%,transparent);background-size:260px 230px;animation:leaves 16s linear infinite}
+@keyframes leaves{0%{transform:translateY(-8%) rotate(0)}50%{transform:translate3d(4%,18%,0) rotate(110deg)}100%{transform:translate3d(-4%,43%,0) rotate(240deg)}}
+body[data-season="autumn"] .balance-card,body[data-season="autumn"] .slot-panel,body[data-season="autumn"] .game-panel,body[data-season="autumn"] .profile-tools,body[data-season="autumn"] .setting-card{background:linear-gradient(145deg,#48291ddd,#1b100d 82%)}
+body[data-season="autumn"] .spin,body[data-season="autumn"] .game-tab.active{background:linear-gradient(105deg,#ffc16b,#a84e2d)}
+body[data-season="autumn"] .reels div{background:linear-gradient(145deg,#60351f,#29160f);border-color:#c77a43}
+body[data-season="autumn"] .market-orb{background:linear-gradient(135deg,#ffd080,#a84e2d);color:#4b2414}
+@media(prefers-reduced-motion:reduce){.season-effects:before,.season-effects:after{animation:none!important}}
