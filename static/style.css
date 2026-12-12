@@ -1267,3 +1267,12 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .leader-name-wrap small{font-size:10px;color:var(--season-muted,#b9a9c7)}
 .leader-name-link{font-size:12px}
 @media(max-width:420px){.daily-name-preview{padding:9px}.prefix-description{font-size:9px}}
+
+
+/* Consistent nickname-color previews across every item surface */
+.nickname-color-preview{width:100%;box-sizing:border-box}
+.market-item-info .daily-name-preview{margin:9px 0 7px}
+.inventory-item-info{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.inventory-item-info .daily-name-preview{margin:5px 0 2px;padding:7px 9px}
+.inventory-item-info .daily-name-preview>span{font-size:14px}
+.inventory-item-info .daily-name-preview small{font-size:9px}
