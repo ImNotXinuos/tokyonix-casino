@@ -1766,6 +1766,7 @@ html body[data-season="autumn"] :is(.season-choice.selected,.nav-item.active,.ma
 }
 /* Low-cost animated seasonal background: animate one compositor layer, not background-position. */
 body{position:relative;isolation:isolate;background-color:#090711!important;background-image:none!important}
+.app-shell{position:relative;z-index:1}
 body::before{
   content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;
   background:
