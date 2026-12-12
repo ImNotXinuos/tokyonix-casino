@@ -1877,12 +1877,12 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{outline:
 .roulette-wheel-center b{font-size:23px;line-height:1}.roulette-wheel-center small{font-size:7px;letter-spacing:.7px;font-weight:900}
 .roulette-ball{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:50%;background:#fff9dd;box-shadow:0 0 9px #fff,0 1px 3px #000;pointer-events:none}
 .roulette-pointer{position:absolute;top:-2px;z-index:2;color:#f6d58f;font-size:21px;text-shadow:0 2px 6px #000}
-.roulette-stage.is-spinning .roulette-wheel{animation:roulette-idle-spin 2.5s cubic-bezier(.12,.72,.12,1) both}
+.roulette-stage.is-spinning .roulette-wheel{animation:roulette-idle-spin 1.8s linear infinite}
 .roulette-stage.is-spinning .roulette-ball{animation:roulette-ball-orbit 1.15s linear infinite}
 .roulette-stage.has-result[data-color="red"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #e33b4c}
 .roulette-stage.has-result[data-color="black"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #b8b8b8}
 .roulette-stage.has-result[data-color="green"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #24d58a}
-@keyframes roulette-idle-spin{from{transform:rotate(0)}to{transform:rotate(1440deg)}}
+@keyframes roulette-idle-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes roulette-ball-orbit{from{transform:rotate(0) translateY(-100px)}to{transform:rotate(720deg) translateY(-100px)}}
 .dice-stage,.coin-stage{min-height:210px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .dice-cube{width:112px;height:112px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:24px;background:linear-gradient(145deg,#fff,#c8c3d2 48%,#655b72);box-shadow:inset 0 3px 8px #fff,0 18px 30px #0009;font-size:76px;line-height:1;filter:drop-shadow(0 12px 16px #0008);will-change:transform;transform-style:preserve-3d;backface-visibility:hidden}
@@ -2082,6 +2082,13 @@ body[data-season="autumn"]::before{
   backface-visibility:visible!important;will-change:transform;
 }
 #diceStage #diceCube .dice-face{
+
+/* Opaque, square-cut 3D faces meet edge-to-edge: no transparent corner gaps. */
+#diceStage #diceCube .dice-face{
+  border-radius:0!important;
+  background-color:#d8d3df!important;
+  background-image:linear-gradient(145deg,#fff 0%,#eeeaf4 43%,#c4bdcf 100%)!important;
+}
   position:absolute!important;left:0!important;top:0!important;
   display:block!important;width:112px!important;height:112px!important;
   box-sizing:border-box!important;padding:0!important;margin:0!important;

@@ -826,13 +826,32 @@ async function finishGameAnimation(game,result,started){
   }else if(game==="roulette"){
     const number=Number(result.number);
     const color=result.color==="red"?"КРАСНОЕ":result.color==="black"?"ЧЁРНОЕ":"ЗЕЛЁНОЕ";
-    const remaining=Math.max(0,2450-elapsed);
-    await gameWait(remaining);
+    // Keep the wheel moving until the server result is ready, then continue from
+    // its exact visible angle instead of restarting the animation at zero.
+    await gameWait(Math.max(0,900-elapsed));
+    const wheel=$("rouletteWheel");
+    const computed=getComputedStyle(wheel).transform;
+    let currentAngle=0;
+    const matrix=computed&&computed!=="none"?computed.match(/^matrix\(([^)]+)\)$/):null;
+    if(matrix){
+      const parts=matrix[1].split(",").map(Number);
+      currentAngle=Math.atan2(parts[1],parts[0])*180/Math.PI;
+    }
+    currentAngle=((currentAngle%360)+360)%360;
     const finalRotation=360*5-(number*360/37);
-    await runElementAnimation($("rouletteWheel"),[{transform:"rotate(0deg)"},{transform:`rotate(${finalRotation}deg)`}],{duration:650,easing:"cubic-bezier(.12,.72,.12,1)"});
-    $("rouletteWheel").style.transform=`rotate(${finalRotation}deg)`;
+    const targetModulo=((finalRotation%360)+360)%360;
+    const delta=(targetModulo-currentAngle+360)%360;
+    const targetAngle=currentAngle+delta+360*3;
+    // Freeze the current frame as the new inline start pose before removing
+    // the infinite CSS spinner; this prevents a pause or a visual jump.
+    $("rouletteStage").classList.remove("is-spinning");
+    wheel.style.transform=`rotate(${currentAngle}deg)`;
+    await runElementAnimation(wheel,
+      [{transform:`rotate(${currentAngle}deg)`},{transform:`rotate(${targetAngle}deg)`}],
+      {duration:2300,easing:"cubic-bezier(.10,.72,.12,1)"});
+    wheel.style.transform=`rotate(${targetAngle}deg)`;
     $("rouletteBall").style.opacity="0";
-    $("rouletteStage").classList.remove("is-spinning");$("rouletteStage").classList.add("has-result");
+    $("rouletteStage").classList.add("has-result");
     $("rouletteNumber").textContent=String(number);$("rouletteColor").textContent=color;
     $("rouletteStage").dataset.color=result.color;
   }else if(game==="dice"){
