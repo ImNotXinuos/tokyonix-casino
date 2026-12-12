@@ -4,6 +4,7 @@ let initData = "";
 let busy = false;
 let selectedGame = "roulette";
 let currentPlayerId = null;
+let currentPublicPlayerId = null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 
@@ -17,6 +18,7 @@ function showBalance(n) { $("gold").textContent = fmt(n); }
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
+  if(player.id!=null)currentPublicPlayerId=String(player.id);
   if (player.gold != null) showBalance(player.gold);
   if (player.level != null) $("level").textContent = fmt(player.level);
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
@@ -29,7 +31,7 @@ async function loadProfileFeatures() {
     if($("profileDisplayName"))$("profileDisplayName").textContent=data.player.first_name||data.player.username||"Игрок";
     if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
     if($("profileAvatar")){
-      $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
+      if((data.player.avatar||"").startsWith("data:image/"))$("profileAvatar").innerHTML='<img src="'+esc(data.player.avatar)+'" alt="Аватар">';else $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
       $("profileAvatar").style.borderColor=data.player.frame||"var(--season-line)";
       $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";
       if($("profileDisplayName"))$("profileDisplayName").style.color=data.player.nickname_color||"inherit";
@@ -56,7 +58,7 @@ async function loadProgress() {
     $("achievementList").innerHTML=render(data.achievements)||'<p class="muted">Достижений пока нет.</p>';
     document.querySelectorAll(".claim-reward").forEach(button=>button.addEventListener("click",async()=>{
       button.disabled=true;
-      try{const result=await api("/api/progress/claim",{id:button.dataset.reward});showBalance(result.balance);await loadProgress();await loadProfileFeatures();await loadTransactions();}
+      try{const result=await api("/api/progress/claim",{id:button.dataset.reward});showBalance(result.balance);await loadProgress();await loadProfileFeatures();await loadTransactions();await loadLeaders();}
       catch(e){button.textContent=e.message;button.disabled=false;}
     }));
   } catch(e) {
@@ -64,10 +66,14 @@ async function loadProgress() {
     $("achievementList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
   }
 }
-async function loadLeaders() {
+let recordType="gold";
+async function loadLeaders(type=recordType) {
+  recordType=type;
   try {
-    const data=await api("/api/leaderboard");
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<button type="button" class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.gold)+' GOLD</strong></button>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    const data=await api("/api/leaderboard",{record_type:type});
+    $("recordLabel").textContent="Рейтинг: "+data.record_label;
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<button type="button" class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></button>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    document.querySelectorAll("[data-record-type]").forEach(b=>b.classList.toggle("active",b.dataset.recordType===type));
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 async function openPlayerProfile(playerId) {
@@ -76,7 +82,8 @@ async function openPlayerProfile(playerId) {
   try {
     const data=await api("/api/player/profile",{player_id:Number(playerId)});
     const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()))+'</div><div><h2 style="color:'+esc(p.nickname_color||"inherit")+'">'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
+    const publicAvatar=(p.avatar||"").startsWith("data:image/")?'<img src="'+esc(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()));
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 style="color:'+esc(p.nickname_color||"inherit")+'">'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -90,9 +97,10 @@ function renderMarketItems(){
     const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
     const preview=item.type==="avatar"?(item.effect_value||"🎁"):"✦";
     const previewStyle=item.type==="frame"?"border:2px solid "+item.effect_value+";":item.type==="nickname_color"?"color:"+item.effect_value+";":"";
+    const previewHtml=item.image_url?'<img src="'+esc(item.image_url)+'" alt="'+esc(item.name)+'">':esc(preview);
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
-    return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+esc(preview)+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p><div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
+    return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+previewHtml+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p><div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
@@ -102,10 +110,13 @@ async function loadMarket(){
 async function loadInventory(){
   try{
     const d=await api("/api/inventory");
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
+    const auctionSelect=$("auctionItemSelect"),tradeSelect=$("tradeOfferedItem");
+    auctionSelect.innerHTML='<option value="">Выбери предмет из инвентаря</option>'+d.items.filter(x=>x.auctionable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
+    tradeSelect.innerHTML='<option value="">Выбери предмет для обмена</option>'+d.items.filter(x=>x.tradable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
     $("inventoryList").innerHTML=d.items.map(item=>{
       const equipable=["avatar","frame","nickname_color"].includes(item.type);
-      return '<div class="inventory-item"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В коллекции</span>')+'</div>';
+      return '<div class="inventory-item">'+(item.image_url?'<img class="inventory-thumb" src="'+esc(item.image_url)+'" alt="">':'')+'<div><b>'+esc(item.name)+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -120,50 +131,58 @@ async function equipInventoryItem(id,button){
   catch(e){button.textContent=e.message;button.disabled=false;}
 }
 
-async function loadTransactions() {
-  try {
-    const data=await api("/api/transactions");
-    $("transactionList").innerHTML=data.transactions.map(t=>'<div class="history-row"><div><b>'+esc(t.description)+'</b><small>'+new Date(t.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(t.amount>=0?"positive":"negative")+'">'+(t.amount>0?"+":"")+fmt(t.amount)+' G</strong></div>').join("")||'<p class="muted">Операций пока нет.</p>';
-  } catch(e) { $("transactionList").innerHTML='<p class="muted">'+e.message+'</p>'; }
+let activityCategory="all";
+async function loadActivity(){
+  try{
+    const d=await api("/api/activity",{category:activityCategory,date_from:$("activityFrom").value,date_to:$("activityTo").value});
+    $("activityList").innerHTML=d.items.map(x=>'<div class="history-row"><div><b>'+esc(x.description)+'</b><small>'+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(Number(x.amount)>=0?"positive":"negative")+'">'+(Number(x.amount)>0?"+":"")+fmt(x.amount)+' G</strong></div>').join("")||'<p class="muted">За выбранный период операций нет.</p>';
+  }catch(e){$("activityList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadTransactions(){return loadActivity();}
+async function loadDailyShowcase(){
+  try{
+    const d=await api("/api/daily-showcase");
+    if(d.item){
+      const p=d.item, owned=!!p.owned;
+      const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
+      const preview=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':esc(p.effect_value||"✦");
+      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p><div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
+    }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
+    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<button class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</b><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></button>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
+    const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
+    tick();if(window.dailyTimer)clearInterval(window.dailyTimer);window.dailyTimer=setInterval(tick,1000);
+  }catch(e){$("dailyItem").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
 function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`; }
 
-async function loadHistory() {
-  try {
-    const [slots, games] = await Promise.all([api("/api/slots/history"), api("/api/games/history")]);
-    const rows = [
-      ...slots.games.map(g=>({name:"🎰 Слоты",bet:g.bet,net:g.net,label:g.symbols.join(" ")})),
-      ...games.games.map(g=>({name:({roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip"})[g.game]||g.game,bet:g.bet,net:g.net,label:g.result.label}))
-    ].slice(0,20);
-    const box=$("historyList");
-    if(!rows.length){box.innerHTML='<p class="muted">История появится после первой игры.</p>';return;}
-    box.innerHTML=rows.map(g=>`<div class="history-row"><div><b>${g.label}</b><small>${g.name} · ставка ${fmt(g.bet)} GOLD</small></div><strong class="${g.net>0?'positive':'negative'}">${g.net>0?'+':''}${fmt(g.net)} GOLD</strong></div>`).join("");
-  } catch(e) { $("historyList").innerHTML=`<p class="muted">${e.message}</p>`; }
-}
+async function loadHistory(){return loadActivity();}
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
   try {
     const data=await api("/api/login"); const p=data.player;
     if(data.is_admin){$("adminEntry").hidden=false;}
+    if(data.account_deleted){$("status").textContent="Этот аккаунт удалён. Восстановить его может только владелец.";return;}
+    if(data.banned){$("status").textContent="Аккаунт заблокирован."; $("banReasonText").textContent=data.ban_reason||"Причина не указана администрацией."; $("banUntilText").textContent=data.ban_until?"Блокировка действует до "+new Date(data.ban_until).toLocaleString("ru-RU"):"Блокировка бессрочная."; $("banOverlay").hidden=false; document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true); return;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
-    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory()]);
+    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
   selectedGame=game;
   document.querySelectorAll(".game-tab").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
-  $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP"})[game];
+  $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP",crash:"📈 CRASH"})[game];
   $("choice").innerHTML = ({
     roulette:'<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option><option value="0">Число 0 · x36</option><option value="7">Число 7 · x36</option><option value="17">Число 17 · x36</option><option value="29">Число 29 · x36</option>',
     blackjack:'<option value="stand">Раздать карты · автоигра</option>',
+    crash:'<option value="2">Автовывод x2</option><option value="1.5">Автовывод x1.5</option><option value="3">Автовывод x3</option><option value="5">Автовывод x5</option><option value="10">Автовывод x10</option>',
     dice:'<option value="low">1–3 · x2</option><option value="high">4–6 · x2</option>',
     coin:'<option value="heads">Орёл · x2</option><option value="tails">Решка · x2</option>'
   })[game];
-  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты."})[game];
+  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты.",crash:"Множитель растёт, пока не произойдёт краш. Выбери автоматический вывод заранее."})[game];
   $("gameResult").textContent="Выбери ставку и нажми «Играть».";
 }
 $("spin").addEventListener("click", async () => {
@@ -175,7 +194,7 @@ $("spin").addEventListener("click", async () => {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     $("reels").innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");showBalance(data.balance);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures()]);
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
   } catch(e){$("result").textContent=e.message;}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
@@ -185,13 +204,13 @@ $("gamePlay").addEventListener("click",async()=>{
   if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("gameResult").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
   setBusy(true);$("gameResult").textContent="Играем…";
   try{
-    const data=await api("/api/games/play",{game:selectedGame,choice:$("choice").value,bet,requestId:requestId()});
+    const data=await api(selectedGame==="crash"?"/api/crash/play":"/api/games/play",selectedGame==="crash"?{cashout_at:Number($("choice").value),bet,requestId:requestId()}:{game:selectedGame,choice:$("choice").value,bet,requestId:requestId()});
     showBalance(data.balance);
     const r=data.result;
     let detail=r.label;
     if(selectedGame==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
     $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures()]);
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
   }catch(e){$("gameResult").textContent=e.message;}
   finally{setBusy(false);}
 });
@@ -213,10 +232,11 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo(0,0);
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadInventory();}}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.tab==="inventory")loadInventory();if(b.dataset.tab==="activity")loadActivity();}));
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
 $("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
@@ -242,12 +262,19 @@ $("dailyClaim").addEventListener("click",async()=>{
     const d=await api("/api/daily/claim");
     showBalance(d.balance);
     $("dailyStatus").textContent=d.message+(d.claimed?" · +"+fmt(d.amount)+" GOLD":"");
-    await loadProfileFeatures(); await loadTransactions(); await loadProgress();
+    await loadProfileFeatures(); await loadTransactions(); await loadProgress(); await loadLeaders();
   } catch(e) { $("dailyStatus").textContent=e.message; }
   finally { $("dailyClaim").disabled=false; }
 });
-$("loadLeaders").addEventListener("click",loadLeaders);
-$("loadTransactions").addEventListener("click",loadTransactions);
+$("loadLeaders").addEventListener("click",()=>loadLeaders());
+document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("click",()=>loadLeaders(b.dataset.recordType)));
+$("refreshActivity").addEventListener("click",loadActivity);
+document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
+$("openSettings").addEventListener("click",()=>{setScreen("profile");document.querySelector(".settings-screen")?.scrollIntoView({behavior:"smooth"});});
+$("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
+$("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
+$("dailyItem").addEventListener("click",async event=>{const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
+$("dailyLeaders").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("refreshProgress").addEventListener("click",loadProgress);
 
 
@@ -264,7 +291,7 @@ async function openAdminPanel(){
     await api("/api/admin/check");
     setScreen("admin");
     adminMessage("Доступ подтверждён сервером. Панель владельца активна.");
-    await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit()]);
+    await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
     adminLoaded=true;
   }catch(e){adminMessage(e.message,true);alert(e.message);}
 }
@@ -297,12 +324,15 @@ function selectAdminPlayer(id){
   $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
   $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
   $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
+  $("admBanReason").value=p.ban_reason||"";
+  $("admBanHours").value=p.ban_until?Math.max(1,Math.ceil((new Date(p.ban_until)-Date.now())/3600000)):0;
+  $("admWarningCount").value=p.warning_count||0;
   $("admPlayerTxList").innerHTML="";
 }
 async function saveAdminPlayer(){
   const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
   try{
-    const saved=await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked});
+    const saved=await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked,ban_reason:$("admBanReason").value,ban_hours:$("admBanHours").value,warning_count:$("admWarningCount").value});
     if (String(id) === currentPlayerId) applyPlayerData(saved.player);
     adminMessage("✓ Изменения успешно применены и сохранены.",false,true);
     await Promise.all([loadAdminPlayers(),loadAdminOverview()]);
@@ -334,7 +364,7 @@ async function saveAdminSettings(){
   }catch(e){adminMessage(e.message,true);}
 }
 async function loadAdminGames(){
-  const names={slots:"🎰 Слоты",roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip"};
+  const names={slots:"🎰 Слоты",roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip",crash:"📈 Crash"};
   try{
     const d=await api("/api/admin/games");
     $("admGameList").innerHTML=Object.entries(names).map(([k,v])=>'<label class="admin-game-row"><span>'+v+'</span><input type="checkbox" data-admin-game="'+k+'" '+(d.games[k]?'checked':'')+'></label>').join("");
@@ -346,12 +376,12 @@ async function loadAdminGames(){
 }
 function resetAdminItem(){
   $("admItemId").value="";$("admItemName").value="";$("admItemDescription").value="";
-  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemEnabled").checked=true;
+  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemImage").value="";$("admItemAuctionable").checked=false;$("admItemTradable").checked=false;$("admItemEnabled").checked=true;
 }
 function editAdminItem(id){
   const p=adminItemsCache[String(id)];if(!p)return;
   $("admItemId").value=p.id;$("admItemName").value=p.name;$("admItemDescription").value=p.description;
-  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemType").value=p.type||"collectible";$("admItemEffect").value=p.effect_value||"";$("admItemEnabled").checked=p.enabled;
+  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemType").value=p.type||"collectible";$("admItemEffect").value=p.effect_value||"";$("admItemImage").value=p.image_url||"";$("admItemAuctionable").checked=!!p.auctionable;$("admItemTradable").checked=!!p.tradable;$("admItemEnabled").checked=p.enabled;
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function loadAdminMarket(){
@@ -371,7 +401,7 @@ async function loadAdminMarket(){
 }
 async function saveAdminItem(){
   try{
-    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,item_type:$("admItemType").value,effect_value:$("admItemEffect").value,enabled:$("admItemEnabled").checked});
+    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,item_type:$("admItemType").value,effect_value:$("admItemEffect").value,image_url:$("admItemImage").value,auctionable:$("admItemAuctionable").checked,tradable:$("admItemTradable").checked,enabled:$("admItemEnabled").checked});
     resetAdminItem();await loadAdminMarket();adminMessage("Предмет сохранён.");
   }catch(e){adminMessage(e.message,true);}
 }
@@ -404,3 +434,102 @@ $("admSaveItem").addEventListener("click",saveAdminItem);
 $("admNewItem").addEventListener("click",resetAdminItem);
 $("admRefreshAudit").addEventListener("click",loadAdminAudit);
 $("admSendBroadcast").addEventListener("click",sendAdminBroadcast);
+
+
+async function loadAdminDeleted(){
+  try{
+    const d=await api("/api/admin/deleted-accounts");
+    $("admDeletedList").innerHTML=d.players.map(p=>'<div class="history-row"><div><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+' · Telegram '+p.telegram_id+'</small></div><button class="small-action" data-restore-account="'+p.telegram_id+'">Восстановить</button></div>').join("")||'<p class="muted">Удалённых аккаунтов нет.</p>';
+  }catch(e){$("admDeletedList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadAdminPromos(){
+  try{
+    const d=await api("/api/admin/promos");
+    $("admPromoList").innerHTML=d.promos.map(p=>'<div class="history-row"><div><b>'+esc(p.code)+'</b><small>+'+fmt(p.reward_gold)+' GOLD · '+p.used_count+'/'+(p.max_uses||"∞")+' · '+(p.enabled?"активен":"выключен")+'</small></div><span><button class="small-action" data-promo-edit="'+p.id+'">Изменить</button> <button class="small-action" data-promo-toggle="'+p.id+'">'+(p.enabled?"Выключить":"Включить")+'</button></span></div>').join("")||'<p class="muted">Промокодов пока нет.</p>';
+  }catch(e){$("admPromoList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+$("admLoadDeleted").addEventListener("click",loadAdminDeleted);
+$("admDeletedList").addEventListener("click",async event=>{const b=event.target.closest("[data-restore-account]");if(!b)return;if(!confirm("Восстановить аккаунт и прежний прогресс?"))return;try{await api("/api/admin/account/restore",{telegram_id:Number(b.dataset.restoreAccount)});await loadAdminDeleted();adminMessage("Аккаунт восстановлен.");}catch(e){adminMessage(e.message,true);}});
+$("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",id:Number($("admPromoId").value||0),code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,enabled:$("admPromoEnabled").value==="true",expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoId").value="";$("admPromoEnabled").value="true";$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";$("admSavePromo").textContent="СОЗДАТЬ ПРОМОКОД";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
+$("admPromoList").addEventListener("click",async event=>{const b=event.target.closest("[data-promo-toggle]");if(!b)return;try{await api("/api/admin/promos",{action:"toggle",id:Number(b.dataset.promoToggle)});await loadAdminPromos();}catch(e){adminMessage(e.message,true);}});
+
+$("admAddWarning").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  if(!confirm("Выдать игроку предупреждение? На третьем предупреждении аккаунт будет автоматически заблокирован."))return;
+  try{const d=await api("/api/admin/player/warning",{target_id:Number(id)});adminMessage(d.message,d.blocked,!d.blocked);await loadAdminPlayers();selectAdminPlayer(id);}
+  catch(e){adminMessage(e.message,true);}
+});
+
+
+async function loadAuction(){
+  try{
+    const d=await api("/api/auction");
+    if(d.balance!=null)showBalance(d.balance);
+    $("auctionItems").innerHTML=d.auctions.map(a=>'<div class="history-row"><div><b>'+esc(a.name)+' · '+esc(a.rarity)+'</b><small>Продавец: Игрок #'+a.seller_id+' · Старт '+fmt(a.starting_price)+' G · до '+new Date(a.ends_at).toLocaleString("ru-RU")+'</small><small>Текущая ставка: '+fmt(a.current_bid)+' G</small></div><button class="small-action" data-auction-bid="'+a.id+'">Сделать ставку</button></div>').join("")||'<p class="muted">Активных аукционов нет.</p>';
+  }catch(e){$("auctionItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadTrades(){
+  try{
+    const d=await api("/api/trades");
+    $("tradeOffers").innerHTML=d.offers.map(o=>'<div class="history-row"><div><b>'+esc(o.offered_name)+' ⇄ '+esc(o.requested_name)+'</b><small>'+ (o.incoming?'От игрока #'+o.from_player:'Для игрока #'+o.to_player)+' · '+esc(o.status)+'</small></div>'+(o.status==="pending"?(o.incoming?'<button class="small-action" data-trade-accept="'+o.id+'">Принять</button><button class="small-action danger" data-trade-reject="'+o.id+'">Отклонить</button>':'<button class="small-action danger" data-trade-cancel="'+o.id+'">Отменить</button>'):'')+'</div>').join("")||'<p class="muted">Предложений обмена пока нет.</p>';
+  }catch(e){$("tradeOffers").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadChat(){
+  try{
+    const d=await api("/api/chat");
+    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' · '+esc(m.name)+'</button><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
+    $("globalChatMessages").scrollTop=$("globalChatMessages").scrollHeight;
+  }catch(e){$("globalChatMessages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+$("refreshAuction").addEventListener("click",loadAuction);
+$("refreshTrades").addEventListener("click",loadTrades);
+$("createAuction").addEventListener("click",async()=>{
+  try{await api("/api/auction",{action:"create",item_id:Number($("auctionItemSelect").value),starting_price:$("auctionStartPrice").value,hours:Number($("auctionHours").value)});$("auctionStartPrice").value="";await loadAuction();alert("Предмет выставлен на аукцион.");}
+  catch(e){alert(e.message);}
+});
+$("auctionItems").addEventListener("click",async event=>{
+  const b=event.target.closest("[data-auction-bid]");if(!b)return;
+  const bid=prompt("Введи сумму ставки в GOLD:");if(!bid)return;
+  try{const d=await api("/api/auction",{action:"bid",listing_id:Number(b.dataset.auctionBid),bid:Number(bid)});showBalance(d.balance||$("gold").textContent.replace(/\s/g,""));await loadAuction();await loadProfileFeatures();await loadLeaders();}
+  catch(e){alert(e.message);}
+});
+$("createTrade").addEventListener("click",async()=>{
+  try{await api("/api/trades",{action:"create",to_player_id:Number($("tradePlayerId").value),offered_item_id:Number($("tradeOfferedItem").value),requested_item_id:Number($("tradeRequestedItem").value)});await loadTrades();alert("Предложение обмена отправлено.");}
+  catch(e){alert(e.message);}
+});
+$("tradeOffers").addEventListener("click",async event=>{
+  const b=event.target.closest("[data-trade-accept],[data-trade-reject],[data-trade-cancel]");if(!b)return;
+  const action=b.dataset.tradeAccept?"accept":b.dataset.tradeReject?"reject":"cancel";
+  try{await api("/api/trades",{action,offer_id:Number(b.dataset.tradeAccept||b.dataset.tradeReject||b.dataset.tradeCancel)});await Promise.all([loadTrades(),loadInventory()]);}
+  catch(e){alert(e.message);}
+});
+$("refreshChat").addEventListener("click",loadChat);
+$("sendChat").addEventListener("click",async()=>{
+  const message=$("globalChatInput").value.trim();if(!message)return;
+  $("sendChat").disabled=true;
+  try{await api("/api/chat",{action:"send",message});$("globalChatInput").value="";await loadChat();}
+  catch(e){alert(e.message);}
+  finally{$("sendChat").disabled=false;}
+});
+$("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
+setInterval(()=>{if(initData){if(activeScreen==="home"){loadChat();loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();loadInventory();}}},8000);
+
+$("uploadAvatar").addEventListener("click",async()=>{
+  const file=$("avatarFile").files?.[0];if(!file){$("avatarStatus").textContent="Сначала выбери изображение.";return;}
+  if(file.size>400*1024){$("avatarStatus").textContent="Файл больше 400 КБ.";return;}
+  const reader=new FileReader();
+  reader.onload=async()=>{try{const d=await api("/api/avatar/upload",{data_url:String(reader.result)});$("avatarStatus").textContent="Аватар обновлён.";await loadProfileFeatures();}catch(e){$("avatarStatus").textContent=e.message;}};
+  reader.onerror=()=>{$("avatarStatus").textContent="Не удалось прочитать файл.";};
+  reader.readAsDataURL(file);
+});
+
+$("admPromoList").addEventListener("click",async event=>{
+  const b=event.target.closest("[data-promo-edit]");if(!b)return;
+  try{const d=await api("/api/admin/promos");const p=d.promos.find(x=>String(x.id)===b.dataset.promoEdit);if(!p)return;
+    $("admPromoId").value=p.id;$("admPromoEnabled").value=String(p.enabled);$("admPromoCode").value=p.code;$("admPromoReward").value=p.reward_gold;$("admPromoLimit").value=p.max_uses;
+    $("admPromoExpiry").value=p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):"";$("admSavePromo").textContent="СОХРАНИТЬ ИЗМЕНЕНИЯ";
+    document.querySelector('[data-admin-section="promos"]').scrollIntoView({behavior:"smooth"});
+  }catch(e){adminMessage(e.message,true);}
+});
+
+$("globalChatMessages").addEventListener("click",event=>{const b=event.target.closest("[data-player-id]");if(b)openPlayerProfile(b.dataset.playerId);});
