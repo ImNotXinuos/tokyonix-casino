@@ -95,6 +95,36 @@ function initSoundSettings(){
   if(v){v.value=String(Math.round(soundVolume*100));v.addEventListener("input",()=>{soundVolume=Number(v.value)/100;saveSoundSettings();});}
 }
 document.addEventListener("click",event=>{const b=event.target.closest("button");if(!b||b.disabled||b.id==="soundEnabled")return;playUiSound(b.classList.contains("nav-item")?"tab":"click");});
+/* GLOBAL MOTION SYSTEM — smooth interactions and live content updates */
+(function initGlobalMotion(){
+  const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+  const animatedLists=new Set([
+    "#marketItems","#inventoryList","#leaderList","#activityList","#transactionList",
+    "#auctionItems","#tradeOffers","#taskList","#achievementList","#globalChatMessages",
+    "#admRecent","#admPlayerList","#admDeletedList","#admAuditList","#admMarketList",
+    "#admPromoList","#admGameList","#admPlayerTxList"
+  ]);
+  if(!("MutationObserver" in window)||reduced())return;
+  const observer=new MutationObserver(records=>{
+    if(reduced())return;
+    for(const record of records){
+      const host=record.target;
+      if(!host.matches?.([...animatedLists].join(",")))continue;
+      for(const node of record.addedNodes){
+        if(node.nodeType!==1||node.dataset.motionReady==="1")continue;
+        node.dataset.motionReady="1";
+        node.animate?.(
+          [{opacity:0,transform:"translate3d(0,9px,0)",filter:"blur(2px)"},{opacity:1,transform:"translate3d(0,0,0)",filter:"blur(0)"}],
+          {duration:260,easing:"cubic-bezier(.22,1,.36,1)"}
+        );
+      }
+    }
+  });
+  for(const selector of animatedLists){
+    document.querySelectorAll(selector).forEach(el=>observer.observe(el,{childList:true}));
+  }
+})();
+
 
 async function api(path, payload = {}) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
@@ -439,17 +469,36 @@ document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 selectGame("roulette");boot();
 let activeScreen = "";
+let screenTransitionToken=0;
 function setScreen(screen) {
   if (!screen || screen === activeScreen) return;
-  const current = document.querySelectorAll("[data-screen]:not([hidden])");
-  const next = document.querySelectorAll("[data-screen]");
+  const token=++screenTransitionToken;
+  const current=[...document.querySelectorAll("[data-screen]:not([hidden])")];
+  const next=[...document.querySelectorAll("[data-screen]")].filter(el=>el.dataset.screen===screen);
   document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.tab===screen));
-  current.forEach(el=>{el.hidden=true;el.classList.remove("screen-exit","screen-enter");});
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  current.forEach(el=>{
+    el.classList.remove("screen-enter");
+    if(reduced){el.hidden=true;return;}
+    if(el.animate){
+      const animation=el.animate(
+        [{opacity:1,transform:"translate3d(0,0,0)"},{opacity:0,transform:"translate3d(0,8px,0)"}],
+        {duration:145,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"}
+      );
+      animation.finished.catch(()=>{}).then(()=>{if(token===screenTransitionToken)el.hidden=true;});
+    }else el.hidden=true;
+  });
   next.forEach(el=>{
-    if(el.dataset.screen===screen){el.hidden=false;el.classList.remove("screen-exit","screen-enter");}
+    el.hidden=false;
+    if(!reduced&&el.animate){
+      el.animate(
+        [{opacity:0,transform:"translate3d(0,12px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
+        {duration:230,easing:"cubic-bezier(.22,1,.36,1)"}
+      );
+    }
   });
   activeScreen=screen;
-  window.scrollTo(0,0);
+  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
 }
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="settings"){loadInventory();loadActivity();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
