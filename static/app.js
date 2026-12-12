@@ -676,6 +676,7 @@ function updateGameOddsPreview(){
   const choice=$("choice")?.value||"";
   let multiplier=0,label="";
   if(selectedGame==="roulette"){
+    if(!choice){output.innerHTML='<small>Введи число от 0 до 36 или выбери цвет.</small>';return;}
     multiplier=choice==="red"||choice==="black"?2:choice==="green"?14:36;
     label=choice==="red"?"Красное":choice==="black"?"Чёрное":choice==="green"?"Зелёное":"Число "+choice;
   }else if(selectedGame==="dice"){
@@ -708,7 +709,7 @@ function selectGame(game) {
       if(raw===""){ $("choice").value=""; updateGameOddsPreview(); return; }
       const value=Number(raw);
       if(Number.isInteger(value)&&value>=0&&value<=36)setGameChoice(String(value));
-      else updateGameOddsPreview();
+      else{$("choice").value="";updateGameOddsPreview();}
     });
     setGameChoice("7");
   }else if(game==="dice"){
@@ -1089,8 +1090,8 @@ $("gamePlay").addEventListener("click",async()=>{
   }finally{setBusy(false);}
 });
 document.querySelectorAll(".game-tab").forEach(b=>b.addEventListener("click",()=>selectGame(b.dataset.game)));
-document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.target||"bet");const min=Number(input.min||10);input.value=Math.max(min,Math.min(Number(input.max||1000000000),Math.floor(Number(input.value)||min)+Number(b.dataset.delta)));}));
-document.querySelectorAll("[data-max-target]").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.maxTarget);if(input)input.value=currentGoldBalance.toString();}));
+document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.target||"bet");const min=Number(input.min||10);input.value=Math.max(min,Math.min(Number(input.max||1000000000),Math.floor(Number(input.value)||min)+Number(b.dataset.delta)));if(input.id==="gameBetAmount")updateGameOddsPreview();}));
+document.querySelectorAll("[data-max-target]").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.maxTarget);if(input){input.value=currentGoldBalance.toString();if(input.id==="gameBetAmount")updateGameOddsPreview();}}));
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 $("gameBetAmount").addEventListener("input",updateGameOddsPreview);
