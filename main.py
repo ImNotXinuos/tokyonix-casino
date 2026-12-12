@@ -136,6 +136,10 @@ async def init_db():
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
         await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_records (
+            telegram_id BIGINT PRIMARY KEY, gold_balance NUMERIC NOT NULL DEFAULT 0,
+            games_played BIGINT NOT NULL DEFAULT 0, wins BIGINT NOT NULL DEFAULT 0,
+            biggest_win NUMERIC NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS promo_codes (
             id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, reward_gold TEXT NOT NULL,
             max_uses INTEGER NOT NULL DEFAULT 0, used_count INTEGER NOT NULL DEFAULT 0,
@@ -625,9 +629,23 @@ async def leaderboard(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        rows = await db.fetch("SELECT player_id,username,first_name,gold,level FROM players ORDER BY substring(gold from 2)::numeric DESC LIMIT 20")
-        place = await db.fetchval("SELECT COUNT(*)+1 FROM players WHERE substring(gold from 2)::numeric > (SELECT substring(gold from 2)::numeric FROM players WHERE telegram_id=$1)", telegram_id)
-    return {"players":[{"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(gold_to_int(r["gold"])),"level":r["level"]} for r in rows],"place":int(place)}
+        await db.execute("""WITH game_totals AS (
+            SELECT telegram_id,COUNT(*) AS games,COUNT(*) FILTER (WHERE net::numeric>0) AS wins,
+                COALESCE(MAX(net::numeric),0) AS biggest_win
+            FROM (SELECT telegram_id,net FROM slot_games UNION ALL SELECT telegram_id,net FROM casino_games) g
+            GROUP BY telegram_id
+        )
+        INSERT INTO player_records(telegram_id,gold_balance,games_played,wins,biggest_win,updated_at)
+        SELECT p.telegram_id,substring(p.gold from 2)::numeric,COALESCE(g.games,0),COALESCE(g.wins,0),COALESCE(g.biggest_win,0),NOW()
+        FROM players p LEFT JOIN game_totals g ON g.telegram_id=p.telegram_id WHERE p.is_deleted=FALSE
+        ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,games_played=EXCLUDED.games_played,
+            wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
+        rows = await db.fetch("""SELECT p.player_id,p.username,p.first_name,r.gold_balance,p.level
+            FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+            WHERE p.is_deleted=FALSE ORDER BY r.gold_balance DESC LIMIT 20""")
+        place = await db.fetchval("""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+            WHERE p.is_deleted=FALSE AND r.gold_balance > (SELECT gold_balance FROM player_records WHERE telegram_id=$1)""", telegram_id)
+    return {"players":[{"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(int(r["gold_balance"])),"level":r["level"]} for r in rows],"place":int(place)}
 
 
 
