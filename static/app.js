@@ -267,25 +267,69 @@ async function boot() {
     setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
   } catch(e) { $("status").textContent=e.message; }
 }
+const CRASH_GROWTH_RATE = 0.12;
+let crashAnchor = null;
+let crashAnimationFrame = null;
+let crashLastMultiplierText = "";
+let crashLastCashoutText = "";
+function drawCrashFrame(now=performance.now()) {
+  if(selectedGame!=="crash"||!crashCurrentState)return;
+  const data=crashCurrentState;
+  const stage=$("crashStage");
+  const multiplierEl=$("crashMultiplier");
+  const statusEl=$("crashRoundStatus");
+  if(data.status==="running"&&crashAnchor){
+    const elapsed=Math.max(0,crashAnchor.elapsed+(now-crashAnchor.receivedAt)/1000);
+    const multiplier=Math.exp(elapsed*CRASH_GROWTH_RATE);
+    const shown= "x"+multiplier.toFixed(2);
+    if(shown!==crashLastMultiplierText){multiplierEl.textContent=shown;crashLastMultiplierText=shown;}
+    const x=Math.min(310,8+elapsed*30);
+    const y=Math.max(15,130-Math.min(110,(multiplier-1)*5.5));
+    const controlX=Math.max(8,x*.48);
+    const controlY=Math.min(130,y+Math.max(8,(130-y)*.58));
+    const path="M8 130 Q"+controlX+" "+controlY+" "+x+" "+y;
+    $("crashLine").setAttribute("d",path);
+    $("crashArea").setAttribute("d",path+" L"+x+" 136 L8 136 Z");
+    $("crashRocket").setAttribute("cx",x);
+    $("crashRocket").setAttribute("cy",y);
+    const wager=data.bet;
+    if(wager&&wager.status==="pending"){
+      const cashoutText="💰 ЗАБРАТЬ "+fmt(Math.floor(Number(wager.amount)*multiplier))+" GOLD";
+      if(cashoutText!==crashLastCashoutText){$("crashCashout").textContent=cashoutText;crashLastCashoutText=cashoutText;}
+    }
+    statusEl.textContent="РАУНД ИДЁТ · ЗАБИРАЙ ВОВРЕМЯ";
+  } else if(data.status==="betting"&&crashAnchor){
+    const remaining=Math.max(0,crashAnchor.bettingRemaining-(now-crashAnchor.receivedAt)/1000);
+    statusEl.textContent=remaining>0?"СТАВКИ ОТКРЫТЫ · "+remaining.toFixed(1)+" сек":"СТАРТ РАУНДА…";
+    multiplierEl.textContent="x1.00";
+    $("crashLine").setAttribute("d","M8 130 L8 130");
+    $("crashArea").setAttribute("d","M8 130 L8 130 L8 136 Z");
+    $("crashRocket").setAttribute("cx",8);
+    $("crashRocket").setAttribute("cy",130);
+  } else if(data.status==="crashed"){
+    const label="КРАШ x"+Number(data.crash_at||1).toFixed(2);
+    if(multiplierEl.textContent!==label)multiplierEl.textContent=label;
+    statusEl.textContent="РАУНД ЗАВЕРШЁН";
+  }
+  if(data.status!=="crashed") crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  else crashAnimationFrame=null;
+}
+function startCrashAnimation(){
+  if(crashAnimationFrame!==null)cancelAnimationFrame(crashAnimationFrame);
+  crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+}
 function renderCrashState(data) {
   crashCurrentState=data;
+  crashAnchor={
+    receivedAt:performance.now(),
+    elapsed:Number(data.elapsed||0),
+    bettingRemaining:Number(data.betting_remaining||0)
+  };
   showBalance(data.balance);
   const stage=$("crashStage");
-  const multiplier=Number(data.multiplier||1);
   const crashed=data.status==="crashed";
   stage.classList.toggle("crash-ended",crashed);
-  $("crashMultiplier").textContent=crashed?("КРАШ x"+Number(data.crash_at||1).toFixed(2)):("x"+multiplier.toFixed(2));
   $("crashRoundId").textContent="Раунд #"+data.round_id;
-  const x=Math.min(310,8+Number(data.elapsed||0)*25);
-  const y=Math.max(15,130-Math.min(110,Math.log(Math.max(1,multiplier))*38));
-  const path="M8 130 Q"+Math.max(8,x*.48)+" "+Math.max(25,y+55)+" "+x+" "+y;
-  $("crashLine").setAttribute("d",path);
-  $("crashArea").setAttribute("d",path+" L"+x+" 136 L8 136 Z");
-  $("crashRocket").setAttribute("cx",x);
-  $("crashRocket").setAttribute("cy",y);
-  if(data.status==="betting") $("crashRoundStatus").textContent="СТАВКИ ОТКРЫТЫ · "+Math.ceil(data.betting_remaining)+" сек";
-  else if(data.status==="running") $("crashRoundStatus").textContent="РАУНД ИДЁТ · ЗАБИРАЙ ВОВРЕМЯ";
-  else $("crashRoundStatus").textContent="РАУНД ЗАВЕРШЁН";
   const wager=data.bet;
   $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Забрал x"+Number(wager.cashout_multiplier).toFixed(2)+" · +"+fmt(wager.net)+" GOLD":"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
   $("crashBet").hidden=!(data.status==="betting"&&!wager);
@@ -293,13 +337,14 @@ function renderCrashState(data) {
   $("crashBet").textContent="🚀 ПОСТАВИТЬ "+fmt(Math.floor(Number($("bet").value)||10))+" GOLD";
   $("crashCashout").hidden=!(data.status==="running"&&wager&&wager.status==="pending");
   $("crashCashout").disabled=crashActionBusy;
-  $("crashCashout").textContent="💰 ЗАБРАТЬ "+fmt(Math.floor(Number(wager?.amount||0)*multiplier))+" GOLD";
+  crashLastCashoutText="";
   if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята. Раунд скоро начнётся.":"Успей поставить до начала раунда.";
-  else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Нажми «Забрать», чтобы зафиксировать выплату. Если множитель обгонит краш — ставка сгорит.";
+  else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Кнопка вывода работает сразу. Множитель на экране анимируется плавно, результат подтверждает сервер.";
   else if(wager?.status==="cashed_out") $("crashNote").textContent="Выплата зафиксирована: +"+fmt(wager.net)+" GOLD. Можешь дождаться следующего раунда.";
   else if(wager?.status==="lost") $("crashNote").textContent="Краш! Ставка этого раунда проиграла.";
   else if(data.status==="running") $("crashNote").textContent="Раунд уже идёт. Следующий раунд скоро откроет приём ставок.";
   else $("crashNote").textContent="Новый раунд скоро начнётся. Результат уже зафиксирован сервером.";
+  startCrashAnimation();
 }
 async function refreshCrashState() {
   if(!initData||selectedGame!=="crash"||crashPolling)return;
@@ -328,7 +373,7 @@ function selectGame(game) {
   $("gameResult").textContent=isCrash?"Crash работает в режиме общих раундов.":"Выбери ставку и нажми «Играть».";
   if(isCrash) {
     refreshCrashState();
-    if(!crashPollTimer) crashPollTimer=window.setInterval(refreshCrashState,650);
+    if(!crashPollTimer) crashPollTimer=window.setInterval(refreshCrashState,500);
   } else if(crashPollTimer) {
     window.clearInterval(crashPollTimer);
     crashPollTimer=null;
