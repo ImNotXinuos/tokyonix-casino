@@ -755,7 +755,7 @@ $("crashCashout").addEventListener("click",async()=>{
 const GAME_MOTION_REDUCED=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
 const GAME_DICE_FACES=["",1,2,3,4,5,6];
 function diceResultRotation(v){return ({1:"rotateX(0deg) rotateY(0deg)",2:"rotateX(-90deg) rotateY(0deg)",3:"rotateX(0deg) rotateY(-90deg)",4:"rotateX(0deg) rotateY(90deg)",5:"rotateX(90deg) rotateY(0deg)",6:"rotateX(0deg) rotateY(180deg)"})[v]||"rotateX(0deg) rotateY(0deg)";}
-function slotSymbolMarkup(v){const s=String(v??"");return /^7(?:️⃣)?$/u.test(s)?'<span class="slot-seven" aria-label="7">7</span>':esc(s);}
+function slotSymbolMarkup(v){const s=String(v??"");return /^7(?:️⃣)?$/u.test(s)?'<span class="slot-cell"><b class="slot-seven" aria-label="7">7</b></span>':'<span class="slot-cell">'+esc(s)+'</span>';}
 const GAME_RED_NUMBERS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 function gameWait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function runElementAnimation(el,frames,options){
