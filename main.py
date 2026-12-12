@@ -47,6 +47,12 @@ async def init_db():
             telegram_id INTEGER NOT NULL, bet INTEGER NOT NULL, symbols TEXT NOT NULL,
             multiplier INTEGER NOT NULL, payout INTEGER NOT NULL, net INTEGER NOT NULL,
             balance_after INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS casino_games (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
+            telegram_id INTEGER NOT NULL, game TEXT NOT NULL, bet INTEGER NOT NULL,
+            choice TEXT NOT NULL, result_json TEXT NOT NULL, payout INTEGER NOT NULL,
+            net INTEGER NOT NULL, balance_after TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         await db.commit()
 
 def validate_telegram_init_data(init_data: str, bot_token: str):
@@ -128,7 +134,6 @@ async def login(request: Request):
     return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": str(gold_to_int(row[3])), "xp": row[4], "level": row[5]}}
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
-# Triple-match payout multipliers include the returned stake.
 MULTIPLIERS = {"🍒": 3, "🍋": 4, "🍇": 5, "🔔": 8, "💎": 15, "7️⃣": 30}
 WEIGHTS = [32, 27, 20, 12, 7, 2]
 
@@ -164,6 +169,102 @@ async def play_slots(request: Request):
         await db.commit()
     return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
 
+def draw_card():
+    rank = secrets.choice(["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"])
+    return {"rank": rank, "value": 11 if rank == "A" else (10 if rank in ("J", "Q", "K") else int(rank))}
+
+def hand_value(cards):
+    total = sum(c["value"] for c in cards)
+    aces = sum(1 for c in cards if c["rank"] == "A")
+    while total > 21 and aces:
+        total -= 10
+        aces -= 1
+    return total
+
+def resolve_game(game, choice):
+    rng = secrets.SystemRandom()
+    if game == "roulette":
+        if choice not in ("red", "black", "green") and not (choice.isdigit() and 0 <= int(choice) <= 36):
+            raise HTTPException(400, "Выбери цвет или число от 0 до 36")
+        number = rng.randrange(37)
+        red_numbers = {1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36}
+        color = "green" if number == 0 else ("red" if number in red_numbers else "black")
+        win = (choice == color) if choice in ("red", "black", "green") else (choice.isdigit() and int(choice) == number)
+        multiplier = 36 if choice.isdigit() else (14 if choice == "green" else 2)
+        return {"number": number, "color": color, "label": f"{number} · {color.upper()}", "win": win, "multiplier": multiplier if win else 0}, (multiplier if win else 0)
+    if game == "dice":
+        if choice not in ("low", "high"): raise HTTPException(400, "Выбери 1–3 или 4–6")
+        roll = rng.randint(1, 6)
+        win = (roll <= 3) if choice == "low" else (roll >= 4)
+        return {"roll": roll, "label": f"🎲 Выпало {roll}", "win": win, "multiplier": 2 if win else 0}, (2 if win else 0)
+    if game == "coin":
+        if choice not in ("heads", "tails"): raise HTTPException(400, "Выбери орла или решку")
+        side = rng.choice(["heads", "tails"])
+        win = side == choice
+        return {"side": side, "label": "🪙 " + ("ОРЁЛ" if side == "heads" else "РЕШКА"), "win": win, "multiplier": 2 if win else 0}, (2 if win else 0)
+    if game == "blackjack":
+        player = [draw_card(), draw_card()]
+        dealer = [draw_card(), draw_card()]
+        player_total = hand_value(player)
+        dealer_total = hand_value(dealer)
+        natural = player_total == 21
+        while player_total < 17:
+            player.append(draw_card())
+            player_total = hand_value(player)
+        while dealer_total < 17:
+            dealer.append(draw_card())
+            dealer_total = hand_value(dealer)
+        if player_total > 21: outcome, multiplier = "loss", 0
+        elif dealer_total > 21 or player_total > dealer_total: outcome, multiplier = "win", (2.5 if natural else 2)
+        elif player_total == dealer_total: outcome, multiplier = "push", 1
+        else: outcome, multiplier = "loss", 0
+        return {"player": [c["rank"] for c in player], "dealer": [c["rank"] for c in dealer], "player_total": player_total, "dealer_total": dealer_total, "outcome": outcome, "label": f"Твои {player_total} · дилер {dealer_total}", "multiplier": multiplier}, multiplier
+    raise HTTPException(400, "Неизвестная игра")
+
+@app.post("/api/games/play")
+async def play_game(request: Request):
+    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    game = str(body.get("game", ""))
+    choice = str(body.get("choice", ""))
+    try: bet = int(body.get("bet", 0))
+    except (TypeError, ValueError): raise HTTPException(400, "Ставка должна быть числом")
+    if bet < MIN_BET or bet > MAX_BET: raise HTTPException(400, f"Ставка должна быть от {MIN_BET} до {MAX_BET:,} GOLD".replace(",", " "))
+    request_id = str(body.get("requestId", ""))
+    if len(request_id) < 12 or len(request_id) > 80: raise HTTPException(400, "Некорректный идентификатор игры")
+    if game not in ("roulette", "dice", "coin", "blackjack"): raise HTTPException(400, "Неизвестная игра")
+    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        async with db.execute("SELECT game, bet, choice, result_json, payout, net, balance_after FROM casino_games WHERE request_id=? AND telegram_id=?", (request_id, telegram_id)) as cur:
+            previous = await cur.fetchone()
+        if previous:
+            await db.commit()
+            return {"game": previous[0], "bet": previous[1], "choice": previous[2], "result": json.loads(previous[3]), "payout": previous[4], "net": previous[5], "balance": str(gold_to_int(previous[6])), "duplicate": True}
+        async with db.execute("SELECT gold FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
+            player = await cur.fetchone()
+        if not player:
+            await db.rollback(); raise HTTPException(401, "Сначала открой профиль заново")
+        current_balance = gold_to_int(player[0])
+        if current_balance < bet:
+            await db.rollback(); raise HTTPException(400, "Недостаточно GOLD для этой ставки")
+        result, multiplier = resolve_game(game, choice)
+        payout = int(bet * multiplier)
+        net = payout - bet
+        balance = current_balance + net
+        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", ("G" + str(balance), telegram_id))
+        await db.execute("INSERT INTO casino_games (request_id, telegram_id, game, bet, choice, result_json, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, game, bet, choice, json.dumps(result, ensure_ascii=False), payout, net, "G" + str(balance)))
+        await db.commit()
+    return {"game": game, "bet": bet, "choice": choice, "result": result, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
+
+@app.post("/api/games/history")
+async def games_history(request: Request):
+    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT game, bet, result_json, payout, net, created_at FROM casino_games WHERE telegram_id=? ORDER BY id DESC LIMIT 20", (telegram_id,)) as cur:
+            rows = await cur.fetchall()
+    return {"games": [{"game": r[0], "bet": r[1], "result": json.loads(r[2]), "payout": r[3], "net": r[4], "created_at": r[5]} for r in rows]}
+
 @app.post("/api/slots/history")
 async def slots_history(request: Request):
     if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
@@ -175,4 +276,4 @@ async def slots_history(request: Request):
 
 @app.get("/api/config")
 async def config():
-    return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "slots"}
+    return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin"]}
