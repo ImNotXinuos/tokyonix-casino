@@ -375,7 +375,7 @@ function renderCrashState(data) {
   stage.classList.toggle("crash-ended",crashed);
   $("crashRoundId").textContent="Раунд #"+data.round_id;
   const wager=data.bet;
-  $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Забрал x"+Number(wager.cashout_multiplier).toFixed(2)+" · +"+fmt(wager.net)+" GOLD":"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
+  $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Выигрыш +"+fmt(wager.net)+" GOLD · забрал на x"+Number(wager.cashout_multiplier).toFixed(2):"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
   $("crashBet").hidden=!(data.status==="betting"&&!wager);
   $("crashBet").disabled=crashActionBusy;
   $("crashBet").textContent="🚀 ПОСТАВИТЬ СТАВКУ";
@@ -384,7 +384,7 @@ function renderCrashState(data) {
   crashLastCashoutText="";
   if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята":"Успей поставить до начала раунда.";
   else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Кнопка вывода работает сразу. Множитель на экране анимируется плавно, результат подтверждает сервер.";
-  else if(wager?.status==="cashed_out") $("crashNote").textContent="Выплата зафиксирована: +"+fmt(wager.net)+" GOLD. Можешь дождаться следующего раунда.";
+  else if(wager?.status==="cashed_out") $("crashNote").textContent="";
   else if(wager?.status==="lost") $("crashNote").textContent="Краш! Ставка этого раунда проиграла.";
   else if(data.status==="running") $("crashNote").textContent="Раунд уже идёт. Следующий раунд скоро откроет приём ставок.";
   else $("crashNote").textContent="Новый раунд скоро начнётся. Результат уже зафиксирован сервером.";
@@ -498,7 +498,8 @@ $("crashCashout").addEventListener("click",async()=>{
     showBalance(data.balance);
     crashCurrentState={...crashCurrentState,balance:data.balance,bet:{...wager,status:"cashed_out",payout:data.payout,net:data.net,cashout_multiplier:data.multiplier}};
     renderCrashState(crashCurrentState);
-    $("crashNote").textContent="Успешно! Ты забрал x"+Number(data.multiplier).toFixed(2)+" · выплата "+fmt(data.payout)+" GOLD.";
+    $("crashNote").textContent="";
+    $("crashBetInfo").textContent="Выигрыш +"+fmt(data.net)+" GOLD · забрал на x"+Number(data.multiplier).toFixed(2);
     // Non-critical panels refresh in the background; they never block the game controls.
     Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]).catch(()=>{});
   } catch(e) {
