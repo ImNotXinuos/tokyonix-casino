@@ -352,7 +352,7 @@ async def home():
         return f.read()
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
     return {"status": "ok", "app": "TOKYONIX CASINO", "database": "postgresql" if pool else "disconnected"}
 
