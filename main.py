@@ -72,6 +72,14 @@ async def init_db():
             choice TEXT NOT NULL, result_json TEXT NOT NULL, payout TEXT NOT NULL,
             net TEXT NOT NULL, balance_after TEXT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS transactions (
+            id BIGSERIAL PRIMARY KEY, telegram_id BIGINT NOT NULL, kind TEXT NOT NULL,
+            amount TEXT NOT NULL, balance_after TEXT NOT NULL, description TEXT NOT NULL,
+            reference_id TEXT UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS daily_claims (
+            telegram_id BIGINT NOT NULL, claim_date DATE NOT NULL,
+            amount TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (telegram_id, claim_date))""")
         # Safe upgrades for databases created by earlier versions.
         for table, columns in {
             "players": {"gold": "TEXT"},
@@ -267,6 +275,10 @@ async def play_slots(request: Request):
                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)""",
                 request_id, telegram_id, str(bet), json.dumps(symbols, ensure_ascii=False),
                 str(multiplier), str(payout), str(net), "G" + str(balance))
+            await db.execute("""INSERT INTO transactions
+                (telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
+                telegram_id,str(net),"G"+str(balance),"Слоты · ставка "+str(bet),"slot:"+request_id)
     return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
 
 
@@ -373,6 +385,10 @@ async def play_game(request: Request):
                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""",
                 request_id, telegram_id, game, str(bet), choice, json.dumps(result, ensure_ascii=False),
                 str(payout), str(net), "G" + str(balance))
+            await db.execute("""INSERT INTO transactions
+                (telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
+                telegram_id,str(net),"G"+str(balance),game+" · ставка "+str(bet),"game:"+request_id)
     return {"game": game, "bet": bet, "choice": choice, "result": result, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
 
 
@@ -399,6 +415,68 @@ async def slots_history(request: Request):
     return {"games": [{"bet": gold_to_int(r["bet"]), "symbols": json.loads(r["symbols"]),
         "multiplier": gold_to_int(r["multiplier"]), "payout": gold_to_int(r["payout"]),
         "net": gold_to_int(r["net"]), "created_at": r["created_at"].isoformat()} for r in rows]}
+
+
+
+
+DAILY_REWARD = 100
+
+@app.post("/api/daily/claim")
+async def claim_daily_reward(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        async with db.transaction():
+            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            if not player:
+                raise HTTPException(401, "Сначала открой профиль заново")
+            today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
+            existing = await db.fetchrow("SELECT amount FROM daily_claims WHERE telegram_id=$1 AND claim_date=$2", telegram_id, today)
+            if existing:
+                return {"claimed": False, "amount": gold_to_int(existing["amount"]), "balance": str(gold_to_int(player["gold"])), "message": "Ежедневная награда уже получена сегодня"}
+            amount = DAILY_REWARD
+            balance = gold_to_int(player["gold"]) + amount
+            await db.execute("UPDATE players SET gold=$1, xp=xp+5, level=((xp+5)/100)+1 WHERE telegram_id=$2", "G"+str(balance), telegram_id)
+            await db.execute("INSERT INTO daily_claims (telegram_id,claim_date,amount) VALUES ($1,$2,$3)", telegram_id, today, str(amount))
+            await db.execute("""INSERT INTO transactions
+                (telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES ($1,'daily',$2,$3,'Ежедневная награда',$4)""",
+                telegram_id,str(amount),"G"+str(balance),"daily:"+str(telegram_id)+":"+str(today))
+    return {"claimed": True, "amount": amount, "balance": str(balance), "message": "Ежедневная награда начислена"}
+
+@app.post("/api/profile/stats")
+async def profile_stats(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        player = await db.fetchrow("SELECT telegram_id,username,first_name,gold,xp,level,created_at FROM players WHERE telegram_id=$1", telegram_id)
+        if not player:
+            raise HTTPException(404, "Профиль не найден")
+        slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
+        other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
+        wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
+    return {"player":{"id":player["telegram_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+
+@app.post("/api/transactions")
+async def transaction_history(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("SELECT kind,amount,balance_after,description,created_at FROM transactions WHERE telegram_id=$1 ORDER BY id DESC LIMIT 50", telegram_id)
+    return {"transactions":[{"kind":r["kind"],"amount":gold_to_int(r["amount"]),"balance":str(gold_to_int(r["balance_after"])),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in rows]}
+
+@app.post("/api/leaderboard")
+async def leaderboard(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("SELECT telegram_id,username,first_name,gold,level FROM players ORDER BY substring(gold from 2)::numeric DESC LIMIT 20")
+        place = await db.fetchval("SELECT COUNT(*)+1 FROM players WHERE substring(gold from 2)::numeric > (SELECT substring(gold from 2)::numeric FROM players WHERE telegram_id=$1)", telegram_id)
+    return {"players":[{"id":r["telegram_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(gold_to_int(r["gold"])),"level":r["level"]} for r in rows],"place":int(place)}
 
 
 @app.get("/api/config")
