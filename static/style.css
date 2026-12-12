@@ -1380,3 +1380,19 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .profile-trade-panel label{display:grid;gap:6px;font-size:11px;font-weight:700}
 .profile-trade-panel [hidden]{display:none!important}
 .profile-trade-note{margin-top:14px;padding:10px;border:1px solid var(--season-line);border-radius:12px}
+
+
+/* SETTINGS, SOUND AND AVATAR DECORATIONS */
+.sound-toggle,.sound-volume{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--season-ink);font-size:12px}
+.sound-toggle input{width:18px;height:18px;accent-color:var(--season-a)}
+.sound-volume{justify-content:space-between}
+.sound-volume input{width:58%;accent-color:var(--season-a)}
+.market-item{display:block}
+.market-item-info{width:100%}
+.avatar-decoration{position:absolute;z-index:3;top:-15px;right:-8px;display:grid;place-items:center;min-width:25px;min-height:25px;padding:2px;border-radius:50%;font-size:20px;line-height:1;background:linear-gradient(145deg,#ffe6a0,#bd812e);box-shadow:0 2px 9px #0009,0 0 10px #ffd36a77;pointer-events:none}
+.avatar-decoration img{width:27px;height:27px;object-fit:contain}
+.profile-avatar,.public-player-avatar{position:relative;overflow:visible}
+.effect-avatar.decoration-demo{overflow:visible;border-radius:50%;background:transparent}
+.settings-screen .setting-card{scroll-margin-top:12px}
+
+@keyframes nickname-rainbow{from{background-position:0 0}to{background-position:200% 0}}
