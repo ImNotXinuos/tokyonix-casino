@@ -31,6 +31,14 @@ document.addEventListener("click", event => {
     loadAdminPlayers(true);
     return;
   }
+  const adminSavePlayerButton = target.closest("#admSavePlayer");
+  if (adminSavePlayerButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    saveAdminPlayer();
+    return;
+  }
   const adminPlayerButton = target.closest("#admPlayerList [data-admin-player]");
   if (adminPlayerButton) {
     event.preventDefault();
@@ -1339,7 +1347,6 @@ async function saveAdminPlayer(){
       const fresh=await api("/api/profile/stats");
       applyPlayerData(fresh.player);
     }
-    selectAdminPlayer(id);
   }catch(e){adminMessage(e.message,true);}
 }
 async function loadAdminPlayerTransactions(){
