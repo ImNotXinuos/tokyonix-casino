@@ -150,7 +150,7 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"uptempo",searchTags:["uptempo"],matchTags:["uptempo"],excludeTags:["hardstyle","jumpstyle","frenchcore","hardcore","gabber","chill","chillout","lofi","ambient"]},
+  {id:"uptempo",searchTags:["uptempo"],matchTags:["uptempo"],excludeTags:["hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
   {id:"hardcore",searchTags:["hardcore","gabber"],matchTags:["hardcore","gabber"],excludeTags:["uptempo","hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
   {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],matchTags:["jumpstyle","hardstyle","frenchcore"],excludeTags:["uptempo","hardcore","gabber","chill","chillout","lofi","ambient"]},
   {id:"phonk",searchTags:["phonk"],matchTags:["phonk"],excludeTags:["chill","chillout","lofi","ambient","lo-fi"],preferTags:["house","aggressive","hard","drift"]}
