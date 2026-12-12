@@ -50,7 +50,7 @@ function itemEffectPreview(item,caption="Так будет выглядеть п
   if(type==="avatar")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👤"))+'</span><span>Игрок</span><small>'+esc(caption)+' · аватар профиля</small></div>';
   const image=safeImageUrl(item.image_url);
   const icon=image?'<span class="effect-avatar effect-item-image"><img src="'+image+'" alt=""></span>':'<span class="effect-avatar">🎁</span>';
-  return '<div class="daily-name-preview item-demo-preview">'+icon+'<span>'+esc(item.name||"Предмет")+'</span><small>'+esc(caption)+'</small></div>';
+  return '<div class="daily-name-preview item-demo-preview">'+icon+'<span>'+esc(cleanItemText(item.name,"Предмет"))+'</span><small>'+esc(caption)+'</small></div>';
 }
 function nicknameColorStyle(value){
   return value? 'style="color:'+safeNicknameColor(value)+'"':"";
