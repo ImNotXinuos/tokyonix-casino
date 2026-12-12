@@ -56,8 +56,17 @@ async function loadProgress() {
 async function loadLeaders() {
   try {
     const data=await api("/api/leaderboard");
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row"><div><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Уровень '+p.level+'</small></div><strong>'+fmt(p.gold)+' GOLD</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
-  } catch(e) { $("leaderList").innerHTML='<p class="muted">'+e.message+'</p>'; }
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<button type="button" class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.gold)+' GOLD</strong></button>').join("")||'<p class="muted">Пока нет игроков.</p>';
+  } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
+}
+async function openPlayerProfile(playerId) {
+  $("publicPlayerProfile").innerHTML='<p class="muted">Загружаем профиль игрока…</p>';
+  setScreen("player-profile");
+  try {
+    const data=await api("/api/player/profile",{player_id:Number(playerId)});
+    const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar">'+esc((p.first_name||"И").slice(0,1).toUpperCase())+'</div><div><h2>'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
+  } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 async function loadTransactions() {
   try {
@@ -88,7 +97,7 @@ async function boot() {
     if(data.is_admin){$("adminEntry").hidden=false;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
-    applyPlayerData(p); $("playerid").textContent=`ID: ${p.id}`;
+    applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
     setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress()]);
   } catch(e) { $("status").textContent=e.message; }
 }
@@ -153,6 +162,8 @@ function setScreen(screen) {
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>setScreen(button.dataset.tab)));
+$("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
+$("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
   const theme=button.dataset.theme;
   document.body.dataset.season=theme;
