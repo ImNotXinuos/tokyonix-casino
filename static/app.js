@@ -129,13 +129,18 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
+const APP_CACHE_VERSION=1;
+const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","taskList","achievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
+function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
+function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
+function restoreAppCache(){const key=appCacheKey();if(!key)return false;try{const s=JSON.parse(localStorage.getItem(key)||"null");if(!s||s.version!==APP_CACHE_VERSION||!s.elements||Date.now()-Number(s.savedAt||0)>7*24*60*60*1000)return false;for(const [id,v] of Object.entries(s.elements)){const el=$(id);if(!el||!v)continue;if(typeof v.html==="string")el.innerHTML=v.html;if(typeof v.className==="string")el.className=v.className;if(v.style===null)el.removeAttribute("style");else if(typeof v.style==="string")el.setAttribute("style",v.style);}if(Array.isArray(s.marketItemsCache))marketItemsCache=s.marketItemsCache;if(typeof s.recordType==="string")recordType=s.recordType;if(typeof s.activityCategory==="string")activityCategory=s.activityCategory;$("status").textContent="Показываю сохранённые данные · обновляю…";return true;}catch{return false;}}
 async function api(path, payload = {}) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.detail || "Ошибка запроса");
   return data;
 }
-function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); }
+function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); saveAppCache(); }
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
@@ -144,6 +149,7 @@ function applyPlayerData(player) {
   if (player.level != null) $("level").textContent = fmt(player.level);
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
   if ($("profileVip")) $("profileVip").textContent = player.vip ? "АКТИВЕН" : "НЕТ";
+  saveAppCache();
 }
 async function loadProfileFeatures() {
   try {
@@ -164,6 +170,7 @@ async function loadProfileFeatures() {
     if($("statLosses"))$("statLosses").textContent=fmt(data.stats.losses);
     if($("statWinRate"))$("statWinRate").textContent=data.stats.win_rate+"%";
     if($("statBiggestWin"))$("statBiggestWin").textContent=fmt(data.stats.biggest_win)+" G";
+    saveAppCache();
   } catch(e) { $("statGames").textContent="—"; }
 }
 
@@ -177,6 +184,7 @@ async function loadProgress() {
     }).join("");
     $("taskList").innerHTML=render(data.tasks)||'<p class="muted">Заданий пока нет.</p>';
     $("achievementList").innerHTML=render(data.achievements)||'<p class="muted">Достижений пока нет.</p>';
+    saveAppCache();
     document.querySelectorAll(".claim-reward").forEach(button=>button.addEventListener("click",async()=>{
       button.disabled=true;
       try{const result=await api("/api/progress/claim",{id:button.dataset.reward});showBalance(result.balance);await loadProgress();await loadProfileFeatures();await loadTransactions();await loadLeaders();}
@@ -195,6 +203,7 @@ async function loadLeaders(type=recordType) {
     $("recordLabel").textContent="Рейтинг: "+data.record_label;
     $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
     document.querySelectorAll("[data-record-type]").forEach(b=>b.classList.toggle("active",b.dataset.recordType===type));
+    saveAppCache();
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 async function openPlayerProfile(playerId) {
@@ -233,7 +242,7 @@ function renderMarketItems(){
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
-  try{const d=await api("/api/market");marketItemsCache=d.items||[];renderMarketItems();}
+  try{const d=await api("/api/market");marketItemsCache=d.items||[];renderMarketItems();saveAppCache();}
   catch(e){$("marketItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 async function loadInventory(){
@@ -247,6 +256,7 @@ async function loadInventory(){
       const equipable=["avatar","frame","nickname_color","nickname_font","prefix","decoration"].includes(item.type);
       return '<div class="inventory-item">'+(safeImageUrl(item.image_url)?'<img class="inventory-thumb" src="'+safeImageUrl(item.image_url)+'" alt="">':'')+'<div class="inventory-item-info"><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small>'+itemEffectPreview(item,"Предпросмотр эффекта предмета")+'</div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
+    saveAppCache();
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 async function buyMarketItem(id,button){
@@ -265,6 +275,7 @@ async function loadActivity(){
   try{
     const d=await api("/api/activity",{category:activityCategory,date_from:$("activityFrom").value,date_to:$("activityTo").value});
     $("activityList").innerHTML=d.items.map(x=>'<div class="history-row"><div><b>'+esc(x.description)+'</b><small>'+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(Number(x.amount)>=0?"positive":"negative")+'">'+(Number(x.amount)>0?"+":"")+fmt(x.amount)+' G</strong></div>').join("")||'<p class="muted">За выбранный период операций нет.</p>';
+    saveAppCache();
   }catch(e){$("activityList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 async function loadTransactions(){return loadActivity();}
@@ -280,6 +291,7 @@ async function loadDailyShowcase(){
     $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
     tick();if(window.dailyTimer)clearInterval(window.dailyTimer);window.dailyTimer=setInterval(tick,1000);
+    saveAppCache();
   }catch(e){$("dailyItem").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
@@ -289,6 +301,8 @@ async function loadHistory(){return loadActivity();}
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
+  restoreAppCache();
+  setBusy(true);
   try {
     const data=await api("/api/login"); const p=data.player;
     if(data.is_admin){$("adminEntry").hidden=false;}
@@ -303,7 +317,10 @@ async function boot() {
       crashPrefetchedState=data;
       if(selectedGame==="crash"&&!crashCurrentState)renderCrashState(data);
     }).catch(()=>{});
-    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
+    setBusy(false);
+    // loadHistory duplicates loadActivity; avoid sending the same query twice.
+    await Promise.all([loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
+    saveAppCache();
   } catch(e) { $("status").textContent=e.message; }
 }
 const CRASH_GROWTH_RATE = 0.12;
@@ -500,9 +517,9 @@ $("crashCashout").addEventListener("click",async()=>{
   const clickMultiplier=Math.exp(clickElapsed*CRASH_GROWTH_RATE);
   cashoutButton.disabled=true;
   cashoutButton.classList.add("cashout-pending");
-  cashoutButton.textContent="⏳ ЗАБИРАЮ...";
-  $("crashBetInfo").textContent="⏳ Запрос на вывод · x"+clickMultiplier.toFixed(2);
-  $("crashNote").textContent="Нажатие принято · подтверждаю вывод…";
+  cashoutButton.textContent="✓ ЗАБРАЛ · x"+clickMultiplier.toFixed(2);
+  $("crashBetInfo").textContent="Вывод на x"+clickMultiplier.toFixed(2)+" · подтверждаю выплату…";
+  $("crashNote").textContent="Моментально показываю момент нажатия · жду подтверждение сервера…";
   try {
     const data=await api("/api/crash/cashout",{roundId,clickElapsed});
     showBalance(data.balance);
