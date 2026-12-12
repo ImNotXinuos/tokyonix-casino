@@ -295,7 +295,10 @@ function renderCrashState(data) {
   $("crashCashout").disabled=crashActionBusy;
   $("crashCashout").textContent="💰 ЗАБРАТЬ "+fmt(Math.floor(Number(wager?.amount||0)*multiplier))+" GOLD";
   if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята. Раунд скоро начнётся.":"Успей поставить до начала раунда.";
-  else if(data.status==="running") $("crashNote").textContent=wager?.status==="pending"?"Нажми «Забрать», чтобы зафиксировать выплату. Если множитель обгонит краш — ставка сгорит.":"Раунд уже идёт. Следующий раунд скоро откроет приём ставок.";
+  else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Нажми «Забрать», чтобы зафиксировать выплату. Если множитель обгонит краш — ставка сгорит.";
+  else if(wager?.status==="cashed_out") $("crashNote").textContent="Выплата зафиксирована: +"+fmt(wager.net)+" GOLD. Можешь дождаться следующего раунда.";
+  else if(wager?.status==="lost") $("crashNote").textContent="Краш! Ставка этого раунда проиграла.";
+  else if(data.status==="running") $("crashNote").textContent="Раунд уже идёт. Следующий раунд скоро откроет приём ставок.";
   else $("crashNote").textContent="Новый раунд скоро начнётся. Результат уже зафиксирован сервером.";
 }
 async function refreshCrashState() {
