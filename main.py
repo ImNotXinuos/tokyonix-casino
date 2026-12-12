@@ -678,8 +678,8 @@ async def admin_update_player(request: Request):
     body, admin_id = await require_admin(request)
     try: target_id = int(body.get("target_id",0))
     except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
-    if target_id <= 0 or str(target_id) == ADMIN_TELEGRAM_ID:
-        raise HTTPException(400,"Нельзя изменить этот профиль")
+    if target_id <= 0:
+        raise HTTPException(400,"Некорректный Telegram ID")
     async with pool.acquire() as db:
         async with db.transaction():
             player = await db.fetchrow("SELECT gold,xp,level,is_banned,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
@@ -696,6 +696,8 @@ async def admin_update_player(request: Request):
             if xp < 0 or level < 1 or level > 1000000: raise HTTPException(400,"Некорректные XP или уровень")
             banned = bool(body.get("banned",player["is_banned"]))
             vip = bool(body.get("vip",player["is_vip"]))
+            if target_id == admin_id and banned:
+                raise HTTPException(400,"Владелец не может заблокировать собственный аккаунт")
             await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3,is_banned=$4,is_vip=$5 WHERE telegram_id=$6",
                 "G"+str(new_gold),xp,level,banned,vip,target_id)
             diff=new_gold-gold_to_int(player["gold"])
