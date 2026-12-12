@@ -1614,3 +1614,52 @@ body[data-season="autumn"] button.game-tab.active{
   background-image:repeating-linear-gradient(8deg,#ffe2b622 0 1px,transparent 1px 6px),linear-gradient(105deg,#ffc875,#d17a3e 55%,#8f4329)!important;
   background-blend-mode:soft-light,normal;
 }
+
+
+/* AUTUMN MATERIAL REWORK — visible walnut wood, embossed leather and copper */
+body[data-season="autumn"] button,
+body[data-season="autumn"] select,
+body[data-season="autumn"] [role="button"]{
+  color:#fff0dc!important;
+  border:1px solid #d18a52!important;
+  background-color:#472719!important;
+  background-image:
+    repeating-linear-gradient(3deg,transparent 0 5px,#f6c17a22 6px,#2a120b20 7px,transparent 9px 13px),
+    repeating-linear-gradient(91deg,#f3bd7420 0 1px,transparent 1px 5px,#160a0622 6px,transparent 9px 13px),
+    radial-gradient(ellipse at 18% 18%,#d98a4a55 0,transparent 38%),
+    radial-gradient(ellipse at 82% 86%,#1b0b0788 0,transparent 46%),
+    linear-gradient(145deg,#754326 0%,#4c2919 48%,#2b160f 100%)!important;
+  background-blend-mode:screen,overlay,normal,normal,normal!important;
+  box-shadow:
+    inset 0 1px 0 #ffe0ad99,
+    inset 0 0 0 1px #e6a56a44,
+    inset 0 -5px 10px #170904bb,
+    0 3px 12px #08040388!important;
+  text-shadow:0 1px 2px #1a0905aa;
+}
+body[data-season="autumn"] button.spin,
+body[data-season="autumn"] button.game-tab.active{
+  color:#fff8ec!important;
+  background-image:
+    repeating-linear-gradient(4deg,transparent 0 5px,#fff0c52b 6px,#6d321c33 7px,transparent 9px 13px),
+    repeating-linear-gradient(92deg,#fff0c522 0 1px,transparent 1px 6px,#6b321e22 7px,transparent 10px 14px),
+    linear-gradient(110deg,#f2b65f 0%,#c8753d 48%,#873d25 100%)!important;
+  background-blend-mode:overlay,soft-light,normal!important;
+  border-color:#e5a15e!important;
+  box-shadow:inset 0 1px 0 #fff0c9cc,inset 0 -5px 10px #58241199,0 5px 16px #a84e2d66!important;
+}
+body[data-season="autumn"] button:before,
+body[data-season="autumn"] select:before,
+body[data-season="autumn"] [role="button"]:before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border:1px solid #f2c18444;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:.9;
+}
+body[data-season="autumn"] button:active,
+body[data-season="autumn"] [role="button"]:active{
+  filter:brightness(1.13) saturate(1.08);
+}
