@@ -162,7 +162,7 @@ async function boot() {
     const data=await api("/api/login"); const p=data.player;
     if(data.is_admin){$("adminEntry").hidden=false;}
     if(data.account_deleted){$("status").textContent="Этот аккаунт удалён. Восстановить его может только владелец.";return;}
-    if(data.banned){$("status").textContent="Аккаунт заблокирован: "+(data.ban_reason||"причина не указана");return;}
+    if(data.banned){$("status").textContent="Аккаунт заблокирован."; $("banReasonText").textContent=data.ban_reason||"Причина не указана администрацией."; $("banUntilText").textContent=data.ban_until?"Блокировка действует до "+new Date(data.ban_until).toLocaleString("ru-RU"):"Блокировка бессрочная."; $("banOverlay").hidden=false; document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true); return;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
@@ -320,12 +320,13 @@ function selectAdminPlayer(id){
   $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
   $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
   $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
+  $("admBanReason").value=p.ban_reason||"";$("admBanHours").value=0;$("admWarningCount").value=p.warning_count||0;
   $("admPlayerTxList").innerHTML="";
 }
 async function saveAdminPlayer(){
   const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
   try{
-    const saved=await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked});
+    const saved=await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked,ban_reason:$("admBanReason").value,ban_hours:$("admBanHours").value,warning_count:$("admWarningCount").value});
     if (String(id) === currentPlayerId) applyPlayerData(saved.player);
     adminMessage("✓ Изменения успешно применены и сохранены.",false,true);
     await Promise.all([loadAdminPlayers(),loadAdminOverview()]);
