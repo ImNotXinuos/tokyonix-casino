@@ -936,8 +936,12 @@ async def admin_market(request: Request):
     async with pool.acquire() as db:
         if action=="delete":
             item_id=int(body.get("id",0))
-            await db.execute("DELETE FROM market_items WHERE id=$1",item_id)
-            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'market_delete',$2,'{}'::jsonb)",admin_id,item_id)
+            owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE item_id=$1)",item_id)
+            if owned:
+                await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE id=$1",item_id)
+            else:
+                await db.execute("DELETE FROM market_items WHERE id=$1",item_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'market_delete',$2,$3::jsonb)",admin_id,item_id,json.dumps({"archived":bool(owned)}))
         elif action=="save":
             item_id=int(body.get("id",0) or 0)
             name=str(body.get("name","")).strip()[:100]
@@ -946,6 +950,8 @@ async def admin_market(request: Request):
             item_type=str(body.get("item_type","collectible")).strip()
             effect_value=str(body.get("effect_value","")).strip()[:120]
             if item_type not in {"avatar","frame","nickname_color","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
+            if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
+                raise HTTPException(400,"Для рамки и цвета ника укажи HEX-цвет, например #ffcc66")
             try: gold=int(body.get("price_gold",0)); stars=int(body.get("price_stars",0))
             except (TypeError,ValueError): raise HTTPException(400,"Цена должна быть числом")
             enabled=bool(body.get("enabled",True))
