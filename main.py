@@ -88,6 +88,8 @@ async def init_db():
             telegram_id BIGINT NOT NULL, reward_key TEXT NOT NULL, claim_date DATE NOT NULL,
             amount TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY (telegram_id, reward_key, claim_date))""")
+        # The gold type migration must temporarily remove this trigger; it is recreated below.
+        await db.execute("DROP TRIGGER IF EXISTS players_gold_record_sync ON players")
         # Safe upgrades for databases created by earlier versions.
         for table, columns in {
             "players": {"gold": "TEXT"},
