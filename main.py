@@ -437,7 +437,7 @@ async def claim_daily_reward(request: Request):
                 return {"claimed": False, "amount": gold_to_int(existing["amount"]), "balance": str(gold_to_int(player["gold"])), "message": "Ежедневная награда уже получена сегодня"}
             amount = DAILY_REWARD
             balance = gold_to_int(player["gold"]) + amount
-            await db.execute("UPDATE players SET gold=$1, xp=xp+5, level=((xp+6)/100)+1 WHERE telegram_id=$2", "G"+str(balance), telegram_id)
+            await db.execute("UPDATE players SET gold=$1, xp=xp+5, level=((xp+5)/100)+1 WHERE telegram_id=$2", "G"+str(balance), telegram_id)
             await db.execute("INSERT INTO daily_claims (telegram_id,claim_date,amount) VALUES ($1,$2,$3)", telegram_id, today, str(amount))
             await db.execute("""INSERT INTO transactions
                 (telegram_id,kind,amount,balance_after,description,reference_id)
@@ -474,8 +474,8 @@ async def leaderboard(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        rows = await db.fetch("SELECT telegram_id,username,first_name,gold,level FROM players ORDER BY gold DESC LIMIT 20")
-        place = await db.fetchval("SELECT COUNT(*)+1 FROM players WHERE gold::text::numeric > (SELECT gold::text::numeric FROM players WHERE telegram_id=$1)", telegram_id)
+        rows = await db.fetch("SELECT telegram_id,username,first_name,gold,level FROM players ORDER BY substring(gold from 2)::numeric DESC LIMIT 20")
+        place = await db.fetchval("SELECT COUNT(*)+1 FROM players WHERE substring(gold from 2)::numeric > (SELECT substring(gold from 2)::numeric FROM players WHERE telegram_id=$1)", telegram_id)
     return {"players":[{"id":r["telegram_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(gold_to_int(r["gold"])),"level":r["level"]} for r in rows],"place":int(place)}
 
 
