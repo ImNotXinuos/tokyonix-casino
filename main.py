@@ -153,6 +153,7 @@ async def init_db():
         await db.execute("CREATE INDEX IF NOT EXISTS auction_active_idx ON auction_listings(status,ends_at)")
         await db.execute("CREATE INDEX IF NOT EXISTS global_chat_recent_idx ON global_chat_messages(id DESC)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
+        await db.execute("UPDATE market_items SET item_type='decoration' WHERE item_type='avatar'")
         await db.execute("""CREATE TABLE IF NOT EXISTS player_inventory (
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
@@ -1166,6 +1167,7 @@ async def admin_market(request: Request):
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
             if item_type not in {"avatar","frame","nickname_color","nickname_font","prefix","decoration","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
             if item_type=="nickname_font" and effect_value not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"Выбери один из доступных шрифтов ника")
+            if item_type=="decoration" and not effect_value and not image_url: raise HTTPException(400,"Для украшения укажи символ или ссылку на изображение")
             if item_type=="prefix" and (not effect_value or not description): raise HTTPException(400,"Для префикса укажи символ в значении эффекта и пояснение в описании")
             if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
                 raise HTTPException(400,"Для рамки и цвета ника укажи HEX-цвет, например #ffcc66")
