@@ -328,8 +328,6 @@ document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
-
-$("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
 $("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
