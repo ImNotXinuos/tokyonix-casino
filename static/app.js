@@ -97,6 +97,112 @@ function initSoundSettings(){
   const t=$("soundEnabled"),v=$("soundVolume");if(t){t.checked=soundEnabled;t.addEventListener("change",()=>{soundEnabled=t.checked;saveSoundSettings();if(soundEnabled)playUiSound("success");});}
   if(v){v.value=String(Math.round(soundVolume*100));v.addEventListener("input",()=>{soundVolume=Number(v.value)/100;saveSoundSettings();});}
 }
+
+function initRadioSystem(){
+  const audio=$("radioAudio"),genres=$("radioGenres"),volume=$("radioVolume");
+  if(!audio||!genres)return;
+  radioAudio=audio;
+  try{
+    const v=Number(localStorage.getItem("tokyonix-radio-volume"));
+    if(Number.isFinite(v)&&v>=0&&v<=1)radioVolume=v;
+    const g=localStorage.getItem("tokyonix-radio-genre");
+    if(RADIO_GENRES.some(x=>x.id===g))radioGenre=g;
+    const saved=JSON.parse(localStorage.getItem("tokyonix-radio-station")||"null");
+    if(saved&&saved.url&&saved.url.startsWith("https://")){
+      radioCurrentStation=saved;
+      audio.src=saved.url;
+      $("radioPlayer").hidden=false;
+      $("radioNowPlaying").textContent=saved.name||"Радиостанция";
+      $("radioStatus").textContent="Готово к воспроизведению";
+    }
+  }catch{}
+  audio.volume=radioVolume;
+  if(volume){volume.value=String(Math.round(radioVolume*100));volume.addEventListener("input",()=>{radioVolume=Number(volume.value)/100;audio.volume=radioVolume;try{localStorage.setItem("tokyonix-radio-volume",String(radioVolume));}catch{}});}
+  genres.querySelectorAll("[data-radio-genre]").forEach(b=>b.classList.toggle("active",b.dataset.radioGenre===radioGenre));
+  genres.addEventListener("click",event=>{
+    const b=event.target.closest("[data-radio-genre]");if(!b)return;
+    radioGenre=b.dataset.radioGenre;
+    try{localStorage.setItem("tokyonix-radio-genre",radioGenre);}catch{}
+    genres.querySelectorAll("[data-radio-genre]").forEach(x=>x.classList.toggle("active",x===b));
+    loadRadioStations(radioGenre);
+  });
+  $("radioStations").addEventListener("click",event=>{
+    const b=event.target.closest("[data-radio-station]");if(!b)return;
+    const station=radioStationCache.get(b.dataset.radioStation);if(station)selectRadioStation(station);
+  });
+  $("radioPlay").addEventListener("click",async()=>{
+    if(!radioCurrentStation||!audio.src){$("radioStatus").textContent="Сначала выбери станцию.";return;}
+    if(!audio.paused){audio.pause();return;}
+    try{await audio.play();}catch{$("radioStatus").textContent="Не удалось запустить поток. Попробуй другую станцию.";}
+  });
+  $("radioStop").addEventListener("click",()=>{audio.pause();try{audio.currentTime=0;}catch{}$("radioStatus").textContent="Остановлено";});
+  audio.addEventListener("playing",()=>{$("radioPlayer").classList.add("is-playing");$("radioPlay").textContent="Ⅱ";$("radioStatus").textContent="ЭФИР · ВОСПРОИЗВОДИТСЯ";});
+  audio.addEventListener("pause",()=>{$("radioPlayer").classList.remove("is-playing");$("radioPlay").textContent="▶";if(radioCurrentStation)$("radioStatus").textContent="Пауза";});
+  audio.addEventListener("waiting",()=>{$("radioStatus").textContent="Подключаем эфир…";});
+  audio.addEventListener("error",()=>{$("radioPlayer").classList.remove("is-playing");$("radioPlay").textContent="▶";$("radioStatus").textContent="Поток недоступен. Выбери другую станцию.";});
+  document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
+}
+const RADIO_GENRES=[
+  {id:"uptempo",tag:"uptempo"},
+  {id:"hardcore",tag:"hardcore"},
+  {id:"jumpstyle",tag:"jumpstyle"},
+  {id:"phonk",tag:"phonk"}
+];
+let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0;
+function ensureRadioStations(){if(!radioLoadedGenre||!radioStationCache.size)loadRadioStations(radioGenre);}
+async function loadRadioStations(genre){
+  const host=$("radioStations");if(!host)return;
+  if(radioLoadedGenre===genre&&radioStationCache.size){renderRadioStations();return;}
+  const token=++radioLoadToken,config=RADIO_GENRES.find(x=>x.id===genre)||RADIO_GENRES[0];
+  host.innerHTML='<p class="muted radio-loading">Ищем доступные станции…</p>';
+  radioStationCache=new Map();
+  const servers=["https://de1.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json","https://all.api.radio-browser.info/json"];
+  let stations=null,lastError=null;
+  for(const base of servers){
+    try{
+      const params=new URLSearchParams({tag:config.tag,hidebroken:"true",limit:"40",order:"clickcount",reverse:"true"});
+      const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"}});
+      if(!response.ok)throw new Error("Каталог временно недоступен");
+      const data=await response.json();
+      stations=Array.isArray(data)?data:[];
+      break;
+    }catch(error){lastError=error;}
+  }
+  if(token!==radioLoadToken)return;
+  const playable=(stations||[]).filter(s=>s&&s.stationuuid&&typeof s.url_resolved==="string"&&s.url_resolved.startsWith("https://")&&Number(s.lastcheckok)!==0);
+  playable.forEach(s=>radioStationCache.set(String(s.stationuuid),s));
+  radioLoadedGenre=genre;
+  if(!playable.length){
+    host.innerHTML='<p class="muted">Пока не нашли доступные HTTPS-потоки для этой категории. Попробуй другую станцию позже.</p>';
+    if(lastError)host.innerHTML+='<small class="radio-source-note">Каталог радиостанций сейчас не отвечает.</small>';
+    return;
+  }
+  renderRadioStations();
+}
+function renderRadioStations(){
+  const host=$("radioStations");if(!host)return;
+  const rows=[...radioStationCache.values()];
+  host.innerHTML=rows.map(s=>{
+    const name=cleanItemText(s.name,"Radio station");
+    const tags=cleanItemText((s.tags||"").split(",").slice(0,3).join(" · "),"Прямой эфир");
+    const meta=[s.country,tags,s.bitrate?Number(s.bitrate)+" kbps":""].filter(Boolean).join(" · ");
+    const active=radioCurrentStation&&radioCurrentStation.id===String(s.stationuuid);
+    return '<button type="button" class="radio-station'+(active?' selected':'')+'" data-radio-station="'+esc(s.stationuuid)+'"><span class="radio-station-icon">'+(active?'♫':'▶')+'</span><span class="radio-station-copy"><b>'+esc(name)+'</b><small>'+esc(meta||"Онлайн-радио")+'</small></span><span class="radio-station-action">'+(active?'ВЫБРАНО':'СЛУШАТЬ')+'</span></button>';
+  }).join("");
+}
+async function selectRadioStation(station){
+  const audio=radioAudio;if(!audio)return;
+  const item={id:String(station.stationuuid),name:cleanItemText(station.name,"Radio station"),url:station.url_resolved,genre:radioGenre};
+  if(!item.url||!item.url.startsWith("https://")){$("radioStatus").textContent="Эта станция не поддерживает защищённый поток.";return;}
+  radioCurrentStation=item;
+  $("radioPlayer").hidden=false;
+  $("radioNowPlaying").textContent=item.name;
+  $("radioStatus").textContent="Подключаем эфир…";
+  try{localStorage.setItem("tokyonix-radio-station",JSON.stringify(item));}catch{}
+  audio.pause();audio.src=item.url;audio.load();audio.volume=radioVolume;
+  renderRadioStations();
+  try{await audio.play();}catch{$("radioStatus").textContent="Нажми ▶, чтобы начать воспроизведение.";}
+}
 document.addEventListener("click",event=>{const b=event.target.closest("button");if(!b||b.disabled||b.id==="soundEnabled")return;playUiSound(b.classList.contains("nav-item")?"tab":"click");});
 /* GLOBAL MOTION SYSTEM — smooth interactions and live content updates */
 (function initGlobalMotion(){
@@ -624,6 +730,7 @@ try{
   }
 }catch{}
 initSoundSettings();
+initRadioSystem();
 setScreen("home");
 
 
