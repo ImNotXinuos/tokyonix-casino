@@ -28,6 +28,13 @@ MAX_BET = 1_000_000_000
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
 
+def gold_to_int(value):
+    """Read both legacy SQLite integers and prefixed text balances exactly."""
+    text_value = str(value)
+    if text_value.startswith("G"):
+        text_value = text_value[1:]
+    return int(text_value)
+
 async def init_db():
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("""CREATE TABLE IF NOT EXISTS players (
@@ -118,7 +125,7 @@ async def login(request: Request):
         await db.commit()
         async with db.execute("SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
             row = await cur.fetchone()
-    return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": str(row[3]), "xp": row[4], "level": row[5]}}
+    return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": str(gold_to_int(row[3])), "xp": row[4], "level": row[5]}}
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
 # Triple-match payout multipliers include the returned stake.
@@ -140,20 +147,20 @@ async def play_slots(request: Request):
             previous = await cur.fetchone()
         if previous:
             await db.commit()
-            return {"bet": previous[0], "symbols": json.loads(previous[1]), "multiplier": previous[2], "payout": previous[3], "net": previous[4], "balance": previous[5], "duplicate": True}
+            return {"bet": previous[0], "symbols": json.loads(previous[1]), "multiplier": previous[2], "payout": previous[3], "net": previous[4], "balance": str(gold_to_int(previous[5])), "duplicate": True}
         async with db.execute("SELECT gold FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
             player = await cur.fetchone()
         if not player:
             await db.rollback(); raise HTTPException(401, "Сначала открой профиль заново")
-        if int(player[0]) < bet:
+        if gold_to_int(player[0]) < bet:
             await db.rollback(); raise HTTPException(400, "Недостаточно GOLD для этой ставки")
         symbols = secrets.SystemRandom().choices(SYMBOLS, weights=WEIGHTS, k=3)
         multiplier = MULTIPLIERS[symbols[0]] if symbols[0] == symbols[1] == symbols[2] else 0
         payout = bet * multiplier
         net = payout - bet
-        balance = int(player[0]) + net
-        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", (str(balance), telegram_id))
-        await db.execute("INSERT INTO slot_games (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, bet, json.dumps(symbols, ensure_ascii=False), multiplier, payout, net, str(balance)))
+        balance = gold_to_int(player[0]) + net
+        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", ("G" + str(balance), telegram_id))
+        await db.execute("INSERT INTO slot_games (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, bet, json.dumps(symbols, ensure_ascii=False), multiplier, payout, net, "G" + str(balance)))
         await db.commit()
     return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
 
