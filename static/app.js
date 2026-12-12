@@ -331,7 +331,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=3;
+const APP_CACHE_VERSION=4;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","dailyAchievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
@@ -404,7 +404,7 @@ async function loadProgress() {
   try {
     const data=await api("/api/progress");
     const groups={
-      daily:{achievements:data.daily_achievements,tasks:data.daily_tasks},
+      daily:{achievements:[],tasks:data.daily_tasks},
       weekly:{achievements:data.weekly_achievements,tasks:data.weekly_tasks},
       permanent:{achievements:data.permanent_achievements,tasks:data.permanent_tasks}
     };
@@ -414,6 +414,7 @@ async function loadProgress() {
       return '<div class="progress-card"><div class="progress-top"><div><b>'+esc(item.title)+'</b><small>'+esc(item.description)+'</small></div><strong>+'+fmt(item.reward)+' GOLD</strong></div><div class="progress-track"><i style="width:'+pct+'%"></i></div><div class="progress-bottom">'+action+'</div></div>';
     }).join("");
     const current=groups[achievementPeriod];
+    $("achievementListSection").hidden=achievementPeriod==="daily";
     $("dailyAchievementList").innerHTML=render(current.achievements)||'<p class="muted">Достижений в этой категории пока нет.</p>';
     $("dailyTaskList").innerHTML=render(current.tasks)||'<p class="muted">Заданий в этой категории пока нет.</p>';
     $("achievementPeriodLabel").textContent=achievementPeriod==="daily"?"Обновляется каждый день":achievementPeriod==="weekly"?"Обновляется каждый понедельник":"Не ограничено по времени";
@@ -898,13 +899,10 @@ async function finishGameAnimation(game,result,started){
     $("diceStage").classList.remove("is-rolling");
     const finalPose=diceResultRotation(roll);
     await runElementAnimation(cube,[
-      {transform:"translate3d(-34px,-12px,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)"},
-      {transform:"translate3d(24px,-66px,0) rotateX(410deg) rotateY(530deg) rotateZ(190deg)"},
-      {transform:"translate3d(-12px,-96px,0) rotateX(930deg) rotateY(1120deg) rotateZ(370deg)"},
-      {transform:"translate3d(18px,-42px,0) rotateX(1510deg) rotateY(1710deg) rotateZ(550deg)"},
-      {transform:"translate3d(0,-8px,0) "+finalPose+" rotateZ(720deg)"},
-      {transform:"translate3d(0,0,0) "+finalPose}
-    ],{duration:1750,easing:"cubic-bezier(.12,.78,.18,1)"});
+      {transform:"rotateX(0deg) rotateY(0deg)"},
+      {transform:"rotateX(540deg) rotateY(720deg)"},
+      {transform:finalPose}
+    ],{duration:1050,easing:"cubic-bezier(.18,.72,.2,1)"});
     cube.style.transform=finalPose;
     $("diceFaceLabel").textContent=`ВЫПАЛО ${roll}`;
     $("diceStage").classList.remove("is-rolling");$("diceStage").classList.add("has-result");
