@@ -76,6 +76,7 @@ async function boot() {
   tg.ready(); tg.expand(); initData=tg.initData;
   try {
     const data=await api("/api/login"); const p=data.player;
+    if(data.is_admin){$("adminEntry").hidden=false;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     showBalance(p.gold); $("level").textContent=p.level; $("playerid").textContent=`ID: ${p.id}`;
@@ -178,3 +179,152 @@ $("dailyClaim").addEventListener("click",async()=>{
 $("loadLeaders").addEventListener("click",loadLeaders);
 $("loadTransactions").addEventListener("click",loadTransactions);
 $("refreshProgress").addEventListener("click",loadProgress);
+
+
+// OWNER ADMIN PANEL
+let adminPlayersCache = {};
+let adminItemsCache = {};
+let adminLoaded = false;
+function adminMessage(message, bad=false){
+  const el=$("adminMessage"); if(!el)return;
+  el.textContent=message; el.classList.toggle("error",bad);
+}
+async function openAdminPanel(){
+  try{
+    await api("/api/admin/check");
+    setScreen("admin");
+    adminMessage("Доступ подтверждён сервером. Панель владельца активна.");
+    await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit()]);
+    adminLoaded=true;
+  }catch(e){adminMessage(e.message,true);alert(e.message);}
+}
+function adminTab(name){
+  document.querySelectorAll(".admin-tab").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
+  document.querySelectorAll("[data-admin-section]").forEach(s=>s.hidden=s.dataset.adminSection!==name);
+}
+async function loadAdminOverview(){
+  try{
+    const d=await api("/api/admin/overview");
+    $("admPlayers").textContent=fmt(d.players);$("admActive").textContent=fmt(d.active);
+    $("admGames").textContent=fmt(d.games);$("admGold").textContent=fmt(d.gold);
+    $("admWagered").textContent=fmt(d.wagered);$("admPayouts").textContent=fmt(d.payouts);
+    $("admRecent").innerHTML=d.recent.map(x=>'<div class="history-row"><div><b>'+esc(x.action)+'</b><small>'+esc(x.target_id||"Система")+' · '+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong>ЖУРНАЛ</strong></div>').join("")||'<p class="muted">Действий пока нет.</p>';
+  }catch(e){adminMessage(e.message,true);}
+}
+async function loadAdminPlayers(){
+  try{
+    const d=await api("/api/admin/players",{query:$("admPlayerQuery").value.trim()});
+    adminPlayersCache={};
+    $("admPlayerList").innerHTML=d.players.map(p=>{
+      adminPlayersCache[String(p.id)]=p;
+      return '<button class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>ID '+p.id+(p.username?' · @'+esc(p.username):'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
+    }).join("")||'<p class="muted">Игроки не найдены.</p>';
+    document.querySelectorAll("[data-admin-player]").forEach(b=>b.addEventListener("click",()=>selectAdminPlayer(b.dataset.adminPlayer)));
+  }catch(e){$("admPlayerList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+function selectAdminPlayer(id){
+  const p=adminPlayersCache[String(id)];if(!p)return;
+  $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · ID "+p.id+(p.username?" · @"+p.username:"");
+  $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
+  $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
+  $("admPlayerTxList").innerHTML="";
+}
+async function saveAdminPlayer(){
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  try{
+    await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked});
+    adminMessage("Профиль игрока обновлён. Все изменения записаны в журнал.");
+    await Promise.all([loadAdminPlayers(),loadAdminOverview()]);
+  }catch(e){adminMessage(e.message,true);}
+}
+async function loadAdminPlayerTransactions(){
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  try{
+    const d=await api("/api/admin/player/transactions",{target_id:Number(id)});
+    $("admPlayerTxList").innerHTML=d.transactions.map(t=>'<div class="history-row"><div><b>'+esc(t.description)+'</b><small>'+new Date(t.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(Number(t.amount)>=0?'positive':'negative')+'">'+(Number(t.amount)>0?'+':'')+fmt(t.amount)+' G</strong></div>').join("")||'<p class="muted">Операций нет.</p>';
+  }catch(e){adminMessage(e.message,true);}
+}
+async function loadAdminSettings(){
+  try{
+    const d=await api("/api/admin/settings");const s=d.settings;
+    $("admDailyReward").value=s.daily_reward||1000;$("admMinBet").value=s.min_bet||10;
+    $("admMaxBet").value=s.max_bet||1000000000;$("admStarsRate").value=s.stars_rate||10000;
+  }catch(e){adminMessage(e.message,true);}
+}
+async function saveAdminSettings(){
+  try{
+    await api("/api/admin/settings",{save:true,values:{daily_reward:$("admDailyReward").value,min_bet:$("admMinBet").value,max_bet:$("admMaxBet").value,stars_rate:$("admStarsRate").value}});
+    adminMessage("Настройки экономики сохранены.");
+  }catch(e){adminMessage(e.message,true);}
+}
+async function loadAdminGames(){
+  const names={slots:"🎰 Слоты",roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip"};
+  try{
+    const d=await api("/api/admin/games");
+    $("admGameList").innerHTML=Object.entries(names).map(([k,v])=>'<label class="admin-game-row"><span>'+v+'</span><input type="checkbox" data-admin-game="'+k+'" '+(d.games[k]?'checked':'')+'></label>').join("");
+    document.querySelectorAll("[data-admin-game]").forEach(el=>el.addEventListener("change",async()=>{
+      try{await api("/api/admin/games",{save:true,game:el.dataset.adminGame,enabled:el.checked});adminMessage("Статус игры изменён.");}
+      catch(e){el.checked=!el.checked;adminMessage(e.message,true);}
+    }));
+  }catch(e){$("admGameList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+function resetAdminItem(){
+  $("admItemId").value="";$("admItemName").value="";$("admItemDescription").value="";
+  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemEnabled").checked=true;
+}
+function editAdminItem(id){
+  const p=adminItemsCache[String(id)];if(!p)return;
+  $("admItemId").value=p.id;$("admItemName").value=p.name;$("admItemDescription").value=p.description;
+  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemEnabled").checked=p.enabled;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function loadAdminMarket(){
+  try{
+    const d=await api("/api/admin/market");adminItemsCache={};
+    $("admMarketList").innerHTML=d.items.map(p=>{
+      adminItemsCache[String(p.id)]=p;
+      return '<div class="history-row"><div><b>'+esc(p.name)+'</b><small>'+esc(p.rarity)+' · '+fmt(p.price_gold)+' GOLD · '+p.price_stars+' ⭐ · '+(p.enabled?'доступен':'скрыт')+'</small></div><span class="admin-actions"><button class="small-action" data-item-edit="'+p.id+'">Изменить</button><button class="small-action danger" data-item-delete="'+p.id+'">Удалить</button></span></div>';
+    }).join("")||'<p class="muted">Предметов пока нет.</p>';
+    document.querySelectorAll("[data-item-edit]").forEach(b=>b.addEventListener("click",()=>editAdminItem(b.dataset.itemEdit)));
+    document.querySelectorAll("[data-item-delete]").forEach(b=>b.addEventListener("click",async()=>{
+      if(!confirm("Удалить предмет из рынка?"))return;
+      try{await api("/api/admin/market",{action:"delete",id:Number(b.dataset.itemDelete)});await loadAdminMarket();adminMessage("Предмет удалён.");}
+      catch(e){adminMessage(e.message,true);}
+    }));
+  }catch(e){$("admMarketList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function saveAdminItem(){
+  try{
+    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,enabled:$("admItemEnabled").checked});
+    resetAdminItem();await loadAdminMarket();adminMessage("Предмет сохранён.");
+  }catch(e){adminMessage(e.message,true);}
+}
+async function loadAdminAudit(){
+  try{
+    const d=await api("/api/admin/audit");
+    $("admAuditList").innerHTML=d.actions.map(x=>'<div class="history-row"><div><b>'+esc(x.action)+'</b><small>'+esc(x.target_id||"—")+' · '+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong>LOG</strong></div>').join("")||'<p class="muted">Журнал пуст.</p>';
+  }catch(e){$("admAuditList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function sendAdminBroadcast(){
+  const message=$("admBroadcastMessage").value.trim();if(!message){$("admBroadcastResult").textContent="Напиши текст объявления.";return;}
+  if(!confirm("Отправить это сообщение всем игрокам из базы?"))return;
+  $("admSendBroadcast").disabled=true;
+  try{
+    const d=await api("/api/admin/broadcast",{message});
+    $("admBroadcastResult").textContent='Отправлено: '+d.sent+' · Ошибок: '+d.failed+' · Всего: '+d.total;
+    $("admBroadcastMessage").value="";await loadAdminAudit();
+  }catch(e){$("admBroadcastResult").textContent=e.message;}
+  finally{$("admSendBroadcast").disabled=false;}
+}
+$("adminEntry").addEventListener("click",openAdminPanel);
+$("adminBack").addEventListener("click",()=>setScreen("profile"));
+document.querySelectorAll(".admin-tab").forEach(b=>b.addEventListener("click",()=>adminTab(b.dataset.adminTab)));
+$("admRefreshOverview").addEventListener("click",loadAdminOverview);
+$("admPlayerSearch").addEventListener("click",loadAdminPlayers);
+$("admSavePlayer").addEventListener("click",saveAdminPlayer);
+$("admPlayerTransactions").addEventListener("click",loadAdminPlayerTransactions);
+$("admSaveSettings").addEventListener("click",saveAdminSettings);
+$("admSaveItem").addEventListener("click",saveAdminItem);
+$("admNewItem").addEventListener("click",resetAdminItem);
+$("admRefreshAudit").addEventListener("click",loadAdminAudit);
+$("admSendBroadcast").addEventListener("click",sendAdminBroadcast);

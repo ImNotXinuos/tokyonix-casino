@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#090711"><title>TOKYONIX CASINO</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=season-winter-cleanup-20261212">
+  <link rel="stylesheet" href="/static/style.css?v=admin-spring-repair-20261212">
 </head>
 <body><div class="season-effects" aria-hidden="true"></div><div class="app-shell">
   <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div></header>
@@ -21,6 +21,7 @@
       </div>
       <button class="spin daily-button" id="dailyClaim">🎁 ПОЛУЧИТЬ ЕЖЕДНЕВНЫЕ 1 000 GOLD</button>
       <p class="muted" id="dailyStatus">Каждый день доступна награда +1 000 GOLD и +5 XP.</p>
+      <button class="admin-entry" id="adminEntry" hidden>🛡️ ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>
       <div class="section-heading subheading"><h2>🏆 Лидеры</h2><button class="small-action" id="loadLeaders">Обновить</button></div>
       <div id="leaderList" class="history-list"><p class="muted">Таблица лидеров загружается…</p></div>
       <div class="section-heading subheading"><h2>📒 История операций</h2><button class="small-action" id="loadTransactions">Показать</button></div>
@@ -76,6 +77,93 @@
         </div>
       </div>
     </section>
+
+    <section class="section admin-screen" data-screen="admin">
+      <div class="admin-header">
+        <button class="small-action" id="adminBack">← В профиль</button>
+        <div><span class="admin-kicker">TOKYONIX CONTROL CENTER</span><h2>🛡️ Админ-панель</h2></div>
+        <span class="admin-secure">OWNER</span>
+      </div>
+      <nav class="admin-tabs">
+        <button class="admin-tab active" data-admin-tab="overview">Обзор</button>
+        <button class="admin-tab" data-admin-tab="players">Игроки</button>
+        <button class="admin-tab" data-admin-tab="economy">Экономика</button>
+        <button class="admin-tab" data-admin-tab="market">Рынок</button>
+        <button class="admin-tab" data-admin-tab="games">Игры</button>
+        <button class="admin-tab" data-admin-tab="settings">Настройки</button>
+      </nav>
+      <p class="admin-message" id="adminMessage">Проверка прав владельца…</p>
+      <div class="admin-section" data-admin-section="overview">
+        <div class="admin-stats">
+          <div class="admin-stat"><small>Игроков</small><b id="admPlayers">—</b></div>
+          <div class="admin-stat"><small>Активны за 15 мин</small><b id="admActive">—</b></div>
+          <div class="admin-stat"><small>Всего игр</small><b id="admGames">—</b></div>
+          <div class="admin-stat"><small>GOLD у игроков</small><b id="admGold">—</b></div>
+          <div class="admin-stat"><small>Оборот ставок</small><b id="admWagered">—</b></div>
+          <div class="admin-stat"><small>Выплачено</small><b id="admPayouts">—</b></div>
+        </div>
+        <h3>Последние действия</h3><div id="admRecent" class="history-list"><p class="muted">Загрузка…</p></div>
+        <button class="small-action" id="admRefreshOverview">Обновить обзор</button>
+      </div>
+      <div class="admin-section" data-admin-section="players" hidden>
+        <h3>Управление игроками</h3>
+        <div class="admin-search"><input id="admPlayerQuery" placeholder="Telegram ID, username или имя"><button class="spin" id="admPlayerSearch">Найти</button></div>
+        <div id="admPlayerList" class="history-list"><p class="muted">Загрузка игроков…</p></div>
+        <div class="admin-editor">
+          <h3>Карточка игрока</h3><p class="muted" id="admSelectedPlayer">Выбери игрока из списка.</p>
+          <input id="admTargetId" type="hidden">
+          <label>Баланс GOLD<input id="admGoldInput" type="number" min="0" inputmode="numeric"></label>
+          <label>Опыт XP<input id="admXpInput" type="number" min="0" inputmode="numeric"></label>
+          <label>Уровень<input id="admLevelInput" type="number" min="1" inputmode="numeric"></label>
+          <label class="admin-check"><input id="admBannedInput" type="checkbox"> Заблокировать аккаунт</label>
+          <label class="admin-check"><input id="admVipInput" type="checkbox"> VIP-статус</label>
+          <button class="small-action" id="admPlayerTransactions">История операций игрока</button>
+          <div id="admPlayerTxList" class="history-list"></div>
+          <button class="spin" id="admSavePlayer">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
+        </div>
+      </div>
+      <div class="admin-section" data-admin-section="economy" hidden>
+        <h3>Настройки экономики</h3>
+        <div class="admin-form-grid">
+          <label>Ежедневная награда, GOLD<input id="admDailyReward" type="number" min="0"></label>
+          <label>Минимальная ставка<input id="admMinBet" type="number" min="1"></label>
+          <label>Максимальная ставка<input id="admMaxBet" type="number" min="1"></label>
+          <label>Курс Stars (GOLD за ⭐)<input id="admStarsRate" type="number" min="1"></label>
+        </div>
+        <button class="spin" id="admSaveSettings">СОХРАНИТЬ ЭКОНОМИКУ</button>
+        <p class="muted">Текущий согласованный курс: 1 ⭐ = 10 000 GOLD.</p>
+      </div>
+      <div class="admin-section" data-admin-section="market" hidden>
+        <h3>Предметы рынка</h3>
+        <input id="admItemId" type="hidden">
+        <label>Название<input id="admItemName" maxlength="100" placeholder="Название предмета"></label>
+        <label>Описание<input id="admItemDescription" maxlength="500" placeholder="Описание"></label>
+        <div class="admin-form-grid">
+          <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
+          <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
+          <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
+        </div>
+        <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
+        <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
+        <div id="admMarketList" class="history-list"><p class="muted">Загрузка рынка…</p></div>
+      </div>
+      <div class="admin-section" data-admin-section="games" hidden>
+        <h3>Доступность игр</h3>
+        <p class="muted">Выключенная игра перестанет принимать новые ставки.</p>
+        <div id="admGameList" class="admin-game-list"></div>
+      </div>
+      <div class="admin-section" data-admin-section="settings" hidden>
+        <h3>Рассылка игрокам</h3>
+        <p class="muted">Сообщение будет отправлено всем пользователям, которые запускали Mini App и есть в базе.</p>
+        <textarea id="admBroadcastMessage" rows="4" maxlength="3500" placeholder="Текст объявления…"></textarea>
+        <button class="spin" id="admSendBroadcast">ОТПРАВИТЬ РАССЫЛКУ</button>
+        <p class="muted" id="admBroadcastResult"></p>
+        <h3>Журнал действий администратора</h3>
+        <button class="small-action" id="admRefreshAudit">Обновить журнал</button>
+        <div id="admAuditList" class="history-list"><p class="muted">Загрузка…</p></div>
+      </div>
+    </section>
+
   </main>
   <nav class="bottom-nav" aria-label="Основная навигация">
     <button class="nav-item active" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Главная</small></button>
@@ -84,4 +172,4 @@
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M18 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg><small>Профиль</small></button>
     <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.4-.5a8 8 0 0 1-1.5.9l-.2 1.5h-3l-.2-1.5a8 8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a8 8 0 0 1 1.5-.9l.2-1.5h3l.2 1.5a8 8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
-</div><script src="/static/app.js?v=nav-smooth-20261212"></script></body></html>
+</div><script src="/static/app.js?v=admin-panel-20261212"></script></body></html>

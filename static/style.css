@@ -825,3 +825,81 @@ body[data-season="winter"] .app-shell:after{
   box-shadow:none!important;
   filter:none!important;
 }
+
+
+/* SPRING BACKGROUND REPAIR — one dark canvas, petals and leafy texture only. */
+body[data-season="spring"]{
+  background-color:#0b0a12!important;
+  background-image:
+    radial-gradient(ellipse at 12% 8%,#783b6655 0,transparent 34%),
+    radial-gradient(ellipse at 88% 20%,#315c4350 0,transparent 32%),
+    radial-gradient(ellipse at 50% 75%,#4b294033 0,transparent 48%),
+    linear-gradient(180deg,#170e1d 0%,#100d18 55%,#090711 100%)!important;
+  background-attachment:fixed!important;
+  color:#f7edf5!important;
+}
+body[data-season="spring"] .app-shell{background:transparent!important;color:#f7edf5!important}
+body[data-season="spring"] .app-shell:before,
+body[data-season="spring"] .app-shell:after{display:none!important;content:none!important;background:none!important;box-shadow:none!important}
+body[data-season="spring"] .season-effects{z-index:0!important;opacity:1!important;pointer-events:none!important}
+body[data-season="spring"] .season-effects:before{
+  content:""!important;position:absolute;inset:-18% -8% 0!important;
+  background-image:
+    radial-gradient(ellipse 7px 13px at 30px 35px,#e99fc6dd 96%,transparent),
+    radial-gradient(ellipse 6px 12px at 36px 29px,#fff0f6dd 96%,transparent),
+    radial-gradient(ellipse 5px 10px at 120px 112px,#d88bb5dd 96%,transparent),
+    radial-gradient(ellipse 4px 9px at 126px 106px,#fff5f8dd 96%,transparent),
+    radial-gradient(ellipse 3px 3px at 34px 32px,#e6c46b 96%,transparent),
+    radial-gradient(ellipse 3px 3px at 124px 109px,#e6c46b 96%,transparent)!important;
+  background-size:190px 210px!important;opacity:.62!important;
+  animation:springGardenFall 28s linear infinite!important;
+}
+body[data-season="spring"] .season-effects:after{
+  content:""!important;position:absolute;inset:0!important;pointer-events:none!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='230' viewBox='0 0 260 230'%3E%3Cg fill='%237eb477' fill-opacity='.27' stroke='%23a5cb91' stroke-opacity='.42' stroke-width='1.2'%3E%3Cpath d='M18 28Q45 0 76 18Q65 48 18 28Z'/%3E%3Cpath d='M18 28L76 18' fill='none'/%3E%3Cpath d='M155 92Q179 55 210 72Q199 105 155 92Z'/%3E%3Cpath d='M155 92L210 72' fill='none'/%3E%3Cpath d='M65 190Q93 153 126 173Q105 205 65 190Z'/%3E%3Cpath d='M65 190L126 173' fill='none'/%3E%3Cpath d='M220 210Q233 177 256 184Q250 214 220 210Z'/%3E%3Cpath d='M220 210L256 184' fill='none'/%3E%3C/g%3E%3C/svg%3E")!important;
+  background-size:260px 230px!important;background-repeat:repeat!important;
+  opacity:.46!important;animation:springGardenGlint 32s ease-in-out infinite alternate!important;
+}
+body[data-season="spring"] .balance-card,body[data-season="spring"] .slot-panel,
+body[data-season="spring"] .game-panel,body[data-season="spring"] .profile-tools,
+body[data-season="spring"] .setting-card,body[data-season="spring"] .market-hero,
+body[data-season="spring"] .history-row,body[data-season="spring"] .progress-card{
+  color:#f7edf5!important;background:linear-gradient(145deg,#38243cf2,#17111ff2 72%,#203326)!important;
+  border-color:#93618b!important;
+}
+
+/* OWNER ADMIN PANEL */
+.admin-entry{width:100%;margin-top:14px;padding:15px;border:1px solid #bd8b42;border-radius:14px;
+  color:#fff3d4;background:linear-gradient(110deg,#54351c,#24172a);font-weight:900;letter-spacing:.7px;
+  box-shadow:0 6px 22px #d49b3b22}
+.admin-screen{padding:18px!important;border:1px solid #7955a0!important;border-radius:22px;
+  background:linear-gradient(155deg,#21152f,#100d19 78%)!important;box-shadow:0 18px 45px #0008,0 0 26px #8e55bd22}
+.admin-header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:16px}
+.admin-header h2{margin:4px 0;font-size:21px}.admin-kicker{font-size:9px;letter-spacing:2px;color:#c39a63}
+.admin-secure{font-size:9px;color:#f4d18c;border:1px solid #a87d40;border-radius:20px;padding:6px 8px}
+.admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.admin-tab{padding:10px 4px;border:1px solid #49345f;border-radius:10px;background:#171222;color:#cbb9df;font-size:11px}
+.admin-tab.active{background:linear-gradient(120deg,#8952b8,#543078);border-color:#c49aef;color:white}
+.admin-message{padding:10px 12px;border:1px solid #4d754f;border-radius:10px;background:#17271f;color:#a8e7b4;font-size:11px}
+.admin-message.error{border-color:#9c4c58;background:#321923;color:#ffb6bf}
+.admin-section h3{margin:17px 0 10px;color:#f1d4a0;font-size:15px}
+.admin-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-stat{padding:13px;border:1px solid #49345f;border-radius:13px;background:linear-gradient(145deg,#2b1d3b,#171120)}
+.admin-stat small{display:block;color:#a998bd;font-size:10px}.admin-stat b{display:block;margin-top:7px;color:#f2d18e;font-size:18px;overflow-wrap:anywhere}
+.admin-search{display:flex;gap:7px}.admin-search input{flex:1;min-width:0}
+.admin-screen input:not([type=checkbox]),.admin-screen textarea{width:100%;padding:12px;margin:5px 0 12px;border:1px solid #57416e;border-radius:10px;background:#100c19;color:#fff}
+.admin-screen label{display:block;color:#cbb9df;font-size:11px;margin:8px 0}
+.admin-screen .spin{margin:10px 0;background:linear-gradient(110deg,#b88a46,#7850a5);color:#160f1f}
+.admin-player-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid #392a4b;border-radius:11px;background:#171222;color:#f3eaff}
+.admin-player-row small{display:block;color:#a99ab9;margin-top:4px;font-size:10px}
+.admin-player-row strong{font-size:11px;color:#f0d18e;white-space:nowrap}
+.admin-editor{margin-top:16px;padding:14px;border:1px solid #62477e;border-radius:14px;background:#171120}
+.admin-editor h3{margin-top:0}
+.admin-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-check{display:flex!important;align-items:center;gap:9px}
+.admin-check input,.admin-game-row input{width:19px;height:19px;accent-color:#b88a46}
+.admin-game-list{display:grid;gap:8px}
+.admin-game-row{display:flex!important;justify-content:space-between;align-items:center;padding:13px;border:1px solid #49345f;border-radius:11px;background:#171222}
+.admin-actions{display:flex;gap:5px}.admin-actions .small-action{font-size:10px;padding:7px}
+.admin-actions .danger{border-color:#8c4654;color:#ffb6bf}
+@media(max-width:390px){.admin-header{flex-wrap:wrap}.admin-header>div{flex:1}.admin-form-grid{grid-template-columns:1fr}}
