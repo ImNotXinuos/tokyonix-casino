@@ -173,7 +173,7 @@ async function boot() {
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
-    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity()]);
+    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
@@ -514,7 +514,7 @@ $("sendChat").addEventListener("click",async()=>{
   finally{$("sendChat").disabled=false;}
 });
 $("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
-setInterval(()=>{if(initData){if(activeScreen==="home")loadChat();if(activeScreen==="market"){loadAuction();loadTrades();}}},8000);
+setInterval(()=>{if(initData){if(activeScreen==="home"){loadChat();loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();}}},8000);
 
 $("uploadAvatar").addEventListener("click",async()=>{
   const file=$("avatarFile").files?.[0];if(!file){$("avatarStatus").textContent="Сначала выбери изображение.";return;}
