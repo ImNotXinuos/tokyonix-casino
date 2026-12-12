@@ -1091,7 +1091,7 @@ async def inventory_list(request: Request):
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             JOIN players p ON p.telegram_id=i.telegram_id
             WHERE i.telegram_id=$1 ORDER BY i.acquired_at DESC""",telegram_id)
-        player=await db.fetchrow("SELECT avatar,profile_frame,nickname_color,profile_prefix_item_id,profile_nickname_font,profile_decoration_item_id FROM players WHERE telegram_id=$1",telegram_id)
+        player=await db.fetchrow("SELECT avatar,profile_frame,nickname_color,profile_prefix_item_id,profile_nickname_font,profile_nickname_effect,profile_decoration_item_id FROM players WHERE telegram_id=$1",telegram_id)
     active={"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"prefix_item_id":player["profile_prefix_item_id"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_item_id":player["profile_decoration_item_id"]}
     items=[]
     for r in rows:
