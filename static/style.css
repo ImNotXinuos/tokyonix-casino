@@ -1827,3 +1827,45 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{
 .setting-card-action p{margin:0 0 10px}
 .setting-card-arrow{display:block;color:var(--season-a);font-size:12px;font-weight:800}
 .setting-card-action:hover{transform:translateY(-2px);border-color:var(--season-a)}
+
+
+/* TOKYONIX GAME ANIMATIONS — visual-only, server-authoritative outcomes */
+.game-visual{position:relative;display:grid;place-items:center;min-height:222px;margin:12px 0 16px;padding:14px 10px;border:1px solid color-mix(in srgb,var(--season-a) 40%,#ffffff30);border-radius:20px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--season-a) 20%,transparent),transparent 68%),linear-gradient(145deg,#ffffff0b,#09071155);overflow:hidden}
+.game-visual[hidden],.roulette-stage[hidden],.dice-stage[hidden],.coin-stage[hidden]{display:none!important}
+.roulette-stage{position:relative;width:214px;height:214px;display:grid;place-items:center}
+.roulette-wheel{position:absolute;inset:8px;border-radius:50%;border:8px solid #d6aa61;background:repeating-conic-gradient(#b32d42 0deg 9.72deg,#17151c 9.72deg 19.44deg,#b32d42 19.44deg 29.16deg,#17151c 29.16deg 38.88deg);box-shadow:0 0 0 3px #4a2d18,inset 0 0 0 5px #f4d18c,0 10px 24px #0009;will-change:transform}
+.roulette-wheel:before{content:"";position:absolute;inset:9px;border:2px solid #f6d58f99;border-radius:50%;pointer-events:none}
+.roulette-number-ring{position:absolute;inset:0;border-radius:50%}
+.roulette-number{position:absolute;left:50%;top:50%;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#211b1b;color:#fff4d8;font-size:8px;font-weight:900;text-shadow:0 1px 2px #000}
+.roulette-number:nth-child(3n){background:#a62236}
+.roulette-number:first-child{background:#187b50}
+.roulette-wheel-center{position:absolute;left:50%;top:50%;width:72px;height:72px;transform:translate(-50%,-50%);display:grid;place-content:center;gap:2px;border:4px solid #e8c47e;border-radius:50%;background:radial-gradient(circle at 35% 25%,#4c3a2c,#100d10 75%);box-shadow:0 0 0 4px #51341e,0 3px 12px #000a;text-align:center;color:#fff1cc}
+.roulette-wheel-center b{font-size:23px;line-height:1}.roulette-wheel-center small{font-size:7px;letter-spacing:.7px;font-weight:900}
+.roulette-ball{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:50%;background:#fff9dd;box-shadow:0 0 9px #fff,0 1px 3px #000;pointer-events:none}
+.roulette-pointer{position:absolute;top:-2px;z-index:2;color:#f6d58f;font-size:21px;text-shadow:0 2px 6px #000}
+.roulette-stage.is-spinning .roulette-wheel{animation:roulette-idle-spin 2.5s cubic-bezier(.12,.72,.12,1) both}
+.roulette-stage.is-spinning .roulette-ball{animation:roulette-ball-orbit 1.15s linear infinite}
+.roulette-stage.has-result[data-color="red"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #e33b4c}
+.roulette-stage.has-result[data-color="black"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #b8b8b8}
+.roulette-stage.has-result[data-color="green"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #24d58a}
+@keyframes roulette-idle-spin{from{transform:rotate(0)}to{transform:rotate(1440deg)}}
+@keyframes roulette-ball-orbit{from{transform:rotate(0) translateY(-100px)}to{transform:rotate(720deg) translateY(-100px)}}
+.dice-stage,.coin-stage{min-height:210px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.dice-cube{width:112px;height:112px;display:grid;place-items:center;border:1px solid #ffffff44;border-radius:24px;background:linear-gradient(145deg,#fff,#b9b4c4 48%,#6e647b);box-shadow:inset 0 3px 8px #fff,0 14px 25px #0008;font-size:76px;line-height:1;filter:drop-shadow(0 8px 10px #0006);will-change:transform}
+.dice-stage.is-rolling .dice-cube{animation:dice-idle-roll .38s ease-in-out infinite alternate}
+@keyframes dice-idle-roll{from{transform:rotate(-9deg) translateY(-5px)}to{transform:rotate(9deg) translateY(5px)}}
+.dice-stage b,.coin-stage>b{font-size:10px;letter-spacing:1.6px;color:var(--season-a);text-align:center}
+.dice-stage.has-result .dice-cube{box-shadow:inset 0 3px 8px #fff,0 0 0 3px color-mix(in srgb,var(--season-a) 50%,transparent),0 14px 25px #0008}
+.coin-perspective{width:132px;height:132px;perspective:700px;display:grid;place-items:center}
+.coin-3d{position:relative;width:116px;height:116px;transform-style:preserve-3d;will-change:transform}
+.coin-face{position:absolute;inset:0;display:grid;place-items:center;border:7px double #ffe3a0;border-radius:50%;backface-visibility:hidden;background:radial-gradient(circle at 32% 25%,#fff0ad,#d69b36 52%,#75420f);box-shadow:inset 0 0 0 3px #9a641e,inset 0 0 18px #fff6a6,0 10px 24px #0009;color:#5a350e;font-size:15px;font-weight:1000;letter-spacing:1px;text-shadow:0 1px #fff8}
+.coin-tails{transform:rotateY(180deg);background:radial-gradient(circle at 32% 25%,#f2e4c4,#b5a28a 52%,#51463c);border-color:#f6ead2;color:#40352a}
+.coin-stage.is-flipping .coin-3d{animation:coin-idle-flip .24s linear infinite}
+@keyframes coin-idle-flip{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+.coin-stage.has-result .coin-3d{filter:drop-shadow(0 0 18px #e7bd5d88)}
+.reels.spinning div{animation:slots-reel-roll .12s linear infinite;animation-delay:calc(var(--reel-index,0)*-.035s);transform-style:preserve-3d;will-change:transform,filter}
+@keyframes slots-reel-roll{0%{transform:translateY(-8px) rotateX(18deg) scale(.97);filter:blur(2px) brightness(1.3)}100%{transform:translateY(8px) rotateX(-18deg) scale(1.02);filter:blur(.5px) brightness(.9)}}
+.reels.slot-reveal div{animation:slots-reel-stop .48s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--reel-index,0)*.16s)}
+@keyframes slots-reel-stop{0%{opacity:.35;transform:translateY(-28px) rotateX(70deg) scale(.86);filter:blur(5px)}70%{opacity:1;transform:translateY(5px) rotateX(-8deg) scale(1.05);filter:blur(0)}100%{transform:translateY(0) rotateX(0) scale(1);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--season-a) 55%,transparent))}}
+@media(max-width:360px){.game-visual{min-height:202px;padding:10px 6px}.roulette-stage{transform:scale(.9)}.dice-cube{width:96px;height:96px;font-size:66px}.coin-3d{width:104px;height:104px}}
+@media(prefers-reduced-motion:reduce){.roulette-stage.is-spinning .roulette-wheel,.roulette-stage.is-spinning .roulette-ball,.dice-stage.is-rolling .dice-cube,.coin-stage.is-flipping .coin-3d,.reels.spinning div,.reels.slot-reveal div{animation:none!important}}
