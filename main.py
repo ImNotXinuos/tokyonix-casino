@@ -702,6 +702,10 @@ async def crash_place_bet(request: Request):
 
 @app.post("/api/crash/cashout")
 async def crash_cashout(request: Request):
+    # Timestamp the request before authentication, pool acquisition, or SQL work.
+    # This prevents database/network processing time from turning an on-time click
+    # into a late cashout.
+    request_received_at = datetime.now(timezone.utc)
     body, telegram_id = await authenticated_user(request)
     try:
         round_id = int(body.get("roundId", 0))
@@ -709,22 +713,11 @@ async def crash_cashout(request: Request):
         raise HTTPException(400, "Некорректный раунд")
     async with pool.acquire() as db:
         async with db.transaction():
-            # Cashout is the latency-critical path. Do not take the global round
-            # advisory lock for every successful withdrawal: inspect the current
-            # round directly and only advance it if its time boundary has passed.
-            current = await db.fetchrow("SELECT * FROM crash_rounds ORDER BY id DESC LIMIT 1")
-            if not current:
-                raise HTTPException(409, "Раунд ещё не создан")
-            now = await db.fetchval("SELECT clock_timestamp()")
-            if current["status"] == "betting" and now >= current["betting_ends_at"]:
-                current = await advance_crash_round(db)
-            elif current["status"] == "running":
-                crash_seconds = math.log(max(1.0, float(current["crash_at"]))) / CRASH_GROWTH_RATE
-                if now >= current["started_at"] + timedelta(seconds=crash_seconds):
-                    current = await advance_crash_round(db)
-            elif current["status"] == "crashed":
-                current = await advance_crash_round(db)
-            wager = await db.fetchrow("SELECT * FROM crash_bets WHERE round_id=$1 AND telegram_id=$2 FOR UPDATE",
+            round_row = await db.fetchrow("SELECT * FROM crash_rounds WHERE id=$1", round_id)
+            if not round_row:
+                raise HTTPException(404, "Раунд не найден")
+            wager = await db.fetchrow(
+                "SELECT * FROM crash_bets WHERE round_id=$1 AND telegram_id=$2 FOR UPDATE",
                 round_id, telegram_id)
             if not wager:
                 raise HTTPException(404, "Ставка в этом раунде не найдена")
@@ -734,31 +727,34 @@ async def crash_cashout(request: Request):
                 return {"status": "cashed_out", "multiplier": float(wager["cashout_multiplier"]),
                     "payout": gold_to_int(wager["payout"]), "net": gold_to_int(wager["net"]),
                     "balance": str(balance), "duplicate": True}
-            if wager["status"] == "lost" or current["status"] == "crashed":
+            if wager["status"] not in ("pending", "lost") or not round_row["started_at"]:
+                raise HTTPException(409, "Вывод уже недоступен в этом раунде")
+            crash_seconds = math.log(max(1.0, float(round_row["crash_at"]))) / CRASH_GROWTH_RATE
+            crash_deadline = round_row["started_at"] + timedelta(seconds=crash_seconds)
+            # Eligibility is based on when this request reached the app server,
+            # not when a database query eventually completed.
+            if request_received_at < round_row["started_at"] or request_received_at >= crash_deadline:
                 raise HTTPException(409, "Слишком поздно — раунд уже закончился")
-            if current["id"] != round_id or current["status"] != "running":
-                raise HTTPException(409, "Вывод станет доступен после начала раунда")
-            now = await db.fetchval("SELECT clock_timestamp()")
-            multiplier = min(float(current["crash_at"]), crash_multiplier(current["started_at"], now))
+            multiplier = min(float(round_row["crash_at"]),
+                crash_multiplier(round_row["started_at"], request_received_at))
             payout = int(gold_to_int(wager["bet"]) * multiplier)
             net = payout - gold_to_int(wager["bet"])
             new_balance = balance + payout
             result = {"cashout_at": multiplier, "label": "Успешный вывод на x" + str(multiplier)}
-            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G" + str(new_balance), telegram_id)
-            crash_seconds = math.log(max(1.0, float(current["crash_at"]))) / CRASH_GROWTH_RATE
             updated = await db.fetchrow("""UPDATE crash_bets SET status='cashed_out',payout=$1,net=$2,
-                cashout_multiplier=$3,balance_after=$4 WHERE id=$5 AND status='pending'
-                AND EXISTS (SELECT 1 FROM crash_rounds WHERE id=$6 AND status='running'
-                    AND clock_timestamp() < started_at + ($7 * INTERVAL '1 second'))
+                cashout_multiplier=$3,balance_after=$4 WHERE id=$5 AND status IN ('pending','lost')
                 RETURNING id""",
-                str(payout), str(net), str(multiplier), "G" + str(new_balance),
-                wager["id"], round_id, crash_seconds)
+                str(payout), str(net), str(multiplier), "G" + str(new_balance), wager["id"])
             if not updated:
-                raise HTTPException(409, "Слишком поздно — раунд уже закончился")
+                raise HTTPException(409, "Ставка уже обработана")
+            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2",
+                "G" + str(new_balance), telegram_id)
             await db.execute("""INSERT INTO casino_games
                 (request_id,telegram_id,game,bet,choice,result_json,payout,net,balance_after)
                 VALUES($1,$2,'crash',$3,$4,$5,$6,$7,$8)
-                ON CONFLICT(request_id) DO NOTHING""",
+                ON CONFLICT(request_id) DO UPDATE SET choice=EXCLUDED.choice,
+                    result_json=EXCLUDED.result_json,payout=EXCLUDED.payout,
+                    net=EXCLUDED.net,balance_after=EXCLUDED.balance_after""",
                 "crash:" + wager["request_id"], telegram_id, wager["bet"], str(multiplier),
                 json.dumps(result, ensure_ascii=False), str(payout), str(net), "G" + str(new_balance))
             await db.execute("""INSERT INTO transactions
@@ -768,7 +764,6 @@ async def crash_cashout(request: Request):
                 "crash-payout:" + wager["request_id"])
             return {"status": "cashed_out", "multiplier": multiplier, "payout": payout,
                 "net": net, "balance": str(new_balance), "duplicate": False}
-
 
 @app.post("/api/crash/play")
 async def play_crash_legacy(request: Request):

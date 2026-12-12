@@ -380,7 +380,7 @@ function renderCrashState(data) {
   $("crashBet").disabled=crashActionBusy;
   $("crashBet").textContent="🚀 ПОСТАВИТЬ СТАВКУ";
   $("crashCashout").hidden=!(data.status==="running"&&wager&&wager.status==="pending");
-  $("crashCashout").disabled=crashActionBusy;
+  $("crashCashout").disabled=false;
   crashLastCashoutText="";
   if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята":"Успей поставить до начала раунда.";
   else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Кнопка вывода работает сразу. Множитель на экране анимируется плавно, результат подтверждает сервер.";
@@ -490,7 +490,7 @@ $("crashCashout").addEventListener("click",async()=>{
   if(!wager||wager.status!=="pending")return;
   crashActionBusy=true;
   crashStateVersion++;
-  $("crashCashout").disabled=true;
+  // Keep the button visually active; crashActionBusy prevents duplicate requests.
   // Keep the cashout control visually stable; the server confirms the payout
   // asynchronously, but no "processing" screen or button-label shuffle is shown.
   try {
@@ -510,7 +510,7 @@ $("crashCashout").addEventListener("click",async()=>{
     if(!crashCurrentState)refreshCrashState();
     if(crashCurrentState) {
       $("crashBet").disabled=!(crashCurrentState.status==="betting"&&!crashCurrentState.bet);
-      $("crashCashout").disabled=!(crashCurrentState.status==="running"&&crashCurrentState.bet?.status==="pending");
+      $("crashCashout").disabled=false;
     }
   }
 });
