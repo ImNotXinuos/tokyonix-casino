@@ -6,7 +6,7 @@ import logging
 import secrets
 import asyncio
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
 
@@ -756,14 +756,14 @@ async def admin_players(request: Request):
     query = str(body.get("query","")).strip()[:100]
     async with pool.acquire() as db:
         if query:
-            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,created_at,last_seen
+            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
                 FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR first_name ILIKE $1
                 ORDER BY last_seen DESC LIMIT 50""", "%"+query+"%")
         else:
-            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,created_at,last_seen
+            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
                 FROM players ORDER BY last_seen DESC LIMIT 50""")
     return {"players":[{"id":r["telegram_id"],"player_id":r["player_id"],"username":r["username"],"first_name":r["first_name"],
-        "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],
+        "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],"warning_count":r["warning_count"],"ban_reason":r["ban_reason"],"ban_until":r["ban_until"].isoformat() if r["ban_until"] else None,
         "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat()} for r in rows]}
 
 
@@ -790,10 +790,17 @@ async def admin_update_player(request: Request):
             if xp < 0 or level < 1 or level > 1000000: raise HTTPException(400,"Некорректные XP или уровень")
             banned = bool(body.get("banned",player["is_banned"]))
             vip = bool(body.get("vip",player["is_vip"]))
+            ban_reason=str(body.get("ban_reason","")).strip()[:500]
+            try: ban_hours=int(body.get("ban_hours",0))
+            except (TypeError,ValueError): raise HTTPException(400,"Срок блокировки должен быть числом")
+            try: warning_count=int(body.get("warning_count",0))
+            except (TypeError,ValueError): raise HTTPException(400,"Количество предупреждений должно быть числом")
+            if ban_hours<0 or warning_count<0: raise HTTPException(400,"Значения не могут быть отрицательными")
+            ban_until=(datetime.now(timezone.utc)+timedelta(hours=ban_hours)) if banned and ban_hours>0 else None
             if target_id == admin_id and banned:
                 raise HTTPException(400,"Владелец не может заблокировать собственный аккаунт")
-            await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3,is_banned=$4,is_vip=$5 WHERE telegram_id=$6",
-                "G"+str(new_gold),xp,level,banned,vip,target_id)
+            await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3,is_banned=$4,is_vip=$5,ban_reason=$6,ban_until=$7,warning_count=$8 WHERE telegram_id=$9",
+                "G"+str(new_gold),xp,level,banned,vip,ban_reason if banned else "",ban_until,warning_count,target_id)
             diff=new_gold-gold_to_int(player["gold"])
             if diff:
                 await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
@@ -804,6 +811,28 @@ async def admin_update_player(request: Request):
     async with pool.acquire() as db:
         updated = await db.fetchrow("SELECT telegram_id,username,first_name,gold,xp,level,is_banned,is_vip FROM players WHERE telegram_id=$1", target_id)
     return {"success":True,"player":{"id":updated["telegram_id"],"username":updated["username"],"first_name":updated["first_name"],"gold":str(gold_to_int(updated["gold"])),"xp":updated["xp"],"level":updated["level"],"banned":updated["is_banned"],"vip":updated["is_vip"]}}
+
+
+
+
+@app.post("/api/admin/player/warning")
+async def admin_player_warning(request: Request):
+    body, admin_id=await require_admin(request)
+    try: target_id=int(body.get("target_id",0))
+    except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
+    if target_id<=0 or target_id==admin_id: raise HTTPException(400,"Нельзя выдать предупреждение этому аккаунту")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            player=await db.fetchrow("SELECT warning_count FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
+            if not player: raise HTTPException(404,"Игрок не найден")
+            count=int(player["warning_count"])+1
+            blocked=count>=3
+            await db.execute("""UPDATE players SET warning_count=$1,
+                is_banned=CASE WHEN $2 THEN TRUE ELSE is_banned END,
+                ban_reason=CASE WHEN $2 THEN 'Автоматическая блокировка: получено 3 предупреждения' ELSE ban_reason END,
+                ban_until=CASE WHEN $2 THEN NULL ELSE ban_until END WHERE telegram_id=$3""",count,blocked,target_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_warning',$2,$3::jsonb)",admin_id,target_id,json.dumps({"warning_count":count,"blocked":blocked}))
+    return {"warning_count":count,"blocked":blocked,"message":"Игрок заблокирован: получено 3 предупреждения." if blocked else "Предупреждение выдано."}
 
 
 @app.post("/api/admin/player/transactions")
