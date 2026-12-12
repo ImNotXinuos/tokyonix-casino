@@ -21,6 +21,7 @@
       </div>
       <button class="spin daily-button" id="dailyClaim">🎁 ПОЛУЧИТЬ ЕЖЕДНЕВНЫЕ 1 000 GOLD</button>
       <p class="muted" id="dailyStatus">Каждый день доступна награда +1 000 GOLD и +5 XP.</p>
+      <button class="admin-entry" id="openAdmin" hidden>🛡️ ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>
       <div class="section-heading subheading"><h2>🏆 Лидеры</h2><button class="small-action" id="loadLeaders">Обновить</button></div>
       <div id="leaderList" class="history-list"><p class="muted">Таблица лидеров загружается…</p></div>
       <div class="section-heading subheading"><h2>📒 История операций</h2><button class="small-action" id="loadTransactions">Показать</button></div>
@@ -77,6 +78,16 @@
       </div>
     </section>
   </main>
+    <section class="section admin-screen" data-screen="admin" hidden>
+      <div class="admin-header"><div><p class="eyebrow">OWNER CONTROL CENTER</p><h2>🛡️ Админ-панель</h2><p class="muted">Управление TOKYONIX CASINO</p></div><button class="small-action" id="closeAdmin">← В профиль</button></div>
+      <div class="admin-tabs"><button class="admin-tab active" data-admin-tab="overview">Обзор</button><button class="admin-tab" data-admin-tab="players">Игроки</button><button class="admin-tab" data-admin-tab="economy">Экономика</button><button class="admin-tab" data-admin-tab="market">Рынок</button><button class="admin-tab" data-admin-tab="games">Игры</button><button class="admin-tab" data-admin-tab="settings">Настройки</button></div>
+      <div class="admin-page" data-admin-page="overview"><div class="admin-stats" id="adminStats"><p class="muted">Загружаем статистику…</p></div><h3>Последние действия</h3><div id="adminRecent" class="history-list"></div></div>
+      <div class="admin-page" data-admin-page="players" hidden><div class="admin-search"><input id="adminPlayerSearch" placeholder="Telegram ID, username или имя"><button class="spin" id="adminPlayerFind">Найти</button></div><div id="adminPlayers" class="admin-list"></div></div>
+      <div class="admin-page" data-admin-page="economy" hidden><div class="admin-form-card"><h3>Параметры экономики</h3><label>Ежедневная награда, GOLD<input id="admDaily" type="number" min="0"></label><label>Минимальная ставка<input id="admMinBet" type="number" min="1"></label><label>Максимальная ставка<input id="admMaxBet" type="number" min="1"></label><label>1 Telegram Star = GOLD<input id="admStars" type="number" min="1"></label><button class="spin" id="adminSaveEconomy">Сохранить экономику</button><p class="muted" id="adminEconomyStatus"></p></div></div>
+      <div class="admin-page" data-admin-page="market" hidden><div class="admin-form-card"><h3>Добавить предмет</h3><label>Название<input id="marketName" maxlength="100"></label><label>Описание<input id="marketDescription" maxlength="500"></label><div class="admin-two"><label>Цена GOLD<input id="marketGold" type="number" min="0" value="0"></label><label>Цена Stars<input id="marketStars" type="number" min="0" value="0"></label></div><label>Редкость<select id="marketRarity"><option>Обычный</option><option>Редкий</option><option>Эпический</option><option>Легендарный</option></select></label><button class="spin" id="adminAddItem">Добавить предмет</button><p class="muted" id="marketStatus"></p></div><h3>Предметы рынка</h3><div id="adminMarketItems" class="admin-list"></div></div>
+      <div class="admin-page" data-admin-page="games" hidden><h3>Доступность игр</h3><div id="adminGames" class="admin-list"></div><p class="muted">Отключённая игра перестанет принимать ставки на сервере.</p></div>
+      <div class="admin-page" data-admin-page="settings" hidden><h3>Журнал действий администратора</h3><div id="adminAudit" class="history-list"></div></div>
+    </section>
   <nav class="bottom-nav" aria-label="Основная навигация">
     <button class="nav-item active" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Главная</small></button>
     <button class="nav-item" data-tab="games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 5.2l-1 3.2a2 2 0 0 1-3.2 1L14 15H10l-2.6 2.4a2 2 0 0 1-3.2-1l-1-3.2A4 4 0 0 1 7 8Z"/><path d="M7 11v4m-2-2h4m7-1h.01M17 14h.01"/></svg><small>Игры</small></button>
