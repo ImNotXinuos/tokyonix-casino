@@ -940,7 +940,7 @@ async def admin_settings(request: Request):
 @app.post("/api/admin/games")
 async def admin_games(request: Request):
     body, admin_id = await require_admin(request)
-    keys={"slots":"game_slots_enabled","roulette":"game_roulette_enabled","blackjack":"game_blackjack_enabled","dice":"game_dice_enabled","coin":"game_coin_enabled"}
+    keys={"slots":"game_slots_enabled","roulette":"game_roulette_enabled","blackjack":"game_blackjack_enabled","dice":"game_dice_enabled","coin":"game_coin_enabled","crash":"game_crash_enabled"}
     if body.get("save"):
         game=str(body.get("game",""))
         enabled=bool(body.get("enabled"))
