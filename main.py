@@ -1242,22 +1242,22 @@ async def admin_restore_account(request: Request):
 async def activity_history(request: Request):
     body, telegram_id = await authenticated_user(request)
     category=str(body.get("category","all"))
-    date_from=str(body.get("date_from",""))[:10]
-    date_to=str(body.get("date_to",""))[:10]
+    date_from=str(body.get("date_from",""))[:10] or None
+    date_to=str(body.get("date_to",""))[:10] or None
     async with pool.acquire() as db:
         tx=await db.fetch("""SELECT kind AS category,amount::numeric AS amount,description,created_at
             FROM transactions WHERE telegram_id=$1 AND kind<>'game'
             AND ($2='all' OR ($2='purchases' AND kind IN ('market','purchase')) OR
                  ($2='spending' AND amount::numeric<0) OR ($2='credits' AND amount::numeric>0) OR
                  ($2='trades' AND kind='trade') OR ($2='auction' AND kind='auction'))
-            AND ($3='' OR created_at >= $3::date)
-            AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
+            AND ($3::date IS NULL OR created_at >= $3::date)
+            AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
             ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
         games=await db.fetch("""SELECT 'game' AS category,net::numeric AS amount,
             CASE WHEN net::numeric>0 THEN 'Выигрыш · '||game ELSE 'Проигрыш · '||game END AS description,created_at
             FROM casino_games WHERE telegram_id=$1 AND
             ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
-            AND ($3='' OR created_at >= $3::date) AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
+            AND ($3::date IS NULL OR created_at >= $3::date) AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
             UNION ALL
             SELECT 'game',net::numeric,CASE WHEN net::numeric>0 THEN 'Выигрыш · Слоты' ELSE 'Проигрыш · Слоты' END,created_at
             FROM slot_games WHERE telegram_id=$1 AND
