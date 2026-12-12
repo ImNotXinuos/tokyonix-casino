@@ -274,8 +274,8 @@ async def login(request: Request):
             VALUES ($1,$2,$3) ON CONFLICT (telegram_id) DO UPDATE
             SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()""",
             telegram_id, user.get("username"), user.get("first_name") or "Игрок")
-        row = await db.fetchrow("SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=$1", telegram_id)
-    return {"player": {"id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
+        row = await db.fetchrow("SELECT telegram_id, username, first_name, gold, xp, level, is_vip FROM players WHERE telegram_id=$1", telegram_id)
+    return {"player": {"id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
 
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
@@ -507,13 +507,13 @@ async def profile_stats(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        player = await db.fetchrow("SELECT telegram_id,username,first_name,gold,xp,level,created_at FROM players WHERE telegram_id=$1", telegram_id)
+        player = await db.fetchrow("SELECT telegram_id,username,first_name,gold,xp,level,is_vip,created_at FROM players WHERE telegram_id=$1", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
         other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
-    return {"player":{"id":player["telegram_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    return {"player":{"id":player["telegram_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 @app.post("/api/transactions")
 async def transaction_history(request: Request):
@@ -707,7 +707,9 @@ async def admin_update_player(request: Request):
                     "Изменение баланса администратором","admin:"+str(admin_id)+":"+str(target_id)+":"+secrets.token_hex(8))
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,$2,$3,$4::jsonb)",
                 admin_id,"player_update",target_id,json.dumps({"gold":str(new_gold),"xp":xp,"level":level,"banned":banned,"vip":vip}))
-    return {"success":True}
+    async with pool.acquire() as db:
+        updated = await db.fetchrow("SELECT telegram_id,username,first_name,gold,xp,level,is_banned,is_vip FROM players WHERE telegram_id=$1", target_id)
+    return {"success":True,"player":{"id":updated["telegram_id"],"username":updated["username"],"first_name":updated["first_name"],"gold":str(gold_to_int(updated["gold"])),"xp":updated["xp"],"level":updated["level"],"banned":updated["is_banned"],"vip":updated["is_vip"]}}
 
 
 @app.post("/api/admin/player/transactions")
