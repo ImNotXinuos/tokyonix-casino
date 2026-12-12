@@ -581,13 +581,13 @@ def crash_multiplier(started_at, now):
 async def advance_crash_round(db):
     """Lock and advance the shared round; outcomes use PostgreSQL time."""
     await db.execute("SELECT pg_advisory_xact_lock($1)", CRASH_ADVISORY_LOCK)
-    now = await db.fetchval("SELECT NOW()")
+    now = await db.fetchval("SELECT clock_timestamp()")
     current = await db.fetchrow("SELECT * FROM crash_rounds ORDER BY id DESC LIMIT 1 FOR UPDATE")
     if not current or current["status"] == "crashed":
         random_value = secrets.randbelow(990001) / 1000000
         crash_at = max(1.0, round(0.99 / (1 - random_value), 2))
         return await db.fetchrow("""INSERT INTO crash_rounds(status,betting_ends_at,crash_at)
-            VALUES('betting',NOW()+($1 * INTERVAL '1 second'),$2) RETURNING *""",
+            VALUES('betting',clock_timestamp()+($1 * INTERVAL '1 second'),$2) RETURNING *""",
             CRASH_BETTING_SECONDS, str(crash_at))
     if current["status"] == "betting" and now >= current["betting_ends_at"]:
         current = await db.fetchrow("""UPDATE crash_rounds SET status='running',started_at=betting_ends_at
@@ -595,7 +595,7 @@ async def advance_crash_round(db):
     if current["status"] == "running":
         crash_seconds = math.log(max(1.0, float(current["crash_at"]))) / CRASH_GROWTH_RATE
         if now >= current["started_at"] + timedelta(seconds=crash_seconds):
-            current = await db.fetchrow("""UPDATE crash_rounds SET status='crashed',crashed_at=NOW()
+            current = await db.fetchrow("""UPDATE crash_rounds SET status='crashed',crashed_at=clock_timestamp()
                 WHERE id=$1 RETURNING *""", current["id"])
             pending = await db.fetch("""SELECT * FROM crash_bets
                 WHERE round_id=$1 AND status='pending' ORDER BY id FOR UPDATE""", current["id"])
@@ -626,7 +626,7 @@ async def crash_state(request: Request):
             wager = await db.fetchrow("SELECT * FROM crash_bets WHERE round_id=$1 AND telegram_id=$2",
                 current["id"], telegram_id)
             player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1", telegram_id)
-            now = await db.fetchval("SELECT NOW()")
+            now = await db.fetchval("SELECT clock_timestamp()")
             multiplier = 1.0
             elapsed = 0.0
             if current["status"] == "running":
@@ -720,9 +720,16 @@ async def crash_cashout(request: Request):
             new_balance = balance + payout
             result = {"cashout_at": multiplier, "label": "Успешный вывод на x" + str(multiplier)}
             await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G" + str(new_balance), telegram_id)
-            await db.execute("""UPDATE crash_bets SET status='cashed_out',payout=$1,net=$2,
-                cashout_multiplier=$3,balance_after=$4 WHERE id=$5""",
-                str(payout), str(net), str(multiplier), "G" + str(new_balance), wager["id"])
+            crash_seconds = math.log(max(1.0, float(current["crash_at"]))) / CRASH_GROWTH_RATE
+            updated = await db.fetchrow("""UPDATE crash_bets SET status='cashed_out',payout=$1,net=$2,
+                cashout_multiplier=$3,balance_after=$4 WHERE id=$5 AND status='pending'
+                AND EXISTS (SELECT 1 FROM crash_rounds WHERE id=$6 AND status='running'
+                    AND clock_timestamp() < started_at + ($7 * INTERVAL '1 second'))
+                RETURNING id""",
+                str(payout), str(net), str(multiplier), "G" + str(new_balance),
+                wager["id"], round_id, crash_seconds)
+            if not updated:
+                raise HTTPException(409, "Слишком поздно — раунд уже закончился")
             await db.execute("""INSERT INTO casino_games
                 (request_id,telegram_id,game,bet,choice,result_json,payout,net,balance_after)
                 VALUES($1,$2,'crash',$3,$4,$5,$6,$7,$8)
