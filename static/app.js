@@ -446,3 +446,10 @@ $("admLoadDeleted").addEventListener("click",loadAdminDeleted);
 $("admDeletedList").addEventListener("click",async event=>{const b=event.target.closest("[data-restore-account]");if(!b)return;if(!confirm("Восстановить аккаунт и прежний прогресс?"))return;try{await api("/api/admin/account/restore",{telegram_id:Number(b.dataset.restoreAccount)});await loadAdminDeleted();adminMessage("Аккаунт восстановлен.");}catch(e){adminMessage(e.message,true);}});
 $("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
 $("admPromoList").addEventListener("click",async event=>{const b=event.target.closest("[data-promo-toggle]");if(!b)return;try{await api("/api/admin/promos",{action:"toggle",id:Number(b.dataset.promoToggle)});await loadAdminPromos();}catch(e){adminMessage(e.message,true);}});
+
+$("admAddWarning").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  if(!confirm("Выдать игроку предупреждение? На третьем предупреждении аккаунт будет автоматически заблокирован."))return;
+  try{const d=await api("/api/admin/player/warning",{target_id:Number(id)});adminMessage(d.message,d.blocked,!d.blocked);await loadAdminPlayers();selectAdminPlayer(id);}
+  catch(e){adminMessage(e.message,true);}
+});
