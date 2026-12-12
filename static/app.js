@@ -314,10 +314,14 @@ function drawCrashFrame(now=performance.now()) {
     const shown= "x"+multiplier.toFixed(2);
     if(shown!==crashLastMultiplierText){multiplierEl.textContent=shown;crashLastMultiplierText=shown;}
     const x=Math.min(310,8+elapsed*30);
-    const y=Math.max(15,130-Math.min(110,(multiplier-1)*5.5));
-    const controlX=Math.max(8,x*.48);
-    const controlY=Math.min(130,y+Math.max(8,(130-y)*.58));
-    const path="M8 130 Q"+controlX+" "+controlY+" "+x+" "+y;
+    // Keep the visual curve smooth and rounded while preserving the exact server growth formula.
+    const growthShape=Math.pow(Math.max(0,Math.log(multiplier)),1.18);
+    const y=Math.max(15,130-Math.min(110,growthShape*18));
+    const span=Math.max(0,x-8);
+    const controlX1=8+span*.28;
+    const controlX2=8+span*.72;
+    const controlY2=Math.min(130,y+Math.max(5,(130-y)*.34));
+    const path="M8 130 C"+controlX1+" 130 "+controlX2+" "+controlY2+" "+x+" "+y;
     $("crashLine").setAttribute("d",path);
     $("crashArea").setAttribute("d",path+" L"+x+" 136 L8 136 Z");
     $("crashRocket").setAttribute("cx",x);
@@ -426,26 +430,63 @@ $("crashBet").addEventListener("click",async()=>{
   if(crashActionBusy||!initData||!crashCurrentState)return;
   const bet=Math.floor(Number($("bet").value));
   if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("crashNote").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
-  crashActionBusy=true;$("crashBet").disabled=true;
+  const request= requestId();
+  const previousBalance=BigInt(String(crashCurrentState.balance??"0").replace(/^G/,""));
+  const optimisticBalance=(previousBalance>BigInt(bet)?previousBalance-BigInt(bet):0n).toString();
+  crashActionBusy=true;
+  $("crashBet").disabled=true;
+  $("crashNote").textContent="Отправляем ставку…";
+  // Optimistic UI: show the accepted action immediately while the server validates it.
+  crashCurrentState={...crashCurrentState,balance:optimisticBalance,bet:{status:"pending",amount:bet,payout:0,net:0,cashout_multiplier:null}};
+  showBalance(crashCurrentState.balance);
+  renderCrashState(crashCurrentState);
+  $("crashNote").textContent="Ставка отправлена · ждём подтверждение сервера.";
   try {
-    const data=await api("/api/crash/bet",{bet,requestId:requestId()});
+    const data=await api("/api/crash/bet",{bet,requestId:request});
     showBalance(data.balance);
+    crashCurrentState={...crashCurrentState,round_id:data.round_id,balance:data.balance,bet:{...crashCurrentState.bet,amount:data.bet||bet}};
     $("crashNote").textContent="Ставка принята! Ждём начало раунда.";
-    await refreshCrashState();
-  } catch(e) {$("crashNote").textContent=e.message;}
-  finally {crashActionBusy=false;if(crashCurrentState)renderCrashState(crashCurrentState);}
+    renderCrashState(crashCurrentState);
+    $("crashNote").textContent="Ставка принята! Ждём начало раунда.";
+  } catch(e) {
+    $("crashNote").textContent=e.message;
+    refreshCrashState();
+  } finally {
+    crashActionBusy=false;
+    $("crashBet").disabled=false;
+    if(crashCurrentState) {
+      $("crashBet").disabled=!(crashCurrentState.status==="betting"&&!crashCurrentState.bet);
+      $("crashCashout").disabled=false;
+    }
+  }
 });
 $("crashCashout").addEventListener("click",async()=>{
   if(crashActionBusy||!initData||!crashCurrentState)return;
-  crashActionBusy=true;$("crashCashout").disabled=true;
+  const roundId=crashCurrentState.round_id;
+  const wager=crashCurrentState.bet;
+  if(!wager||wager.status!=="pending")return;
+  crashActionBusy=true;
+  $("crashCashout").disabled=true;
+  $("crashCashout").textContent="⏳ ЗАПРОС ОТПРАВЛЕН";
+  $("crashNote").textContent="Забираем выигрыш…";
   try {
-    const data=await api("/api/crash/cashout",{roundId:crashCurrentState.round_id});
+    const data=await api("/api/crash/cashout",{roundId});
     showBalance(data.balance);
+    crashCurrentState={...crashCurrentState,balance:data.balance,bet:{...wager,status:"cashed_out",payout:data.payout,net:data.net,cashout_multiplier:data.multiplier}};
+    renderCrashState(crashCurrentState);
     $("crashNote").textContent="Успешно! Ты забрал x"+Number(data.multiplier).toFixed(2)+" · выплата "+fmt(data.payout)+" GOLD.";
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
-    await refreshCrashState();
-  } catch(e) {$("crashNote").textContent=e.message;await refreshCrashState();}
-  finally {crashActionBusy=false;if(crashCurrentState)renderCrashState(crashCurrentState);}
+    // Non-critical panels refresh in the background; they never block the game controls.
+    Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]).catch(()=>{});
+  } catch(e) {
+    $("crashNote").textContent=e.message;
+    refreshCrashState();
+  } finally {
+    crashActionBusy=false;
+    if(crashCurrentState) {
+      $("crashBet").disabled=!(crashCurrentState.status==="betting"&&!crashCurrentState.bet);
+      $("crashCashout").disabled=!(crashCurrentState.status==="running"&&crashCurrentState.bet?.status==="pending");
+    }
+  }
 });
 $("gamePlay").addEventListener("click",async()=>{
   if(busy||!initData)return;
