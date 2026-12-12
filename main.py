@@ -3,12 +3,13 @@ import json
 import hmac
 import hashlib
 import logging
+import secrets
 from urllib.parse import parse_qsl
 from contextlib import asynccontextmanager
 
 import aiosqlite
 from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart
@@ -18,28 +19,27 @@ from aiogram.enums import ParseMode
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("tokyonix")
-
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 DB_PATH = os.getenv("DB_PATH", "tokyonix.db")
+MIN_BET = 10
+MAX_BET = 100000
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
 
 async def init_db():
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("""
-            CREATE TABLE IF NOT EXISTS players (
-                telegram_id INTEGER PRIMARY KEY,
-                username TEXT,
-                first_name TEXT NOT NULL DEFAULT '',
-                gold INTEGER NOT NULL DEFAULT 1000,
-                xp INTEGER NOT NULL DEFAULT 0,
-                level INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
+        await db.execute("""CREATE TABLE IF NOT EXISTS players (
+            telegram_id INTEGER PRIMARY KEY, username TEXT, first_name TEXT NOT NULL DEFAULT '',
+            gold INTEGER NOT NULL DEFAULT 1000, xp INTEGER NOT NULL DEFAULT 0,
+            level INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS slot_games (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
+            telegram_id INTEGER NOT NULL, bet INTEGER NOT NULL, symbols TEXT NOT NULL,
+            multiplier INTEGER NOT NULL, payout INTEGER NOT NULL, net INTEGER NOT NULL,
+            balance_after INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         await db.commit()
 
 def validate_telegram_init_data(init_data: str, bot_token: str):
@@ -60,34 +60,41 @@ def validate_telegram_init_data(init_data: str, bot_token: str):
     except Exception:
         return None
 
+async def authenticated_user(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Некорректный запрос")
+    user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
+    if not user:
+        raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
+    return body, int(user["id"])
+
 @dp.message(CommandStart())
 async def start_handler(message: Message):
     if not WEBAPP_URL:
-        await message.answer(
-            "🎰 <b>TOKYONIX CASINO</b>\n\n"
-            "Mini App пока настраивается. Владелец должен добавить WEBAPP_URL в переменные окружения."
-        )
+        await message.answer("🎰 <b>TOKYONIX CASINO</b>\n\nMini App пока настраивается. Владелец должен добавить WEBAPP_URL в переменные окружения.")
         return
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="🎰 Открыть TOKYONIX", web_app=WebAppInfo(url=WEBAPP_URL))
-    ]])
-    await message.answer(
-        "🎰 <b>Добро пожаловать в TOKYONIX CASINO!</b>\n\n"
-        "Твоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.",
-        reply_markup=keyboard
-    )
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🎰 Открыть TOKYONIX", web_app=WebAppInfo(url=WEBAPP_URL))]])
+    await message.answer("🎰 <b>Добро пожаловать в TOKYONIX CASINO!</b>\n\nТвоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.", reply_markup=keyboard)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    task = None
     if bot:
         import asyncio
-        asyncio.create_task(dp.start_polling(bot))
+        task = asyncio.create_task(dp.start_polling(bot))
     else:
         log.warning("BOT_TOKEN is not set; bot polling is disabled.")
-    yield
-    if bot:
-        await bot.session.close()
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            try: await task
+            except Exception: pass
+        if bot: await bot.session.close()
 
 app = FastAPI(title="TOKYONIX CASINO", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -103,38 +110,62 @@ async def health():
 
 @app.post("/api/login")
 async def login(request: Request):
-    if not BOT_TOKEN:
-        raise HTTPException(503, "Bot is not configured")
-    body = await request.json()
-    init_data = body.get("initData", "")
-    user = validate_telegram_init_data(init_data, BOT_TOKEN)
-    if not user:
-        raise HTTPException(401, "Telegram authentication failed")
-    telegram_id = int(user["id"])
-    username = user.get("username")
-    first_name = user.get("first_name", "Игрок")
+    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("""
-            INSERT INTO players (telegram_id, username, first_name)
-            VALUES (?, ?, ?)
-            ON CONFLICT(telegram_id) DO UPDATE SET
-                username=excluded.username,
-                first_name=excluded.first_name,
-                last_seen=CURRENT_TIMESTAMP
-        """, (telegram_id, username, first_name))
+        await db.execute("INSERT INTO players (telegram_id, username, first_name) VALUES (?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_seen=CURRENT_TIMESTAMP", (telegram_id, user.get("username"), user.get("first_name") or "Игрок"))
         await db.commit()
-        async with db.execute(
-            "SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=?",
-            (telegram_id,)
-        ) as cur:
+        async with db.execute("SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
             row = await cur.fetchone()
-    return {
-        "player": {
-            "id": row[0], "username": row[1], "first_name": row[2],
-            "gold": row[3], "xp": row[4], "level": row[5]
-        }
-    }
+    return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": row[3], "xp": row[4], "level": row[5]}}
+
+SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
+# Triple-match payout multipliers include the returned stake.
+MULTIPLIERS = {"🍒": 3, "🍋": 4, "🍇": 5, "🔔": 8, "💎": 15, "7️⃣": 30}
+WEIGHTS = [32, 27, 20, 12, 7, 2]
+
+@app.post("/api/slots/play")
+async def play_slots(request: Request):
+    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    try: bet = int(body.get("bet", 0))
+    except (TypeError, ValueError): raise HTTPException(400, "Ставка должна быть числом")
+    if bet < MIN_BET or bet > MAX_BET: raise HTTPException(400, f"Ставка должна быть от {MIN_BET} до {MAX_BET:,} GOLD".replace(",", " "))
+    request_id = str(body.get("requestId", ""))
+    if len(request_id) < 12 or len(request_id) > 80: raise HTTPException(400, "Некорректный идентификатор игры")
+    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        async with db.execute("SELECT bet, symbols, multiplier, payout, net, balance_after FROM slot_games WHERE request_id=? AND telegram_id=?", (request_id, telegram_id)) as cur:
+            previous = await cur.fetchone()
+        if previous:
+            await db.commit()
+            return {"bet": previous[0], "symbols": json.loads(previous[1]), "multiplier": previous[2], "payout": previous[3], "net": previous[4], "balance": previous[5], "duplicate": True}
+        async with db.execute("SELECT gold FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
+            player = await cur.fetchone()
+        if not player:
+            await db.rollback(); raise HTTPException(401, "Сначала открой профиль заново")
+        if player[0] < bet:
+            await db.rollback(); raise HTTPException(400, "Недостаточно GOLD для этой ставки")
+        symbols = secrets.SystemRandom().choices(SYMBOLS, weights=WEIGHTS, k=3)
+        multiplier = MULTIPLIERS[symbols[0]] if symbols[0] == symbols[1] == symbols[2] else 0
+        payout = bet * multiplier
+        net = payout - bet
+        balance = player[0] + net
+        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", (balance, telegram_id))
+        await db.execute("INSERT INTO slot_games (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, bet, json.dumps(symbols, ensure_ascii=False), multiplier, payout, net, balance))
+        await db.commit()
+    return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": balance, "duplicate": False}
+
+@app.post("/api/slots/history")
+async def slots_history(request: Request):
+    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT bet, symbols, multiplier, payout, net, created_at FROM slot_games WHERE telegram_id=? ORDER BY id DESC LIMIT 10", (telegram_id,)) as cur:
+            rows = await cur.fetchall()
+    return {"games": [{"bet": r[0], "symbols": json.loads(r[1]), "multiplier": r[2], "payout": r[3], "net": r[4], "created_at": r[5]} for r in rows]}
 
 @app.get("/api/config")
 async def config():
-    return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "foundation"}
+    return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "slots"}
