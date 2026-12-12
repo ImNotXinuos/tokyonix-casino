@@ -1,51 +1,28 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#090711">
-  <title>TOKYONIX CASINO</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090711"><title>TOKYONIX CASINO</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-  <div class="app-shell">
-    <header class="top">
-      <div class="brand-mark">T</div>
-      <div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div>
-      <button class="avatar" id="avatar">?</button>
-    </header>
-
-    <main>
-      <section class="welcome">
-        <p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p>
-        <h1 id="greeting">Твоя игра начинается здесь</h1>
-        <p class="muted" id="status">Подключаем Telegram-профиль…</p>
-      </section>
-
-      <section class="balance-card">
-        <div class="balance-label">ТВОЙ БАЛАНС</div>
-        <div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div>
-        <div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div>
-      </section>
-
-      <section class="section">
-        <div class="section-heading"><h2>Игровой зал</h2><span class="soon">СКОРО</span></div>
-        <div class="games">
-          <article class="game-card"><div class="game-icon">🎰</div><b>Слоты</b><small>Испытай удачу</small></article>
-          <article class="game-card"><div class="game-icon">🎡</div><b>Рулетка</b><small>Сделай ставку</small></article>
-          <article class="game-card"><div class="game-icon">🃏</div><b>Блэкджек</b><small>Проверь стратегию</small></article>
-          <article class="game-card"><div class="game-icon">🎲</div><b>Кости</b><small>Брось вызов удаче</small></article>
-        </div>
-      </section>
-
-      <section class="section quick-links">
-        <button>👤 Профиль</button><button>🎒 Инвентарь</button><button>🛒 Рынок</button><button>⚙️ Настройки</button>
-      </section>
-      <p class="notice" id="notice">Это первый этап TOKYONIX. Игры и разделы будут подключаться постепенно.</p>
-    </main>
-    <footer> TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
-  </div>
-  <script src="/static/app.js"></script>
-</body>
-</html>
+<body><div class="app-shell">
+  <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div><button class="avatar" id="avatar">?</button></header>
+  <main>
+    <section class="welcome"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
+    <section class="balance-card"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
+    <section class="section slot-panel" id="slotPanel">
+      <div class="section-heading"><h2>🎰 TOKYONIX SLOTS</h2><span class="live-tag">ИГРА ДОСТУПНА</span></div>
+      <p class="muted">Поймай три одинаковых символа и забери множитель ставки.</p>
+      <div class="reels" id="reels"><div>🍒</div><div>🔔</div><div>💎</div></div>
+      <div class="result" id="result">Выбери ставку и нажми «Крутить»</div>
+      <div class="bet-title">РАЗМЕР СТАВКИ · МИНИМУМ 10 GOLD</div>
+      <div class="bet-controls"><button class="bet-adjust" data-delta="-10">−</button><input id="bet" type="number" min="10" max="100000" step="10" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10">+</button></div>
+      <div class="bet-presets"><button data-bet="10">10</button><button data-bet="50">50</button><button data-bet="100">100</button><button data-bet="500">500</button><button data-bet="1000">1K</button></div>
+      <button class="spin" id="spin" disabled>🎰 КРУТИТЬ</button>
+      <div class="paytable"><b>ТАБЛИЦА ВЫПЛАТ</b><div>🍒🍒🍒 <strong>x3</strong></div><div>🍋🍋🍋 <strong>x4</strong></div><div>🍇🍇🍇 <strong>x5</strong></div><div>🔔🔔🔔 <strong>x8</strong></div><div>💎💎💎 <strong>x15</strong></div><div>7️⃣7️⃣7️⃣ <strong>x30</strong></div><small>Множитель включает возврат поставленной ставки. Выплата начисляется на баланс автоматически.</small></div>
+    </section>
+    <section class="section history"><div class="section-heading"><h2>Последние вращения</h2><span class="muted">10 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
+    <p class="notice" id="notice">GOLD — виртуальная игровая валюта TOKYONIX CASINO.</p>
+  </main><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
+</div><script src="/static/app.js"></script></body></html>
