@@ -666,7 +666,7 @@ async def admin_players(request: Request):
                 FROM players WHERE telegram_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR first_name ILIKE $1
                 ORDER BY last_seen DESC LIMIT 50""", "%"+query+"%")
         else:
-            rows = await db.fetch("""SELECT telegram_id,username,first_name,gold,xp,level,is_banned,created_at,last_seen
+            rows = await db.fetch("""SELECT telegram_id,username,first_name,gold,xp,level,is_banned,is_vip,created_at,last_seen
                 FROM players ORDER BY last_seen DESC LIMIT 50""")
     return {"players":[{"id":r["telegram_id"],"username":r["username"],"first_name":r["first_name"],
         "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],
