@@ -1214,7 +1214,8 @@ async def activity_history(request: Request):
         tx=await db.fetch("""SELECT kind AS category,amount::numeric AS amount,description,created_at
             FROM transactions WHERE telegram_id=$1
             AND ($2='all' OR ($2='purchases' AND kind IN ('market','purchase')) OR
-                 ($2='spending' AND amount::numeric<0) OR ($2='credits' AND amount::numeric>0))
+                 ($2='spending' AND amount::numeric<0) OR ($2='credits' AND amount::numeric>0) OR
+                 ($2='trades' AND kind='trade') OR ($2='auction' AND kind='auction'))
             AND ($3='' OR created_at >= $3::date)
             AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
             ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
