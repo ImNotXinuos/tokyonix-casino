@@ -6,6 +6,8 @@ import logging
 import secrets
 import asyncio
 import sqlite3
+import base64
+import re
 from datetime import datetime, timezone, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
@@ -1138,6 +1140,24 @@ async def admin_audit(request: Request):
         rows=await db.fetch("SELECT action,target_id,details,created_at FROM admin_actions ORDER BY id DESC LIMIT 100")
     return {"actions":[{"action":r["action"],"target_id":r["target_id"],"details":r["details"],"created_at":r["created_at"].isoformat()} for r in rows]}
 
+
+
+
+
+@app.post("/api/avatar/upload")
+async def upload_avatar(request: Request):
+    body,tid=await authenticated_user(request)
+    data=str(body.get("data_url","")).strip()
+    match=re.fullmatch(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)",data)
+    if not match: raise HTTPException(400,"Поддерживаются только PNG, JPG и WEBP")
+    try: raw=base64.b64decode(match.group(2),validate=True)
+    except Exception: raise HTTPException(400,"Файл изображения повреждён")
+    if len(raw)>400*1024: raise HTTPException(413,"Размер аватара не должен превышать 400 КБ")
+    mime=match.group(1)
+    valid=(mime=="png" and raw.startswith(b"\x89PNG\r\n\x1a\n")) or (mime=="jpeg" and raw.startswith(b"\xff\xd8\xff")) or (mime=="webp" and raw.startswith(b"RIFF") and raw[8:12]==b"WEBP")
+    if not valid: raise HTTPException(400,"Формат файла не соответствует изображению")
+    await pool.execute("UPDATE players SET avatar=$1 WHERE telegram_id=$2",data,tid)
+    return {"success":True,"avatar":data}
 
 
 @app.post("/api/account/delete")
