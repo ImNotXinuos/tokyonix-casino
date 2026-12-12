@@ -895,70 +895,109 @@ async function finishGameAnimation(game,result,started){
     await gameWait(Math.max(0,1250-elapsed));
     const roll=Number(result.roll);
     const cube=$("diceCube");
+    const currentPose=getComputedStyle(cube).transform;
+    const matrix=currentPose&&currentPose!=="none"?currentPose.match(/^matrix3d\(([^)]+)\)$/):null;
+    let angleX=0,angleY=0;
+    if(matrix){
+      const m=matrix[1].split(",").map(Number);
+      angleX=Math.atan2(m[6],m[5])*180/Math.PI;
+      angleY=Math.atan2(m[8],m[0])*180/Math.PI;
+    }
     $("diceStage").classList.remove("is-rolling");
+    cube.style.transform=currentPose&&currentPose!=="none"?currentPose:"rotateX(0deg) rotateY(0deg)";
     const finalPose=diceResultRotation(roll);
     await runElementAnimation(cube,[
-      {transform:"rotateX(0deg) rotateY(0deg)"},
-      {transform:"rotateX(540deg) rotateY(720deg)"},
+      {transform:cube.style.transform},
+      {transform:`rotateX(${angleX+720}deg) rotateY(${angleY+1080}deg)`},
       {transform:finalPose}
-    ],{duration:1050,easing:"cubic-bezier(.18,.72,.2,1)"});
+    ],{duration:1450,easing:"cubic-bezier(.18,.72,.2,1)"});
     cube.style.transform=finalPose;
     $("diceFaceLabel").textContent=`ВЫПАЛО ${roll}`;
-    $("diceStage").classList.remove("is-rolling");$("diceStage").classList.add("has-result");
+    $("diceStage").classList.add("has-result");
   }else if(game==="coin"){
     await gameWait(Math.max(0,1750-elapsed));
-    const heads=result.side==="heads",degrees=heads?1440:1620;
-    await runElementAnimation($("coin3d"),[{transform:"rotateY(0deg)"},{transform:`rotateY(${degrees}deg)`}],{duration:700,easing:"cubic-bezier(.12,.72,.12,1)"});
-    $("coin3d").style.transform=`rotateY(${degrees}deg)`;
-    $("coin3d").classList.add(heads?"coin-final-heads":"coin-final-tails");
+    const coin=$("coin3d");
+    const currentPose=getComputedStyle(coin).transform;
+    let currentAngle=0;
+    const matrix=currentPose&&currentPose!=="none"?currentPose.match(/^matrix3d\(([^)]+)\)$/):null;
+    if(matrix){
+      const m=matrix[1].split(",").map(Number);
+      currentAngle=Math.atan2(m[8],m[0])*180/Math.PI;
+    }
+    const heads=result.side==="heads",targetModulo=heads?0:180;
+    const delta=(targetModulo-((currentAngle%360)+360)%360+360)%360;
+    const targetAngle=currentAngle+delta+360*3;
+    $("coinStage").classList.remove("is-flipping");
+    coin.style.transform=currentPose&&currentPose!=="none"?currentPose:"rotateY(0deg)";
+    await runElementAnimation(coin,[
+      {transform:coin.style.transform},
+      {transform:`rotateY(${targetAngle}deg)`}
+    ],{duration:1350,easing:"cubic-bezier(.12,.72,.12,1)"});
+    coin.style.transform=`rotateY(${targetAngle}deg)`;
+    coin.classList.add(heads?"coin-final-heads":"coin-final-tails");
     $("coinSideLabel").textContent=heads?"ОРЁЛ":"РЕШКА";
-    $("coinStage").classList.remove("is-flipping");$("coinStage").classList.add("has-result");
+    $("coinStage").classList.add("has-result");
   }
 }
 const SLOT_SYMBOLS=["🍒","🍋","🍇","🔔","💎","7️⃣"];
+function readSlotTranslateY(element){
+  const value=getComputedStyle(element).transform;
+  if(!value||value==="none")return 0;
+  const match=value.match(/^matrix\(([^)]+)\)$/);
+  if(match){const parts=match[1].split(",").map(Number);return Number.isFinite(parts[5])?parts[5]:0;}
+  const matrix3d=value.match(/^matrix3d\(([^)]+)\)$/);
+  if(matrix3d){const parts=matrix3d[1].split(",").map(Number);return Number.isFinite(parts[13])?parts[13]:0;}
+  return 0;
+}
 function startSlotsAnimation(){
   const reels=$("reels");
   reels.classList.remove("slot-reveal","slot-win");
   reels.classList.add("spinning");
-  reels.innerHTML=Array.from({length:3},(_,index)=>{
+  const windows=Array.from({length:3},(_,index)=>{
     const sequence=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
-    const loop=[...sequence,...sequence];
-    return '<div class="slot-reel-window"><div class="slot-reel-strip" style="--reel-index:'+index+'">'+loop.map(symbol=>slotSymbolMarkup(symbol)).join("")+'</div></div>';
-  }).join("");
-}
-async function finishSlotsAnimation(symbols,started,isWin=false){
-  await gameWait(Math.max(0,1050-(performance.now()-started)));
-  const reels=$("reels");
-  const items=Array.isArray(symbols)?symbols.slice(0,3):[];
-  while(items.length<3)items.push("❔");
-  reels.classList.remove("spinning","slot-reveal","slot-win");
-  const stops=items.map(symbol=>{
     const strip=document.createElement("div");
     strip.className="slot-reel-strip";
-    const rows=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
-    rows.push(String(symbol));
-    strip.innerHTML=rows.map(value=>slotSymbolMarkup(value)).join("");
-    strip.style.transform="translate3d(0,0,0)";
+    strip.style.setProperty("--reel-index",String(index));
+    strip._slotSequence=sequence;
+    strip.innerHTML=[...sequence,...sequence].map(slotSymbolMarkup).join("");
     const windowEl=document.createElement("div");
     windowEl.className="slot-reel-window";
     windowEl.appendChild(strip);
-    return {windowEl,strip};
+    return windowEl;
   });
-  reels.replaceChildren(...stops.map(item=>item.windowEl));
-  const animations=[];
-  for(let i=0;i<stops.length;i++){
-    if(i)await gameWait(190);
-    const strip=stops[i].strip;
-    const animation=runElementAnimation(strip,[
-      {transform:"translate3d(0,0,0)"},
-      {transform:"translate3d(0,-940px,0)"}
-    ],{duration:760,easing:"cubic-bezier(.12,.78,.18,1)"});
-    animations.push(animation.then(()=>{
-      strip.style.transform="translate3d(0,-940px,0)";
-    }));
-  }
+  reels.replaceChildren(...windows);
+}
+async function finishSlotsAnimation(symbols,started,isWin=false){
+  await gameWait(Math.max(0,900-(performance.now()-started)));
+  const reels=$("reels");
+  const items=Array.isArray(symbols)?symbols.slice(0,3):[];
+  while(items.length<3)items.push("❔");
+  const strips=[...reels.querySelectorAll(".slot-reel-strip")];
+  const starts=strips.map(strip=>{
+    const y=readSlotTranslateY(strip);
+    strip.style.animation="none";
+    strip.style.transform="translate3d(0,"+y+"px,0)";
+    return y;
+  });
+  reels.classList.remove("spinning","slot-reveal","slot-win");
+  const animations=strips.map((strip,index)=>{
+    const sequence=Array.isArray(strip._slotSequence)?strip._slotSequence.slice(0,10):Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
+    // Keep the repeated first symbol as a seamless bridge, then reveal the server result.
+    const rows=[...sequence,sequence[0]||"🍒",String(items[index])];
+    strip.innerHTML=rows.map(slotSymbolMarkup).join("");
+    const from=starts[index];
+    const to=-1034;
+    strip.style.transform="translate3d(0,"+from+"px,0)";
+    const distance=Math.max(0,to-from);
+    const duration=Math.max(650,Math.min(1150,1150*distance/1034));
+    return runElementAnimation(strip,[
+      {transform:"translate3d(0,"+from+"px,0)"},
+      {transform:"translate3d(0,"+to+"px,0)"}
+    ],{duration,delay:index*145,easing:"cubic-bezier(.12,.78,.18,1)"}).then(()=>{
+      strip.style.transform="translate3d(0,"+to+"px,0)";
+    });
+  });
   await Promise.all(animations);
-  // Only the window flashes; no CSS animation may override the strip's final offset.
   reels.classList.add("slot-reveal");
   if(isWin)reels.classList.add("slot-win");
   await gameWait(isWin?1450:650);
