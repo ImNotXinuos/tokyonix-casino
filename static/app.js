@@ -136,10 +136,10 @@ function initRadioSystem(){
     try{await audio.play();}catch{$("radioStatus").textContent="Не удалось запустить поток. Попробуй другую станцию.";}
   });
   $("radioStop").addEventListener("click",()=>{audio.pause();try{audio.currentTime=0;}catch{}$("radioStatus").textContent="Остановлено";});
-  audio.addEventListener("playing",()=>{$("radioPlay").textContent="Ⅱ";$("radioStatus").textContent="ЭФИР · ВОСПРОИЗВОДИТСЯ";});
-  audio.addEventListener("pause",()=>{$("radioPlay").textContent="▶";if(radioCurrentStation)$("radioStatus").textContent="Пауза";});
+  audio.addEventListener("playing",()=>{$("radioPlayer").classList.add("is-playing");$("radioPlay").textContent="Ⅱ";$("radioStatus").textContent="ЭФИР · ВОСПРОИЗВОДИТСЯ";});
+  audio.addEventListener("pause",()=>{$("radioPlayer").classList.remove("is-playing");$("radioPlay").textContent="▶";if(radioCurrentStation)$("radioStatus").textContent="Пауза";});
   audio.addEventListener("waiting",()=>{$("radioStatus").textContent="Подключаем эфир…";});
-  audio.addEventListener("error",()=>{$("radioPlay").textContent="▶";$("radioStatus").textContent="Поток недоступен. Выбери другую станцию.";});
+  audio.addEventListener("error",()=>{$("radioPlayer").classList.remove("is-playing");$("radioPlay").textContent="▶";$("radioStatus").textContent="Поток недоступен. Выбери другую станцию.";});
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
@@ -149,7 +149,7 @@ const RADIO_GENRES=[
   {id:"phonk",tag:"phonk"}
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0;
-function ensureRadioStations(){if(!radioLoadedGenre)loadRadioStations(radioGenre);}
+function ensureRadioStations(){if(!radioLoadedGenre||!radioStationCache.size)loadRadioStations(radioGenre);}
 async function loadRadioStations(genre){
   const host=$("radioStations");if(!host)return;
   if(radioLoadedGenre===genre&&radioStationCache.size){renderRadioStations();return;}
