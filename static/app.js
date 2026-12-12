@@ -150,10 +150,10 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"uptempo",searchTags:["uptempo"],matchTags:["uptempo"],excludeTags:["hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
-  {id:"hardcore",searchTags:["hardcore","gabber"],matchTags:["hardcore","gabber"],excludeTags:["uptempo","hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
-  {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],matchTags:["jumpstyle","hardstyle","frenchcore"],excludeTags:["uptempo","hardcore","gabber","chill","chillout","lofi","ambient"]},
-  {id:"phonk",searchTags:["phonk"],matchTags:["phonk"],excludeTags:["chill","chillout","lofi","ambient","lo-fi"],preferTags:["house","aggressive","hard","drift"]}
+  {id:"uptempo",searchTags:["uptempo","uptempo hardcore"],searchNames:["uptempo","uptempo hardcore"],matchTags:["uptempo","uptempo hardcore"],relatedTags:["hardcore","gabber","terror","speedcore"]},
+  {id:"hardcore",searchTags:["hardcore","gabber","hardcore techno"],searchNames:["hardcore","gabber"],matchTags:["hardcore","gabber","hardcore techno"],relatedTags:["terrorcore","speedcore"]},
+  {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],searchNames:["jumpstyle","hardstyle"],matchTags:["jumpstyle","hardstyle","frenchcore"],relatedTags:["hard dance"]},
+  {id:"phonk",searchTags:["phonk","drift phonk","house phonk"],searchNames:["phonk","drift phonk"],matchTags:["phonk","drift phonk","house phonk"],relatedTags:["drift","house"],preferTags:["aggressive","hard"]}
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
 function normalizeRadioWords(value){
@@ -177,42 +177,69 @@ async function loadRadioStations(genre,customQuery=""){
   if(radioLoadedGenre===cacheKey&&radioStationCache.size){radioSearchMode=!!query;radioSearchQuery=query;renderRadioStations();return;}
   const token=++radioLoadToken,config=RADIO_GENRES.find(x=>x.id===genre)||RADIO_GENRES[0];
   const searchTags=query?normalizeRadioWords(query):config.searchTags;
+  const searchNames=query?[query]:config.searchNames;
   radioShowAllStations=false;radioSearchMode=!!query;radioSearchQuery=query;
-  host.innerHTML='<p class="muted radio-loading">Ищем станции с точным совпадением жанра…</p>';
+  host.innerHTML='<p class="muted radio-loading">Подбираем станции по названию и жанровым тегам…</p>';
   radioStationCache=new Map();
   const servers=["https://de1.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json","https://all.api.radio-browser.info/json"];
   let stations=[],lastError=null,loadedAny=false;
   for(const base of servers){
     try{
-      const batches=await Promise.all([...new Set(searchTags)].map(async tag=>{
-        const params=new URLSearchParams({tag,tagExact:"true",hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
-        const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
-        if(!response.ok)throw new Error("Каталог временно недоступен");
-        const data=await response.json();return Array.isArray(data)?data:[];
-      }));
+      const requests=[
+        ...[...new Set(searchTags)].map(async tag=>{
+          const params=new URLSearchParams({tag,tagExact:"true",hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
+          const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+          if(!response.ok)throw new Error("Каталог временно недоступен");
+          const data=await response.json();return Array.isArray(data)?data:[];
+        }),
+        ...[...new Set(searchNames||[])].map(async name=>{
+          const params=new URLSearchParams({name,hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
+          const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+          if(!response.ok)throw new Error("Каталог временно недоступен");
+          const data=await response.json();return Array.isArray(data)?data:[];
+        })
+      ];
+      const batches=await Promise.all(requests);
       stations=batches.flat();loadedAny=true;break;
     }catch(error){lastError=error;}
   }
   if(token!==radioLoadToken)return;
   const unique=[...new Map(stations.filter(s=>s&&s.stationuuid).map(s=>[String(s.stationuuid),s])).values()];
   const queryWords=normalizeRadioWords(query);
+  const phraseMatch=(source,phrase)=>{
+    const hay=normalizeRadioWords(source).join(" ");
+    const needle=normalizeRadioWords(phrase).join(" ");
+    return !!needle&&(" "+hay+" ").includes(" "+needle+" ");
+  };
+  const genreScore=station=>{
+    const tagList=String(station.tags||"").split(",").map(x=>x.trim()).filter(Boolean);
+    const tagText=tagList.join(" ");
+    const name=String(station.name||"");
+    const direct=(config.matchTags||[]).reduce((best,tag)=>{
+      if(tagList.some(x=>normalizeRadioWords(x).join(" ")===normalizeRadioWords(tag).join(" ")))return Math.max(best,150);
+      if(phraseMatch(tagText,tag))return Math.max(best,115);
+      if(phraseMatch(name,tag))return Math.max(best,100);
+      return best;
+    },0);
+    const related=(config.relatedTags||[]).reduce((best,tag)=>{
+      if(tagList.some(x=>normalizeRadioWords(x).join(" ")===normalizeRadioWords(tag).join(" ")))return Math.max(best,65);
+      if(phraseMatch(tagText,tag))return Math.max(best,55);
+      if(phraseMatch(name,tag))return Math.max(best,45);
+      return best;
+    },0);
+    const chillOnly=/(^|,| )(chill|chillout|lofi|lo-fi|ambient)(,| |$)/i.test(tagText);
+    if(chillOnly&&direct<100)return 0;
+    return Math.max(direct,related);
+  };
   const playable=unique.filter(station=>{
     if(!isRadioStationPlayable(station))return false;
-    const tagWords=getRadioTagWords(station);
-    const nameWords=new Set(normalizeRadioWords(station.name));
     if(query){
-      // Every entered word must be present as a complete tag/name word; no substring matches.
-      return queryWords.length>0&&queryWords.every(word=>tagWords.has(word)||nameWords.has(word));
+      const combined=normalizeRadioWords(String(station.name||"")+" "+String(station.tags||"")).join(" ");
+      return queryWords.length>0&&queryWords.every(word=>(" "+combined+" ").includes(" "+word+" "));
     }
-    const matches=config.matchTags.some(tag=>tagWords.has(tag));
-    const excluded=config.excludeTags.some(tag=>tagWords.has(tag));
-    return matches&&!excluded;
+    return genreScore(station)>0;
   }).sort((a,b)=>{
-    const score=station=>{
-      const tags=getRadioTagWords(station);
-      const preferred=(config.preferTags||[]).reduce((sum,tag)=>sum+(tags.has(tag)?1:0),0);
-      return preferred*100000+Number(station.clickcount||0);
-    };
+    const score=station=>genreScore(station)*100000+Number(station.clickcount||0);
     return score(b)-score(a);
   });
   if(!loadedAny)stations=[];
@@ -239,6 +266,25 @@ function renderRadioStations(){
   const moreMarkup=rows.length>3?'<button type="button" class="radio-show-more" data-radio-show-more>'+(radioShowAllStations?'Скрыть':'Показать ещё ('+(rows.length-3)+')')+'</button>':"";
   host.innerHTML=stationMarkup+moreMarkup;
 }
+async function checkRadioTrack(stationId){
+  const info=$("radioTrackInfo");if(!info)return;
+  info.textContent="Проверяем текущий трек…";
+  try{
+    const data=await api("/api/radio/track",{stationuuid:stationId});
+    if(!radioCurrentStation||radioCurrentStation.id!==stationId)return;
+    if(data.status==="ok"){
+      const artist=data.artist?data.artist+" — ":"";
+      const genre=data.genre?(" · жанр: "+({uptempo:"Uptempo",hardcore:"Hardcore",jumpstyle:"Jumpstyle / Hardstyle",phonk:"Phonk"}[data.genre]||data.genre)):" · жанр не подтверждён";
+      info.textContent="♫ "+artist+data.title+genre;
+      info.title=(data.tags||[]).join(", ");
+    }else{
+      info.textContent=data.message||"Текущий трек недоступен для проверки.";
+      info.title="";
+    }
+  }catch{
+    if(radioCurrentStation&&radioCurrentStation.id===stationId)info.textContent="Проверка трека временно недоступна.";
+  }
+}
 async function selectRadioStation(station){
   const audio=radioAudio;if(!audio)return;
   const item={id:String(station.stationuuid),name:cleanItemText(station.name,"Radio station"),url:station.url_resolved,genre:radioSearchMode?radioSearchQuery:radioGenre};
@@ -247,10 +293,12 @@ async function selectRadioStation(station){
   $("radioPlayer").hidden=false;
   $("radioNowPlaying").textContent=item.name;
   $("radioStatus").textContent="Подключаем эфир…";
+  $("radioTrackInfo").textContent="Проверяем текущий трек…";
   try{localStorage.setItem("tokyonix-radio-station",JSON.stringify(item));}catch{}
   audio.pause();audio.src=item.url;audio.load();audio.volume=radioVolume;
   renderRadioStations();
   try{await audio.play();}catch{$("radioStatus").textContent="Нажми ▶, чтобы начать воспроизведение.";}
+  checkRadioTrack(item.id);
 }
 document.addEventListener("click",event=>{const b=event.target.closest("button");if(!b||b.disabled||b.id==="soundEnabled")return;playUiSound(b.classList.contains("nav-item")?"tab":"click");});
 /* GLOBAL MOTION SYSTEM — smooth interactions and live content updates */
@@ -592,7 +640,8 @@ function selectGame(game) {
   $("choice").hidden=isCrash;
   $("gamePlay").hidden=isCrash;
   $("crashGame").hidden=!isCrash;
-  $("gameVisual").hidden=isCrash||game==="blackjack";
+  $("gameVisual").hidden=isCrash;
+  $("blackjackStage").hidden=game!=="blackjack";
   $("rouletteStage").hidden=game!=="roulette";
   $("diceStage").hidden=game!=="dice";
   $("coinStage").hidden=game!=="coin";
@@ -616,12 +665,12 @@ $("spin").addEventListener("click", async () => {
   if (busy || !initData) return;
   const bet=Math.floor(Number($("bet").value));
   if (!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("result").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
-  setBusy(true);$("result").textContent="Барабаны вращаются…";$("reels").classList.remove("slot-reveal");$("reels").querySelectorAll("div").forEach((el,index)=>el.style.setProperty("--reel-index",index));$("reels").classList.add("spinning");
+  setBusy(true);$("result").textContent="Барабаны вращаются…";startSlotsAnimation();
   const started=performance.now();
   try {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     showBalance(data.balance);
-    await finishSlotsAnimation(data.symbols,started);
+    await finishSlotsAnimation(data.symbols,started,Number(data.multiplier||0)>0);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
     await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
   } catch(e){$("result").textContent=e.message;$("reels").classList.remove("spinning");}
@@ -728,6 +777,11 @@ function startGameAnimation(game){
     $("rouletteStage").classList.add("is-spinning");
     $("rouletteWheel").style.transform="rotate(0deg)";
     $("rouletteBall").style.opacity="1";
+  }else if(game==="blackjack"){
+    $("blackjackStage").classList.remove("has-result");
+    $("dealerCards").innerHTML="";$("playerCards").innerHTML="";
+    $("dealerTotal").textContent="";$("playerTotal").textContent="";
+    $("blackjackStage").classList.add("is-dealing");
   }else if(game==="dice"){
     $("diceCube").textContent="🎲";$("diceFaceLabel").textContent="КУБИК БРОСАЕТСЯ";
     $("diceStage").classList.remove("has-result");$("diceStage").classList.add("is-rolling");$("diceCube").style.transform="";
@@ -740,9 +794,35 @@ function startGameAnimation(game){
   }
   return started;
 }
+async function revealBlackjackHand(hostId,cards,suitOffset){
+  const host=$(hostId),suits=["♠","♥","♦","♣"];
+  for(let i=0;i<cards.length;i++){
+    const rank=String(cards[i]??"—");
+    const suit=suits[(i+suitOffset)%suits.length];
+    const card=document.createElement("div");
+    card.className="blackjack-card";
+    card.innerHTML='<span class="card-rank">◆</span><span class="card-suit">✦</span>';
+    host.appendChild(card);
+    await gameWait(135);
+    card.classList.add("revealing");
+    await gameWait(170);
+    card.classList.toggle("red-card",suit==="♥"||suit==="♦");
+    card.innerHTML='<span class="card-rank">'+esc(rank)+'</span><span class="card-suit">'+suit+'</span>';
+    card.classList.add("revealed");
+  }
+}
 async function finishGameAnimation(game,result,started){
   const elapsed=performance.now()-started;
-  if(game==="roulette"){
+  if(game==="blackjack"){
+    await gameWait(Math.max(0,350-elapsed));
+    await revealBlackjackHand("dealerCards",result.dealer||[],1);
+    $("dealerTotal").textContent=String(result.dealer_total??"");
+    await gameWait(260);
+    await revealBlackjackHand("playerCards",result.player||[],0);
+    $("playerTotal").textContent=String(result.player_total??"");
+    $("blackjackStage").classList.remove("is-dealing");
+    $("blackjackStage").classList.add("has-result");
+  }else if(game==="roulette"){
     const number=Number(result.number);
     const color=result.color==="red"?"КРАСНОЕ":result.color==="black"?"ЧЁРНОЕ":"ЗЕЛЁНОЕ";
     const remaining=Math.max(0,2450-elapsed);
@@ -755,11 +835,19 @@ async function finishGameAnimation(game,result,started){
     $("rouletteNumber").textContent=String(number);$("rouletteColor").textContent=color;
     $("rouletteStage").dataset.color=result.color;
   }else if(game==="dice"){
-    await gameWait(Math.max(0,1550-elapsed));
+    await gameWait(Math.max(0,1250-elapsed));
     const roll=Number(result.roll);
-    await runElementAnimation($("diceCube"),[{transform:"rotateX(0) rotateY(0) translateY(0)"},{transform:"rotateX(720deg) rotateY(1080deg) translateY(-18px)"},{transform:"rotateX(1080deg) rotateY(1440deg) translateY(0)"}],{duration:650,easing:"cubic-bezier(.2,.8,.2,1)"});
-    $("diceCube").style.transform="rotateX(0) rotateY(0)";
-    $("diceCube").textContent=GAME_DICE_FACES[roll]||"🎲";
+    const cube=$("diceCube");
+    $("diceStage").classList.remove("is-rolling");
+    await runElementAnimation(cube,[
+      {transform:"translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)"},
+      {transform:"translateY(-38px) rotateX(360deg) rotateY(540deg) rotateZ(180deg)"},
+      {transform:"translateY(-12px) rotateX(900deg) rotateY(1260deg) rotateZ(360deg)"},
+      {transform:"translateY(-25px) rotateX(1440deg) rotateY(1980deg) rotateZ(540deg)"},
+      {transform:"translateY(0) rotateX(1800deg) rotateY(2520deg) rotateZ(720deg)"}
+    ],{duration:1450,easing:"cubic-bezier(.12,.78,.18,1)"});
+    cube.style.transform="translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
+    cube.textContent=GAME_DICE_FACES[roll]||"🎲";
     $("diceFaceLabel").textContent=`ВЫПАЛО ${roll}`;
     $("diceStage").classList.remove("is-rolling");$("diceStage").classList.add("has-result");
   }else if(game==="coin"){
@@ -772,15 +860,47 @@ async function finishGameAnimation(game,result,started){
     $("coinStage").classList.remove("is-flipping");$("coinStage").classList.add("has-result");
   }
 }
-async function finishSlotsAnimation(symbols,started){
-  await gameWait(Math.max(0,1350-(performance.now()-started)));
+const SLOT_SYMBOLS=["🍒","🍋","🍇","🔔","💎","7️⃣"];
+function startSlotsAnimation(){
   const reels=$("reels");
+  reels.classList.remove("slot-reveal","slot-win");
+  reels.classList.add("spinning");
+  reels.innerHTML=Array.from({length:3},(_,index)=>{
+    const sequence=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
+    const loop=[...sequence,...sequence];
+    return '<div class="slot-reel-window"><div class="slot-reel-strip" style="--reel-index:'+index+'">'+loop.map(symbol=>'<span>'+symbol+'</span>').join("")+'</div></div>';
+  }).join("");
+}
+async function finishSlotsAnimation(symbols,started,isWin=false){
+  await gameWait(Math.max(0,1050-(performance.now()-started)));
+  const reels=$("reels");
+  const items=Array.isArray(symbols)?symbols.slice(0,3):[];
+  while(items.length<3)items.push("❔");
   reels.classList.remove("spinning");
-  const items=Array.isArray(symbols)?symbols:[];
-  reels.innerHTML=items.map((symbol,index)=>`<div style="--reel-index:${index}">${esc(symbol)}</div>`).join("");
+  const stops=items.map((symbol,index)=>{
+    const strip=document.createElement("div");
+    strip.className="slot-reel-strip";
+    const rows=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
+    rows.push(String(symbol),"");
+    strip.innerHTML=rows.map(value=>'<span>'+esc(value)+'</span>').join("");
+    const windowEl=document.createElement("div");
+    windowEl.className="slot-reel-window";
+    windowEl.appendChild(strip);
+    reels.replaceChildren(...(index===0?[]:Array.from(reels.children)));
+    reels.appendChild(windowEl);
+    return strip;
+  });
+  const animations=[];
+  for(let i=0;i<stops.length;i++){
+    await gameWait(i===0?0:190);
+    const strip=stops[i];
+    animations.push(runElementAnimation(strip,[{transform:"translateY(0)"},{transform:"translateY(-940px)"}],{duration:760,easing:"cubic-bezier(.12,.78,.18,1)"}).then(()=>{strip.style.transform="translateY(-940px)";}));
+  }
+  await Promise.all(animations);
   reels.classList.add("slot-reveal");
-  await gameWait(850);
-  reels.classList.remove("slot-reveal");
+  if(isWin)reels.classList.add("slot-win");
+  await gameWait(isWin?1450:650);
+  reels.classList.remove("slot-reveal","slot-win");
 }
 
 $("gamePlay").addEventListener("click",async()=>{
