@@ -471,32 +471,40 @@ selectGame("roulette");boot();
 let activeScreen = "";
 let screenTransitionToken=0;
 function setScreen(screen) {
-  if (!screen || screen === activeScreen) return;
+  if (!screen) return;
+  const all=[...document.querySelectorAll("[data-screen]")];
+  const target=all.filter(el=>el.dataset.screen===screen);
+  if(!target.length)return;
   const token=++screenTransitionToken;
-  const current=[...document.querySelectorAll("[data-screen]:not([hidden])")];
-  const next=[...document.querySelectorAll("[data-screen]")].filter(el=>el.dataset.screen===screen);
-  document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.tab===screen));
-  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  current.forEach(el=>{
-    el.classList.remove("screen-enter");
-    if(reduced){el.hidden=true;return;}
-    if(el.animate){
-      const animation=el.animate(
-        [{opacity:1,transform:"translate3d(0,0,0)"},{opacity:0,transform:"translate3d(0,8px,0)"}],
-        {duration:145,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"}
-      );
-      animation.finished.catch(()=>{}).then(()=>{if(token===screenTransitionToken)el.hidden=true;});
-    }else el.hidden=true;
-  });
-  next.forEach(el=>{
-    el.hidden=false;
-    if(!reduced&&el.animate){
-      el.animate(
-        [{opacity:0,transform:"translate3d(0,12px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
-        {duration:230,easing:"cubic-bezier(.22,1,.36,1)"}
-      );
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+
+  // Keep exactly the requested screen visible. Cancel any previous Web Animations
+  // before changing visibility so interrupted transitions cannot hide the new screen.
+  all.forEach(el=>{
+    el.getAnimations?.().forEach(animation=>animation.cancel());
+    el.hidden=!target.includes(el);
+    if(el.hidden){
+      el.style.removeProperty("opacity");
+      el.style.removeProperty("transform");
     }
   });
+
+  document.querySelectorAll(".nav-item").forEach(el=>
+    el.classList.toggle("active",el.dataset.tab===screen)
+  );
+
+  if(!reduced){
+    target.forEach(el=>{
+      el.animate?.(
+        [
+          {opacity:0,transform:"translate3d(0,8px,0)"},
+          {opacity:1,transform:"translate3d(0,0,0)"}
+        ],
+        {duration:210,easing:"cubic-bezier(.22,1,.36,1)"}
+      );
+    });
+  }
+
   activeScreen=screen;
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
 }
