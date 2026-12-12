@@ -1238,8 +1238,6 @@ async function openAdminPanel(){
     else if(message.includes("Недостаточно прав"))message="Сервер отклонил доступ: Telegram ID аккаунта не совпадает с ADMIN_TELEGRAM_ID в Render. Проверь, что указан именно твой числовой ID.";
     else if(message.includes("Не удалось подтвердить Telegram-профиль"))message="Telegram не передал данные авторизации. Закрой Mini App, заново открой её через бота и повтори вход.";
     adminMessage(message,true);
-    const overview=$('[data-admin-section="overview"]');
-    if(overview)overview.innerHTML='<div class="admin-editor"><h3>Не удалось открыть панель</h3><p class="admin-message error">'+esc(message)+'</p><p class="muted">Если ошибка связана с настройками Render, исправь переменную окружения и перезапусти сервис.</p></div>';
   }finally{if(entry)entry.disabled=false;}
 }
 function adminTab(name){
