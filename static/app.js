@@ -129,7 +129,7 @@ document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 selectGame("roulette");boot();
-let activeScreen = "home";
+let activeScreen = "";
 let screenSwitching = false;
 function setScreen(screen) {
   if (!screen || screen === activeScreen || screenSwitching) return;
