@@ -684,9 +684,11 @@ async def transaction_history(request: Request):
 
 @app.post("/api/leaderboard")
 async def leaderboard(request: Request):
-    if not BOT_TOKEN:
-        raise HTTPException(503, "Bot is not configured")
-    _, telegram_id = await authenticated_user(request)
+    body, telegram_id = await authenticated_user(request)
+    record_type=str(body.get("record_type","gold"))
+    columns={"gold":"gold_balance","biggest_win":"biggest_win","wins":"wins","games":"games_played"}
+    if record_type not in columns: raise HTTPException(400,"Неизвестный тип рекорда")
+    column=columns[record_type]
     async with pool.acquire() as db:
         await db.execute("""WITH game_totals AS (
             SELECT telegram_id,COUNT(*) AS games,COUNT(*) FILTER (WHERE net::numeric>0) AS wins,
@@ -699,13 +701,15 @@ async def leaderboard(request: Request):
         FROM players p LEFT JOIN game_totals g ON g.telegram_id=p.telegram_id WHERE p.is_deleted=FALSE
         ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,games_played=EXCLUDED.games_played,
             wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
-        rows = await db.fetch("""SELECT p.player_id,p.username,p.first_name,r.gold_balance,p.level
+        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,r.gold_balance,r.biggest_win,r.wins,r.games_played
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
-            WHERE p.is_deleted=FALSE ORDER BY r.gold_balance DESC LIMIT 20""")
-        place = await db.fetchval("""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
-            WHERE p.is_deleted=FALSE AND r.gold_balance > (SELECT gold_balance FROM player_records WHERE telegram_id=$1)""", telegram_id)
-    return {"players":[{"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(int(r["gold_balance"])),"level":r["level"]} for r in rows],"place":int(place)}
-
+            WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 20""")
+        place=await db.fetchval(f"""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+            WHERE p.is_deleted=FALSE AND r.{column}>(SELECT {column} FROM player_records WHERE telegram_id=$1)""",telegram_id)
+    labels={"gold":"GOLD на балансе","biggest_win":"Крупнейший выигрыш","wins":"Количество побед","games":"Сыграно игр"}
+    return {"record_type":record_type,"record_label":labels[record_type],"players":[
+        {"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"level":r["level"],
+         "gold":str(int(r["gold_balance"])),"value":str(int(r[column]))} for r in rows],"place":int(place)}
 
 
 @app.post("/api/progress")
