@@ -88,8 +88,8 @@
       <div class="admin-search"><select id="auctionItemSelect" class="game-choice"><option value="">Выбери предмет из инвентаря</option></select><input id="auctionStartPrice" type="number" min="10000" placeholder="Стартовая цена GOLD"><select id="auctionHours" class="game-choice"><option value="24">24 часа</option><option value="12">12 часов</option><option value="48">48 часов</option><option value="72">72 часа</option></select><button class="small-action" id="createAuction">Выставить</button></div>
       <div id="auctionItems" class="history-list"><p class="muted">Активные аукционы появятся здесь.</p></div>
       <div class="section-heading subheading"><h2>🤝 Обмены между игроками</h2><button class="small-action" id="refreshTrades">Обновить</button></div>
-      <div class="admin-form-grid"><label>ID игрока<input id="tradePlayerId" type="number" min="1" placeholder="Публичный ID"></label><label>Твой предмет<select id="tradeOfferedItem" class="game-choice"></select></label><label>ID предмета игрока<input id="tradeRequestedItem" type="number" min="1" placeholder="ID предмета"></label></div>
-      <button class="small-action" id="createTrade">Отправить предложение</button><div id="tradeOffers" class="history-list"></div>
+      <p class="muted">Чтобы предложить обмен, открой профиль игрока и нажми «Предложить обмен». Предметы выбираются из доступного инвентаря — вводить ID не нужно.</p>
+      <div id="tradeOffers" class="history-list"></div>
       <p class="muted market-note">Покупки за GOLD доступны. Оплата Telegram Stars будет подключена отдельным этапом.</p>
     </section>
     <section class="section settings-screen" data-screen="profile">
