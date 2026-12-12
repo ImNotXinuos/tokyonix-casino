@@ -677,6 +677,13 @@ async def public_player_profile(request: Request):
             FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.player_id=$1""", public_id)
         if not player:
             raise HTTPException(404, "Игрок не найден")
+        target_telegram_id=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1",public_id)
+        tradable_rows=await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.effect_value,m.image_url
+            FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+            WHERE i.telegram_id=$1 AND m.tradable=TRUE
+              AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+            ORDER BY i.acquired_at DESC""",target_telegram_id)
         totals = await db.fetchrow("""WITH all_games AS (
             SELECT bet::numeric AS bet, net::numeric AS net FROM slot_games WHERE telegram_id=(SELECT telegram_id FROM players WHERE player_id=$1)
             UNION ALL
@@ -692,6 +699,8 @@ async def public_player_profile(request: Request):
         "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],
         "prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "",
         "created_at":player["created_at"].isoformat()},
+        "tradable_items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],"type":r["item_type"],
+            "effect_value":r["effect_value"],"image_url":r["image_url"]} for r in tradable_rows],
         "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
         "win_rate":round(wins*100/games,1) if games else 0,
         "wagered":str(int(totals["wagered"])),"net":str(int(totals["net"])),
@@ -1067,6 +1076,10 @@ async def inventory_list(request: Request):
     _, telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
         rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
+            (m.auctionable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+             AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS auction_available,
+            (m.tradable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+             AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS trade_available,
             i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             JOIN players p ON p.telegram_id=i.telegram_id
@@ -1079,7 +1092,7 @@ async def inventory_list(request: Request):
         current={"avatar":r["avatar"],"frame":r["profile_frame"],"nickname_color":r["nickname_color"]}.get(kind,"")
         equipped=(int(r["id"])==int(r["profile_prefix_item_id"] or 0)) if kind=="prefix" else bool(r["effect_value"] and current==r["effect_value"])
         items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],
-            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"equipped":equipped,
+            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"auction_available":bool(r["auction_available"]),"trade_available":bool(r["trade_available"]),"equipped":equipped,
             "acquired_at":r["acquired_at"].isoformat()})
     return {"items":items,"active":active}
 
