@@ -23,7 +23,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 DB_PATH = os.getenv("DB_PATH", "tokyonix.db")
 MIN_BET = 10
-MAX_BET = 100000
+MAX_BET = 1_000_000_000
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
@@ -118,7 +118,7 @@ async def login(request: Request):
         await db.commit()
         async with db.execute("SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
             row = await cur.fetchone()
-    return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": row[3], "xp": row[4], "level": row[5]}}
+    return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": str(row[3]), "xp": row[4], "level": row[5]}}
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
 # Triple-match payout multipliers include the returned stake.
@@ -145,17 +145,17 @@ async def play_slots(request: Request):
             player = await cur.fetchone()
         if not player:
             await db.rollback(); raise HTTPException(401, "Сначала открой профиль заново")
-        if player[0] < bet:
+        if int(player[0]) < bet:
             await db.rollback(); raise HTTPException(400, "Недостаточно GOLD для этой ставки")
         symbols = secrets.SystemRandom().choices(SYMBOLS, weights=WEIGHTS, k=3)
         multiplier = MULTIPLIERS[symbols[0]] if symbols[0] == symbols[1] == symbols[2] else 0
         payout = bet * multiplier
         net = payout - bet
-        balance = player[0] + net
-        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", (balance, telegram_id))
-        await db.execute("INSERT INTO slot_games (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, bet, json.dumps(symbols, ensure_ascii=False), multiplier, payout, net, balance))
+        balance = int(player[0]) + net
+        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", (str(balance), telegram_id))
+        await db.execute("INSERT INTO slot_games (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, bet, json.dumps(symbols, ensure_ascii=False), multiplier, payout, net, str(balance)))
         await db.commit()
-    return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": balance, "duplicate": False}
+    return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
 
 @app.post("/api/slots/history")
 async def slots_history(request: Request):
