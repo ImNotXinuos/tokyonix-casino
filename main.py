@@ -267,9 +267,13 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
     telegram_id = int(user["id"])
     if pool and (not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID):
         state = await pool.fetchrow("SELECT is_banned,is_deleted,ban_reason,ban_until FROM players WHERE telegram_id=$1", telegram_id)
+        now_utc=datetime.now(timezone.utc)
+        if state and state["is_banned"] and state["ban_until"] and state["ban_until"] <= now_utc:
+            await pool.execute("UPDATE players SET is_banned=FALSE,ban_reason='',ban_until=NULL WHERE telegram_id=$1",telegram_id)
+            state = await pool.fetchrow("SELECT is_banned,is_deleted,ban_reason,ban_until FROM players WHERE telegram_id=$1", telegram_id)
         if state and state["is_deleted"] and not allow_deleted:
             raise HTTPException(403, "Аккаунт удалён. Восстановить его может только владелец.")
-        if state and state["is_banned"] and not allow_restricted and (not state["ban_until"] or state["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)):
+        if state and state["is_banned"] and not allow_restricted:
             raise HTTPException(403, state["ban_reason"] or "Доступ к аккаунту ограничен администрацией")
     return body, telegram_id
 
