@@ -114,7 +114,7 @@ async function loadLeaders(type=recordType) {
   try {
     const data=await api("/api/leaderboard",{record_type:type});
     $("recordLabel").textContent="Рейтинг: "+data.record_label;
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'">'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color)+'>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
     document.querySelectorAll("[data-record-type]").forEach(b=>b.classList.toggle("active",b.dataset.recordType===type));
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
@@ -191,7 +191,7 @@ async function loadDailyShowcase(){
       const demo=itemEffectPreview(p,"Так будет выглядеть ник после применения");
       $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
-    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'">'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
+    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
     tick();if(window.dailyTimer)clearInterval(window.dailyTimer);window.dailyTimer=setInterval(tick,1000);
   }catch(e){$("dailyItem").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
@@ -534,7 +534,7 @@ async function loadTrades(){
 async function loadChat(){
   try{
     const d=await api("/api/chat");
-    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><div class="chat-player-head"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' ·</button>'+prefixBadge(m.prefix,m.prefix_description)+'<button class="chat-player-link chat-name-link" data-player-id="'+m.player_id+'">'+esc(m.name)+'</button></div><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
+    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><div class="chat-player-head"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' ·</button>'+prefixBadge(m.prefix,m.prefix_description)+'<button class="chat-player-link chat-name-link" data-player-id="'+m.player_id+'" '+nicknameColorStyle(m.nickname_color)+'>'+esc(m.name)+'</button></div><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
     $("globalChatMessages").scrollTop=$("globalChatMessages").scrollHeight;
   }catch(e){$("globalChatMessages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
