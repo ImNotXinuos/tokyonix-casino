@@ -1099,3 +1099,5 @@ button.danger{border-color:#b34e60!important;color:#ff9aa8!important}
 .chat-messages{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding:10px;border:1px solid var(--season-line);border-radius:14px;background:#09071188}
 .chat-message{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:8px;border-bottom:1px solid #ffffff12}
 .chat-message b{font-size:11px;color:var(--season-a)}.chat-message span{grid-column:1/-1;font-size:13px;overflow-wrap:anywhere}.chat-message small{font-size:9px;color:var(--season-muted)}
+
+.chat-player-link{grid-column:1/-1;text-align:left;background:transparent;border:0;padding:0;color:var(--season-a);font-size:11px;font-weight:800}
