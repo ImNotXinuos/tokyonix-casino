@@ -539,3 +539,157 @@ body[data-season="spring"] .season-effects:after{
   100%{transform:translate3d(-3%,52%,0) rotate(-3deg)}
 }
 @keyframes springGardenGlint{from{transform:translateY(-2%)}to{transform:translateY(12%)}}
+
+
+/* SPRING RESTORE — keep the whole app dark; bring back leafy garden texture */
+body[data-season="spring"]{
+  --season-a:#f0a2c5;--season-b:#88b77a;--season-c:#281b30;
+  --season-line:#93618b;--season-glow:#e995bf44;--season-ink:#fff5fa;
+  background-color:#0b0a12;
+  background-image:
+    radial-gradient(ellipse at 12% 8%,#783b6655 0,transparent 34%),
+    radial-gradient(ellipse at 88% 20%,#315c4350 0,transparent 32%),
+    radial-gradient(ellipse at 50% 75%,#4b294033 0,transparent 48%),
+    linear-gradient(180deg,#170e1d 0%,#100d18 55%,#090711 100%);
+}
+body[data-season="spring"] .app-shell{color:#f7edf5}
+body[data-season="spring"] .welcome .eyebrow,
+body[data-season="spring"] .balance-label{color:#e9a9c8}
+body[data-season="spring"] .muted,
+body[data-season="spring"] .balance-foot{color:#c3a9bc}
+body[data-season="spring"] .balance-card,
+body[data-season="spring"] .slot-panel,
+body[data-season="spring"] .game-panel,
+body[data-season="spring"] .profile-tools,
+body[data-season="spring"] .setting-card,
+body[data-season="spring"] .market-hero,
+body[data-season="spring"] .history-row,
+body[data-season="spring"] .progress-card{
+  color:#f7edf5;
+  background:linear-gradient(145deg,#38243cF2,#17111fF2 72%,#203326);
+  border:1px solid #93618b;
+  box-shadow:0 12px 30px #0007,inset 0 1px 0 #ffffff12;
+}
+body[data-season="spring"] .balance-card{background:linear-gradient(120deg,#4b2948,#21182c 70%,#29402f)}
+body[data-season="spring"] .balance-card:after{border-color:#f0bad322;box-shadow:0 0 0 20px #f0bad30c,0 0 0 40px #9ac58b0a}
+body[data-season="spring"] .spin,
+body[data-season="spring"] .game-tab.active{
+  color:#fff8fc;background-image:linear-gradient(110deg,#e9a6c5,#b46c9e 58%,#78996d);
+  border-color:#d58eaf;box-shadow:0 5px 16px #c985aa44,inset 0 1px 0 #fff9;
+}
+body[data-season="spring"] button:not(.spin):not(.game-tab.active),
+body[data-season="spring"] select{
+  color:#f8eaf2;background-color:#2b1d32;border-color:#95658a;
+}
+body[data-season="spring"] .reels div,
+body[data-season="spring"] .stats-grid>div,
+body[data-season="spring"] .progress-track,
+body[data-season="spring"] .paytable div{
+  color:#f8eaf2;background:linear-gradient(145deg,#422b46,#1d1727);border-color:#93618b;
+}
+body[data-season="spring"] .nav-item{color:#c7a8bf}
+body[data-season="spring"] .nav-item.active{color:#fff;background:linear-gradient(120deg,#9c5e85,#52744f)}
+body[data-season="spring"] .bottom-nav{background:rgba(25,17,31,.97)!important;border:1px solid #93618b!important;box-shadow:0 8px 26px #000a!important}
+body[data-season="spring"] .season-choice{color:#f8eaf2}
+body[data-season="spring"] .season-choice.selected{background:linear-gradient(120deg,#70415f,#405b3b)}
+body[data-season="spring"] footer{color:#aa91a5}
+body[data-season="spring"] .season-effects:before{
+  content:"";position:absolute;inset:-15% -8% 0;
+  background-image:
+    radial-gradient(ellipse 7px 13px at 30px 35px,#e99fc6dd 96%,transparent),
+    radial-gradient(ellipse 6px 12px at 36px 29px,#fff0f6dd 96%,transparent),
+    radial-gradient(ellipse 5px 10px at 120px 112px,#d88bb5dd 96%,transparent),
+    radial-gradient(ellipse 4px 9px at 126px 106px,#fff5f8dd 96%,transparent),
+    radial-gradient(ellipse 3px 3px at 34px 32px,#e6c46b 96%,transparent),
+    radial-gradient(ellipse 3px 3px at 124px 109px,#e6c46b 96%,transparent);
+  background-size:190px 210px;opacity:.7;animation:springGardenFall 24s linear infinite;
+}
+body[data-season="spring"] .season-effects:after{
+  content:"";position:absolute;inset:-8% -4% 0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='230' viewBox='0 0 260 230'%3E%3Cg fill='%237eb477' fill-opacity='.27' stroke='%23a5cb91' stroke-opacity='.42' stroke-width='1.2'%3E%3Cpath d='M18 28Q45 0 76 18Q65 48 18 28Z'/%3E%3Cpath d='M18 28L76 18' fill='none'/%3E%3Cpath d='M155 92Q179 55 210 72Q199 105 155 92Z'/%3E%3Cpath d='M155 92L210 72' fill='none'/%3E%3Cpath d='M65 190Q93 153 126 173Q105 205 65 190Z'/%3E%3Cpath d='M65 190L126 173' fill='none'/%3E%3Cpath d='M220 210Q233 177 256 184Q250 214 220 210Z'/%3E%3Cpath d='M220 210L256 184' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:260px 230px;background-repeat:repeat;opacity:.48;
+  animation:springGardenGlint 25s ease-in-out infinite alternate;
+}
+body[data-season="spring"] button:not(.spin):not(.game-tab.active),
+body[data-season="spring"] select{
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='48' viewBox='0 0 72 48'%3E%3Cpath d='M7 39Q21 9 40 14Q33 35 7 39ZM7 39L40 14M45 42Q53 19 68 23Q63 40 45 42ZM45 42L68 23' fill='%238dbb7a' fill-opacity='.10' stroke='%23a7ce91' stroke-opacity='.22' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(145deg,#39253e,#211827);
+  background-size:72px 48px,auto;
+}
+body[data-season="spring"] .season-effects{opacity:1}
+
+/* SUMMER REBUILD — layered tropical coast, dark readable surfaces and rich detail */
+body[data-season="summer"]{
+  --season-a:#ffdc79;--season-b:#31c8b7;--season-c:#123c49;
+  --season-line:#49c9bf;--season-glow:#31d4c477;--season-ink:#f6fff8;
+  background-color:#081b28;
+  background-image:
+    radial-gradient(ellipse at 82% 7%,#d99b4c55 0,transparent 25%),
+    radial-gradient(ellipse at 10% 24%,#138f9270 0,transparent 34%),
+    radial-gradient(ellipse at 80% 56%,#155c6a55 0,transparent 40%),
+    linear-gradient(180deg,#142b35 0%,#103d49 42%,#0b2938 100%);
+}
+body[data-season="summer"] .app-shell{color:#f4fff8}
+body[data-season="summer"] .welcome .eyebrow,
+body[data-season="summer"] .balance-label{color:#ffe29a}
+body[data-season="summer"] .muted,
+body[data-season="summer"] .balance-foot{color:#c6e8df}
+body[data-season="summer"] .balance-card,
+body[data-season="summer"] .slot-panel,
+body[data-season="summer"] .game-panel,
+body[data-season="summer"] .profile-tools,
+body[data-season="summer"] .setting-card,
+body[data-season="summer"] .market-hero,
+body[data-season="summer"] .history-row,
+body[data-season="summer"] .progress-card{
+  color:#f4fff8;border:1px solid #49c9bf;
+  background:linear-gradient(145deg,#1b5962F2,#103440F5 72%,#174b46);
+  box-shadow:0 12px 32px #0008,inset 0 1px 0 #ffffff1c;
+}
+body[data-season="summer"] .balance-card{background:linear-gradient(115deg,#9a713b,#176a70 48%,#123b50)}
+body[data-season="summer"] .balance-card:after{border-color:#fff0a866;box-shadow:0 0 0 20px #fff0a522,0 0 0 40px #fff0a511}
+body[data-season="summer"] .spin,
+body[data-season="summer"] .game-tab.active{
+  color:#173b40;background-image:linear-gradient(110deg,#ffe9a0,#ffd166 48%,#45d4c1);
+  border-color:#ffe9a0;box-shadow:0 5px 18px #ffcf5c55,inset 0 1px 0 #fff;
+}
+body[data-season="summer"] button:not(.spin):not(.game-tab.active),
+body[data-season="summer"] select{
+  color:#f2fff9;background-color:#174c57;border-color:#58d4c8;
+}
+body[data-season="summer"] .reels div,
+body[data-season="summer"] .stats-grid>div,
+body[data-season="summer"] .progress-track,
+body[data-season="summer"] .paytable div{
+  color:#f4fff8;background:linear-gradient(145deg,#26737a,#123d4b);border-color:#58d4c8;
+}
+body[data-season="summer"] .nav-item{color:#b9e8df}
+body[data-season="summer"] .nav-item.active{color:#173b40;background:linear-gradient(120deg,#ffe08a,#3ccabb)}
+body[data-season="summer"] .bottom-nav{background:rgba(10,48,59,.97)!important;border:1px solid #49c9bf!important;box-shadow:0 8px 26px #000b!important}
+body[data-season="summer"] .season-choice{color:#f2fff9}
+body[data-season="summer"] .season-choice.selected{background:linear-gradient(120deg,#ffe08a,#31bdb2)}
+body[data-season="summer"] footer{color:#b4d9d2}
+
+/* Sunlit sky rays and layered palm canopy */
+body[data-season="summer"] .season-effects:before{
+  content:"";position:absolute;inset:-7% -5% 0;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 84% 12%,#fff0b8 0 34px,#ffd97888 35px 52px,transparent 86px),
+    repeating-conic-gradient(from -12deg at 84% 12%,#ffe8a522 0deg 4deg,transparent 4deg 13deg),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='270' viewBox='0 0 320 270'%3E%3Cg stroke='%230b302b' stroke-opacity='.8' stroke-width='3' fill='none' stroke-linecap='round'%3E%3Cpath d='M-10 5Q75 25 145 116M5 -12Q86 40 145 116M72 -20Q120 45 145 116M-20 76Q62 75 145 116M-18 157Q62 120 145 116'/%3E%3C/g%3E%3Cg fill='%232d9669' stroke='%237acb8c' stroke-width='1.3'%3E%3Cpath d='M145 116Q52 0 -10 5Q50 73 145 116Z'/%3E%3Cpath d='M145 116Q34 43 5 -12Q91 12 145 116Z'/%3E%3Cpath d='M145 116Q85 6 72 -20Q128 35 145 116Z'/%3E%3Cpath d='M145 116Q36 60 -20 76Q53 99 145 116Z'/%3E%3Cpath d='M145 116Q40 120 -18 157Q61 147 145 116Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat,no-repeat,repeat;
+  background-size:100% 100%,100% 100%,320px 270px;
+  background-position:center,center,left top;
+  opacity:.72;animation:summerBreeze 30s ease-in-out infinite alternate;
+}
+body[data-season="summer"] .season-effects:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    repeating-radial-gradient(ellipse at 50% 100%,transparent 0 28px,#61dfd344 30px 32px,transparent 35px 58px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='220' viewBox='0 0 240 220'%3E%3Cg fill='%23f08b72' fill-opacity='.34' stroke='%23ffd1a0' stroke-opacity='.5' stroke-width='1'%3E%3Cellipse cx='42' cy='46' rx='8' ry='17' transform='rotate(-35 42 46)'/%3E%3Cellipse cx='58' cy='39' rx='8' ry='17' transform='rotate(25 58 39)'/%3E%3Cellipse cx='59' cy='57' rx='8' ry='17' transform='rotate(75 59 57)'/%3E%3Cellipse cx='39' cy='64' rx='8' ry='17' transform='rotate(135 39 64)'/%3E%3Ccircle cx='50' cy='52' r='5' fill='%23ffd66f'/%3E%3C/g%3E%3Cg fill='%23f6c65c' fill-opacity='.27'%3E%3Ccircle cx='176' cy='148' r='13'/%3E%3Ccircle cx='191' cy='148' r='13'/%3E%3Ccircle cx='183' cy='135' r='13'/%3E%3Ccircle cx='183' cy='161' r='13'/%3E%3Ccircle cx='183' cy='148' r='6' fill='%23e58c43'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:100% 100%,240px 220px;background-repeat:no-repeat,repeat;
+  background-position:center,left top;opacity:.46;
+}
+@keyframes summerBreeze{from{transform:translate3d(-1%,-1%,0)}to{transform:translate3d(2%,2%,0)}}
+@media(prefers-reduced-motion:reduce){body[data-season="summer"] .season-effects:before,body[data-season="summer"] .season-effects:after{animation:none!important}}
