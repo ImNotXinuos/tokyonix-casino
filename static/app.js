@@ -203,7 +203,7 @@ $("spin").addEventListener("click", async () => {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     $("reels").innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");showBalance(data.balance);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase()]);
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
   } catch(e){$("result").textContent=e.message;}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
@@ -333,7 +333,9 @@ function selectAdminPlayer(id){
   $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
   $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
   $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
-  $("admBanReason").value=p.ban_reason||"";$("admBanHours").value=0;$("admWarningCount").value=p.warning_count||0;
+  $("admBanReason").value=p.ban_reason||"";
+  $("admBanHours").value=p.ban_until?Math.max(1,Math.ceil((new Date(p.ban_until)-Date.now())/3600000)):0;
+  $("admWarningCount").value=p.warning_count||0;
   $("admPlayerTxList").innerHTML="";
 }
 async function saveAdminPlayer(){
