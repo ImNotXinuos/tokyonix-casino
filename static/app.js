@@ -14,6 +14,27 @@ let crashPrefetchedState = null;
 let crashStateVersion = 0;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
+
+// Capture important mobile taps at document level, before nested UI handlers.
+document.addEventListener("click", event => {
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  if (!target) return;
+  const adminButton = target.closest("#adminEntry");
+  if (adminButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    openAdminPanel();
+    return;
+  }
+  const playerButton = target.closest("#dailyLeaders button[data-player-id], #leaderList button[data-player-id]");
+  if (playerButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    openPlayerProfile(playerButton.dataset.playerId);
+  }
+}, true);
 function prefixBadge(prefix,description){
   if(!prefix)return "";
   const info=cleanItemText(description,"Особое обозначение игрока");
@@ -1153,7 +1174,7 @@ $("marketItems").addEventListener("click",event=>{const b=event.target.closest("
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
-$("leaderList").addEventListener("click",event=>{const button=event.target.closest("button[data-player-id]");if(button&&$("leaderList").contains(button)){event.preventDefault();openPlayerProfile(button.dataset.playerId);}});
+
 $("playerProfileBack").addEventListener("click",()=>setScreen("players"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
   const theme=button.dataset.theme;
@@ -1202,12 +1223,7 @@ $("activityBack").addEventListener("click",()=>setScreen("settings"));
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
 $("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});playUiSound("success");showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
-$("dailyLeaders").addEventListener("click",event=>{
-  const button=event.target.closest("button[data-player-id]");
-  if(!button||!$("dailyLeaders").contains(button))return;
-  event.preventDefault();
-  openPlayerProfile(button.dataset.playerId);
-});
+
 $("refreshProgress").addEventListener("click",loadProgress);
 
 
@@ -1375,7 +1391,7 @@ async function sendAdminBroadcast(){
   }catch(e){$("admBroadcastResult").textContent=e.message;}
   finally{$("admSendBroadcast").disabled=false;}
 }
-$("adminEntry").addEventListener("click",openAdminPanel);
+
 $("adminBack").addEventListener("click",()=>setScreen("profile"));
 document.querySelectorAll(".admin-tab").forEach(b=>b.addEventListener("click",()=>{adminTab(b.dataset.adminTab);if(b.dataset.adminTab==="player-list")loadAdminPlayers(true);}));
 $("admRefreshOverview").addEventListener("click",loadAdminOverview);
