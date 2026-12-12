@@ -72,6 +72,11 @@
       <label class="bet-title" for="choice">ТВОЙ ВЫБОР</label>
       <select id="choice" class="game-choice"></select>
       <div class="game-visual" id="gameVisual" data-game="roulette" aria-live="polite">
+        <div class="blackjack-stage" id="blackjackStage" hidden>
+          <div class="blackjack-hand-block"><div class="blackjack-hand-label">ДИЛЕР <b id="dealerTotal"></b></div><div class="blackjack-hand" id="dealerCards"></div></div>
+          <div class="blackjack-table-mark">♠　TOKYONIX TABLE　♣</div>
+          <div class="blackjack-hand-block"><div class="blackjack-hand-label">ТВОИ КАРТЫ <b id="playerTotal"></b></div><div class="blackjack-hand" id="playerCards"></div></div>
+        </div>
         <div class="roulette-stage" id="rouletteStage">
           <div class="roulette-wheel" id="rouletteWheel"><div class="roulette-number-ring" id="rouletteNumberRing"></div><div class="roulette-wheel-center"><b id="rouletteNumber">?</b><small id="rouletteColor">РУЛЕТКА</small></div></div>
           <div class="roulette-ball" id="rouletteBall"></div>
