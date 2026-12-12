@@ -419,7 +419,7 @@ async def slots_history(request: Request):
 
 
 
-DAILY_REWARD = 100
+DAILY_REWARD = 1000
 
 @app.post("/api/daily/claim")
 async def claim_daily_reward(request: Request):
