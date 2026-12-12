@@ -1029,6 +1029,151 @@ async def admin_audit(request: Request):
         rows=await db.fetch("SELECT action,target_id,details,created_at FROM admin_actions ORDER BY id DESC LIMIT 100")
     return {"actions":[{"action":r["action"],"target_id":r["target_id"],"details":r["details"],"created_at":r["created_at"].isoformat()} for r in rows]}
 
+
+
+@app.post("/api/account/delete")
+async def delete_account(request: Request):
+    _, telegram_id = await authenticated_user(request)
+    if ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID:
+        raise HTTPException(400, "Владелец не может удалить аккаунт через эту функцию")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            player = await db.fetchrow("SELECT is_deleted FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            if not player:
+                raise HTTPException(404, "Аккаунт не найден")
+            if player["is_deleted"]:
+                return {"success": True}
+            await db.execute("UPDATE players SET is_deleted=TRUE,deleted_at=NOW() WHERE telegram_id=$1", telegram_id)
+            await db.execute("INSERT INTO account_events(telegram_id,event) VALUES($1,'deleted')", telegram_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'account_deleted',$2,'{}'::jsonb)", int(ADMIN_TELEGRAM_ID or 0), telegram_id)
+    return {"success": True, "message": "Аккаунт удалён. Для восстановления обратись к владельцу."}
+
+
+@app.post("/api/admin/deleted-accounts")
+async def admin_deleted_accounts(request: Request):
+    _, admin_id = await require_admin(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,deleted_at
+            FROM players WHERE is_deleted=TRUE ORDER BY deleted_at DESC LIMIT 100""")
+    return {"players":[{"telegram_id":r["telegram_id"],"player_id":r["player_id"],"username":r["username"],
+        "first_name":r["first_name"],"deleted_at":r["deleted_at"].isoformat() if r["deleted_at"] else None} for r in rows]}
+
+
+@app.post("/api/admin/account/restore")
+async def admin_restore_account(request: Request):
+    body, admin_id = await require_admin(request)
+    try: target_id=int(body.get("telegram_id",0))
+    except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            row=await db.fetchrow("SELECT is_deleted FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
+            if not row: raise HTTPException(404,"Аккаунт не найден")
+            if not row["is_deleted"]: raise HTTPException(409,"Аккаунт уже активен")
+            await db.execute("UPDATE players SET is_deleted=FALSE,deleted_at=NULL WHERE telegram_id=$1",target_id)
+            await db.execute("INSERT INTO account_events(telegram_id,event,details) VALUES($1,'restored',$2::jsonb)",target_id,json.dumps({"admin_id":admin_id}))
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'account_restored',$2,'{}'::jsonb)",admin_id,target_id)
+    return {"success":True,"message":"Аккаунт восстановлен. Прогресс и баланс сохранены."}
+
+
+@app.post("/api/activity")
+async def activity_history(request: Request):
+    body, telegram_id = await authenticated_user(request)
+    category=str(body.get("category","all"))
+    date_from=str(body.get("date_from",""))[:10]
+    date_to=str(body.get("date_to",""))[:10]
+    async with pool.acquire() as db:
+        tx=await db.fetch("""SELECT kind AS category,amount::numeric AS amount,description,created_at
+            FROM transactions WHERE telegram_id=$1
+            AND ($2='all' OR ($2='purchases' AND kind IN ('market','purchase')) OR
+                 ($2='spending' AND amount::numeric<0) OR ($2='credits' AND amount::numeric>0))
+            AND ($3='' OR created_at >= $3::date)
+            AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
+            ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
+        games=await db.fetch("""SELECT 'game' AS category,net::numeric AS amount,
+            CASE WHEN net::numeric>0 THEN 'Выигрыш · '||game ELSE 'Проигрыш · '||game END AS description,created_at
+            FROM casino_games WHERE telegram_id=$1 AND
+            ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
+            AND ($3='' OR created_at >= $3::date) AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
+            UNION ALL
+            SELECT 'game',net::numeric,CASE WHEN net::numeric>0 THEN 'Выигрыш · Слоты' ELSE 'Проигрыш · Слоты' END,created_at
+            FROM slot_games WHERE telegram_id=$1 AND
+            ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
+            AND ($3='' OR created_at >= $3::date) AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
+            ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
+    items=[{"category":r["category"],"amount":int(r["amount"]),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in list(tx)+list(games)]
+    items.sort(key=lambda x:x["created_at"],reverse=True)
+    return {"items":items[:150]}
+
+
+@app.post("/api/promo/redeem")
+async def redeem_promo(request: Request):
+    body, telegram_id = await authenticated_user(request)
+    code=str(body.get("code","")).strip().upper()[:40]
+    if not code: raise HTTPException(400,"Введи промокод")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            promo=await db.fetchrow("SELECT * FROM promo_codes WHERE code=$1 AND enabled=TRUE AND (expires_at IS NULL OR expires_at>NOW()) FOR UPDATE",code)
+            if not promo: raise HTTPException(404,"Промокод не найден или срок его действия истёк")
+            if promo["max_uses"]>0 and promo["used_count"]>=promo["max_uses"]: raise HTTPException(409,"Лимит активаций промокода исчерпан")
+            already=await db.fetchval("SELECT EXISTS(SELECT 1 FROM promo_code_claims WHERE code_id=$1 AND telegram_id=$2)",promo["id"],telegram_id)
+            if already: raise HTTPException(409,"Ты уже активировал этот промокод")
+            player=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            amount=gold_to_int(promo["reward_gold"]); balance=gold_to_int(player["gold"])+amount
+            await db.execute("INSERT INTO promo_code_claims(code_id,telegram_id) VALUES($1,$2)",promo["id"],telegram_id)
+            await db.execute("UPDATE promo_codes SET used_count=used_count+1 WHERE id=$1",promo["id"])
+            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
+            await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'promo',$2,$3,$4,$5)",telegram_id,str(amount),"G"+str(balance),"Промокод: "+code,"promo:"+str(promo["id"])+":"+str(telegram_id))
+    return {"success":True,"amount":amount,"balance":str(balance),"message":"Промокод активирован!"}
+
+
+@app.post("/api/admin/promos")
+async def admin_promos(request: Request):
+    body, admin_id=await require_admin(request)
+    action=str(body.get("action","list"))
+    async with pool.acquire() as db:
+        if action=="save":
+            promo_id=int(body.get("id",0) or 0)
+            code=str(body.get("code","")).strip().upper()[:40]
+            try: reward=int(body.get("reward_gold",0)); limit=int(body.get("max_uses",0))
+            except (TypeError,ValueError): raise HTTPException(400,"Награда и лимит должны быть числами")
+            if not code or not code.replace("_","").isalnum() or reward<=0 or limit<0: raise HTTPException(400,"Проверь код, награду и лимит")
+            expires=str(body.get("expires_at","")).strip() or None
+            if promo_id:
+                await db.execute("UPDATE promo_codes SET code=$1,reward_gold=$2,max_uses=$3,expires_at=$4,enabled=$5 WHERE id=$6",code,str(reward),limit,expires,bool(body.get("enabled",True)),promo_id)
+            else:
+                await db.execute("INSERT INTO promo_codes(code,reward_gold,max_uses,expires_at) VALUES($1,$2,$3,$4)",code,str(reward),limit,expires)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'promo_save',$2::jsonb)",admin_id,json.dumps({"code":code,"reward":reward,"max_uses":limit}))
+        elif action=="toggle":
+            promo_id=int(body.get("id",0))
+            await db.execute("UPDATE promo_codes SET enabled=NOT enabled WHERE id=$1",promo_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'promo_toggle',$2)",admin_id,promo_id)
+        rows=await db.fetch("SELECT id,code,reward_gold,max_uses,used_count,enabled,expires_at FROM promo_codes ORDER BY id DESC")
+    return {"promos":[{"id":r["id"],"code":r["code"],"reward_gold":str(gold_to_int(r["reward_gold"])),"max_uses":r["max_uses"],"used_count":r["used_count"],"enabled":r["enabled"],"expires_at":r["expires_at"].isoformat() if r["expires_at"] else None} for r in rows]}
+
+
+@app.post("/api/daily-showcase")
+async def daily_showcase(request: Request):
+    _, telegram_id=await authenticated_user(request)
+    async with pool.acquire() as db:
+        count=await db.fetchval("SELECT COUNT(*) FROM market_items WHERE enabled=TRUE")
+        item=None
+        if count:
+            day=await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
+            offset=await db.fetchval("SELECT (EXTRACT(EPOCH FROM $1::date)::bigint / 86400) % $2",day,count)
+            row=await db.fetchrow("SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1",int(offset))
+            if row:
+                item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"]}
+        leaders=await db.fetch("""WITH daily AS (
+            SELECT telegram_id,SUM(net::numeric) AS net FROM (
+                SELECT telegram_id,net,created_at FROM slot_games
+                UNION ALL SELECT telegram_id,net,created_at FROM casino_games
+            ) g WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date
+            GROUP BY telegram_id HAVING COUNT(*)>0
+        ) SELECT p.player_id,p.first_name,p.username,d.net FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
+          WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""")
+    return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
+
+
 @app.get("/api/config")
 async def config():
     return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin"]}
