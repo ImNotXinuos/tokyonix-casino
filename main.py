@@ -1161,8 +1161,8 @@ async def daily_showcase(request: Request):
             day=await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
             offset=await db.fetchval("SELECT (EXTRACT(EPOCH FROM $1::date)::bigint / 86400) % $2",day,count)
             row=await db.fetchrow("""SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value,
-                EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$3 AND i.item_id=market_items.id) AS owned
-                FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1""",int(offset),None,telegram_id)
+                EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=market_items.id) AS owned
+                FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1""",int(offset),telegram_id)
             if row:
                 item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"],"owned":bool(row["owned"])}
         leaders=await db.fetch("""WITH daily AS (
