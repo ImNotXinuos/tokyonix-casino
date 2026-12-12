@@ -1768,20 +1768,50 @@ html body[data-season="autumn"] :is(.season-choice.selected,.nav-item.active,.ma
 body{position:relative;isolation:isolate;background-color:#090711!important;background-image:none!important}
 .app-shell{position:relative;z-index:1}
 body::before{
-  content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;
+  content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;
   background:
-    radial-gradient(ellipse at 22% 28%,color-mix(in srgb,var(--season-a) 31%,transparent),transparent 47%),
-    radial-gradient(ellipse at 78% 72%,color-mix(in srgb,var(--season-b) 34%,transparent),transparent 49%),
-    linear-gradient(135deg,var(--season-c),#090711 48%,var(--season-b));
-  transform:translate3d(-2%,1%,0) scale(1.02);
-  transform-origin:center;
-  will-change:transform;
-  animation:tokyonix-liquid-gradient 18s ease-in-out infinite alternate;
+    radial-gradient(ellipse 42% 38% at 18% 24%,color-mix(in srgb,var(--season-a) 54%,transparent),transparent 76%),
+    radial-gradient(ellipse 48% 42% at 84% 72%,color-mix(in srgb,var(--season-b) 58%,transparent),transparent 74%),
+    radial-gradient(ellipse 34% 30% at 58% 12%,color-mix(in srgb,var(--season-line) 34%,transparent),transparent 78%),
+    linear-gradient(132deg,color-mix(in srgb,var(--season-c) 94%,#090711),#090711 48%,color-mix(in srgb,var(--season-b) 72%,#090711));
+  opacity:.96;transform:translate3d(-3%,2%,0) scale(1.04);
+  transform-origin:center;will-change:transform;
+  animation:tokyonix-liquid-gradient 15s ease-in-out infinite alternate;
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 12% 18%,color-mix(in srgb,var(--season-a) 22%,transparent) 0 1px,transparent 2px),
+    radial-gradient(circle at 78% 64%,color-mix(in srgb,var(--season-b) 25%,transparent) 0 1.5px,transparent 3px);
+  background-size:145px 155px,205px 195px;
+  opacity:.48;mix-blend-mode:screen;
+  animation:tokyonix-atmosphere 28s linear infinite;
 }
 @keyframes tokyonix-liquid-gradient{
-  from{transform:translate3d(-2%,1%,0) scale(1.02)}
-  to{transform:translate3d(2%,-1%,0) scale(1.06)}
+  from{transform:translate3d(-3%,2%,0) scale(1.04)}
+  to{transform:translate3d(3%,-2%,0) scale(1.12)}
 }
+@keyframes tokyonix-atmosphere{
+  from{background-position:0 0,0 0}
+  to{background-position:145px 155px,-205px 195px}
+}
+body[data-season="winter"]::before{background:
+  radial-gradient(ellipse 48% 42% at 18% 20%,#42b9ed88,transparent 76%),
+  radial-gradient(ellipse 48% 45% at 84% 72%,#315fbd88,transparent 76%),
+  linear-gradient(135deg,#102f48,#080e1b 50%,#163f69)}
+body[data-season="spring"]::before{background:
+  radial-gradient(ellipse 48% 42% at 18% 20%,#f477b988,transparent 76%),
+  radial-gradient(ellipse 48% 45% at 84% 72%,#67b77c88,transparent 76%),
+  linear-gradient(135deg,#45223e,#180f22 50%,#28533e)}
+body[data-season="summer"]::before{background:
+  radial-gradient(ellipse 48% 42% at 18% 20%,#ffb84e99,transparent 76%),
+  radial-gradient(ellipse 48% 45% at 84% 72%,#20b9b399,transparent 76%),
+  linear-gradient(135deg,#5b3718,#17130d 50%,#14525a)}
+body[data-season="autumn"]::before{background:
+  radial-gradient(ellipse 48% 42% at 18% 20%,#f08b4499,transparent 76%),
+  radial-gradient(ellipse 48% 45% at 84% 72%,#a63e2799,transparent 76%),
+  linear-gradient(135deg,#552b1b,#1b100d 50%,#63331f)}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
 /* Lightweight glass: blur only large surfaces, never every small button. */
 .game-card,.market-item,.inventory-item,.history-row,.progress-card,.admin-stat,.setting-card{
   -webkit-backdrop-filter:blur(7px) saturate(125%);
@@ -1876,38 +1906,39 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{outline:
 
 
 /* Volume controls: keep the complete slider track inside its label on mobile. */
-.sound-volume,
-.radio-volume{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  width:100%;
-  min-width:0;
-  box-sizing:border-box;
+.sound-volume,.radio-volume{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 42px;
+  align-items:center;gap:11px;width:100%;min-width:0;box-sizing:border-box;
+  color:var(--season-ink);font-size:12px;font-weight:750;
 }
-.sound-volume input[type="range"],
-.radio-volume input[type="range"]{
-  display:block;
-  flex:0 1 58%;
-  width:58%;
-  min-width:0;
-  max-width:58%;
-  height:28px;
-  min-height:28px;
-  margin:0;
-  padding:0;
-  box-sizing:border-box;
-  accent-color:var(--season-a);
-  cursor:pointer;
-  touch-action:pan-y;
+.sound-volume input[type="range"],.radio-volume input[type="range"]{
+  display:block;appearance:none;-webkit-appearance:none;min-width:0;width:100%;max-width:100%;
+  height:34px;margin:0;padding:0;background:transparent;cursor:pointer;touch-action:pan-y;
 }
-@media(max-width:420px){
-  .sound-volume,.radio-volume{gap:7px}
-  .sound-volume input[type="range"],
-  .radio-volume input[type="range"]{
-    flex-basis:54%;
-    width:54%;
-    max-width:54%;
-  }
+.sound-volume input[type="range"]::-webkit-slider-runnable-track,
+.radio-volume input[type="range"]::-webkit-slider-runnable-track{
+  height:8px;border-radius:20px;
+  background:linear-gradient(90deg,var(--season-a),var(--season-b));
+  border:1px solid color-mix(in srgb,var(--season-ink) 35%,transparent);
+  box-shadow:0 0 12px var(--season-glow),inset 0 1px 2px #0007;
 }
+.sound-volume input[type="range"]::-moz-range-track,
+.radio-volume input[type="range"]::-moz-range-track{
+  height:8px;border-radius:20px;background:linear-gradient(90deg,var(--season-a),var(--season-b));
+  border:1px solid color-mix(in srgb,var(--season-ink) 35%,transparent);
+  box-shadow:0 0 12px var(--season-glow),inset 0 1px 2px #0007;
+}
+.sound-volume input[type="range"]::-webkit-slider-thumb,
+.radio-volume input[type="range"]::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--season-a) 48%,var(--season-b) 100%);
+  border:2px solid #fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--season-a) 30%,transparent),0 0 15px var(--season-glow);
+}
+.sound-volume input[type="range"]::-moz-range-thumb,
+.radio-volume input[type="range"]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;background:var(--season-a);border:2px solid #fff;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--season-a) 30%,transparent),0 0 15px var(--season-glow);
+}
+.volume-value{justify-self:end;min-width:42px;text-align:right;color:var(--season-a);font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.sound-volume input:focus-visible,.radio-volume input:focus-visible{outline:2px solid var(--season-a);outline-offset:3px;border-radius:12px}
+@media(max-width:420px){.sound-volume,.radio-volume{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 38px;gap:7px}.volume-value{min-width:38px}}
