@@ -1189,9 +1189,6 @@ async def progress_status(request: Request):
         "wins_5": ("permanent","achievement","Везунчик","Одержи 5 побед","wins",5,500),
         "wagered_10000": ("permanent","achievement","Большая игра","Поставь суммарно 10 000 GOLD","wagered",10000,700),
         "level_5": ("permanent","achievement","Опытный игрок","Достигни 5 уровня","level",5,1000),
-        "d_a_games_2": ("daily","achievement","Разминка дня","Сыграй 2 игры за день","games",2,100),
-        "d_a_wins_1": ("daily","achievement","Дневная удача","Одержи победу сегодня","wins",1,150),
-        "d_a_wager_500": ("daily","achievement","Первые ставки","Поставь 500 GOLD за день","wagered",500,200),
         "w_a_games_20": ("weekly","achievement","Неделя в игре","Сыграй 20 игр за неделю","games",20,500),
         "w_a_wins_5": ("weekly","achievement","Неделя побед","Одержи 5 побед за неделю","wins",5,700),
         "w_a_wager_5000": ("weekly","achievement","Большой оборот","Поставь 5 000 GOLD за неделю","wagered",5000,900),
@@ -1206,7 +1203,7 @@ async def progress_status(request: Request):
         "p_t_win_25": ("permanent","task","Серия побед","Одержи 25 побед за всё время","wins",25,1200),
         "p_t_wager_50000": ("permanent","task","Крупный игрок","Поставь 50 000 GOLD за всё время","wagered",50000,1500),
     }
-    groups = {"daily_achievements":[],"weekly_achievements":[],"permanent_achievements":[],"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
+    groups = {"weekly_achievements":[],"permanent_achievements":[],"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
     scope_dates = {"daily":str(today),"weekly":str(week_start),"permanent":"2000-01-01"}
     for key,(scope,kind,title,description,metric,target,reward) in definitions.items():
         value = await metric_value(metric,scope)
@@ -1229,7 +1226,6 @@ async def claim_progress_reward(request: Request):
         "first_game":("permanent","games",1,100),"games_10":("permanent","games",10,300),
         "wins_5":("permanent","wins",5,500),"wagered_10000":("permanent","wagered",10000,700),
         "level_5":("permanent","level",5,1000),
-        "d_a_games_2":("daily","games",2,100),"d_a_wins_1":("daily","wins",1,150),"d_a_wager_500":("daily","wagered",500,200),
         "w_a_games_20":("weekly","games",20,500),"w_a_wins_5":("weekly","wins",5,700),"w_a_wager_5000":("weekly","wagered",5000,900),
         "d_t_play_3":("daily","games",3,150),"d_t_win_1":("daily","wins",1,200),"d_t_wager_1000":("daily","wagered",1000,250),"d_t_daily_reward":("daily","daily_reward",1,100),
         "w_t_play_10":("weekly","games",10,350),"w_t_win_3":("weekly","wins",3,450),"w_t_wager_3000":("weekly","wagered",3000,550),
