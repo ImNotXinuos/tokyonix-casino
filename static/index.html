@@ -20,9 +20,23 @@
       <div class="bet-controls"><button class="bet-adjust" data-delta="-10">−</button><input id="bet" type="number" min="10" max="1000000000" step="10" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10">+</button></div>
       <div class="bet-presets"><button data-bet="10">10</button><button data-bet="50">50</button><button data-bet="100">100</button><button data-bet="500">500</button><button data-bet="1000">1K</button></div>
       <button class="spin" id="spin" disabled>🎰 КРУТИТЬ</button>
-      <div class="paytable"><b>ТАБЛИЦА ВЫПЛАТ</b><div>🍒🍒🍒 <strong>x3</strong></div><div>🍋🍋🍋 <strong>x4</strong></div><div>🍇🍇🍇 <strong>x5</strong></div><div>🔔🔔🔔 <strong>x8</strong></div><div>💎💎💎 <strong>x15</strong></div><div>7️⃣7️⃣7️⃣ <strong>x30</strong></div><small>Множитель включает возврат поставленной ставки. Выплата начисляется на баланс автоматически.</small></div>
+      <div class="paytable"><b>ТАБЛИЦА ВЫПЛАТ</b><div>🍒🍒🍒 <strong>x3</strong></div><div>🍋🍋🍋 <strong>x4</strong></div><div>🍇🍇🍇 <strong>x5</strong></div><div>🔔🔔🔔 <strong>x8</strong></div><div>💎💎💎 <strong>x15</strong></div><div>7️⃣7️⃣7️⃣ <strong>x30</strong></div><small>Множитель включает возврат поставленной ставки.</small></div>
     </section>
-    <section class="section history"><div class="section-heading"><h2>Последние вращения</h2><span class="muted">10 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
-    <p class="notice" id="notice">GOLD — виртуальная игровая валюта TOKYONIX CASINO.</p>
+    <section class="section game-panel">
+      <div class="section-heading"><h2>🎲 Другие игры</h2><span class="live-tag">4 ИГРЫ</span></div>
+      <div class="game-tabs">
+        <button class="game-tab active" data-game="roulette">🎡 Рулетка</button>
+        <button class="game-tab" data-game="blackjack">🃏 Blackjack</button>
+        <button class="game-tab" data-game="dice">🎲 Dice</button>
+        <button class="game-tab" data-game="coin">🪙 Coin</button>
+      </div>
+      <h3 id="gameTitle">🎡 РУЛЕТКА</h3><p class="muted" id="gameHint"></p>
+      <label class="bet-title" for="choice">ТВОЙ ВЫБОР</label>
+      <select id="choice" class="game-choice"></select>
+      <div class="game-result" id="gameResult">Выбери ставку и нажми «Играть».</div>
+      <button class="spin" id="gamePlay" disabled>ИГРАТЬ</button>
+    </section>
+    <section class="section history"><div class="section-heading"><h2>Последние игры</h2><span class="muted">до 20 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
+    <p class="notice" id="notice">GOLD — виртуальная игровая валюта TOKYONIX CASINO. Вывод в реальные деньги не предусмотрен.</p>
   </main><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
 </div><script src="/static/app.js"></script></body></html>
