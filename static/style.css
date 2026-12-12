@@ -2203,3 +2203,24 @@ body[data-season] .season-effects:after{animation-duration:10s!important}
 }
 #diceStage.has-result #diceCube{animation:none!important;filter:none!important}
 @media(prefers-reduced-motion:reduce){#diceStage.is-rolling #diceCube{animation:none!important}}
+
+
+/* Final die finish: rounded, glossy faces without heavy filters on the 3D parent. */
+#diceStage #diceCube{
+  transform-style:preserve-3d!important;
+  filter:none!important;
+  backface-visibility:visible!important;
+  will-change:transform;
+}
+#diceStage #diceCube .dice-face{
+  border-radius:15px!important;
+  border:1px solid #fff!important;
+  background:linear-gradient(145deg,#fff 0%,#eeeaf4 43%,#c4bdcf 100%)!important;
+  box-shadow:inset 0 2px 5px #fff,inset 0 -5px 9px #898196,0 1px 3px #0005!important;
+  overflow:hidden!important;
+  backface-visibility:hidden!important;
+}
+#diceStage .dice-pips i{
+  background:radial-gradient(circle at 32% 28%,#ffb0b0,#d92743 58%,#8d1028)!important;
+  box-shadow:inset 0 1px 2px #fff8,0 1px 2px #4c0a1a!important;
+}
