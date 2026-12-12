@@ -693,7 +693,8 @@ async def public_player_profile(request: Request):
             COUNT(*) FILTER (WHERE net < 0) AS losses, COALESCE(SUM(bet),0) AS wagered,
             COALESCE(SUM(net),0) AS net, COALESCE(MAX(net),0) AS biggest_win FROM all_games""", public_id)
     games, wins = int(totals["games"]), int(totals["wins"])
-    return {"player":{"id":int(player["player_id"]),"username":player["username"],
+    return {"can_trade":viewer_id != target_telegram_id,
+        "player":{"id":int(player["player_id"]),"username":player["username"],
         "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
         "level":int(player["level"]),"vip":bool(player["is_vip"]),
         "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],
