@@ -832,7 +832,7 @@ async function finishGameAnimation(game,result,started){
     const wheel=$("rouletteWheel");
     const computed=getComputedStyle(wheel).transform;
     let currentAngle=0;
-    const matrix=computed&&computed!=="none"?computed.match(/^matrix\\(([^)]+)\\)$/):null;
+    const matrix=computed&&computed!=="none"?computed.match(/^matrix\(([^)]+)\)$/):null;
     if(matrix){
       const parts=matrix[1].split(",").map(Number);
       currentAngle=Math.atan2(parts[1],parts[0])*180/Math.PI;
