@@ -16,7 +16,7 @@ async function api(path, payload = {}) {
 function showBalance(n) { $("gold").textContent = fmt(n); }
 function applyPlayerData(player) {
   if (!player) return;
-  if (player.id != null) currentPlayerId = String(player.id);
+  if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
   if (player.gold != null) showBalance(player.gold);
   if (player.level != null) $("level").textContent = fmt(player.level);
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
