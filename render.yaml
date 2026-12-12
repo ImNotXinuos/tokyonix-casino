@@ -10,5 +10,9 @@ services:
         sync: false
       - key: WEBAPP_URL
         sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_TELEGRAM_ID
+        sync: false
       - key: DB_PATH
         value: /var/data/tokyonix.db

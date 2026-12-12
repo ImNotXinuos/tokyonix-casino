@@ -1257,7 +1257,8 @@ $("loadLeaders").addEventListener("click",()=>loadLeaders());
 document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("click",()=>loadLeaders(b.dataset.recordType)));
 $("refreshActivity").addEventListener("click",loadActivity);
 document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
-$("openSettings").addEventListener("click",()=>setScreen("settings"));
+// Settings navigation is handled by the shared [data-tab] navigation above.
+
 $("openActivityHistory").addEventListener("click",()=>{setScreen("activity");loadActivity();});
 $("activityBack").addEventListener("click",()=>setScreen("settings"));
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});

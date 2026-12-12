@@ -1079,7 +1079,7 @@ async def public_player_profile(request: Request):
         target_telegram_id=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1",public_id)
         tradable_rows=await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.effect_value,m.image_url
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
-            WHERE i.telegram_id=$1
+            WHERE i.telegram_id=$1 AND m.tradable=TRUE
               AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
               AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
             ORDER BY i.acquired_at DESC""",target_telegram_id)
@@ -1509,7 +1509,7 @@ async def inventory_list(request: Request):
         rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
             (m.auctionable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS auction_available,
-            (NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+            (m.tradable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS trade_available,
             i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id,p.profile_nickname_font,p.profile_nickname_effect,p.profile_decoration_item_id
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
@@ -1880,6 +1880,8 @@ async def auction_api(request: Request):
                 a=await db.fetchrow("SELECT * FROM auction_listings WHERE id=$1 AND status='active' FOR UPDATE",lid)
                 if not a or a["ends_at"]<=datetime.now(timezone.utc): raise HTTPException(404,"Аукцион завершён")
                 if a["seller_id"]==tid: raise HTTPException(400,"Нельзя делать ставку на свой предмет")
+                already_owns=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",tid,a["item_id"])
+                if already_owns: raise HTTPException(409,"У тебя уже есть этот предмет")
                 minimum=max(gold_to_int(a["starting_price"]),gold_to_int(a["current_bid"])+1)
                 if bid<minimum: raise HTTPException(400,"Минимальная ставка: "+str(minimum)+" GOLD")
                 p=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",tid)
@@ -1923,7 +1925,7 @@ async def trades_api(request: Request):
             target=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1 AND is_deleted=FALSE",to_id)
             if not target or target==tid: raise HTTPException(404,"Игрок не найден")
             async with db.transaction():
-                valid=offered>0 and requested>0 and offered!=requested and await db.fetchval("SELECT COUNT(*)=2 FROM market_items WHERE id=ANY($1::bigint[])",[offered,requested])
+                valid=offered>0 and requested>0 and offered!=requested and await db.fetchval("SELECT COUNT(*)=2 AND COALESCE(BOOL_AND(tradable),FALSE) FROM market_items WHERE id=ANY($1::bigint[])",[offered,requested])
                 locked_rows=await db.fetch("SELECT telegram_id,item_id FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4) FOR UPDATE",tid,offered,target,requested)
                 if not valid or len(locked_rows)!=2: raise HTTPException(400,"Предметы недоступны для обмена")
                 locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE status='active' AND item_id=ANY($1::bigint[]))
@@ -1937,6 +1939,12 @@ async def trades_api(request: Request):
                 if not o: raise HTTPException(404,"Предложение не найдено")
                 owned_rows=await db.fetch("SELECT telegram_id,item_id FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4) FOR UPDATE",o["from_user"],o["offered_item_id"],tid,o["requested_item_id"])
                 if len(owned_rows)!=2: raise HTTPException(409,"Предмет больше не принадлежит участнику")
+                item_ids=[o["offered_item_id"],o["requested_item_id"]]
+                tradable=await db.fetchval("SELECT COUNT(*)=2 AND COALESCE(BOOL_AND(tradable),FALSE) FROM market_items WHERE id=ANY($1::bigint[])",item_ids)
+                if not tradable: raise HTTPException(409,"Один из предметов больше нельзя обменивать")
+                locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE status='active' AND item_id=ANY($1::bigint[]))
+                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND id<>$2 AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""",item_ids,offer_id)
+                if locked: raise HTTPException(409,"Один из предметов уже участвует в другой сделке")
                 await db.execute("DELETE FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4)",o["from_user"],o["offered_item_id"],tid,o["requested_item_id"])
                 await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2),($3,$4)",o["from_user"],o["requested_item_id"],tid,o["offered_item_id"])
                 await db.execute("UPDATE trade_offers SET status='accepted',updated_at=NOW() WHERE id=$1",offer_id)
