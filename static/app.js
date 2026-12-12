@@ -105,7 +105,7 @@ $("spin").addEventListener("click", async () => {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     $("reels").innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");showBalance(data.balance);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
-    await loadHistory();
+    await loadHistory(); await loadProgress();
   } catch(e){$("result").textContent=e.message;}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
@@ -121,7 +121,7 @@ $("gamePlay").addEventListener("click",async()=>{
     let detail=r.label;
     if(selectedGame==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
     $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
-    await loadHistory();
+    await loadHistory(); await loadProgress();
   }catch(e){$("gameResult").textContent=e.message;}
   finally{setBusy(false);}
 });
