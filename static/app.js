@@ -878,27 +878,34 @@ async function finishSlotsAnimation(symbols,started,isWin=false){
   const reels=$("reels");
   const items=Array.isArray(symbols)?symbols.slice(0,3):[];
   while(items.length<3)items.push("❔");
-  reels.classList.remove("spinning");
-  const stops=items.map((symbol,index)=>{
+  reels.classList.remove("spinning","slot-reveal","slot-win");
+  const stops=items.map(symbol=>{
     const strip=document.createElement("div");
     strip.className="slot-reel-strip";
     const rows=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
-    rows.push(String(symbol),"");
+    rows.push(String(symbol));
     strip.innerHTML=rows.map(value=>slotSymbolMarkup(value)).join("");
+    strip.style.transform="translate3d(0,0,0)";
     const windowEl=document.createElement("div");
     windowEl.className="slot-reel-window";
     windowEl.appendChild(strip);
-    reels.replaceChildren(...(index===0?[]:Array.from(reels.children)));
-    reels.appendChild(windowEl);
-    return strip;
+    return {windowEl,strip};
   });
+  reels.replaceChildren(...stops.map(item=>item.windowEl));
   const animations=[];
   for(let i=0;i<stops.length;i++){
-    await gameWait(i===0?0:190);
-    const strip=stops[i];
-    animations.push(runElementAnimation(strip,[{transform:"translateY(0)"},{transform:"translateY(-940px)"}],{duration:760,easing:"cubic-bezier(.12,.78,.18,1)"}).then(()=>{strip.style.transform="translateY(-940px)";}));
+    if(i)await gameWait(190);
+    const strip=stops[i].strip;
+    const animation=runElementAnimation(strip,[
+      {transform:"translate3d(0,0,0)"},
+      {transform:"translate3d(0,-940px,0)"}
+    ],{duration:760,easing:"cubic-bezier(.12,.78,.18,1)"});
+    animations.push(animation.then(()=>{
+      strip.style.transform="translate3d(0,-940px,0)";
+    }));
   }
   await Promise.all(animations);
+  // Only the window flashes; no CSS animation may override the strip's final offset.
   reels.classList.add("slot-reveal");
   if(isWin)reels.classList.add("slot-win");
   await gameWait(isWin?1450:650);
