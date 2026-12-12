@@ -1187,6 +1187,18 @@ async def delete_account(request: Request):
             if player["is_deleted"]:
                 return {"success": True}
             await db.execute("UPDATE players SET is_deleted=TRUE,deleted_at=NOW() WHERE telegram_id=$1", telegram_id)
+            await db.execute("UPDATE trade_offers SET status='cancelled',updated_at=NOW() WHERE status='pending' AND (from_user=$1 OR to_user=$1)",telegram_id)
+            await db.execute("UPDATE auction_listings SET status='cancelled' WHERE seller_id=$1 AND status='active' AND highest_bidder IS NULL",telegram_id)
+            await db.execute("UPDATE auction_listings SET ends_at=NOW() WHERE seller_id=$1 AND status='active' AND highest_bidder IS NOT NULL",telegram_id)
+            bids=await db.fetch("SELECT id,current_bid FROM auction_listings WHERE highest_bidder=$1 AND status='active' FOR UPDATE",telegram_id)
+            for bid_row in bids:
+                amount=gold_to_int(bid_row["current_bid"])
+                if amount:
+                    current=await db.fetchval("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+                    balance=gold_to_int(current)+amount
+                    await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
+                    await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Возврат ставки при удалении аккаунта',$4)",telegram_id,str(amount),"G"+str(balance),"auction:delete-refund:"+str(bid_row["id"]))
+                await db.execute("UPDATE auction_listings SET highest_bidder=NULL,current_bid='0' WHERE id=$1",bid_row["id"])
             await db.execute("INSERT INTO account_events(telegram_id,event) VALUES($1,'deleted')", telegram_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'account_deleted',$2,'{}'::jsonb)", int(ADMIN_TELEGRAM_ID or 0), telegram_id)
     return {"success": True, "message": "Аккаунт удалён. Для восстановления обратись к владельцу."}
