@@ -6,7 +6,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/style.css?v=market-inventory-unified-seasons-20261212">
 </head>
-<body><div class="season-effects" aria-hidden="true"></div><div class="app-shell">
+<body><div class="ban-overlay" id="banOverlay" hidden><div class="ban-modal"><div class="ban-icon">⛔</div><h2>Доступ ограничен</h2><p id="banReasonText">Причина будет указана администрацией.</p><p class="muted" id="banUntilText"></p></div></div><div class="season-effects" aria-hidden="true"></div><div class="app-shell">
   <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div></header>
   <main>
     <section class="welcome" data-screen="home"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
@@ -141,8 +141,11 @@
           <label>Опыт XP<input id="admXpInput" type="number" min="0" inputmode="numeric"></label>
           <label>Уровень<input id="admLevelInput" type="number" min="1" inputmode="numeric"></label>
           <label class="admin-check"><input id="admBannedInput" type="checkbox"> Заблокировать аккаунт</label>
+          <label>Причина блокировки<input id="admBanReason" maxlength="500" placeholder="Причина, которую увидит игрок"></label>
+          <label>Срок блокировки, часов (0 — навсегда)<input id="admBanHours" type="number" min="0" value="0"></label>
+          <label>Предупреждения<input id="admWarningCount" type="number" min="0" value="0"></label>
           <label class="admin-check"><input id="admVipInput" type="checkbox"> VIP-статус</label>
-          <button class="small-action" id="admPlayerTransactions">История операций игрока</button>
+          <button class="small-action" id="admAddWarning">Выдать предупреждение</button><button class="small-action" id="admPlayerTransactions">История операций игрока</button>
           <div id="admPlayerTxList" class="history-list"></div>
           <button class="spin" id="admSavePlayer">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
         </div>
