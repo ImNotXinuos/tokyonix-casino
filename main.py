@@ -1373,7 +1373,8 @@ async def auction_api(request: Request):
             p.player_id AS seller_player_id,p.first_name AS seller_name FROM auction_listings a
             JOIN market_items m ON m.id=a.item_id JOIN players p ON p.telegram_id=a.seller_id
             WHERE a.status='active' ORDER BY a.ends_at LIMIT 100""")
-    return {"auctions":[{"id":r["id"],"item_id":r["item_id"],"name":r["name"],"rarity":r["rarity"],"image_url":r["image_url"],
+    balance=await pool.fetchval("SELECT gold FROM players WHERE telegram_id=$1",tid)
+    return {"balance":str(gold_to_int(balance)),"auctions":[{"id":r["id"],"item_id":r["item_id"],"name":r["name"],"rarity":r["rarity"],"image_url":r["image_url"],
         "starting_price":gold_to_int(r["starting_price"]),"current_bid":gold_to_int(r["current_bid"]),
         "has_bid":bool(r["highest_bidder"]),"seller_id":r["seller_player_id"],"seller_name":r["seller_name"] or "Игрок",
         "ends_at":r["ends_at"].isoformat()} for r in rows]}
