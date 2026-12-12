@@ -129,6 +129,18 @@ async def init_db():
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
         await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
+        await db.execute("""INSERT INTO market_items
+            (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value)
+            SELECT v.name,v.description,v.price_gold,v.price_stars,v.rarity,TRUE,v.item_type,v.effect_value
+            FROM (VALUES
+                ('Золотая корона','Аватар для тех, кто играет по-крупному.','25000',0,'Редкий','avatar','👑'),
+                ('Джекпот','Игровой автомат в твоём профиле.','15000',0,'Необычный','avatar','🎰'),
+                ('Аметистовая рамка','Фиолетовая рамка профиля.','20000',0,'Редкий','frame','#a65cff'),
+                ('Золотая рамка','Золотое оформление профиля.','50000',0,'Эпический','frame','#f2c56b'),
+                ('Ледяной ник','Холодный голубой цвет ника.','12000',0,'Необычный','nickname_color','#8fe4ff'),
+                ('Рубиновый ник','Яркий рубиновый цвет ника.','12000',0,'Необычный','nickname_color','#ff6688')
+            ) AS v(name,description,price_gold,price_stars,rarity,item_type,effect_value)
+            WHERE NOT EXISTS (SELECT 1 FROM market_items)""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
