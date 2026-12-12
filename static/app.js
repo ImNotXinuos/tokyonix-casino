@@ -140,7 +140,7 @@ async function api(path, payload = {}) {
   if (!r.ok) throw new Error(data.detail || "Ошибка запроса");
   return data;
 }
-function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); }
+function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); saveAppCache(); }
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
