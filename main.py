@@ -11,6 +11,8 @@ import base64
 import re
 import ipaddress
 import socket
+import time
+import threading
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
@@ -383,6 +385,8 @@ async def health():
 
 
 _RADIO_TRACK_CACHE = {}
+_MUSICBRAINZ_LOCK = threading.Lock()
+_MUSICBRAINZ_LAST_REQUEST = 0.0
 
 def _is_public_https_url(url: str) -> bool:
     try:
@@ -445,6 +449,19 @@ def _read_icy_track(stream_url: str):
         return None
 
 
+def _musicbrainz_json(url, headers):
+    global _MUSICBRAINZ_LAST_REQUEST
+    with _MUSICBRAINZ_LOCK:
+        wait = 1.1 - (time.monotonic() - _MUSICBRAINZ_LAST_REQUEST)
+        if wait > 0:
+            time.sleep(wait)
+        request = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(request, timeout=5) as response:
+            payload = json.loads(response.read(500000).decode("utf-8", "replace"))
+        _MUSICBRAINZ_LAST_REQUEST = time.monotonic()
+        return payload
+
+
 def _lookup_musicbrainz_tags(track):
     title = str(track.get("title") or "").strip()
     artist = str(track.get("artist") or "").strip()
@@ -456,9 +473,7 @@ def _lookup_musicbrainz_tags(track):
     search_url = "https://musicbrainz.org/ws/2/recording/?" + urlencode({"query": query, "fmt": "json", "limit": 3})
     headers = {"User-Agent": "TOKYONIX-CASINO/1.0 (radio track genre lookup)", "Accept": "application/json"}
     try:
-        request = urllib.request.Request(search_url, headers=headers)
-        with urllib.request.urlopen(request, timeout=5) as response:
-            payload = json.loads(response.read(500000).decode("utf-8", "replace"))
+        payload = _musicbrainz_json(search_url, headers)
         recordings = payload.get("recordings") or []
         if not recordings:
             return []
@@ -466,9 +481,7 @@ def _lookup_musicbrainz_tags(track):
         if int(best.get("score") or 0) < 70 or not best.get("id"):
             return []
         detail_url = "https://musicbrainz.org/ws/2/recording/" + str(best["id"]) + "?" + urlencode({"inc": "tags", "fmt": "json"})
-        request = urllib.request.Request(detail_url, headers=headers)
-        with urllib.request.urlopen(request, timeout=5) as response:
-            detail = json.loads(response.read(300000).decode("utf-8", "replace"))
+        detail = _musicbrainz_json(detail_url, headers)
         return [str(item.get("name") or "").lower() for item in (detail.get("tags") or []) if item.get("name")]
     except Exception as exc:
         log.info("MusicBrainz track genre lookup unavailable: %s", exc)
