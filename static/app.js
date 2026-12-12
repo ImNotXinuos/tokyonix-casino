@@ -26,7 +26,6 @@ async function loadProfileFeatures() {
   try {
     const data=await api("/api/profile/stats");
     $("statGames").textContent=fmt(data.stats.games);
-    applyPlayerData(data.player);
     if($("profileDisplayName"))$("profileDisplayName").textContent=data.player.first_name||data.player.username||"Игрок";
     if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
     if($("profileAvatar")){
