@@ -31,7 +31,7 @@ async function loadProfileFeatures() {
     if($("profileDisplayName"))$("profileDisplayName").textContent=data.player.first_name||data.player.username||"Игрок";
     if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
     if($("profileAvatar")){
-      $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
+      if((data.player.avatar||"").startsWith("data:image/"))$("profileAvatar").innerHTML='<img src="'+esc(data.player.avatar)+'" alt="Аватар">';else $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
       $("profileAvatar").style.borderColor=data.player.frame||"var(--season-line)";
       $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";
       if($("profileDisplayName"))$("profileDisplayName").style.color=data.player.nickname_color||"inherit";
@@ -78,7 +78,8 @@ async function openPlayerProfile(playerId) {
   try {
     const data=await api("/api/player/profile",{player_id:Number(playerId)});
     const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()))+'</div><div><h2 style="color:'+esc(p.nickname_color||"inherit")+'">'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
+    const publicAvatar=(p.avatar||"").startsWith("data:image/")?'<img src="'+esc(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()));
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 style="color:'+esc(p.nickname_color||"inherit")+'">'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -236,7 +237,7 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo(0,0);
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();}}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
@@ -465,6 +466,7 @@ $("admAddWarning").addEventListener("click",async()=>{
 async function loadAuction(){
   try{
     const d=await api("/api/auction");
+    if(d.balance!=null)showBalance(d.balance);
     $("auctionItems").innerHTML=d.auctions.map(a=>'<div class="history-row"><div><b>'+esc(a.name)+' · '+esc(a.rarity)+'</b><small>Продавец: Игрок #'+a.seller_id+' · Старт '+fmt(a.starting_price)+' G · до '+new Date(a.ends_at).toLocaleString("ru-RU")+'</small><small>Текущая ставка: '+fmt(a.current_bid)+' G</small></div><button class="small-action" data-auction-bid="'+a.id+'">Сделать ставку</button></div>').join("")||'<p class="muted">Активных аукционов нет.</p>';
   }catch(e){$("auctionItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -512,4 +514,13 @@ $("sendChat").addEventListener("click",async()=>{
   finally{$("sendChat").disabled=false;}
 });
 $("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
-setInterval(()=>{if(initData){loadChat();loadAuction();loadTrades();}},8000);
+setInterval(()=>{if(initData){if(activeScreen==="home")loadChat();if(activeScreen==="market"){loadAuction();loadTrades();}}},8000);
+
+$("uploadAvatar").addEventListener("click",async()=>{
+  const file=$("avatarFile").files?.[0];if(!file){$("avatarStatus").textContent="Сначала выбери изображение.";return;}
+  if(file.size>400*1024){$("avatarStatus").textContent="Файл больше 400 КБ.";return;}
+  const reader=new FileReader();
+  reader.onload=async()=>{try{const d=await api("/api/avatar/upload",{data_url:String(reader.result)});$("avatarStatus").textContent="Аватар обновлён.";await loadProfileFeatures();}catch(e){$("avatarStatus").textContent=e.message;}};
+  reader.onerror=()=>{$("avatarStatus").textContent="Не удалось прочитать файл.";};
+  reader.readAsDataURL(file);
+});
