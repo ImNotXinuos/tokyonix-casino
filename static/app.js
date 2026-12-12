@@ -33,8 +33,8 @@ function itemArtwork(item){
   const image=safeImageUrl(item.image_url);
   if(image)return '<img src="'+image+'" alt="'+esc(item.name||"Предмет")+'">';
   const effect=cleanEffectValue(item.effect_value,"");
-  const fallback={avatar:"👤",frame:"◉",nickname_color:"A",prefix:"👑",collectible:"🎁"}[item.type]||"🎁";
-  return esc(effect||fallback);
+  const fallback={avatar:effect||"👤",frame:"◉",nickname_color:"A",prefix:effect||"👑",collectible:"🎁"}[item.type]||"🎁";
+  return esc(fallback);
 }
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
@@ -43,7 +43,7 @@ function itemEffectPreview(item,caption="Так будет выглядеть п
   if(type==="frame")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar" style="border-color:'+safeNicknameColor(effect)+'">T</span><span>Игрок</span><small>'+esc(caption)+' · рамка профиля</small></div>';
   if(type==="avatar")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👤"))+'</span><span>Игрок</span><small>'+esc(caption)+' · аватар профиля</small></div>';
   const image=safeImageUrl(item.image_url);
-  const icon=image?'<span class="effect-avatar effect-item-image"><img src="'+image+'" alt=""></span>':'<span class="effect-avatar">'+esc(effect||"🎁")+'</span>';
+  const icon=image?'<span class="effect-avatar effect-item-image"><img src="'+image+'" alt=""></span>':'<span class="effect-avatar">🎁</span>';
   return '<div class="daily-name-preview item-demo-preview">'+icon+'<span>'+esc(item.name||"Предмет")+'</span><small>'+esc(caption)+'</small></div>';
 }
 function nicknameColorStyle(value){
