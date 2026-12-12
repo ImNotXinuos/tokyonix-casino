@@ -332,7 +332,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 
 
 const APP_CACHE_VERSION=2;
-const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","taskList","achievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
+const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","dailyAchievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
 function restoreAppCache(){const key=appCacheKey();if(!key)return false;try{const s=JSON.parse(localStorage.getItem(key)||"null");if(!s||s.version!==APP_CACHE_VERSION||!s.elements||Date.now()-Number(s.savedAt||0)>7*24*60*60*1000)return false;for(const [id,v] of Object.entries(s.elements)){const el=$(id);if(!el||!v)continue;if(typeof v.html==="string")el.innerHTML=v.html;if(typeof v.className==="string")el.className=v.className;if(v.style===null)el.removeAttribute("style");else if(typeof v.style==="string")el.setAttribute("style",v.style);}if(Array.isArray(s.marketItemsCache))marketItemsCache=s.marketItemsCache;if(typeof s.recordType==="string")recordType=s.recordType;if(typeof s.activityCategory==="string")activityCategory=s.activityCategory;$("status").textContent="Показываю сохранённые данные · обновляю…";return true;}catch{return false;}}
@@ -399,16 +399,24 @@ async function loadProfileFeatures() {
   } catch(e) { $("statGames").textContent="—"; }
 }
 
+let achievementPeriod="daily";
 async function loadProgress() {
   try {
     const data=await api("/api/progress");
-    const render=items=>items.map(item=>{
+    const groups={
+      daily:{achievements:data.daily_achievements,tasks:data.daily_tasks},
+      weekly:{achievements:data.weekly_achievements,tasks:data.weekly_tasks},
+      permanent:{achievements:data.permanent_achievements,tasks:data.permanent_tasks}
+    };
+    const render=items=>(items||[]).map(item=>{
       const pct=Math.min(100,Math.floor(item.progress/item.target*100));
       const action=item.claimed?'<span class="claimed-tag">Получено</span>':item.completed?'<button class="claim-reward" data-reward="'+esc(item.id)+'">Забрать +'+fmt(item.reward)+' G</button>':'<span class="progress-count">'+fmt(item.progress)+' / '+fmt(item.target)+'</span>';
       return '<div class="progress-card"><div class="progress-top"><div><b>'+esc(item.title)+'</b><small>'+esc(item.description)+'</small></div><strong>+'+fmt(item.reward)+' GOLD</strong></div><div class="progress-track"><i style="width:'+pct+'%"></i></div><div class="progress-bottom">'+action+'</div></div>';
     }).join("");
-    $("taskList").innerHTML=render(data.tasks)||'<p class="muted">Заданий пока нет.</p>';
-    $("achievementList").innerHTML=render(data.achievements)||'<p class="muted">Достижений пока нет.</p>';
+    const current=groups[achievementPeriod];
+    $("dailyAchievementList").innerHTML=render(current.achievements)||'<p class="muted">Достижений в этой категории пока нет.</p>';
+    $("dailyTaskList").innerHTML=render(current.tasks)||'<p class="muted">Заданий в этой категории пока нет.</p>';
+    $("achievementPeriodLabel").textContent=achievementPeriod==="daily"?"Обновляется каждый день":achievementPeriod==="weekly"?"Обновляется каждый понедельник":"Не ограничено по времени";
     saveAppCache();
     document.querySelectorAll(".claim-reward").forEach(button=>button.addEventListener("click",async()=>{
       button.disabled=true;
@@ -416,10 +424,15 @@ async function loadProgress() {
       catch(e){button.textContent=e.message;button.disabled=false;}
     }));
   } catch(e) {
-    $("taskList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
-    $("achievementList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
+    $("dailyAchievementList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
+    $("dailyTaskList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
   }
 }
+document.querySelectorAll("[data-achievement-period]").forEach(button=>button.addEventListener("click",()=>{
+  achievementPeriod=button.dataset.achievementPeriod;
+  document.querySelectorAll("[data-achievement-period]").forEach(b=>b.classList.toggle("active",b===button));
+  loadProgress();
+}));
 let recordType="gold";
 async function loadLeaders(type=recordType) {
   recordType=type;
@@ -1024,7 +1037,7 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="players"){loadLeaders();loadDailyShowcase();}if(button.dataset.tab==="chat"){loadChat();}if(button.dataset.tab==="settings"){loadInventory();loadActivity();}}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="achievements")loadProgress();if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="players"){loadLeaders();loadDailyShowcase();}if(button.dataset.tab==="chat"){loadChat();}if(button.dataset.tab==="settings"){loadInventory();loadActivity();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
