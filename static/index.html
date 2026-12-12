@@ -9,9 +9,9 @@
 <body><div class="app-shell">
   <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div><button class="avatar" id="avatar">?</button></header>
   <main>
-    <section class="welcome"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
-    <section class="balance-card"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
-    <section class="section profile-tools">
+    <section class="welcome" data-screen="home"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
+    <section class="balance-card" data-screen="home"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
+    <section class="section profile-tools" data-screen="profile">
       <div class="section-heading"><h2>👤 Твой профиль</h2><span class="live-tag">ПРОГРЕСС</span></div>
       <div class="stats-grid">
         <div><small>Сыграно игр</small><b id="statGames">—</b></div>
@@ -26,14 +26,14 @@
       <div class="section-heading subheading"><h2>📒 История операций</h2><button class="small-action" id="loadTransactions">Показать</button></div>
       <div id="transactionList" class="history-list"><p class="muted">Здесь будут ставки, выигрыши и награды.</p></div>
     </section>
-    <section class="section profile-tools progress-panel">
+    <section class="section profile-tools progress-panel" data-screen="profile">
       <div class="section-heading"><h2>🎯 Задания на сегодня</h2><span class="live-tag">НАГРАДЫ GOLD</span></div>
       <div id="taskList" class="progress-list"><p class="muted">Загружаем задания…</p></div>
       <div class="section-heading subheading"><h2>🏅 Достижения</h2></div>
       <div id="achievementList" class="progress-list"><p class="muted">Загружаем достижения…</p></div>
       <button class="small-action" id="refreshProgress">Обновить прогресс</button>
     </section>
-    <section class="section slot-panel" id="slotPanel">
+    <section class="section slot-panel" id="slotPanel" data-screen="games">
       <div class="section-heading"><h2>🎰 TOKYONIX SLOTS</h2><span class="live-tag">ИГРА ДОСТУПНА</span></div>
       <p class="muted">Поймай три одинаковых символа и забери множитель ставки.</p>
       <div class="reels" id="reels"><div>🍒</div><div>🔔</div><div>💎</div></div>
@@ -44,7 +44,7 @@
       <button class="spin" id="spin" disabled>🎰 КРУТИТЬ</button>
       <div class="paytable"><b>ТАБЛИЦА ВЫПЛАТ</b><div>🍒🍒🍒 <strong>x3</strong></div><div>🍋🍋🍋 <strong>x4</strong></div><div>🍇🍇🍇 <strong>x5</strong></div><div>🔔🔔🔔 <strong>x8</strong></div><div>💎💎💎 <strong>x15</strong></div><div>7️⃣7️⃣7️⃣ <strong>x30</strong></div><small>Множитель включает возврат поставленной ставки.</small></div>
     </section>
-    <section class="section game-panel">
+    <section class="section game-panel" data-screen="games">
       <div class="section-heading"><h2>🎲 Другие игры</h2><span class="live-tag">4 ИГРЫ</span></div>
       <div class="game-tabs">
         <button class="game-tab active" data-game="roulette">🎡 Рулетка</button>
@@ -58,7 +58,31 @@
       <div class="game-result" id="gameResult">Выбери ставку и нажми «Играть».</div>
       <button class="spin" id="gamePlay" disabled>ИГРАТЬ</button>
     </section>
-    <section class="section history"><div class="section-heading"><h2>Последние игры</h2><span class="muted">до 20 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
+    <section class="section history" data-screen="games"><div class="section-heading"><h2>Последние игры</h2><span class="muted">до 20 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
+    <section class="section market-screen" data-screen="market">
+      <div class="section-heading"><h2>🛍️ TOKYONIX MARKET</h2><span class="live-tag">СКОРО</span></div>
+      <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Здесь появятся предметы, оформление профиля, цвета ника и редкие коллекционные вещи.</p></div>
+      <div class="market-preview"><div>🎭<b>Образы</b><small>Аватары и рамки</small></div><div>💎<b>Редкости</b><small>Коллекционные вещи</small></div><div>🎨<b>Цвета ника</b><small>Персонализация</small></div></div>
+    </section>
+    <section class="section settings-screen" data-screen="settings">
+      <div class="section-heading"><h2>⚙️ Настройки</h2><span class="live-tag">ПЕРСОНАЛИЗАЦИЯ</span></div>
+      <div class="setting-card"><b>Оформление сезона</b><p class="muted">Выбирай тему вручную — она не зависит от погоды и календаря.</p>
+        <div class="season-grid">
+          <button class="season-choice" data-theme="winter">❄️<span>Зима</span></button>
+          <button class="season-choice" data-theme="spring">🌸<span>Весна</span></button>
+          <button class="season-choice" data-theme="summer">☀️<span>Лето</span></button>
+          <button class="season-choice" data-theme="autumn">🍂<span>Осень</span></button>
+        </div>
+      </div>
+      <div class="setting-card"><b>Информация</b><p class="muted">GOLD — виртуальная игровая валюта. Вывод в реальные деньги не предусмотрен.</p><div class="settings-version">TOKYONIX CASINO · MINI APP</div></div>
+    </section>
     <p class="notice" id="notice">GOLD — виртуальная игровая валюта TOKYONIX CASINO. Вывод в реальные деньги не предусмотрен.</p>
-  </main><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
+  </main>
+  <nav class="bottom-nav" aria-label="Основная навигация">
+    <button class="nav-item active" data-tab="home"><span>⌂</span><small>Главная</small></button>
+    <button class="nav-item" data-tab="games"><span>🎮</span><small>Игры</small></button>
+    <button class="nav-item" data-tab="market"><span>◇</span><small>Рынок</small></button>
+    <button class="nav-item" data-tab="profile"><span>♙</span><small>Профиль</small></button>
+    <button class="nav-item" data-tab="settings"><span>⚙</span><small>Настройки</small></button>
+  </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
 </div><script src="/static/app.js"></script></body></html>
