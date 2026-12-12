@@ -601,7 +601,7 @@ $("spin").addEventListener("click", async () => {
   if (busy || !initData) return;
   const bet=Math.floor(Number($("bet").value));
   if (!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("result").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
-  setBusy(true);$("result").textContent="Барабаны вращаются…";$("reels").classList.remove("slot-reveal");$("reels").classList.add("spinning");
+  setBusy(true);$("result").textContent="Барабаны вращаются…";$("reels").classList.remove("slot-reveal");$("reels").querySelectorAll("div").forEach((el,index)=>el.style.setProperty("--reel-index",index));$("reels").classList.add("spinning");
   const started=performance.now();
   try {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
@@ -708,6 +708,7 @@ function startGameAnimation(game){
       return `<span class="roulette-number" style="transform:translate(-50%,-50%) rotate(${angle}deg) translateY(-91px) rotate(-${angle}deg)">${n}</span>`;
     }).join("");
     $("rouletteNumber").textContent="?";$("rouletteColor").textContent="КРУТИМСЯ";
+    $("rouletteWheel").style.background="conic-gradient("+Array.from({length:37},(_,n)=>{const color=n===0?"#187b50":GAME_RED_NUMBERS.has(n)?"#b32d42":"#17151c";const start=n*360/37,end=(n+1)*360/37;return color+" "+start+"deg "+end+"deg";}).join(",")+")";
     $("rouletteStage").classList.remove("has-result");$("rouletteStage").removeAttribute("data-color");
     $("rouletteStage").classList.add("is-spinning");
     $("rouletteWheel").style.transform="rotate(0deg)";
@@ -731,7 +732,7 @@ async function finishGameAnimation(game,result,started){
     const color=result.color==="red"?"КРАСНОЕ":result.color==="black"?"ЧЁРНОЕ":"ЗЕЛЁНОЕ";
     const remaining=Math.max(0,2450-elapsed);
     await gameWait(remaining);
-    const finalRotation=360*5+(number*360/37);
+    const finalRotation=360*5-(number*360/37);
     await runElementAnimation($("rouletteWheel"),[{transform:"rotate(0deg)"},{transform:`rotate(${finalRotation}deg)`}],{duration:650,easing:"cubic-bezier(.12,.72,.12,1)"});
     $("rouletteWheel").style.transform=`rotate(${finalRotation}deg)`;
     $("rouletteBall").style.opacity="0";
@@ -749,7 +750,7 @@ async function finishGameAnimation(game,result,started){
   }else if(game==="coin"){
     await gameWait(Math.max(0,1750-elapsed));
     const heads=result.side==="heads",degrees=heads?1440:1620;
-    await runElementAnimation($("coin3d"),[{transform:"rotateY(0deg)"},{transform:`rotateY(${degrees}deg)`}],{duration:700,easing:"cubic-bezier(.12,.72,.12,1)",fill:"forwards"});
+    await runElementAnimation($("coin3d"),[{transform:"rotateY(0deg)"},{transform:`rotateY(${degrees}deg)`}],{duration:700,easing:"cubic-bezier(.12,.72,.12,1)"});
     $("coin3d").style.transform=`rotateY(${degrees}deg)`;
     $("coin3d").classList.add(heads?"coin-final-heads":"coin-final-tails");
     $("coinSideLabel").textContent=heads?"ОРЁЛ":"РЕШКА";
