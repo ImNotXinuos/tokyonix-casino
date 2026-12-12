@@ -1811,3 +1811,19 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{
   body{animation:none!important}
   button,select,[role="button"]{transition:none!important}
 }
+
+
+/* Activity history entry behaves as a full-width settings navigation card */
+.setting-card-action{
+  display:block;
+  width:100%;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  padding:16px;
+}
+.setting-card-action b{display:block;font-size:14px;margin-bottom:6px}
+.setting-card-action p{margin:0 0 10px}
+.setting-card-arrow{display:block;color:var(--season-a);font-size:12px;font-weight:800}
+.setting-card-action:hover{transform:translateY(-2px);border-color:var(--season-a)}
