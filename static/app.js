@@ -660,20 +660,79 @@ async function refreshCrashState() {
     if(version===crashStateVersion&&!crashActionBusy)$("crashNote").textContent=e.message;
   } finally { crashPolling=false; }
 }
+function setGameChoice(choice){
+  const select=$("choice");
+  if(!select)return;
+  select.value=String(choice);
+  $("gameChoiceControls").querySelectorAll("[data-game-choice]").forEach(button=>{
+    button.classList.toggle("active",button.dataset.gameChoice===String(choice));
+  });
+  updateGameOddsPreview();
+}
+function updateGameOddsPreview(){
+  const output=$("gameOddsPreview");
+  if(!output)return;
+  const bet=Math.max(0,Math.floor(Number($("gameBetAmount")?.value)||0));
+  const choice=$("choice")?.value||"";
+  let multiplier=0,label="";
+  if(selectedGame==="roulette"){
+    multiplier=choice==="red"||choice==="black"?2:choice==="green"?14:36;
+    label=choice==="red"?"Красное":choice==="black"?"Чёрное":choice==="green"?"Зелёное":"Число "+choice;
+  }else if(selectedGame==="dice"){
+    multiplier=2;label=choice==="low"?"Выпадет 1–3":"Выпадет 4–6";
+  }else if(selectedGame==="coin"){
+    multiplier=2;label=choice==="heads"?"Орёл":"Решка";
+  }else if(selectedGame==="blackjack"){
+    output.innerHTML='<div class="game-odds-row"><span>Возможная выплата</span><b>x2 · обычная победа</b></div><div class="game-odds-row"><span>Натуральный 21</span><b>x2.5</b></div><small>Ничья — возврат ставки x1. Коэффициенты определяются результатом раздачи.</small>';
+    return;
+  }else{output.textContent="";return;}
+  const payout=bet*multiplier;
+  output.innerHTML='<div class="game-odds-row"><span>Выбор: '+esc(label)+'</span><b>Коэффициент x'+multiplier+'</b></div><div class="game-odds-row"><span>Возможная выплата</span><b>'+fmt(payout)+' GOLD</b></div><small>Выплата включает возврат поставленной ставки.</small>';
+}
 function selectGame(game) {
   selectedGame=game;
   document.querySelectorAll(".game-tab").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
   $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP",crash:"📈 CRASH"})[game];
-  $("choice").innerHTML = ({
-    roulette:['<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option>',...Array.from({length:37},(_,n)=>`<option value="${n}">Число ${n} · x36</option>`)].join(""),
-    blackjack:'<option value="stand">Раздать карты · автоигра</option>',
+  $("choice").innerHTML=({
+    roulette:'<option value="7">Число 7</option><option value="red">Красное</option><option value="black">Чёрное</option><option value="green">Зелёное</option>',
+    blackjack:'<option value="stand">Автоигра</option>',
     crash:'',
-    dice:'<option value="low">1–3 · x2</option><option value="high">4–6 · x2</option>',
-    coin:'<option value="heads">Орёл · x2</option><option value="tails">Решка · x2</option>'
+    dice:'<option value="low">1–3</option><option value="high">4–6</option>',
+    coin:'<option value="heads">Орёл</option><option value="tails">Решка</option>'
   })[game];
+  const controls=$("gameChoiceControls");
+  if(game==="roulette"){
+    controls.innerHTML='<div class="game-choice-row"><label for="rouletteNumberChoice">ПОСТАВИТЬ НА ЧИСЛО · 0–36</label><input id="rouletteNumberChoice" type="number" min="0" max="36" step="1" value="7" inputmode="numeric"></div><div class="game-choice-caption">Или выбери цвет</div><div class="game-choice-buttons"><button type="button" data-game-choice="red">🔴 Красное · x2</button><button type="button" data-game-choice="black">⚫ Чёрное · x2</button><button type="button" data-game-choice="green">🟢 Зелёное · x14</button></div>';
+    $("rouletteNumberChoice").addEventListener("input",event=>{
+      const raw=event.target.value;
+      if(raw===""){ $("choice").value=""; updateGameOddsPreview(); return; }
+      const value=Number(raw);
+      if(Number.isInteger(value)&&value>=0&&value<=36)setGameChoice(String(value));
+      else updateGameOddsPreview();
+    });
+    setGameChoice("7");
+  }else if(game==="dice"){
+    controls.innerHTML='<div class="game-choice-buttons"><button type="button" data-game-choice="low">1–3 · x2</button><button type="button" data-game-choice="high">4–6 · x2</button></div>';
+    setGameChoice("low");
+  }else if(game==="coin"){
+    controls.innerHTML='<div class="game-choice-buttons"><button type="button" data-game-choice="heads">🪙 Орёл · x2</button><button type="button" data-game-choice="tails">🪙 Решка · x2</button></div>';
+    setGameChoice("heads");
+  }else{
+    controls.innerHTML='<div class="game-auto-choice"><b>Автоматическая раздача</b><span>Игрок и дилер получают карты. Добор до 17 выполняется автоматически.</span></div>';
+    setGameChoice("stand");
+  }
+  controls.querySelectorAll("[data-game-choice]").forEach(button=>button.addEventListener("click",()=>{
+    if(game==="roulette"){
+      const numberInput=$("rouletteNumberChoice");
+      if(numberInput)numberInput.value="";
+    }
+    setGameChoice(button.dataset.gameChoice);
+  }));
   const isCrash=game==="crash";
-  document.querySelector('label[for="choice"]').hidden=isCrash;
-  $("choice").hidden=isCrash;
+  $("gameBetBox").hidden=isCrash;
+  $("gameChoiceLabel").hidden=isCrash;
+  controls.hidden=isCrash;
+  $("gameOddsPreview").hidden=isCrash;
   $("gamePlay").hidden=isCrash;
   $("crashGame").hidden=!isCrash;
   $("gameVisual").hidden=isCrash;
@@ -681,8 +740,9 @@ function selectGame(game) {
   $("rouletteStage").hidden=game!=="roulette";
   $("diceStage").hidden=game!=="dice";
   $("coinStage").hidden=game!=="coin";
-  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты.",crash:"Общие серверные раунды: сделай ставку до старта и забери выигрыш вручную, пока множитель растёт."})[game];
-  $("gameResult").textContent=isCrash?"Crash работает в режиме общих раундов.":"Выбери ставку и нажми «Играть».";
+  $("gameHint").textContent=({roulette:"Введи число от 0 до 36 или выбери цвет. Коэффициент показывается до ставки.",blackjack:"Авто-блэкджек: победа x2, натуральный 21 x2.5, ничья — возврат ставки.",dice:"Выбери диапазон броска шестигранного кубика.",coin:"Выбери сторону монеты.",crash:"Общие серверные раунды: сделай ставку до старта и забери выигрыш вручную, пока множитель растёт."})[game];
+  $("gameResult").textContent=isCrash?"Crash работает в режиме общих раундов.":"Укажи сумму и выбор, затем нажми «Играть».";
+  updateGameOddsPreview();
   if(isCrash) {
     if(crashPrefetchedState){
       renderCrashState(crashPrefetchedState);
@@ -1006,13 +1066,15 @@ async function finishSlotsAnimation(symbols,started,isWin=false){
 
 $("gamePlay").addEventListener("click",async()=>{
   if(busy||!initData)return;
-  const bet=Math.floor(Number($("bet").value));
+  const bet=Math.floor(Number($("gameBetAmount").value));
   if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("gameResult").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
+  const choice=$("choice").value;
+  if(!choice){$("gameResult").textContent=selectedGame==="roulette"?"Введи число от 0 до 36 или выбери цвет.":"Выбери вариант ставки.";return;}
   const game=selectedGame;
   setBusy(true);$("gameResult").textContent=game==="roulette"?"Колесо набирает скорость…":game==="dice"?"Кубик летит…":game==="coin"?"Монета подброшена…":"Раздаём карты…";
   const animationStarted=startGameAnimation(game);
   try{
-    const data=await api("/api/games/play",{game,choice:$("choice").value,bet,requestId:requestId()});
+    const data=await api("/api/games/play",{game,choice,bet,requestId:requestId()});
     showBalance(data.balance);
     const r=data.result;
     await finishGameAnimation(game,r,animationStarted);
@@ -1031,6 +1093,9 @@ document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll("[data-max-target]").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.maxTarget);if(input)input.value=currentGoldBalance.toString();}));
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
+$("gameBetAmount").addEventListener("input",updateGameOddsPreview);
+$("gameBetAmount").addEventListener("change",()=>{$("gameBetAmount").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("gameBetAmount").value)||10)));updateGameOddsPreview();});
+document.querySelectorAll("[data-game-bet]").forEach(button=>button.addEventListener("click",()=>{$("gameBetAmount").value=button.dataset.gameBet;updateGameOddsPreview();}));
 selectGame("roulette");boot();
 let activeScreen = "";
 let screenTransitionToken=0;
