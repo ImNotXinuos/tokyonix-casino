@@ -1877,8 +1877,8 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{outline:
 .roulette-wheel-center b{font-size:23px;line-height:1}.roulette-wheel-center small{font-size:7px;letter-spacing:.7px;font-weight:900}
 .roulette-ball{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:50%;background:#fff9dd;box-shadow:0 0 9px #fff,0 1px 3px #000;pointer-events:none}
 .roulette-pointer{position:absolute;top:-2px;z-index:2;color:#f6d58f;font-size:21px;text-shadow:0 2px 6px #000}
-.roulette-stage.is-spinning .roulette-wheel{animation:roulette-idle-spin 1.8s linear infinite}
-.roulette-stage.is-spinning .roulette-ball{animation:roulette-ball-orbit 1.15s linear infinite}
+.roulette-stage.is-spinning .roulette-wheel{animation:roulette-idle-spin 1s linear infinite}
+.roulette-stage.is-spinning .roulette-ball{animation:roulette-ball-orbit 1s linear infinite}
 .roulette-stage.has-result[data-color="red"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #e33b4c}
 .roulette-stage.has-result[data-color="black"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #b8b8b8}
 .roulette-stage.has-result[data-color="green"] .roulette-wheel-center{box-shadow:0 0 0 4px #51341e,0 0 24px #24d58a}
