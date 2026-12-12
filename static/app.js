@@ -30,6 +30,9 @@ async function loadProfileFeatures() {
     $("statWagered").textContent=fmt(data.stats.wagered)+" G";
     $("statNet").textContent=(BigInt(data.stats.net)>0n?"+":"")+fmt(data.stats.net)+" G";
     $("statNet").className=BigInt(data.stats.net)>=0n?"positive":"negative";
+    if($("statLosses"))$("statLosses").textContent=fmt(data.stats.losses);
+    if($("statWinRate"))$("statWinRate").textContent=data.stats.win_rate+"%";
+    if($("statBiggestWin"))$("statBiggestWin").textContent=fmt(data.stats.biggest_win)+" G";
   } catch(e) { $("statGames").textContent="—"; }
 }
 
@@ -68,10 +71,50 @@ async function openPlayerProfile(playerId) {
     $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar">'+esc((p.first_name||"И").slice(0,1).toUpperCase())+'</div><div><h2>'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
+
+let marketItemsCache=[];
+let marketFilter="all";
+function renderMarketItems(){
+  const items=marketItemsCache.filter(item=>marketFilter==="all"||item.type===marketFilter);
+  $("marketItems").innerHTML=items.map(item=>{
+    const owned=item.owned;
+    const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
+    const preview=item.type==="avatar"?(item.effect_value||"🎁"):"✦";
+    const previewStyle=item.type==="frame"?"border:2px solid "+item.effect_value+";":item.type==="nickname_color"?"color:"+item.effect_value+";":"";
+    const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
+    return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+esc(preview)+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p><div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+  }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
+}
+async function loadMarket(){
+  try{const d=await api("/api/market");marketItemsCache=d.items||[];renderMarketItems();}
+  catch(e){$("marketItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadInventory(){
+  try{
+    const d=await api("/api/inventory");
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
+    $("inventoryList").innerHTML=d.items.map(item=>{
+      const equipable=["avatar","frame","nickname_color"].includes(item.type);
+      return '<div class="inventory-item"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В коллекции</span>')+'</div>';
+    }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
+  }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function buyMarketItem(id,button){
+  button.disabled=true;
+  try{const result=await api("/api/market/buy",{item_id:Number(id)});showBalance(result.balance);await Promise.all([loadMarket(),loadInventory(),loadTransactions(),loadProfileFeatures()]);}
+  catch(e){button.textContent=e.message;button.disabled=false;}
+}
+async function equipInventoryItem(id,button){
+  button.disabled=true;
+  try{const result=await api("/api/inventory/equip",{item_id:Number(id)});button.textContent=result.message;await Promise.all([loadInventory(),loadProfileFeatures()]);}
+  catch(e){button.textContent=e.message;button.disabled=false;}
+}
+
 async function loadTransactions() {
   try {
     const data=await api("/api/transactions");
-    $("transactionList").innerHTML=data.transactions.map(t=>'<div class="history-row"><div><b>'+t.description+'</b><small>'+new Date(t.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(t.amount>=0?"positive":"negative")+'">'+(t.amount>0?"+":"")+fmt(t.amount)+' G</strong></div>').join("")||'<p class="muted">Операций пока нет.</p>';
+    $("transactionList").innerHTML=data.transactions.map(t=>'<div class="history-row"><div><b>'+esc(t.description)+'</b><small>'+new Date(t.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(t.amount>=0?"positive":"negative")+'">'+(t.amount>0?"+":"")+fmt(t.amount)+' G</strong></div>').join("")||'<p class="muted">Операций пока нет.</p>';
   } catch(e) { $("transactionList").innerHTML='<p class="muted">'+e.message+'</p>'; }
 }
 function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
