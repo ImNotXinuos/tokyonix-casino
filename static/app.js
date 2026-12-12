@@ -14,7 +14,7 @@ function prefixBadge(prefix,description){
 function safeNicknameColor(value){
   const color=String(value||"").trim();
   if(/^#[0-9a-f]{3,4}([0-9a-f]{2}){0,2}$/i.test(color))return color;
-  if(/^(rgba?|hsla?)\\([0-9.% ,+-]+\\)$/i.test(color))return color;
+  if(/^(rgba?|hsla?)\([0-9.% ,+-]+\)$/i.test(color))return color;
   return "var(--season-ink)";
 }
 function nicknameColorPreview(value,caption="Так будет выглядеть ник"){
