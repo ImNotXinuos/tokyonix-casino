@@ -343,12 +343,34 @@ async function api(path, payload = {}) {
   return data;
 }
 function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); saveAppCache(); }
+function renderLevelProgress(xpValue, levelValue) {
+  const xp=Math.max(0,Number(xpValue)||0), level=Math.min(250,Math.max(1,Number(levelValue)||1));
+  const fill=$("levelProgressFill"), progressText=$("levelProgressText"), nextText=$("levelNextText"), rewardText=$("levelNextReward");
+  if(!fill||!progressText||!nextText||!rewardText)return;
+  if(level>=250){
+    fill.style.width="100%";progressText.textContent="МАКСИМУМ";nextText.textContent="Ты достиг максимального уровня";rewardText.textContent="250 / 250";
+    return;
+  }
+  const inLevel=xp%100, remaining=100-inLevel, nextLevel=level+1;
+  fill.style.width=inLevel+"%";progressText.textContent=inLevel+" / 100 XP";
+  nextText.textContent="До "+nextLevel+" уровня: "+fmt(remaining)+" XP";
+  rewardText.textContent="Награда: "+fmt(nextLevel*100)+" GOLD";
+}
+function showLevelRewards(rewards) {
+  const el=$("levelRewardNotice");if(!el)return;
+  if(!Array.isArray(rewards)||!rewards.length)return;
+  const total=rewards.reduce((sum,item)=>sum+Number(item.amount||0),0);
+  const levels=rewards.map(item=>"ур. "+item.level).join(", ");
+  el.textContent="🎉 Новый уровень: "+levels+" · получено +"+fmt(total)+" GOLD";
+  el.classList.add("visible");
+}
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
   if(player.id!=null)currentPublicPlayerId=String(player.id);
   if (player.gold != null) showBalance(player.gold);
   if (player.level != null) $("level").textContent = fmt(player.level);
+  renderLevelProgress(player.xp ?? 0, player.level ?? 1);
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
   if ($("profileVip")) $("profileVip").textContent = player.vip ? "АКТИВЕН" : "НЕТ";
   saveAppCache();
@@ -356,6 +378,7 @@ function applyPlayerData(player) {
 async function loadProfileFeatures() {
   try {
     const data=await api("/api/profile/stats");
+    applyPlayerData(data.player);
     $("statGames").textContent=fmt(data.stats.games);
     if($("profileDisplayName"))$("profileDisplayName").innerHTML=prefixBadge(data.player.prefix,data.player.prefix_description)+'<span>'+esc(data.player.first_name||data.player.username||"Игрок")+'</span>';
     if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
@@ -672,6 +695,7 @@ $("spin").addEventListener("click", async () => {
     await finishSlotsAnimation(data.symbols,started,Number(data.multiplier||0)>0);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
     await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
+    showLevelRewards(data.level_rewards);
   } catch(e){$("result").textContent=e.message;$("reels").classList.remove("spinning");}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
@@ -947,6 +971,7 @@ $("gamePlay").addEventListener("click",async()=>{
     if(game==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
     $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
     await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
+    showLevelRewards(data.level_rewards);
   }catch(e){
     $("gameResult").textContent=e.message;
     $("rouletteStage").classList.remove("is-spinning");$("diceStage").classList.remove("is-rolling");$("coinStage").classList.remove("is-flipping");
@@ -1039,6 +1064,7 @@ $("dailyClaim").addEventListener("click",async()=>{
     showBalance(d.balance);
     $("dailyStatus").textContent=d.message+(d.claimed?" · +"+fmt(d.amount)+" GOLD":"");
     await loadProfileFeatures(); await loadTransactions(); await loadProgress(); await loadLeaders();
+    showLevelRewards(d.level_rewards);
   } catch(e) { $("dailyStatus").textContent=e.message; }
   finally { $("dailyClaim").disabled=false; }
 });

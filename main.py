@@ -51,6 +51,37 @@ def gold_to_int(value):
     return int(text_value)
 
 
+MAX_PLAYER_LEVEL = 250
+XP_PER_LEVEL = 100
+
+
+async def apply_xp_progress(db, telegram_id, player, balance_before_rewards, xp_gain):
+    """Apply XP and atomically credit every newly reached level reward."""
+    old_xp = max(0, int(player["xp"] or 0))
+    old_level = min(MAX_PLAYER_LEVEL, max(1, int(player["level"] or 1)))
+    new_xp = old_xp + max(0, int(xp_gain))
+    calculated_level = min(MAX_PLAYER_LEVEL, new_xp // XP_PER_LEVEL + 1)
+    new_level = min(MAX_PLAYER_LEVEL, max(old_level, calculated_level))
+
+    balance = int(balance_before_rewards)
+    rewards = []
+    for reached_level in range(old_level + 1, new_level + 1):
+        reward = reached_level * 100
+        balance += reward
+        rewards.append({"level": reached_level, "amount": reward})
+        await db.execute("""INSERT INTO transactions
+            (telegram_id,kind,amount,balance_after,description,reference_id)
+            VALUES ($1,'reward',$2,$3,$4,$5)
+            ON CONFLICT (reference_id) DO NOTHING""",
+            telegram_id, str(reward), "G" + str(balance),
+            "Награда за достижение уровня " + str(reached_level),
+            "levelup:" + str(telegram_id) + ":" + str(reached_level))
+
+    await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3 WHERE telegram_id=$4",
+        "G" + str(balance), new_xp, new_level, telegram_id)
+    return {"balance": balance, "xp": new_xp, "level": new_level, "level_rewards": rewards}
+
+
 def postgres_dsn_and_ssl(raw_url):
     if not raw_url:
         raise RuntimeError("DATABASE_URL is not configured. Add the Neon PostgreSQL connection string in Render Environment.")
@@ -72,6 +103,7 @@ async def init_db():
             gold TEXT NOT NULL DEFAULT 'G1000', xp BIGINT NOT NULL DEFAULT 0,
             level BIGINT NOT NULL DEFAULT 1, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("UPDATE players SET level=LEAST(250,GREATEST(1,level)) WHERE level>250 OR level<1")
         await db.execute("""CREATE TABLE IF NOT EXISTS slot_games (
             id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
             telegram_id BIGINT NOT NULL, bet TEXT NOT NULL, symbols TEXT NOT NULL,
@@ -562,7 +594,7 @@ async def login(request: Request):
         row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip, is_deleted, is_banned, ban_reason, ban_until FROM players WHERE telegram_id=$1", telegram_id)
     deleted=bool(row["is_deleted"])
     banned=bool(row["is_banned"] and (not row["ban_until"] or row["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)))
-    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID), "account_deleted":deleted,"banned":banned,"ban_reason":row["ban_reason"],"ban_until":row["ban_until"].isoformat() if row["ban_until"] else None}
+    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": min(MAX_PLAYER_LEVEL, int(row["level"])), "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID), "account_deleted":deleted,"banned":banned,"ban_reason":row["ban_reason"],"ban_until":row["ban_until"].isoformat() if row["ban_until"] else None}
 
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
@@ -596,7 +628,7 @@ async def play_slots(request: Request):
                 return {"bet": gold_to_int(previous["bet"]), "symbols": json.loads(previous["symbols"]),
                     "multiplier": gold_to_int(previous["multiplier"]), "payout": gold_to_int(previous["payout"]),
                     "net": gold_to_int(previous["net"]), "balance": str(gold_to_int(previous["balance_after"])), "duplicate": True}
-            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
             if not player:
                 raise HTTPException(401, "Сначала открой профиль заново")
             current_balance = gold_to_int(player["gold"])
@@ -606,18 +638,21 @@ async def play_slots(request: Request):
             multiplier = MULTIPLIERS[symbols[0]] if symbols[0] == symbols[1] == symbols[2] else 0
             payout = bet * multiplier
             net = payout - bet
-            balance = current_balance + net
-            await db.execute("UPDATE players SET gold=$1, xp=xp+1, level=((xp+1)/100)+1 WHERE telegram_id=$2", "G" + str(balance), telegram_id)
+            base_balance = current_balance + net
+            await db.execute("""INSERT INTO transactions
+                (telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
+                telegram_id,str(net),"G"+str(base_balance),"Слоты · ставка "+str(bet),"slot:"+request_id)
+            progress = await apply_xp_progress(db, telegram_id, player, base_balance, 1)
+            balance = progress["balance"]
             await db.execute("""INSERT INTO slot_games
                 (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after)
                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)""",
                 request_id, telegram_id, str(bet), json.dumps(symbols, ensure_ascii=False),
                 str(multiplier), str(payout), str(net), "G" + str(balance))
-            await db.execute("""INSERT INTO transactions
-                (telegram_id,kind,amount,balance_after,description,reference_id)
-                VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
-                telegram_id,str(net),"G"+str(balance),"Слоты · ставка "+str(bet),"slot:"+request_id)
-    return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
+    return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net,
+        "balance": str(balance), "xp": progress["xp"], "level": progress["level"],
+        "level_rewards": progress["level_rewards"], "duplicate": False}
 
 
 def draw_card():
@@ -712,7 +747,7 @@ async def play_game(request: Request):
                 return {"game": previous["game"], "bet": gold_to_int(previous["bet"]), "choice": previous["choice"],
                     "result": json.loads(previous["result_json"]), "payout": gold_to_int(previous["payout"]),
                     "net": gold_to_int(previous["net"]), "balance": str(gold_to_int(previous["balance_after"])), "duplicate": True}
-            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
             if not player:
                 raise HTTPException(401, "Сначала открой профиль заново")
             current_balance = gold_to_int(player["gold"])
@@ -721,18 +756,21 @@ async def play_game(request: Request):
             result, multiplier = resolve_game(game, choice)
             payout = int(bet * multiplier)
             net = payout - bet
-            balance = current_balance + net
-            await db.execute("UPDATE players SET gold=$1, xp=xp+1, level=((xp+1)/100)+1 WHERE telegram_id=$2", "G" + str(balance), telegram_id)
+            base_balance = current_balance + net
+            await db.execute("""INSERT INTO transactions
+                (telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
+                telegram_id,str(net),"G"+str(base_balance),game+" · ставка "+str(bet),"game:"+request_id)
+            progress = await apply_xp_progress(db, telegram_id, player, base_balance, 1)
+            balance = progress["balance"]
             await db.execute("""INSERT INTO casino_games
                 (request_id, telegram_id, game, bet, choice, result_json, payout, net, balance_after)
                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""",
                 request_id, telegram_id, game, str(bet), choice, json.dumps(result, ensure_ascii=False),
                 str(payout), str(net), "G" + str(balance))
-            await db.execute("""INSERT INTO transactions
-                (telegram_id,kind,amount,balance_after,description,reference_id)
-                VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
-                telegram_id,str(net),"G"+str(balance),game+" · ставка "+str(bet),"game:"+request_id)
-    return {"game": game, "bet": bet, "choice": choice, "result": result, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
+    return {"game": game, "bet": bet, "choice": choice, "result": result, "payout": payout, "net": net,
+        "balance": str(balance), "xp": progress["xp"], "level": progress["level"],
+        "level_rewards": progress["level_rewards"], "duplicate": False}
 
 
 
@@ -983,7 +1021,7 @@ async def claim_daily_reward(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
         async with db.transaction():
-            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
             if not player:
                 raise HTTPException(401, "Сначала открой профиль заново")
             today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
@@ -991,14 +1029,16 @@ async def claim_daily_reward(request: Request):
             if existing:
                 return {"claimed": False, "amount": gold_to_int(existing["amount"]), "balance": str(gold_to_int(player["gold"])), "message": "Ежедневная награда уже получена сегодня"}
             amount = int(await runtime_setting("daily_reward", str(DAILY_REWARD)))
-            balance = gold_to_int(player["gold"]) + amount
-            await db.execute("UPDATE players SET gold=$1, xp=xp+5, level=((xp+5)/100)+1 WHERE telegram_id=$2", "G"+str(balance), telegram_id)
+            base_balance = gold_to_int(player["gold"]) + amount
             await db.execute("INSERT INTO daily_claims (telegram_id,claim_date,amount) VALUES ($1,$2,$3)", telegram_id, today, str(amount))
             await db.execute("""INSERT INTO transactions
                 (telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES ($1,'daily',$2,$3,'Ежедневная награда',$4)""",
-                telegram_id,str(amount),"G"+str(balance),"daily:"+str(telegram_id)+":"+str(today))
-    return {"claimed": True, "amount": amount, "balance": str(balance), "message": "Ежедневная награда начислена"}
+                telegram_id,str(amount),"G"+str(base_balance),"daily:"+str(telegram_id)+":"+str(today))
+            progress = await apply_xp_progress(db, telegram_id, player, base_balance, 5)
+            balance = progress["balance"]
+    return {"claimed": True, "amount": amount, "balance": str(balance), "xp": progress["xp"],
+        "level": progress["level"], "level_rewards": progress["level_rewards"], "message": "Ежедневная награда начислена"}
 
 @app.post("/api/profile/stats")
 async def profile_stats(request: Request):
@@ -1272,7 +1312,7 @@ async def admin_update_player(request: Request):
                 xp = int(body.get("xp",player["xp"]))
                 level = int(body.get("level",player["level"]))
             except (TypeError,ValueError): raise HTTPException(400,"XP и уровень должны быть числами")
-            if xp < 0 or level < 1 or level > 1000000: raise HTTPException(400,"Некорректные XP или уровень")
+            if xp < 0 or level < 1 or level > MAX_PLAYER_LEVEL: raise HTTPException(400,"Уровень должен быть от 1 до 250, XP не могут быть отрицательными")
             banned = bool(body.get("banned",player["is_banned"]))
             vip = bool(body.get("vip",player["is_vip"]))
             ban_reason=str(body.get("ban_reason","")).strip()[:500]

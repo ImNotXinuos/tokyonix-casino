@@ -2141,3 +2141,15 @@ body[data-season="autumn"]::before{
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 2px 0 #fff6b8) drop-shadow(0 5px 0 #8e4b10) drop-shadow(0 9px 7px #000b);
 }
+
+/* Player level progression */
+.level-progress-card{position:relative;z-index:1;margin-top:14px;padding:12px 13px;border:1px solid #ffffff20;border-radius:14px;background:linear-gradient(110deg,#ffffff0b,#00000018)}
+.level-progress-heading,.level-progress-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.level-progress-heading{font-size:10px;letter-spacing:.8px;color:#d9c8f2}
+.level-progress-heading span{font-size:10px;color:#fff;font-weight:800;letter-spacing:0}
+.level-progress-track{height:8px;margin:9px 0;border-radius:20px;overflow:hidden;background:#080610aa;border:1px solid #ffffff16}
+.level-progress-track i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#9b64ef,#f4c66b);box-shadow:0 0 12px #a46bf088;transition:width .45s cubic-bezier(.22,1,.36,1)}
+.level-progress-footer{font-size:10px;color:#cbbbdc}
+.level-progress-footer b{color:#ffe0a0;font-size:10px;text-align:right}
+.level-reward-notice{display:none;margin:8px 0 0;color:#ffe0a0;font-size:11px;font-weight:800}
+.level-reward-notice.visible{display:block}

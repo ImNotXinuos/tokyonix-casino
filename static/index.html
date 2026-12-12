@@ -4,13 +4,20 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#090711"><title>TOKYONIX CASINO</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=tokyonix-dice-roulette-smooth-20261212">
+  <link rel="stylesheet" href="/static/style.css?v=tokyonix-level-rewards-20261212">
 </head>
 <body><div class="ban-overlay" id="banOverlay" hidden><div class="ban-modal"><div class="ban-icon">⛔</div><h2>Доступ ограничен</h2><p id="banReasonText">Причина будет указана администрацией.</p><p class="muted" id="banUntilText"></p></div></div><div class="season-effects" aria-hidden="true"></div><div class="tokyonix-moving-bg" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="app-shell">
   <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div></header>
   <main>
     <section class="welcome" data-screen="home"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
-    <section class="balance-card" data-screen="home"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
+    <section class="balance-card" data-screen="home"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div>
+      <div class="level-progress-card" aria-live="polite">
+        <div class="level-progress-heading"><b>ПРОГРЕСС УРОВНЯ</b><span id="levelProgressText">0 / 100 XP</span></div>
+        <div class="level-progress-track"><i id="levelProgressFill"></i></div>
+        <div class="level-progress-footer"><span id="levelNextText">До 2 уровня: 100 XP</span><b id="levelNextReward">Награда: 200 GOLD</b></div>
+        <p class="level-reward-notice" id="levelRewardNotice" aria-live="polite"></p>
+      </div>
+    </section>
     <section class="section" data-screen="home"><div class="section-heading"><h2>✨ Предмет дня</h2><span class="live-tag">ОБНОВЛЕНИЕ 00:00 UTC</span></div><div id="dailyItem" class="market-items"><p class="muted">Загружаем предмет дня…</p></div><p class="muted" id="dailyCountdown"></p>
       </section>
     <section class="section profile-tools" data-screen="profile">
@@ -274,4 +281,4 @@
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Профиль</small></button>
     <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. STYLE.</footer>
-</div><script src="/static/app.js?v=tokyonix-players-chat-tabs-20261212"></script></body></html>
+</div><script src="/static/app.js?v=tokyonix-level-rewards-20261212"></script></body></html>
