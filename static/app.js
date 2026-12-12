@@ -485,6 +485,8 @@ $("crashBet").addEventListener("click",async()=>{
 });
 $("crashCashout").addEventListener("click",async()=>{
   if(crashActionBusy||!initData||!crashCurrentState)return;
+  const clickedAt=performance.now();
+  const clickElapsed=Math.max(0,Number(crashAnchor?.elapsed||0)+(clickedAt-Number(crashAnchor?.receivedAt||clickedAt))/1000);
   const roundId=crashCurrentState.round_id;
   const wager=crashCurrentState.bet;
   if(!wager||wager.status!=="pending")return;
@@ -494,7 +496,7 @@ $("crashCashout").addEventListener("click",async()=>{
   // Keep the cashout control visually stable; the server confirms the payout
   // asynchronously, but no "processing" screen or button-label shuffle is shown.
   try {
-    const data=await api("/api/crash/cashout",{roundId});
+    const data=await api("/api/crash/cashout",{roundId,clickElapsed});
     showBalance(data.balance);
     crashCurrentState={...crashCurrentState,balance:data.balance,bet:{...wager,status:"cashed_out",payout:data.payout,net:data.net,cashout_multiplier:data.multiplier}};
     renderCrashState(crashCurrentState);
