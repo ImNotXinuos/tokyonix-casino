@@ -1025,3 +1025,50 @@ body[data-season="spring"] .season-effects:after{content:"";position:absolute;in
  body[data-season="autumn"] .season-effects:before{animation-duration:18s!important}
  body[data-season="autumn"] .season-effects:after{animation-duration:27s!important}
 }
+
+
+/* TOKYONIX MARKET + PLAYER INVENTORY */
+.market-filter-row{display:flex;gap:7px;overflow-x:auto;padding:3px 0 12px;scrollbar-width:none}
+.market-filter{flex:0 0 auto;padding:9px 12px;border:1px solid var(--season-line);border-radius:999px;background:var(--season-c);color:inherit;font-size:11px}
+.market-filter.active{background:linear-gradient(110deg,var(--season-a),var(--season-b));color:var(--season-ink);font-weight:800}
+.market-items,.inventory-list{display:grid;gap:10px}
+.market-item{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid var(--season-line);border-radius:17px;background:linear-gradient(145deg,var(--season-c),#100d19);box-shadow:0 8px 22px #0005}
+.market-item-preview{width:62px;height:62px;flex:0 0 62px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--season-a) 28%,transparent),color-mix(in srgb,var(--season-b) 30%,#100d19));font-size:30px}
+.market-item-info{min-width:0;flex:1;display:grid;gap:5px}
+.market-item-info>b{font-size:14px}
+.market-item-info p{margin:0;color:var(--season-muted,#b9a9c7);font-size:11px;line-height:1.4}
+.rarity-label{font-size:9px;letter-spacing:.8px;color:var(--season-a);text-transform:uppercase}
+.market-price{font-size:11px;font-weight:800;color:var(--season-a)}
+.market-item .spin{width:100%;padding:10px;font-size:10px;margin-top:3px}
+.inventory-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--season-line);border-radius:13px;background:linear-gradient(145deg,var(--season-c),#100d19)}
+.inventory-item>div{min-width:0}
+.inventory-item b{display:block;font-size:12px}
+.inventory-item small{display:block;color:var(--season-muted,#b9a9c7);font-size:10px;margin-top:4px}
+.market-note{font-size:10px;line-height:1.45;margin-top:12px}
+.public-player-avatar{overflow:hidden}
+.public-player-avatar img{width:100%;height:100%;object-fit:cover}
+.public-player-head h2{color:var(--player-name-color,inherit)}
+@media(max-width:390px){.market-item{gap:9px;padding:10px}.market-item-preview{width:52px;height:52px;flex-basis:52px;font-size:25px}}
+
+/* One shared motion cycle for every season and both effect layers.
+   Seasonal artwork and trajectories remain different; only their tempo is unified. */
+body[data-season] .season-effects:before,
+body[data-season] .season-effects:after{
+  animation-duration:24s!important;
+  animation-timing-function:linear!important;
+  animation-iteration-count:infinite!important;
+  animation-direction:normal!important;
+}
+@media(max-width:600px){
+  body[data-season] .season-effects:before,
+  body[data-season] .season-effects:after{
+    animation-duration:24s!important;
+    animation-timing-function:linear!important;
+    animation-iteration-count:infinite!important;
+    animation-direction:normal!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-season] .season-effects:before,
+  body[data-season] .season-effects:after{animation:none!important}
+}
