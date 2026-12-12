@@ -12,6 +12,28 @@ async function api(path, payload = {}) {
   return data;
 }
 function showBalance(n) { $("gold").textContent = fmt(n); }
+async function loadProfileFeatures() {
+  try {
+    const data=await api("/api/profile/stats");
+    $("statGames").textContent=fmt(data.stats.games);
+    $("statWins").textContent=fmt(data.stats.wins);
+    $("statWagered").textContent=fmt(data.stats.wagered)+" G";
+    $("statNet").textContent=(BigInt(data.stats.net)>0n?"+":"")+fmt(data.stats.net)+" G";
+    $("statNet").className=BigInt(data.stats.net)>=0n?"positive":"negative";
+  } catch(e) { $("statGames").textContent="—"; }
+}
+async function loadLeaders() {
+  try {
+    const data=await api("/api/leaderboard");
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row"><div><b>'+(i+1)+'. '+(p.first_name||p.username||"Игрок")+'</b><small>Уровень '+p.level+'</small></div><strong>'+fmt(p.gold)+' GOLD</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
+  } catch(e) { $("leaderList").innerHTML='<p class="muted">'+e.message+'</p>'; }
+}
+async function loadTransactions() {
+  try {
+    const data=await api("/api/transactions");
+    $("transactionList").innerHTML=data.transactions.map(t=>'<div class="history-row"><div><b>'+t.description+'</b><small>'+new Date(t.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(t.amount>=0?"positive":"negative")+'">'+(t.amount>0?"+":"")+fmt(t.amount)+' G</strong></div>').join("")||'<p class="muted">Операций пока нет.</p>';
+  } catch(e) { $("transactionList").innerHTML='<p class="muted">'+e.message+'</p>'; }
+}
 function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
 function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`; }
 
@@ -36,7 +58,7 @@ async function boot() {
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     showBalance(p.gold); $("level").textContent=p.level; $("playerid").textContent=`ID: ${p.id}`;
     $("avatar").textContent=(p.first_name||"?").slice(0,1).toUpperCase();
-    setBusy(false); await loadHistory();
+    setBusy(false); await loadHistory(); await loadProfileFeatures(); await loadLeaders();
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
@@ -86,3 +108,16 @@ document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 selectGame("roulette");boot();
+
+$("dailyClaim").addEventListener("click",async()=>{
+  $("dailyClaim").disabled=true;
+  try {
+    const d=await api("/api/daily/claim");
+    showBalance(d.balance);
+    $("dailyStatus").textContent=d.message+(d.claimed?" · +"+fmt(d.amount)+" GOLD":"");
+    await loadProfileFeatures(); await loadTransactions();
+  } catch(e) { $("dailyStatus").textContent=e.message; }
+  finally { $("dailyClaim").disabled=false; }
+});
+$("loadLeaders").addEventListener("click",loadLeaders);
+$("loadTransactions").addEventListener("click",loadTransactions);
