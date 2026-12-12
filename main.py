@@ -1211,7 +1211,9 @@ async def progress_status(request: Request):
     for key,(scope,kind,title,description,metric,target,reward) in definitions.items():
         value = await metric_value(metric,scope)
         date_key = scope_dates[scope]
-        item = {"id":key,"title":title,"description":description,"progress":min(value,target),"target":target,"reward":reward,"completed":value>=target,"claimed":(key,date_key) in claimed}
+        legacy_key = {"d_t_play_3":"play_3","d_t_win_1":"win_1","d_t_wager_1000":"wager_1000","d_t_daily_reward":"daily_reward"}.get(key)
+        was_claimed = (key,date_key) in claimed or bool(legacy_key and (legacy_key,date_key) in claimed)
+        item = {"id":key,"title":title,"description":description,"progress":min(value,target),"target":target,"reward":reward,"completed":value>=target,"claimed":was_claimed}
         group = ("daily_" if scope=="daily" else "weekly_" if scope=="weekly" else "permanent_") + ("achievements" if kind=="achievement" else "tasks")
         groups[group].append(item)
     return {**groups,"date":str(today),"week_start":str(week_start)}
@@ -1244,7 +1246,8 @@ async def claim_progress_reward(request: Request):
             today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
             week_start = await db.fetchval("SELECT date_trunc('week',NOW() AT TIME ZONE 'UTC')::date")
             claim_date = today if scope=="daily" else week_start if scope=="weekly" else await db.fetchval("SELECT DATE '2000-01-01'")
-            already = await db.fetchval("SELECT EXISTS(SELECT 1 FROM progress_claims WHERE telegram_id=$1 AND reward_key=$2 AND claim_date=$3)",telegram_id,reward_key,claim_date)
+            legacy_key = {"d_t_play_3":"play_3","d_t_win_1":"win_1","d_t_wager_1000":"wager_1000","d_t_daily_reward":"daily_reward"}.get(reward_key)
+            already = await db.fetchval("SELECT EXISTS(SELECT 1 FROM progress_claims WHERE telegram_id=$1 AND (reward_key=$2 OR reward_key=$4) AND claim_date=$3)",telegram_id,reward_key,claim_date,legacy_key or reward_key)
             if already:
                 raise HTTPException(409,"Эта награда уже получена")
             if metric=="level":
