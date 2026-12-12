@@ -141,7 +141,7 @@ async function boot() {
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
-    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress()]);
+    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory()]);
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
@@ -204,7 +204,11 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo(0,0);
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>setScreen(button.dataset.tab)));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadInventory();}}));
+$("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
+$("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
+$("refreshInventory").addEventListener("click",loadInventory);
+document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
 $("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
@@ -333,12 +337,12 @@ async function loadAdminGames(){
 }
 function resetAdminItem(){
   $("admItemId").value="";$("admItemName").value="";$("admItemDescription").value="";
-  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemEnabled").checked=true;
+  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemEnabled").checked=true;
 }
 function editAdminItem(id){
   const p=adminItemsCache[String(id)];if(!p)return;
   $("admItemId").value=p.id;$("admItemName").value=p.name;$("admItemDescription").value=p.description;
-  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemEnabled").checked=p.enabled;
+  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemType").value=p.type||"collectible";$("admItemEffect").value=p.effect_value||"";$("admItemEnabled").checked=p.enabled;
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function loadAdminMarket(){
@@ -358,7 +362,7 @@ async function loadAdminMarket(){
 }
 async function saveAdminItem(){
   try{
-    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,enabled:$("admItemEnabled").checked});
+    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,item_type:$("admItemType").value,effect_value:$("admItemEffect").value,enabled:$("admItemEnabled").checked});
     resetAdminItem();await loadAdminMarket();adminMessage("Предмет сохранён.");
   }catch(e){adminMessage(e.message,true);}
 }
