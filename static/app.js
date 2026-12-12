@@ -752,17 +752,25 @@ $("leaderList").addEventListener("click",event=>{const row=event.target.closest(
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
   const theme=button.dataset.theme;
-  document.body.dataset.season=theme;
+  if(theme==="default")document.body.removeAttribute("data-season");
+  else if(["winter","spring","summer","autumn"].includes(theme))document.body.dataset.season=theme;
+  else return;
   document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el===button));
-  try{localStorage.setItem("tokyonix-season",theme);}catch{}
+  try{if(theme==="default")localStorage.removeItem("tokyonix-season");else localStorage.setItem("tokyonix-season",theme);}catch{}
 }));
 try{
   const savedTheme=localStorage.getItem("tokyonix-season");
   if(savedTheme&&["winter","spring","summer","autumn"].includes(savedTheme)){
     document.body.dataset.season=savedTheme;
     document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme===savedTheme));
+  }else{
+    document.body.removeAttribute("data-season");
+    document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme==="default"));
   }
-}catch{}
+}catch{
+  document.body.removeAttribute("data-season");
+  document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme==="default"));
+}
 initSoundSettings();
 initRadioSystem();
 setScreen("home");
