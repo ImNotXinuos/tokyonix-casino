@@ -1690,3 +1690,58 @@ html body[data-season="autumn"] button:not(#autumn-theme-specificity-anchor):act
 html body[data-season="autumn"] button:not(#autumn-theme-specificity-anchor)::before{
   content:none!important;
 }
+
+
+/* AUTUMN FIX: one consistent material across every real button and
+   every card/control that behaves like a button in this interface. */
+html body[data-season="autumn"] :is(
+  button,
+  [role="button"],
+  .game-card,
+  .market-item,
+  .inventory-item,
+  .history-row,
+  .progress-card,
+  .admin-stat,
+  .nav-item,
+  .season-choice,
+  .market-filter,
+  .admin-tab,
+  .game-tab,
+  .bet-adjust,
+  .claim-reward,
+  .small-action,
+  .spin,
+  .prefix-badge,
+  .radio-genre,
+  .radio-station,
+  .radio-show-more
+){
+  color:#fff0dc!important;
+  border-color:#d18a52!important;
+  background-color:#472719!important;
+  background-image:
+    repeating-linear-gradient(3deg,transparent 0 5px,#f6c17a30 6px,#2a120b2b 7px,transparent 9px 13px),
+    repeating-linear-gradient(91deg,#f3bd7430 0 1px,transparent 1px 5px,#160a0630 6px,transparent 9px 13px),
+    radial-gradient(ellipse at 18% 18%,#d98a4a66 0,transparent 38%),
+    radial-gradient(ellipse at 82% 86%,#1b0b0788 0,transparent 46%),
+    linear-gradient(145deg,#754326 0%,#4c2919 48%,#2b160f 100%)!important;
+  background-blend-mode:screen,overlay,normal,normal,normal!important;
+  box-shadow:
+    inset 0 1px 0 #ffe0adbb,
+    inset 0 0 0 1px #e6a56a55,
+    inset 0 -5px 10px #170904bb,
+    0 3px 12px #08040388!important;
+  text-shadow:0 1px 2px #1a0905aa;
+}
+html body[data-season="autumn"] :is(button,[role="button"],.game-card,.market-item,.inventory-item,.history-row,.progress-card,.admin-stat,.nav-item,.season-choice,.market-filter,.admin-tab,.game-tab,.bet-adjust,.claim-reward,.small-action,.spin,.prefix-badge,.radio-genre,.radio-station,.radio-show-more):active{
+  filter:brightness(1.13) saturate(1.08)!important;
+}
+html body[data-season="autumn"] :is(button,[role="button"],.game-card,.market-item,.inventory-item,.history-row,.progress-card,.admin-stat,.nav-item,.season-choice,.market-filter,.admin-tab,.game-tab,.bet-adjust,.claim-reward,.small-action,.spin,.prefix-badge,.radio-genre,.radio-station,.radio-show-more)::before{
+  content:none!important;
+}
+/* Preserve the distinct selected/primary state while keeping the autumn wood texture. */
+html body[data-season="autumn"] :is(.season-choice.selected,.nav-item.active,.market-filter.active,.admin-tab.active,.game-tab.active,.radio-genre.active){
+  border-color:#f0b66f!important;
+  box-shadow:inset 0 1px 0 #fff0c9cc,inset 0 -5px 10px #58241199,0 0 0 1px #f0b66f55,0 5px 16px #a84e2d55!important;
+}
