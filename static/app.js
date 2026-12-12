@@ -319,7 +319,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
         if(node.nodeType!==1||node.dataset.motionReady==="1")continue;
         node.dataset.motionReady="1";
         node.animate?.(
-          [{opacity:0,transform:"translate3d(0,9px,0)",filter:"blur(2px)"},{opacity:1,transform:"translate3d(0,0,0)",filter:"blur(0)"}],
+          [{opacity:0,transform:"translate3d(0,6px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
           {duration:260,easing:"cubic-bezier(.22,1,.36,1)"}
         );
       }
@@ -331,7 +331,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=2;
+const APP_CACHE_VERSION=3;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","dailyAchievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
