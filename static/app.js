@@ -143,8 +143,9 @@ async function loadDailyShowcase(){
   try{
     const d=await api("/api/daily-showcase");
     if(d.item){
-      const p=d.item, owned=marketItemsCache.some(x=>x.id===p.id&&x.owned);
+      const p=d.item, owned=!!p.owned;
       const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
+      const preview=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':esc(p.effect_value||"✦");
       $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p><div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
     $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<button class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</b><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></button>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
