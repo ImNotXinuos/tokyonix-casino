@@ -544,7 +544,8 @@ async function boot() {
   setBusy(true);
   try {
     const data=await api("/api/login"); const p=data.player;
-    if(data.is_admin){$("adminEntry").hidden=false;}
+    $("adminEntry").hidden=false;
+    $("adminEntry").textContent=data.is_admin?"🛡️ ОТКРЫТЬ АДМИН-ПАНЕЛЬ":"🛡️ АДМИН-ПАНЕЛЬ · ДОСТУП ВЛАДЕЛЬЦА";
     if(data.account_deleted){$("status").textContent="Этот аккаунт удалён. Восстановить его может только владелец.";return;}
     if(data.banned){$("status").textContent="Аккаунт заблокирован."; $("banReasonText").textContent=data.ban_reason||"Причина не указана администрацией."; $("banUntilText").textContent=data.ban_until?"Блокировка действует до "+new Date(data.ban_until).toLocaleString("ru-RU"):"Блокировка бессрочная."; $("banOverlay").hidden=false; document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true); return;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
@@ -1201,7 +1202,13 @@ $("activityBack").addEventListener("click",()=>setScreen("settings"));
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
 $("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});playUiSound("success");showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
-$("dailyLeaders").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
+document.addEventListener("click",event=>{
+  const row=event.target.closest("#dailyLeaders [data-player-id]");
+  if(!row)return;
+  event.preventDefault();
+  event.stopPropagation();
+  openPlayerProfile(row.dataset.playerId);
+},true);
 $("refreshProgress").addEventListener("click",loadProgress);
 
 
@@ -1214,13 +1221,20 @@ function adminMessage(message, bad=false, success=false){
   el.textContent=message; el.classList.toggle("error",bad); el.classList.toggle("success",success);
 }
 async function openAdminPanel(){
+  const entry=$("adminEntry");
+  if(entry)entry.disabled=true;
   try{
     await api("/api/admin/check");
     setScreen("admin");
+    adminTab("overview");
     adminMessage("Доступ подтверждён сервером. Панель владельца активна.");
     await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
     adminLoaded=true;
-  }catch(e){adminMessage(e.message,true);alert(e.message);}
+  }catch(e){
+    const message=e.message.includes("ADMIN_TELEGRAM_ID")?"Админ-панель не настроена на сервере: проверь ADMIN_TELEGRAM_ID в Render Environment.":e.message;
+    adminMessage(message,true);
+    alert(message);
+  }finally{if(entry)entry.disabled=false;}
 }
 function adminTab(name){
   document.querySelectorAll(".admin-tab").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
@@ -1467,7 +1481,7 @@ $("sendChat").addEventListener("click",async()=>{
   finally{$("sendChat").disabled=false;}
 });
 $("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
-setInterval(()=>{if(initData){if(activeScreen==="home"){loadDailyShowcase();}if(activeScreen==="chat"){loadChat();}if(activeScreen==="players"){loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();loadInventory();}}},8000);
+setInterval(()=>{if(initData){if(activeScreen==="chat"){loadChat();}if(activeScreen==="market"){loadAuction();loadTrades();}}},15000);
 
 $("uploadAvatar").addEventListener("click",async()=>{
   const file=$("avatarFile").files?.[0];if(!file){$("avatarStatus").textContent="Сначала выбери изображение.";return;}
