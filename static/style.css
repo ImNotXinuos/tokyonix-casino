@@ -1308,7 +1308,7 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 /* Refined player identity: names and prefixes stay clean, without square shadow boxes */
 .chat-player-link,.leader-name-link{
   appearance:none;-webkit-appearance:none;
-  border:0!important;outline-offset:3px;
+  border:0!important;outline:none;outline-offset:3px;
   border-radius:0!important;
   background:transparent!important;
   box-shadow:none!important;
@@ -1363,4 +1363,10 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
   .admin-search button{min-height:46px}
   .admin-tabs{overflow-x:auto;flex-wrap:nowrap}
   .admin-tab{flex:0 0 auto;white-space:nowrap}
+}
+
+.chat-player-link:focus-visible,.leader-name-link:focus-visible{
+  outline:1px solid var(--season-a);
+  outline-offset:3px;
+  border-radius:5px!important;
 }
