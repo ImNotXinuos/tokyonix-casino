@@ -455,11 +455,10 @@ def _musicbrainz_json(url, headers):
         wait = 1.1 - (time.monotonic() - _MUSICBRAINZ_LAST_REQUEST)
         if wait > 0:
             time.sleep(wait)
+        _MUSICBRAINZ_LAST_REQUEST = time.monotonic()
         request = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(request, timeout=5) as response:
-            payload = json.loads(response.read(500000).decode("utf-8", "replace"))
-        _MUSICBRAINZ_LAST_REQUEST = time.monotonic()
-        return payload
+            return json.loads(response.read(500000).decode("utf-8", "replace"))
 
 
 def _lookup_musicbrainz_tags(track):
