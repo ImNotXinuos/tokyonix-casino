@@ -1942,3 +1942,6 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{outline:
 .volume-value{justify-self:end;min-width:42px;text-align:right;color:var(--season-a);font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
 .sound-volume input:focus-visible,.radio-volume input:focus-visible{outline:2px solid var(--season-a);outline-offset:3px;border-radius:12px}
 @media(max-width:420px){.sound-volume,.radio-volume{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 38px;gap:7px}.volume-value{min-width:38px}}
+
+/* Combined Uptempo + Hardcore category occupies the full radio genre row. */
+.radio-genre[data-radio-genre="hardcore"]{grid-column:1/-1}
