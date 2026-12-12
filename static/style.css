@@ -2063,3 +2063,70 @@ body[data-season="autumn"]::before{
 .reels.slot-win .slot-reel-window{border-color:#ffe28a;box-shadow:inset 0 0 24px #f7c64b44,0 0 28px #ffcf5caa}
 .reels.slot-win .slot-seven{filter:drop-shadow(0 0 5px #fff0a0) drop-shadow(0 3px 0 #9c5b12) drop-shadow(0 8px 10px #000b)}
 @media(prefers-reduced-motion:reduce){.dice-stage.is-rolling .dice-cube{animation:none!important}}
+
+/* HOTFIX: real 3D die — remove the legacy flat emoji-cube panel entirely */
+#diceStage .dice-perspective{
+  width:156px;height:156px;display:grid;place-items:center;
+  perspective:900px;perspective-origin:50% 45%;overflow:visible;
+}
+#diceStage #diceCube{
+  position:relative!important;display:block!important;
+  width:112px!important;height:112px!important;min-width:112px;min-height:112px;
+  padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  font-size:0!important;line-height:0!important;
+  transform-style:preserve-3d!important;transform-origin:50% 50% 0;
+  backface-visibility:visible!important;will-change:transform;
+}
+#diceStage #diceCube .dice-face{
+  position:absolute!important;left:0!important;top:0!important;
+  display:block!important;width:112px!important;height:112px!important;
+  box-sizing:border-box!important;padding:0!important;margin:0!important;
+  border:2px solid #fff!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#fff 0%,#eeeaf4 43%,#c4bdcf 100%)!important;
+  box-shadow:inset 0 3px 8px #fff,inset 0 -8px 14px #898196,0 0 0 1px #766d82,0 4px 8px #0005!important;
+  backface-visibility:hidden!important;overflow:hidden;
+}
+#diceStage .dice-face-1{transform:rotateY(0deg) translateZ(56px)!important}
+#diceStage .dice-face-6{transform:rotateY(180deg) translateZ(56px)!important}
+#diceStage .dice-face-3{transform:rotateY(90deg) translateZ(56px)!important}
+#diceStage .dice-face-4{transform:rotateY(-90deg) translateZ(56px)!important}
+#diceStage .dice-face-2{transform:rotateX(90deg) translateZ(56px)!important}
+#diceStage .dice-face-5{transform:rotateX(-90deg) translateZ(56px)!important}
+#diceStage .dice-pips{
+  position:absolute;inset:15px;display:grid!important;
+  grid-template:repeat(3,1fr)/repeat(3,1fr);align-items:center;justify-items:center;
+}
+#diceStage .dice-pips i{
+  display:block!important;width:17px;height:17px;visibility:hidden;
+  border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffb8bd 0%,#e42d4c 48%,#8d1028 100%);
+  box-shadow:inset 0 2px 3px #fff9,inset 0 -2px 3px #610d20,0 2px 3px #4c0a1a;
+}
+#diceStage .dice-pips i.pip{visibility:visible}
+#diceStage .dice-face-1 .dice-pips i.pip{width:22px;height:22px}
+#diceStage .dice-shadow{width:104px;height:17px;bottom:-1px}
+#diceStage.is-rolling #diceCube{animation:dice-cube-tumble-3d 1.05s cubic-bezier(.35,.05,.55,.95) infinite!important}
+#diceStage.has-result #diceCube{filter:drop-shadow(0 13px 15px #0009)}
+@media(max-width:360px){
+  #diceStage .dice-perspective{transform:scale(.88)}
+}
+@media(prefers-reduced-motion:reduce){
+  #diceStage.is-rolling #diceCube{animation:none!important}
+}
+
+/* HOTFIX: restore fixed-height slot cells; only the inner 7 gets custom styling */
+#reels .slot-reel-strip{display:flex!important;flex-direction:column!important}
+#reels .slot-reel-strip>.slot-cell{
+  box-sizing:border-box!important;flex:0 0 94px!important;
+  width:100%;height:94px!important;min-height:94px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  font-size:43px;line-height:1;text-shadow:0 4px 12px #0008;
+}
+#reels .slot-reel-strip>.slot-cell>.slot-seven{
+  display:grid!important;place-items:center;width:58px;height:72px;
+  font-family:Georgia,"Times New Roman",serif;font-size:66px;font-weight:1000;
+  line-height:1;font-style:italic;letter-spacing:-7px;padding-right:7px;
+  color:#fff1a8;background:linear-gradient(155deg,#fffbd0 0%,#ffe47a 18%,#e6a928 42%,#fff0a0 57%,#a85b12 78%,#ffe9a1 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 0 #fff6b8) drop-shadow(0 5px 0 #8e4b10) drop-shadow(0 9px 7px #000b);
+}
