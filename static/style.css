@@ -1396,3 +1396,20 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .settings-screen .setting-card{scroll-margin-top:12px}
 
 @keyframes nickname-rainbow{from{background-position:0 0}to{background-position:200% 0}}
+
+
+/* TOKYONIX live Crash */
+.crash-game{margin:14px 0 8px;padding:12px;border:1px solid #553579;border-radius:18px;background:linear-gradient(155deg,#1c142b,#100d19);display:grid;gap:12px}
+.crash-game[hidden],.crash-game [hidden]{display:none!important}
+.crash-stage{position:relative;overflow:hidden;min-height:190px;border:1px solid #684292;border-radius:15px;background:radial-gradient(ellipse at 50% 100%,#48206f66,transparent 65%),linear-gradient(180deg,#100b1b,#0b0912);padding:14px 12px 4px}
+.crash-round-label{text-align:center;color:#c9b0e8;font-size:10px;font-weight:900;letter-spacing:1.6px}
+.crash-multiplier{position:relative;z-index:1;text-align:center;margin:8px 0 0;font-size:clamp(34px,10vw,52px);font-weight:1000;letter-spacing:-2px;color:#fff;text-shadow:0 0 24px #a95aff88;font-variant-numeric:tabular-nums}
+.crash-chart{display:block;width:100%;height:100px;margin-top:3px;overflow:visible}
+.crash-stage.crash-ended{border-color:#9c344b;background:radial-gradient(ellipse at 50% 100%,#7d1e3766,transparent 65%),linear-gradient(180deg,#1a0b17,#0b0912)}
+.crash-stage.crash-ended .crash-multiplier{color:#ff8297;text-shadow:0 0 22px #ff315d88}
+.crash-round-info{display:flex;justify-content:space-between;gap:8px;color:#b9a8ce;font-size:11px;font-weight:750}
+.crash-bet-button{background:linear-gradient(100deg,#a65cff,#6b36bb)}
+.crash-cashout-button{background:linear-gradient(100deg,#e7b94f,#a66a1e);color:#1a1105;box-shadow:0 7px 22px #e7b94f22}
+.crash-note{margin:0;text-align:center;color:#a99bb9;font-size:11px;line-height:1.5}
+.game-panel [hidden]{display:none!important}
+@media(min-width:520px){.crash-stage{min-height:215px}.crash-chart{height:120px}}
