@@ -76,7 +76,7 @@ async function loadLeaders(type=recordType) {
   try {
     const data=await api("/api/leaderboard",{record_type:type});
     $("recordLabel").textContent="Рейтинг: "+data.record_label;
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<button type="button" class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></button>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'">'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
     document.querySelectorAll("[data-record-type]").forEach(b=>b.classList.toggle("active",b.dataset.recordType===type));
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
@@ -149,10 +149,13 @@ async function loadDailyShowcase(){
     if(d.item){
       const p=d.item, owned=!!p.owned;
       const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
-      const preview=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':esc(p.effect_value||"✦");
-      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p><div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
+      let preview=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'">':esc(p.effect_value||"✦");
+      let demo="";
+      if(p.type==="nickname_color")demo='<div class="daily-name-preview"><span style="color:'+esc(p.effect_value||"inherit")+'">Игрок</span><small>Так будет выглядеть твой ник</small></div>';
+      else if(p.type==="prefix")demo='<div class="daily-name-preview">'+prefixBadge(p.effect_value,p.description)+'<span>Игрок</span><small>Нажми на префикс, чтобы узнать значение</small></div>';
+      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
-    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<button class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</b><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></button>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
+    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'">'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
     tick();if(window.dailyTimer)clearInterval(window.dailyTimer);window.dailyTimer=setInterval(tick,1000);
   }catch(e){$("dailyItem").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
@@ -277,7 +280,7 @@ document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListene
 $("openSettings").addEventListener("click",()=>{setScreen("profile");document.querySelector(".settings-screen")?.scrollIntoView({behavior:"smooth"});});
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
-$("dailyItem").addEventListener("click",async event=>{const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
+$("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
 $("dailyLeaders").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("refreshProgress").addEventListener("click",loadProgress);
 
@@ -481,7 +484,7 @@ async function loadTrades(){
 async function loadChat(){
   try{
     const d=await api("/api/chat");
-    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' · '+esc(m.name)+'</button><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
+    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><div class="chat-player-head"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' ·</button>'+prefixBadge(m.prefix,m.prefix_description)+'<button class="chat-player-link chat-name-link" data-player-id="'+m.player_id+'">'+esc(m.name)+'</button></div><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
     $("globalChatMessages").scrollTop=$("globalChatMessages").scrollHeight;
   }catch(e){$("globalChatMessages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -536,4 +539,12 @@ $("admPromoList").addEventListener("click",async event=>{
   }catch(e){adminMessage(e.message,true);}
 });
 
-$("globalChatMessages").addEventListener("click",event=>{const b=event.target.closest("[data-player-id]");if(b)openPlayerProfile(b.dataset.playerId);});
+$("globalChatMessages").addEventListener("click",event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-player-id]");if(b)openPlayerProfile(b.dataset.playerId);});
+document.addEventListener("click",event=>{
+  const b=event.target.closest("[data-prefix-info]");
+  if(!b){document.querySelectorAll(".prefix-description").forEach(x=>x.remove());return;}
+  event.preventDefault();event.stopPropagation();
+  const old=b.parentElement.querySelector(".prefix-description");
+  document.querySelectorAll(".prefix-description").forEach(x=>x.remove());
+  if(!old){const note=document.createElement("span");note.className="prefix-description";note.textContent=b.dataset.prefixInfo;b.insertAdjacentElement("afterend",note);}
+});
