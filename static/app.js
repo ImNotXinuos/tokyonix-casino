@@ -708,14 +708,16 @@ function startGameAnimation(game){
       return `<span class="roulette-number" style="transform:translate(-50%,-50%) rotate(${angle}deg) translateY(-91px) rotate(-${angle}deg)">${n}</span>`;
     }).join("");
     $("rouletteNumber").textContent="?";$("rouletteColor").textContent="КРУТИМСЯ";
+    $("rouletteStage").classList.remove("has-result");$("rouletteStage").removeAttribute("data-color");
     $("rouletteStage").classList.add("is-spinning");
     $("rouletteWheel").style.transform="rotate(0deg)";
     $("rouletteBall").style.opacity="1";
   }else if(game==="dice"){
     $("diceCube").textContent="🎲";$("diceFaceLabel").textContent="КУБИК БРОСАЕТСЯ";
-    $("diceStage").classList.add("is-rolling");$("diceCube").style.transform="";
+    $("diceStage").classList.remove("has-result");$("diceStage").classList.add("is-rolling");$("diceCube").style.transform="";
   }else if(game==="coin"){
     $("coinSideLabel").textContent="МОНЕТА В ВОЗДУХЕ";
+    $("coinStage").classList.remove("has-result");
     $("coin3d").classList.remove("coin-final-heads","coin-final-tails");
     $("coin3d").style.transform="rotateY(0deg)";
     $("coinStage").classList.add("is-flipping");
@@ -730,7 +732,7 @@ async function finishGameAnimation(game,result,started){
     const remaining=Math.max(0,2450-elapsed);
     await gameWait(remaining);
     const finalRotation=360*5+(number*360/37);
-    await runElementAnimation($("rouletteWheel"),[{transform:"rotate(0deg)"},{transform:`rotate(${finalRotation}deg)`}],{duration:650,easing:"cubic-bezier(.12,.72,.12,1)",fill:"forwards"});
+    await runElementAnimation($("rouletteWheel"),[{transform:"rotate(0deg)"},{transform:`rotate(${finalRotation}deg)`}],{duration:650,easing:"cubic-bezier(.12,.72,.12,1)"});
     $("rouletteWheel").style.transform=`rotate(${finalRotation}deg)`;
     $("rouletteBall").style.opacity="0";
     $("rouletteStage").classList.remove("is-spinning");$("rouletteStage").classList.add("has-result");
@@ -739,7 +741,7 @@ async function finishGameAnimation(game,result,started){
   }else if(game==="dice"){
     await gameWait(Math.max(0,1550-elapsed));
     const roll=Number(result.roll);
-    await runElementAnimation($("diceCube"),[{transform:"rotateX(0) rotateY(0) translateY(0)"},{transform:"rotateX(720deg) rotateY(1080deg) translateY(-18px)"},{transform:"rotateX(1080deg) rotateY(1440deg) translateY(0)"}],{duration:650,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+    await runElementAnimation($("diceCube"),[{transform:"rotateX(0) rotateY(0) translateY(0)"},{transform:"rotateX(720deg) rotateY(1080deg) translateY(-18px)"},{transform:"rotateX(1080deg) rotateY(1440deg) translateY(0)"}],{duration:650,easing:"cubic-bezier(.2,.8,.2,1)"});
     $("diceCube").style.transform="rotateX(0) rotateY(0)";
     $("diceCube").textContent=GAME_DICE_FACES[roll]||"🎲";
     $("diceFaceLabel").textContent=`ВЫПАЛО ${roll}`;
@@ -761,7 +763,7 @@ async function finishSlotsAnimation(symbols,started){
   const items=Array.isArray(symbols)?symbols:[];
   reels.innerHTML=items.map((symbol,index)=>`<div style="--reel-index:${index}">${esc(symbol)}</div>`).join("");
   reels.classList.add("slot-reveal");
-  await gameWait(560);
+  await gameWait(850);
   reels.classList.remove("slot-reveal");
 }
 
