@@ -2318,3 +2318,10 @@ body[data-season] .season-effects:after{animation-duration:10s!important}
   touch-action:manipulation;
   -webkit-tap-highlight-color:rgba(180,130,255,.2);
 }
+
+
+/* Ensure admin navigation tabs remain above decorative/mobile layers and accept touch. */
+.admin-screen{position:relative;z-index:5;isolation:isolate}
+.admin-screen .admin-header,.admin-screen .admin-tabs,.admin-screen .admin-message,.admin-screen .admin-section{position:relative;z-index:1}
+.admin-screen .admin-tabs{pointer-events:auto;touch-action:pan-x}
+.admin-screen .admin-tab{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(180,130,255,.22)}
