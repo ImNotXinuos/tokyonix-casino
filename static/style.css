@@ -444,7 +444,7 @@ body{overscroll-behavior-y:contain}
 button,.nav-item svg{touch-action:manipulation}
 .season-effects:before,.season-effects:after{will-change:transform}
 @media(max-width:600px){
-  .season-effects:before,.season-effects:after{animation-duration:1.35!important}
+  .season-effects:before,.season-effects:after{animation-duration:28s!important;filter:none!important}
   body[data-season] .balance-card,body[data-season] .slot-panel,body[data-season] .game-panel,
   body[data-season] .profile-tools,body[data-season] .setting-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
