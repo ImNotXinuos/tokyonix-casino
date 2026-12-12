@@ -709,7 +709,21 @@ async def crash_cashout(request: Request):
         raise HTTPException(400, "Некорректный раунд")
     async with pool.acquire() as db:
         async with db.transaction():
-            current = await advance_crash_round(db)
+            # Cashout is the latency-critical path. Do not take the global round
+            # advisory lock for every successful withdrawal: inspect the current
+            # round directly and only advance it if its time boundary has passed.
+            current = await db.fetchrow("SELECT * FROM crash_rounds ORDER BY id DESC LIMIT 1")
+            if not current:
+                raise HTTPException(409, "Раунд ещё не создан")
+            now = await db.fetchval("SELECT clock_timestamp()")
+            if current["status"] == "betting" and now >= current["betting_ends_at"]:
+                current = await advance_crash_round(db)
+            elif current["status"] == "running":
+                crash_seconds = math.log(max(1.0, float(current["crash_at"]))) / CRASH_GROWTH_RATE
+                if now >= current["started_at"] + timedelta(seconds=crash_seconds):
+                    current = await advance_crash_round(db)
+            elif current["status"] == "crashed":
+                current = await advance_crash_round(db)
             wager = await db.fetchrow("SELECT * FROM crash_bets WHERE round_id=$1 AND telegram_id=$2 FOR UPDATE",
                 round_id, telegram_id)
             if not wager:
