@@ -98,6 +98,17 @@ async def init_db():
         await db.execute("UPDATE players SET gold='G' || gold WHERE gold ~ '^[0-9]+$'")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS player_id BIGINT")
+        await db.execute("""WITH numbered AS (
+            SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at ASC, telegram_id ASC) AS new_id
+            FROM players WHERE player_id IS NULL
+        ) UPDATE players p SET player_id=n.new_id FROM numbered n WHERE p.telegram_id=n.telegram_id""")
+        await db.execute("CREATE SEQUENCE IF NOT EXISTS players_player_id_seq")
+        await db.execute("ALTER SEQUENCE players_player_id_seq OWNED BY players.player_id")
+        await db.execute("SELECT setval('players_player_id_seq', COALESCE((SELECT MAX(player_id) FROM players), 0) + 1, FALSE)")
+        await db.execute("ALTER TABLE players ALTER COLUMN player_id SET DEFAULT nextval('players_player_id_seq')")
+        await db.execute("ALTER TABLE players ALTER COLUMN player_id SET NOT NULL")
+        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS players_player_id_unique ON players(player_id)")
         await db.execute("""CREATE TABLE IF NOT EXISTS runtime_settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS admin_actions (
@@ -274,8 +285,8 @@ async def login(request: Request):
             VALUES ($1,$2,$3) ON CONFLICT (telegram_id) DO UPDATE
             SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()""",
             telegram_id, user.get("username"), user.get("first_name") or "Игрок")
-        row = await db.fetchrow("SELECT telegram_id, username, first_name, gold, xp, level, is_vip FROM players WHERE telegram_id=$1", telegram_id)
-    return {"player": {"id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
+        row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip FROM players WHERE telegram_id=$1", telegram_id)
+    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
 
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
@@ -507,13 +518,48 @@ async def profile_stats(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        player = await db.fetchrow("SELECT telegram_id,username,first_name,gold,xp,level,is_vip,created_at FROM players WHERE telegram_id=$1", telegram_id)
+        player = await db.fetchrow("SELECT player_id,telegram_id,username,first_name,gold,xp,level,is_vip,created_at FROM players WHERE telegram_id=$1", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
         other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
-    return {"player":{"id":player["telegram_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+
+
+@app.post("/api/player/profile")
+async def public_player_profile(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, viewer_id = await authenticated_user(request)
+    try:
+        public_id = int(body.get("player_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный ID игрока")
+    if public_id <= 0:
+        raise HTTPException(400, "Некорректный ID игрока")
+    async with pool.acquire() as db:
+        player = await db.fetchrow("""SELECT player_id, username, first_name, xp, level, is_vip, created_at
+            FROM players WHERE player_id=$1""", public_id)
+        if not player:
+            raise HTTPException(404, "Игрок не найден")
+        totals = await db.fetchrow("""WITH all_games AS (
+            SELECT bet::numeric AS bet, net::numeric AS net FROM slot_games WHERE telegram_id=(SELECT telegram_id FROM players WHERE player_id=$1)
+            UNION ALL
+            SELECT bet::numeric AS bet, net::numeric AS net FROM casino_games WHERE telegram_id=(SELECT telegram_id FROM players WHERE player_id=$1)
+        )
+        SELECT COUNT(*) AS games, COUNT(*) FILTER (WHERE net > 0) AS wins,
+            COUNT(*) FILTER (WHERE net < 0) AS losses, COALESCE(SUM(bet),0) AS wagered,
+            COALESCE(SUM(net),0) AS net, COALESCE(MAX(net),0) AS biggest_win FROM all_games""", public_id)
+    games, wins = int(totals["games"]), int(totals["wins"])
+    return {"player":{"id":int(player["player_id"]),"username":player["username"],
+        "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
+        "level":int(player["level"]),"vip":bool(player["is_vip"]),
+        "created_at":player["created_at"].isoformat()},
+        "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
+        "win_rate":round(wins*100/games,1) if games else 0,
+        "wagered":str(int(totals["wagered"])),"net":str(int(totals["net"])),
+        "biggest_win":str(int(totals["biggest_win"]))}}
 
 @app.post("/api/transactions")
 async def transaction_history(request: Request):
@@ -530,9 +576,9 @@ async def leaderboard(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        rows = await db.fetch("SELECT telegram_id,username,first_name,gold,level FROM players ORDER BY substring(gold from 2)::numeric DESC LIMIT 20")
+        rows = await db.fetch("SELECT player_id,username,first_name,gold,level FROM players ORDER BY substring(gold from 2)::numeric DESC LIMIT 20")
         place = await db.fetchval("SELECT COUNT(*)+1 FROM players WHERE substring(gold from 2)::numeric > (SELECT substring(gold from 2)::numeric FROM players WHERE telegram_id=$1)", telegram_id)
-    return {"players":[{"id":r["telegram_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(gold_to_int(r["gold"])),"level":r["level"]} for r in rows],"place":int(place)}
+    return {"players":[{"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"gold":str(gold_to_int(r["gold"])),"level":r["level"]} for r in rows],"place":int(place)}
 
 
 
