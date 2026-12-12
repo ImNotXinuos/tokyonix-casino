@@ -1580,7 +1580,7 @@ input,textarea,select{
 .radio-equalizer{display:flex;align-items:center;justify-content:center;gap:3px;flex:0 0 40px;height:40px;border-radius:11px;background:#ffffff0b}
 .radio-equalizer i{width:3px;height:9px;border-radius:4px;background:var(--season-a)}
 .radio-equalizer i:nth-child(2){height:19px}.radio-equalizer i:nth-child(3){height:14px}.radio-equalizer i:nth-child(4){height:23px}
-.radio-player:has(#radioStatus:not(:empty)) .radio-equalizer i{animation:radio-eq .7s ease-in-out infinite alternate}
+.radio-player.is-playing .radio-equalizer i{animation:radio-eq .7s ease-in-out infinite alternate}
 .radio-equalizer i:nth-child(2){animation-delay:.15s}.radio-equalizer i:nth-child(3){animation-delay:.3s}.radio-equalizer i:nth-child(4){animation-delay:.45s}
 @keyframes radio-eq{from{transform:scaleY(.35);opacity:.65}to{transform:scaleY(1);opacity:1}}
 .radio-player-info{display:grid;gap:3px;flex:1;min-width:0}
