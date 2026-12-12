@@ -1413,3 +1413,93 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .crash-note{margin:0;text-align:center;color:#a99bb9;font-size:11px;line-height:1.5}
 .game-panel [hidden]{display:none!important}
 @media(min-width:520px){.crash-stage{min-height:215px}.crash-chart{height:120px}}
+
+
+/* =========================================================
+   TOKYONIX GLOBAL SMOOTHNESS SYSTEM
+   Consistent motion across navigation, controls, cards and
+   dynamically updated content. No layout-wide transition:all.
+   ========================================================= */
+:root{
+  --motion-fast:150ms;
+  --motion-medium:220ms;
+  --motion-slow:300ms;
+  --motion-ease:cubic-bezier(.22,1,.36,1);
+  --motion-ease-soft:cubic-bezier(.2,.75,.25,1);
+}
+html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:contain}
+button,.nav-item,.game-card,.market-item,.inventory-item,.history-row,
+.setting-card,.admin-stat,.progress-card,.profile-trade-panel,.game-panel,
+.slot-panel,.crash-game,.season-choice,.market-filter,.admin-tab,.game-tab,
+.bet-adjust,.claim-reward,.quick-links button,.prefix-badge{
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    opacity var(--motion-medium) var(--motion-ease),
+    color var(--motion-fast) ease,
+    background-color var(--motion-medium) ease,
+    border-color var(--motion-medium) ease,
+    box-shadow var(--motion-medium) var(--motion-ease),
+    filter var(--motion-fast) ease;
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+}
+button:not(:disabled),.game-card,.market-item,.inventory-item,.history-row,
+.setting-card,.admin-stat,.progress-card,.season-choice,.market-filter,
+.admin-tab,.game-tab,.quick-links button{
+  touch-action:manipulation;
+}
+button:not(:disabled):active,.game-card:active,.market-item:active,
+.inventory-item:active,.season-choice:active,.market-filter:active,
+.admin-tab:active,.game-tab:active,.quick-links button:active{
+  transform:scale(.982);
+  filter:brightness(1.1);
+}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--season-a) 78%,white);
+  outline-offset:3px;
+}
+.nav-item{will-change:transform,background-color}
+.nav-item.active{transform:translateY(-1px)}
+.section,[data-screen]{transform-origin:50% 0}
+.market-item,.inventory-item,.history-row,.setting-card,.progress-card,.game-card{
+  contain:layout paint;
+}
+.market-item:hover,.inventory-item:hover,.history-row:hover,.setting-card:hover,
+.game-card:hover,.admin-stat:hover{
+  border-color:color-mix(in srgb,var(--season-a) 48%,var(--season-line));
+  box-shadow:0 10px 26px #0005,0 0 16px color-mix(in srgb,var(--season-glow) 55%,transparent);
+}
+.spin,.small-action,.claim-reward,.crash-bet-button,.crash-cashout-button{
+  transform:translateZ(0);
+  transition:transform var(--motion-fast) var(--motion-ease),
+    filter var(--motion-fast) ease,box-shadow var(--motion-medium) var(--motion-ease),
+    background-position var(--motion-slow) ease,opacity var(--motion-fast) ease;
+}
+button:disabled{transition:opacity var(--motion-medium) ease,filter var(--motion-medium) ease}
+input,textarea,select{
+  transition:border-color var(--motion-medium) ease,background-color var(--motion-medium) ease,
+    box-shadow var(--motion-medium) var(--motion-ease),transform var(--motion-fast) ease;
+}
+.market-filter-row,.game-tabs,.admin-tabs{scroll-behavior:smooth;scrollbar-width:thin}
+.reels div,.crash-multiplier,.crash-round-info,.balance-value,.balance-card strong{
+  font-variant-numeric:tabular-nums;
+}
+.crash-chart,.crash-stage,.reels{transform:translateZ(0);backface-visibility:hidden}
+.prefix-description{animation:tokyonix-pop-in 190ms var(--motion-ease) both}
+@keyframes tokyonix-pop-in{
+  from{opacity:0;transform:translateY(5px) scale(.98)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(hover:hover) and (pointer:fine){
+  .market-item:hover,.inventory-item:hover,.game-card:hover,.setting-card:hover{transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    scroll-behavior:auto!important;
+    transition-duration:.01ms!important;
+  }
+}
