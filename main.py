@@ -286,7 +286,7 @@ async def login(request: Request):
             SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()""",
             telegram_id, user.get("username"), user.get("first_name") or "Игрок")
         row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip FROM players WHERE telegram_id=$1", telegram_id)
-    return {"player": {"id": row["player_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
+    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
 
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
