@@ -219,7 +219,7 @@ $("gamePlay").addEventListener("click",async()=>{
     let detail=r.label;
     if(selectedGame==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
     $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase()]);
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
   }catch(e){$("gameResult").textContent=e.message;}
   finally{setBusy(false);}
 });
