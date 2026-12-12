@@ -825,3 +825,39 @@ body[data-season="winter"] .app-shell:after{
   box-shadow:none!important;
   filter:none!important;
 }
+
+
+/* SPRING BACKGROUND REPAIR */
+body[data-season="spring"]{--season-a:#efa0c4;--season-b:#86b77b;--season-c:#281b30;--season-line:#93618b;--season-glow:#e995bf44;--season-ink:#fff5fa;background-color:#0b0a12!important;background-image:radial-gradient(ellipse at 12% 8%,#783b6655 0,transparent 34%),radial-gradient(ellipse at 88% 20%,#315c4350 0,transparent 32%),radial-gradient(ellipse at 50% 75%,#4b294033 0,transparent 48%),linear-gradient(180deg,#170e1d 0%,#100d18 55%,#090711 100%)!important;color:#f7edf5}
+body[data-season="spring"] .app-shell{color:#f7edf5}
+body[data-season="spring"] .app-shell:after{display:none!important;content:none!important;background:none!important;box-shadow:none!important}
+body[data-season="spring"] .season-effects{opacity:1;z-index:0}
+body[data-season="spring"] .season-effects:before{opacity:.72;background-size:190px 210px;animation:springGardenFall 24s linear infinite}
+body[data-season="spring"] .season-effects:after{opacity:.42;background-size:260px 230px;animation:springGardenGlint 25s ease-in-out infinite alternate}
+body[data-season="spring"] .balance-card,body[data-season="spring"] .slot-panel,body[data-season="spring"] .game-panel,body[data-season="spring"] .profile-tools,body[data-season="spring"] .setting-card,body[data-season="spring"] .market-hero,body[data-season="spring"] .history-row,body[data-season="spring"] .progress-card{color:#f7edf5;background:linear-gradient(145deg,#38243cf2,#17111ff2 72%,#203326);border-color:#93618b;box-shadow:0 12px 30px #0007,inset 0 1px 0 #ffffff12}
+body[data-season="spring"] .balance-card{background:linear-gradient(120deg,#4b2948,#21182c 70%,#29402f)}
+body[data-season="spring"] button:not(.spin):not(.game-tab.active),body[data-season="spring"] select{color:#f8eaf2;background-color:#2b1d32;border-color:#95658a}
+body[data-season="spring"] .nav-item{color:#c7a8bf}
+body[data-season="spring"] .bottom-nav{background:rgba(25,17,31,.97)!important;border:1px solid #93618b!important}
+
+/* OWNER ADMIN PANEL */
+.admin-entry{width:100%;margin-top:14px;padding:15px;border:1px solid #d5a34d;border-radius:14px;color:#ffe7a8;background:linear-gradient(110deg,#5b3b19,#2a1b30);font-weight:900;letter-spacing:.7px;box-shadow:0 8px 24px #d49a3322}
+.admin-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.admin-header h2{margin:5px 0;font-size:23px}
+.admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 18px}
+.admin-tab{padding:11px 5px;border:1px solid #55406f;border-radius:11px;background:#171222;color:#cdbbe4;font-size:12px;font-weight:800}
+.admin-tab.active{background:linear-gradient(120deg,#7d4ab3,#493064);border-color:#d0a2ff;color:white}
+.admin-page h3{font-size:15px;margin:18px 0 11px}.admin-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-stat{padding:14px;border:1px solid #4e3a65;border-radius:14px;background:linear-gradient(145deg,#21172e,#12101c);min-width:0}
+.admin-stat small{display:block;color:#b8a5cc;font-size:10px;margin-bottom:7px}.admin-stat b{font-size:18px;overflow-wrap:anywhere;color:#f5d58b}
+.admin-search{display:flex;gap:8px;margin-bottom:13px}.admin-search input,.admin-form-card input,.admin-form-card select,.admin-player input{width:100%;min-width:0;padding:12px;border:1px solid #55406f;border-radius:10px;background:#100c19;color:#fff}
+.admin-search .spin{width:auto;padding:0 15px}.admin-list{display:grid;gap:10px}
+.admin-form-card,.admin-player{padding:14px;border:1px solid #49345f;border-radius:15px;background:linear-gradient(145deg,#21172e,#12101c);margin:10px 0}
+.admin-form-card label,.admin-player label{display:grid;gap:6px;color:#c7b5d8;font-size:11px;margin:10px 0}.admin-form-card h3{margin-top:0}
+.admin-two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.admin-player-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.admin-player-head b{font-size:13px;overflow-wrap:anywhere}.admin-player-head small{display:block;color:#a99dbb;font-size:10px;margin-top:4px}
+.admin-player-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.admin-player .spin{width:100%;margin-top:10px;padding:12px}
+.admin-toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border:1px solid #49345f;border-radius:13px;background:#171222}
+.admin-toggle b{font-size:13px}.admin-toggle input{width:22px;height:22px;accent-color:#b77aff}
+.admin-action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.admin-action-row button{padding:9px 12px;border:1px solid #654b80;border-radius:9px;background:#2a1b38;color:#f5eaff}
+.admin-action-row .danger{border-color:#934b5b;background:#401d2a;color:#ffc4ce}
+@media(max-width:390px){.admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-search{flex-direction:column}.admin-search .spin{width:100%;padding:12px}}
