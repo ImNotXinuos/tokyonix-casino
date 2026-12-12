@@ -4,10 +4,12 @@ import hmac
 import hashlib
 import logging
 import secrets
-from urllib.parse import parse_qsl
+import asyncio
+import sqlite3
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
 
-import aiosqlite
+import asyncpg
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,39 +23,115 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("tokyonix")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
-DB_PATH = os.getenv("DB_PATH", "tokyonix.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+DB_PATH = os.getenv("DB_PATH", "/var/data/tokyonix.db")
 MIN_BET = 10
 MAX_BET = 1_000_000_000
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
+pool = None
+
 
 def gold_to_int(value):
-    """Read both legacy SQLite integers and prefixed text balances exactly."""
     text_value = str(value)
     if text_value.startswith("G"):
         text_value = text_value[1:]
     return int(text_value)
 
+
+def postgres_dsn_and_ssl(raw_url):
+    if not raw_url:
+        raise RuntimeError("DATABASE_URL is not configured. Add the Neon PostgreSQL connection string in Render Environment.")
+    parsed = urlsplit(raw_url.replace("postgres://", "postgresql://", 1))
+    params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    sslmode = params.pop("sslmode", "require")
+    params.pop("channel_binding", None)
+    clean_url = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(params), parsed.fragment))
+    return clean_url, ("require" if sslmode in ("require", "verify-ca", "verify-full") else None)
+
+
 async def init_db():
-    async with aiosqlite.connect(DB_PATH) as db:
+    global pool
+    dsn, ssl_setting = postgres_dsn_and_ssl(DATABASE_URL)
+    pool = await asyncpg.create_pool(dsn=dsn, min_size=1, max_size=5, ssl=ssl_setting, command_timeout=30)
+    async with pool.acquire() as db:
         await db.execute("""CREATE TABLE IF NOT EXISTS players (
-            telegram_id INTEGER PRIMARY KEY, username TEXT, first_name TEXT NOT NULL DEFAULT '',
-            gold INTEGER NOT NULL DEFAULT 1000, xp INTEGER NOT NULL DEFAULT 0,
-            level INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            telegram_id BIGINT PRIMARY KEY, username TEXT, first_name TEXT NOT NULL DEFAULT '',
+            gold TEXT NOT NULL DEFAULT 'G1000', xp BIGINT NOT NULL DEFAULT 0,
+            level BIGINT NOT NULL DEFAULT 1, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS slot_games (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
-            telegram_id INTEGER NOT NULL, bet INTEGER NOT NULL, symbols TEXT NOT NULL,
-            multiplier INTEGER NOT NULL, payout INTEGER NOT NULL, net INTEGER NOT NULL,
-            balance_after INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+            id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
+            telegram_id BIGINT NOT NULL, bet TEXT NOT NULL, symbols TEXT NOT NULL,
+            multiplier TEXT NOT NULL, payout TEXT NOT NULL, net TEXT NOT NULL,
+            balance_after TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS casino_games (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
-            telegram_id INTEGER NOT NULL, game TEXT NOT NULL, bet INTEGER NOT NULL,
-            choice TEXT NOT NULL, result_json TEXT NOT NULL, payout INTEGER NOT NULL,
-            net INTEGER NOT NULL, balance_after TEXT NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
-        await db.commit()
+            id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
+            telegram_id BIGINT NOT NULL, game TEXT NOT NULL, bet TEXT NOT NULL,
+            choice TEXT NOT NULL, result_json TEXT NOT NULL, payout TEXT NOT NULL,
+            net TEXT NOT NULL, balance_after TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        # Safe upgrades for databases created by earlier versions.
+        for table, columns in {
+            "players": {"gold": "TEXT"},
+            "slot_games": {"bet": "TEXT", "multiplier": "TEXT", "payout": "TEXT", "net": "TEXT", "balance_after": "TEXT"},
+            "casino_games": {"bet": "TEXT", "payout": "TEXT", "net": "TEXT", "balance_after": "TEXT"},
+        }.items():
+            for column, target_type in columns.items():
+                await db.execute(
+                    f'ALTER TABLE {table} ALTER COLUMN {column} TYPE {target_type} USING {column}::text'
+                )
+        await db.execute("UPDATE players SET gold='G' || gold WHERE gold ~ '^[0-9]+$'")
+    await migrate_legacy_sqlite()
+    log.info("Connected to persistent Neon PostgreSQL database")
+
+
+async def migrate_legacy_sqlite():
+    """Import an old Render SQLite database if it still exists; never overwrite PostgreSQL rows."""
+    if not DB_PATH or not os.path.isfile(DB_PATH):
+        log.info("No legacy SQLite database found at configured DB_PATH; skipping import")
+        return
+    try:
+        old = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+        old.row_factory = sqlite3.Row
+        tables = {r["name"] for r in old.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        async with pool.acquire() as db:
+            if "players" in tables:
+                for row in old.execute("SELECT * FROM players"):
+                    keys = set(row.keys())
+                    tid = int(row["telegram_id"])
+                    gold = str(row["gold"])
+                    if not gold.startswith("G"):
+                        gold = "G" + gold
+                    await db.execute("""INSERT INTO players
+                        (telegram_id, username, first_name, gold, xp, level)
+                        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (telegram_id) DO NOTHING""",
+                        tid, row["username"] if "username" in keys else None,
+                        (row["first_name"] or "Игрок") if "first_name" in keys else "Игрок",
+                        gold, int(row["xp"] or 0) if "xp" in keys else 0,
+                        int(row["level"] or 1) if "level" in keys else 1)
+            if "slot_games" in tables:
+                for row in old.execute("SELECT * FROM slot_games"):
+                    await db.execute("""INSERT INTO slot_games
+                        (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after)
+                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (request_id) DO NOTHING""",
+                        str(row["request_id"]), int(row["telegram_id"]), str(row["bet"]),
+                        str(row["symbols"]), str(row["multiplier"]), str(row["payout"]),
+                        str(row["net"]), str(row["balance_after"]))
+            if "casino_games" in tables:
+                for row in old.execute("SELECT * FROM casino_games"):
+                    await db.execute("""INSERT INTO casino_games
+                        (request_id, telegram_id, game, bet, choice, result_json, payout, net, balance_after)
+                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (request_id) DO NOTHING""",
+                        str(row["request_id"]), int(row["telegram_id"]), str(row["game"]),
+                        str(row["bet"]), str(row["choice"]), str(row["result_json"]),
+                        str(row["payout"]), str(row["net"]), str(row["balance_after"]))
+        old.close()
+        log.info("Legacy SQLite data import attempted; existing PostgreSQL player rows were preserved")
+    except Exception:
+        log.exception("Legacy SQLite import failed; PostgreSQL data was left intact")
+
 
 def validate_telegram_init_data(init_data: str, bot_token: str):
     if not init_data or not bot_token:
@@ -73,6 +151,7 @@ def validate_telegram_init_data(init_data: str, bot_token: str):
     except Exception:
         return None
 
+
 async def authenticated_user(request: Request):
     try:
         body = await request.json()
@@ -83,6 +162,7 @@ async def authenticated_user(request: Request):
         raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
     return body, int(user["id"])
 
+
 @dp.message(CommandStart())
 async def start_handler(message: Message):
     if not WEBAPP_URL:
@@ -91,87 +171,109 @@ async def start_handler(message: Message):
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🎰 Открыть TOKYONIX", web_app=WebAppInfo(url=WEBAPP_URL))]])
     await message.answer("🎰 <b>Добро пожаловать в TOKYONIX CASINO!</b>\n\nТвоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.", reply_markup=keyboard)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    task = None
-    if bot:
-        import asyncio
-        task = asyncio.create_task(dp.start_polling(bot))
-    else:
+    task = asyncio.create_task(dp.start_polling(bot)) if bot else None
+    if not bot:
         log.warning("BOT_TOKEN is not set; bot polling is disabled.")
     try:
         yield
     finally:
         if task:
             task.cancel()
-            try: await task
-            except Exception: pass
-        if bot: await bot.session.close()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        if bot:
+            await bot.session.close()
+        if pool:
+            await pool.close()
+
 
 app = FastAPI(title="TOKYONIX CASINO", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
     with open("static/index.html", "r", encoding="utf-8") as f:
         return f.read()
 
+
 @app.get("/health")
 async def health():
-    return {"status": "ok", "app": "TOKYONIX CASINO"}
+    return {"status": "ok", "app": "TOKYONIX CASINO", "database": "postgresql" if pool else "disconnected"}
+
 
 @app.post("/api/login")
 async def login(request: Request):
-    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
     user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("INSERT INTO players (telegram_id, username, first_name) VALUES (?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_seen=CURRENT_TIMESTAMP", (telegram_id, user.get("username"), user.get("first_name") or "Игрок"))
-        await db.commit()
-        async with db.execute("SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
-            row = await cur.fetchone()
-    return {"player": {"id": row[0], "username": row[1], "first_name": row[2], "gold": str(gold_to_int(row[3])), "xp": row[4], "level": row[5]}}
+    async with pool.acquire() as db:
+        await db.execute("""INSERT INTO players (telegram_id, username, first_name)
+            VALUES ($1,$2,$3) ON CONFLICT (telegram_id) DO UPDATE
+            SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()""",
+            telegram_id, user.get("username"), user.get("first_name") or "Игрок")
+        row = await db.fetchrow("SELECT telegram_id, username, first_name, gold, xp, level FROM players WHERE telegram_id=$1", telegram_id)
+    return {"player": {"id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"]}}
+
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
 MULTIPLIERS = {"🍒": 3, "🍋": 4, "🍇": 5, "🔔": 8, "💎": 15, "7️⃣": 30}
 WEIGHTS = [32, 27, 20, 12, 7, 2]
 
+
 @app.post("/api/slots/play")
 async def play_slots(request: Request):
-    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
-    try: bet = int(body.get("bet", 0))
-    except (TypeError, ValueError): raise HTTPException(400, "Ставка должна быть числом")
-    if bet < MIN_BET or bet > MAX_BET: raise HTTPException(400, f"Ставка должна быть от {MIN_BET} до {MAX_BET:,} GOLD".replace(",", " "))
+    try:
+        bet = int(body.get("bet", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Ставка должна быть числом")
+    if bet < MIN_BET or bet > MAX_BET:
+        raise HTTPException(400, f"Ставка должна быть от {MIN_BET} до {MAX_BET:,} GOLD".replace(",", " "))
     request_id = str(body.get("requestId", ""))
-    if len(request_id) < 12 or len(request_id) > 80: raise HTTPException(400, "Некорректный идентификатор игры")
-    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
-        await db.execute("BEGIN IMMEDIATE")
-        async with db.execute("SELECT bet, symbols, multiplier, payout, net, balance_after FROM slot_games WHERE request_id=? AND telegram_id=?", (request_id, telegram_id)) as cur:
-            previous = await cur.fetchone()
-        if previous:
-            await db.commit()
-            return {"bet": previous[0], "symbols": json.loads(previous[1]), "multiplier": previous[2], "payout": previous[3], "net": previous[4], "balance": str(gold_to_int(previous[5])), "duplicate": True}
-        async with db.execute("SELECT gold FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
-            player = await cur.fetchone()
-        if not player:
-            await db.rollback(); raise HTTPException(401, "Сначала открой профиль заново")
-        if gold_to_int(player[0]) < bet:
-            await db.rollback(); raise HTTPException(400, "Недостаточно GOLD для этой ставки")
-        symbols = secrets.SystemRandom().choices(SYMBOLS, weights=WEIGHTS, k=3)
-        multiplier = MULTIPLIERS[symbols[0]] if symbols[0] == symbols[1] == symbols[2] else 0
-        payout = bet * multiplier
-        net = payout - bet
-        balance = gold_to_int(player[0]) + net
-        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", ("G" + str(balance), telegram_id))
-        await db.execute("INSERT INTO slot_games (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, bet, json.dumps(symbols, ensure_ascii=False), multiplier, payout, net, "G" + str(balance)))
-        await db.commit()
+    if len(request_id) < 12 or len(request_id) > 80:
+        raise HTTPException(400, "Некорректный идентификатор игры")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            previous = await db.fetchrow("""SELECT bet, symbols, multiplier, payout, net, balance_after
+                FROM slot_games WHERE request_id=$1 AND telegram_id=$2""", request_id, telegram_id)
+            if previous:
+                return {"bet": gold_to_int(previous["bet"]), "symbols": json.loads(previous["symbols"]),
+                    "multiplier": gold_to_int(previous["multiplier"]), "payout": gold_to_int(previous["payout"]),
+                    "net": gold_to_int(previous["net"]), "balance": str(gold_to_int(previous["balance_after"])), "duplicate": True}
+            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            if not player:
+                raise HTTPException(401, "Сначала открой профиль заново")
+            current_balance = gold_to_int(player["gold"])
+            if current_balance < bet:
+                raise HTTPException(400, "Недостаточно GOLD для этой ставки")
+            symbols = secrets.SystemRandom().choices(SYMBOLS, weights=WEIGHTS, k=3)
+            multiplier = MULTIPLIERS[symbols[0]] if symbols[0] == symbols[1] == symbols[2] else 0
+            payout = bet * multiplier
+            net = payout - bet
+            balance = current_balance + net
+            await db.execute("UPDATE players SET gold=$1, xp=xp+1, level=((xp+1)/100)+1 WHERE telegram_id=$2", "G" + str(balance), telegram_id)
+            await db.execute("""INSERT INTO slot_games
+                (request_id, telegram_id, bet, symbols, multiplier, payout, net, balance_after)
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8)""",
+                request_id, telegram_id, str(bet), json.dumps(symbols, ensure_ascii=False),
+                str(multiplier), str(payout), str(net), "G" + str(balance))
     return {"bet": bet, "symbols": symbols, "multiplier": multiplier, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
+
 
 def draw_card():
     rank = secrets.choice(["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"])
     return {"rank": rank, "value": 11 if rank == "A" else (10 if rank in ("J", "Q", "K") else int(rank))}
+
 
 def hand_value(cards):
     total = sum(c["value"] for c in cards)
@@ -180,6 +282,7 @@ def hand_value(cards):
         total -= 10
         aces -= 1
     return total
+
 
 def resolve_game(game, choice):
     rng = secrets.SystemRandom()
@@ -193,12 +296,14 @@ def resolve_game(game, choice):
         multiplier = 36 if choice.isdigit() else (14 if choice == "green" else 2)
         return {"number": number, "color": color, "label": f"{number} · {color.upper()}", "win": win, "multiplier": multiplier if win else 0}, (multiplier if win else 0)
     if game == "dice":
-        if choice not in ("low", "high"): raise HTTPException(400, "Выбери 1–3 или 4–6")
+        if choice not in ("low", "high"):
+            raise HTTPException(400, "Выбери 1–3 или 4–6")
         roll = rng.randint(1, 6)
         win = (roll <= 3) if choice == "low" else (roll >= 4)
         return {"roll": roll, "label": f"🎲 Выпало {roll}", "win": win, "multiplier": 2 if win else 0}, (2 if win else 0)
     if game == "coin":
-        if choice not in ("heads", "tails"): raise HTTPException(400, "Выбери орла или решку")
+        if choice not in ("heads", "tails"):
+            raise HTTPException(400, "Выбери орла или решку")
         side = rng.choice(["heads", "tails"])
         win = side == choice
         return {"side": side, "label": "🪙 " + ("ОРЁЛ" if side == "heads" else "РЕШКА"), "win": win, "multiplier": 2 if win else 0}, (2 if win else 0)
@@ -214,65 +319,87 @@ def resolve_game(game, choice):
         while dealer_total < 17:
             dealer.append(draw_card())
             dealer_total = hand_value(dealer)
-        if player_total > 21: outcome, multiplier = "loss", 0
-        elif dealer_total > 21 or player_total > dealer_total: outcome, multiplier = "win", (2.5 if natural else 2)
-        elif player_total == dealer_total: outcome, multiplier = "push", 1
-        else: outcome, multiplier = "loss", 0
+        if player_total > 21:
+            outcome, multiplier = "loss", 0
+        elif dealer_total > 21 or player_total > dealer_total:
+            outcome, multiplier = "win", (2.5 if natural else 2)
+        elif player_total == dealer_total:
+            outcome, multiplier = "push", 1
+        else:
+            outcome, multiplier = "loss", 0
         return {"player": [c["rank"] for c in player], "dealer": [c["rank"] for c in dealer], "player_total": player_total, "dealer_total": dealer_total, "outcome": outcome, "label": f"Твои {player_total} · дилер {dealer_total}", "multiplier": multiplier}, multiplier
     raise HTTPException(400, "Неизвестная игра")
 
+
 @app.post("/api/games/play")
 async def play_game(request: Request):
-    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
     game = str(body.get("game", ""))
     choice = str(body.get("choice", ""))
-    try: bet = int(body.get("bet", 0))
-    except (TypeError, ValueError): raise HTTPException(400, "Ставка должна быть числом")
-    if bet < MIN_BET or bet > MAX_BET: raise HTTPException(400, f"Ставка должна быть от {MIN_BET} до {MAX_BET:,} GOLD".replace(",", " "))
+    try:
+        bet = int(body.get("bet", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Ставка должна быть числом")
+    if bet < MIN_BET or bet > MAX_BET:
+        raise HTTPException(400, f"Ставка должна быть от {MIN_BET} до {MAX_BET:,} GOLD".replace(",", " "))
     request_id = str(body.get("requestId", ""))
-    if len(request_id) < 12 or len(request_id) > 80: raise HTTPException(400, "Некорректный идентификатор игры")
-    if game not in ("roulette", "dice", "coin", "blackjack"): raise HTTPException(400, "Неизвестная игра")
-    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
-        await db.execute("BEGIN IMMEDIATE")
-        async with db.execute("SELECT game, bet, choice, result_json, payout, net, balance_after FROM casino_games WHERE request_id=? AND telegram_id=?", (request_id, telegram_id)) as cur:
-            previous = await cur.fetchone()
-        if previous:
-            await db.commit()
-            return {"game": previous[0], "bet": previous[1], "choice": previous[2], "result": json.loads(previous[3]), "payout": previous[4], "net": previous[5], "balance": str(gold_to_int(previous[6])), "duplicate": True}
-        async with db.execute("SELECT gold FROM players WHERE telegram_id=?", (telegram_id,)) as cur:
-            player = await cur.fetchone()
-        if not player:
-            await db.rollback(); raise HTTPException(401, "Сначала открой профиль заново")
-        current_balance = gold_to_int(player[0])
-        if current_balance < bet:
-            await db.rollback(); raise HTTPException(400, "Недостаточно GOLD для этой ставки")
-        result, multiplier = resolve_game(game, choice)
-        payout = int(bet * multiplier)
-        net = payout - bet
-        balance = current_balance + net
-        await db.execute("UPDATE players SET gold=?, xp=xp+1, level=CAST((xp+1)/100 AS INTEGER)+1 WHERE telegram_id=?", ("G" + str(balance), telegram_id))
-        await db.execute("INSERT INTO casino_games (request_id, telegram_id, game, bet, choice, result_json, payout, net, balance_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (request_id, telegram_id, game, bet, choice, json.dumps(result, ensure_ascii=False), payout, net, "G" + str(balance)))
-        await db.commit()
+    if len(request_id) < 12 or len(request_id) > 80:
+        raise HTTPException(400, "Некорректный идентификатор игры")
+    if game not in ("roulette", "dice", "coin", "blackjack"):
+        raise HTTPException(400, "Неизвестная игра")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            previous = await db.fetchrow("""SELECT game, bet, choice, result_json, payout, net, balance_after
+                FROM casino_games WHERE request_id=$1 AND telegram_id=$2""", request_id, telegram_id)
+            if previous:
+                return {"game": previous["game"], "bet": gold_to_int(previous["bet"]), "choice": previous["choice"],
+                    "result": json.loads(previous["result_json"]), "payout": gold_to_int(previous["payout"]),
+                    "net": gold_to_int(previous["net"]), "balance": str(gold_to_int(previous["balance_after"])), "duplicate": True}
+            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            if not player:
+                raise HTTPException(401, "Сначала открой профиль заново")
+            current_balance = gold_to_int(player["gold"])
+            if current_balance < bet:
+                raise HTTPException(400, "Недостаточно GOLD для этой ставки")
+            result, multiplier = resolve_game(game, choice)
+            payout = int(bet * multiplier)
+            net = payout - bet
+            balance = current_balance + net
+            await db.execute("UPDATE players SET gold=$1, xp=xp+1, level=((xp+1)/100)+1 WHERE telegram_id=$2", "G" + str(balance), telegram_id)
+            await db.execute("""INSERT INTO casino_games
+                (request_id, telegram_id, game, bet, choice, result_json, payout, net, balance_after)
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""",
+                request_id, telegram_id, game, str(bet), choice, json.dumps(result, ensure_ascii=False),
+                str(payout), str(net), "G" + str(balance))
     return {"game": game, "bet": bet, "choice": choice, "result": result, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
+
 
 @app.post("/api/games/history")
 async def games_history(request: Request):
-    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
-    async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT game, bet, result_json, payout, net, created_at FROM casino_games WHERE telegram_id=? ORDER BY id DESC LIMIT 20", (telegram_id,)) as cur:
-            rows = await cur.fetchall()
-    return {"games": [{"game": r[0], "bet": r[1], "result": json.loads(r[2]), "payout": r[3], "net": r[4], "created_at": r[5]} for r in rows]}
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT game, bet, result_json, payout, net, created_at
+            FROM casino_games WHERE telegram_id=$1 ORDER BY id DESC LIMIT 20""", telegram_id)
+    return {"games": [{"game": r["game"], "bet": gold_to_int(r["bet"]), "result": json.loads(r["result_json"]),
+        "payout": gold_to_int(r["payout"]), "net": gold_to_int(r["net"]), "created_at": r["created_at"].isoformat()} for r in rows]}
+
 
 @app.post("/api/slots/history")
 async def slots_history(request: Request):
-    if not BOT_TOKEN: raise HTTPException(503, "Bot is not configured")
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
-    async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT bet, symbols, multiplier, payout, net, created_at FROM slot_games WHERE telegram_id=? ORDER BY id DESC LIMIT 10", (telegram_id,)) as cur:
-            rows = await cur.fetchall()
-    return {"games": [{"bet": r[0], "symbols": json.loads(r[1]), "multiplier": r[2], "payout": r[3], "net": r[4], "created_at": r[5]} for r in rows]}
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT bet, symbols, multiplier, payout, net, created_at
+            FROM slot_games WHERE telegram_id=$1 ORDER BY id DESC LIMIT 10""", telegram_id)
+    return {"games": [{"bet": gold_to_int(r["bet"]), "symbols": json.loads(r["symbols"]),
+        "multiplier": gold_to_int(r["multiplier"]), "payout": gold_to_int(r["payout"]),
+        "net": gold_to_int(r["net"]), "created_at": r["created_at"].isoformat()} for r in rows]}
+
 
 @app.get("/api/config")
 async def config():
