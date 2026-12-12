@@ -143,10 +143,10 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"uptempo",tag:"uptempo"},
-  {id:"hardcore",tag:"hardcore"},
-  {id:"jumpstyle",tag:"jumpstyle"},
-  {id:"phonk",tag:"phonk"}
+  {id:"uptempo",tags:["uptempo"],exclude:["hardstyle","jumpstyle","frenchcore"]},
+  {id:"hardcore",tags:["hardcore","gabber"],exclude:["uptempo","hardstyle","jumpstyle","frenchcore"]},
+  {id:"jumpstyle",tags:["jumpstyle","frenchcore"],exclude:[]},
+  {id:"phonk",tags:["phonk"],exclude:[]}
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0;
 function ensureRadioStations(){if(!radioLoadedGenre||!radioStationCache.size)loadRadioStations(radioGenre);}
@@ -157,19 +157,31 @@ async function loadRadioStations(genre){
   host.innerHTML='<p class="muted radio-loading">Ищем доступные станции…</p>';
   radioStationCache=new Map();
   const servers=["https://de1.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json","https://all.api.radio-browser.info/json"];
-  let stations=null,lastError=null;
+  let stations=[],lastError=null,loadedAny=false;
   for(const base of servers){
     try{
-      const params=new URLSearchParams({tag:config.tag,hidebroken:"true",limit:"40",order:"clickcount",reverse:"true"});
-      const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"}});
-      if(!response.ok)throw new Error("Каталог временно недоступен");
-      const data=await response.json();
-      stations=Array.isArray(data)?data:[];
+      const batches=await Promise.all(config.tags.map(async tag=>{
+        const params=new URLSearchParams({tag,hidebroken:"true",limit:"60",order:"clickcount",reverse:"true"});
+        const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("Каталог временно недоступен");
+        const data=await response.json();
+        return Array.isArray(data)?data:[];
+      }));
+      stations=batches.flat();
+      loadedAny=true;
       break;
     }catch(error){lastError=error;}
   }
   if(token!==radioLoadToken)return;
-  const playable=(stations||[]).filter(s=>s&&s.stationuuid&&typeof s.url_resolved==="string"&&s.url_resolved.startsWith("https://")&&Number(s.lastcheckok)!==0);
+  const playable=[...new Map(stations.filter(s=>{
+    if(!s||!s.stationuuid||typeof s.url_resolved!=="string"||!s.url_resolved.startsWith("https://")||Number(s.lastcheckok)===0)return false;
+    const tags=String(s.tags||"").toLowerCase().split(",").map(x=>x.trim());
+    const haystack=(String(s.name||"")+" "+String(s.tags||"")+" "+String(s.homepage||"")).toLowerCase();
+    const matches=config.tags.some(tag=>tags.includes(tag)||haystack.includes(tag));
+    const excluded=config.exclude.some(tag=>tags.includes(tag));
+    return matches&&!excluded;
+  }).map(s=>[String(s.stationuuid),s])).values()];
+  if(!loadedAny)stations=[];
   playable.forEach(s=>radioStationCache.set(String(s.stationuuid),s));
   radioLoadedGenre=genre;
   if(!playable.length){
