@@ -167,7 +167,7 @@ async def init_db():
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
             "game_roulette_enabled": "true", "game_blackjack_enabled": "true",
-            "game_dice_enabled": "true", "game_coin_enabled": "true"
+            "game_dice_enabled": "true", "game_coin_enabled": "true", "game_crash_enabled": "true"
         }.items():
             await db.execute("INSERT INTO runtime_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING", key, value)
     await migrate_legacy_sqlite()
