@@ -97,6 +97,11 @@ async def init_db():
                 )
         await db.execute("UPDATE players SET gold='G' || gold WHERE gold ~ '^[0-9]+$'")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS ban_until TIMESTAMPTZ")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS warning_count INTEGER NOT NULL DEFAULT 0")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_frame TEXT NOT NULL DEFAULT ''")
@@ -129,6 +134,17 @@ async def init_db():
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
         await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
+        await db.execute("""CREATE TABLE IF NOT EXISTS promo_codes (
+            id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, reward_gold TEXT NOT NULL,
+            max_uses INTEGER NOT NULL DEFAULT 0, used_count INTEGER NOT NULL DEFAULT 0,
+            enabled BOOLEAN NOT NULL DEFAULT TRUE, expires_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS promo_code_claims (
+            code_id BIGINT NOT NULL REFERENCES promo_codes(id), telegram_id BIGINT NOT NULL,
+            claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(code_id,telegram_id))""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS account_events (
+            id BIGSERIAL PRIMARY KEY, telegram_id BIGINT NOT NULL, event TEXT NOT NULL,
+            details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""INSERT INTO market_items
             (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value)
             SELECT v.name,v.description,v.price_gold,v.price_stars,v.rarity,TRUE,v.item_type,v.effect_value
@@ -218,7 +234,7 @@ def validate_telegram_init_data(init_data: str, bot_token: str):
         return None
 
 
-async def authenticated_user(request: Request):
+async def authenticated_user(request: Request, allow_deleted: bool = False):
     try:
         body = await request.json()
     except Exception:
@@ -228,9 +244,11 @@ async def authenticated_user(request: Request):
         raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
     telegram_id = int(user["id"])
     if pool and (not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID):
-        banned = await pool.fetchval("SELECT COALESCE((SELECT is_banned FROM players WHERE telegram_id=$1), FALSE)", telegram_id)
-        if banned:
-            raise HTTPException(403, "Доступ к аккаунту ограничен администрацией")
+        state = await pool.fetchrow("SELECT is_banned,is_deleted,ban_reason,ban_until FROM players WHERE telegram_id=$1", telegram_id)
+        if state and state["is_deleted"] and not allow_deleted:
+            raise HTTPException(403, "Аккаунт удалён. Восстановить его может только владелец.")
+        if state and state["is_banned"] and (not state["ban_until"] or state["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)):
+            raise HTTPException(403, state["ban_reason"] or "Доступ к аккаунту ограничен администрацией")
     return body, telegram_id
 
 
@@ -299,15 +317,18 @@ async def health():
 async def login(request: Request):
     if not BOT_TOKEN:
         raise HTTPException(503, "Bot is not configured")
-    body, telegram_id = await authenticated_user(request)
+    body, telegram_id = await authenticated_user(request, allow_deleted=True)
     user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
     async with pool.acquire() as db:
         await db.execute("""INSERT INTO players (telegram_id, username, first_name)
             VALUES ($1,$2,$3) ON CONFLICT (telegram_id) DO UPDATE
-            SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()""",
+            SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()
+            WHERE players.is_deleted=FALSE""",
             telegram_id, user.get("username"), user.get("first_name") or "Игрок")
-        row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip FROM players WHERE telegram_id=$1", telegram_id)
-    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID)}
+        row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip, is_deleted, is_banned, ban_reason, ban_until FROM players WHERE telegram_id=$1", telegram_id)
+    deleted=bool(row["is_deleted"])
+    banned=bool(row["is_banned"] and (not row["ban_until"] or row["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)))
+    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": row["level"], "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID), "account_deleted":deleted,"banned":banned,"ban_reason":row["ban_reason"],"ban_until":row["ban_until"].isoformat() if row["ban_until"] else None}
 
 
 SYMBOLS = ["🍒", "🍋", "🍇", "🔔", "💎", "7️⃣"]
