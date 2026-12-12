@@ -17,3 +17,13 @@
 .game-tab.active{background:linear-gradient(120deg,#7841b5,#472477);border-color:#b17aff;color:white;box-shadow:0 4px 16px #8c43e933}
 .game-choice{width:100%;height:46px;background:#100c19;color:#fff;border:1px solid #49345f;border-radius:12px;padding:0 12px;font-size:14px;margin:8px 0}
 .game-result{min-height:62px;display:grid;place-items:center;text-align:center;padding:12px;color:#e5d6ff;font-size:13px;font-weight:700;line-height:1.5}
+
+.profile-tools{background:linear-gradient(150deg,#1d1430,#100d19);border:1px solid #48305f;border-radius:21px;padding:17px}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.stats-grid>div{background:#ffffff08;border:1px solid #ffffff12;border-radius:12px;padding:12px;min-width:0}
+.stats-grid small{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}
+.stats-grid b{font-size:15px;overflow-wrap:anywhere}
+.daily-button{margin:8px 0}
+.subheading{margin-top:20px}
+.subheading h2{font-size:15px;margin:0}
+.small-action{border:1px solid #49345f;background:#211832;color:#d9c8f2;border-radius:9px;padding:7px 10px;font-size:11px}
