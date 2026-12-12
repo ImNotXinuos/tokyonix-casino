@@ -118,7 +118,8 @@
       </div>
       <nav class="admin-tabs">
         <button class="admin-tab active" data-admin-tab="overview">Обзор</button>
-        <button class="admin-tab" data-admin-tab="players">Игроки</button>
+        <button class="admin-tab" data-admin-tab="players">Карточка игрока</button>
+        <button class="admin-tab" data-admin-tab="player-list">Список игроков</button>
         <button class="admin-tab" data-admin-tab="economy">Экономика</button>
         <button class="admin-tab" data-admin-tab="market">Рынок</button><button class="admin-tab" data-admin-tab="accounts">Удалённые</button><button class="admin-tab" data-admin-tab="promos">Промокоды</button>
         <button class="admin-tab" data-admin-tab="games">Игры</button>
@@ -138,10 +139,8 @@
         <button class="small-action" id="admRefreshOverview">Обновить обзор</button>
       </div>
       <div class="admin-section" data-admin-section="players" hidden>
-        <h3>Управление игроками</h3>
-        <div class="admin-search"><input id="admPlayerQuery" placeholder="ID игрока, username или имя"><button class="spin" id="admPlayerSearch">Найти</button></div>
-        <div id="admPlayerList" class="history-list"><p class="muted">Загрузка игроков…</p></div>
         <div class="admin-editor">
+
           <h3>Карточка игрока</h3><p class="muted" id="admSelectedPlayer">Выбери игрока из списка.</p>
           <input id="admTargetId" type="hidden">
           <label>Баланс GOLD<input id="admGoldInput" type="number" min="0" inputmode="numeric"></label>
@@ -156,6 +155,15 @@
           <div id="admPlayerTxList" class="history-list"></div>
           <button class="spin" id="admSavePlayer">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
         </div>
+      </div>
+      <div class="admin-section" data-admin-section="player-list" hidden>
+        <h3>Список игроков</h3>
+        <div class="admin-search">
+          <label for="admPlayerQuery">Поиск по ID, Telegram ID, username или имени</label>
+          <input id="admPlayerQuery" placeholder="Введи ID или имя игрока">
+          <button class="spin" id="admPlayerSearch">НАЙТИ ИГРОКА</button>
+        </div>
+        <div id="admPlayerList" class="history-list"><p class="muted">Загрузка игроков…</p></div>
       </div>
       <div class="admin-section" data-admin-section="economy" hidden>
         <h3>Настройки экономики</h3>

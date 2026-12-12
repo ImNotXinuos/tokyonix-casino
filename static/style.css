@@ -1303,3 +1303,70 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
   .nav-item svg{width:17px;height:17px}
   .nav-item small{font-size:7px;letter-spacing:-.35px}
 }
+
+
+/* Refined player identity: names and prefixes stay clean, without square shadow boxes */
+.chat-player-link,.leader-name-link{
+  appearance:none;-webkit-appearance:none;
+  border:0!important;outline:none;outline-offset:3px;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  padding:0!important;
+  text-decoration:none;
+}
+.chat-player-head{display:flex;align-items:center;gap:5px;padding:0;border:0;background:transparent;box-shadow:none}
+.prefix-badge{
+  min-width:0;min-height:0;
+  margin:0 2px 0 0;padding:0 2px;
+  border:0!important;border-radius:0;
+  background:transparent!important;
+  box-shadow:none!important;
+  font-size:14px;line-height:1.1;
+}
+.chat-player-head .prefix-badge{min-width:0;min-height:0;padding:0 2px;font-size:12px}
+.chat-message{border-radius:0;box-shadow:none}
+.leader-name-line{gap:5px}
+
+/* Admin player search is stacked to stay inside the panel on mobile */
+.admin-search{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;min-width:0;gap:8px;
+  align-items:stretch;
+}
+.admin-search label{margin:0;font-size:11px}
+.admin-search input{width:100%;min-width:0;box-sizing:border-box}
+.admin-search button{width:100%;min-width:0;box-sizing:border-box;margin:0}
+.admin-section{min-width:0}
+.admin-player-row{box-sizing:border-box;min-width:0}
+.admin-load-more{width:100%;margin-top:8px}
+
+/* Visual demonstrations for all market item types */
+.item-demo-preview{min-height:52px}
+.effect-avatar{
+  width:38px;height:38px;flex:0 0 38px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:2px solid var(--season-line);
+  border-radius:50%;
+  background:linear-gradient(145deg,var(--season-c),#100d19);
+  color:var(--season-ink);font-size:20px;font-weight:850;
+  overflow:hidden;
+}
+.effect-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.effect-item-image{border-radius:11px}
+.market-item-preview img{max-width:100%;max-height:100%;object-fit:contain}
+.market-item-preview{overflow:hidden}
+.inventory-item-info .item-demo-preview{padding:7px 9px}
+.inventory-item-info .effect-avatar{width:30px;height:30px;flex-basis:30px;font-size:16px}
+@media(max-width:480px){
+  .admin-search button{min-height:46px}
+  .admin-tabs{overflow-x:auto;flex-wrap:nowrap}
+  .admin-tab{flex:0 0 auto;white-space:nowrap}
+}
+
+.chat-player-link:focus-visible,.leader-name-link:focus-visible{
+  outline:1px solid var(--season-a);
+  outline-offset:3px;
+  border-radius:5px!important;
+}
