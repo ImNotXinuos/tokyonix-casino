@@ -331,7 +331,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=4;
+const APP_CACHE_VERSION=5;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","dailyAchievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
@@ -665,7 +665,7 @@ function selectGame(game) {
   document.querySelectorAll(".game-tab").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
   $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP",crash:"📈 CRASH"})[game];
   $("choice").innerHTML = ({
-    roulette:'<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option><option value="0">Число 0 · x36</option><option value="7">Число 7 · x36</option><option value="17">Число 17 · x36</option><option value="29">Число 29 · x36</option>',
+    roulette:['<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option>',...Array.from({length:37},(_,n)=>`<option value="${n}">Число ${n} · x36</option>`)].join(""),
     blackjack:'<option value="stand">Раздать карты · автоигра</option>',
     crash:'',
     dice:'<option value="low">1–3 · x2</option><option value="high">4–6 · x2</option>',
@@ -879,14 +879,13 @@ async function finishGameAnimation(game,result,started){
     const finalRotation=360*5-(number*360/37);
     const targetModulo=((finalRotation%360)+360)%360;
     const delta=(targetModulo-currentAngle+360)%360;
-    const targetAngle=currentAngle+delta+360*3;
-    // Freeze the current frame as the new inline start pose before removing
-    // the infinite CSS spinner; this prevents a pause or a visual jump.
+    const targetAngle=currentAngle+delta+360*4;
+    // Match the constant idle-wheel speed at the handoff, then decelerate smoothly.
     $("rouletteStage").classList.remove("is-spinning");
     wheel.style.transform=`rotate(${currentAngle}deg)`;
     await runElementAnimation(wheel,
       [{transform:`rotate(${currentAngle}deg)`},{transform:`rotate(${targetAngle}deg)`}],
-      {duration:2300,easing:"cubic-bezier(.10,.72,.12,1)"});
+      {duration:4200,easing:"cubic-bezier(.33,.33,.7,1)"});
     wheel.style.transform=`rotate(${targetAngle}deg)`;
     $("rouletteBall").style.opacity="0";
     $("rouletteStage").classList.add("has-result");
