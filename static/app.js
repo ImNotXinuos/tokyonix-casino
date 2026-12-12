@@ -476,7 +476,7 @@ async function loadTrades(){
 async function loadChat(){
   try{
     const d=await api("/api/chat");
-    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><b>Игрок #'+m.player_id+' · '+esc(m.name)+'</b><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
+    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' · '+esc(m.name)+'</button><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
     $("globalChatMessages").scrollTop=$("globalChatMessages").scrollHeight;
   }catch(e){$("globalChatMessages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -511,7 +511,7 @@ $("sendChat").addEventListener("click",async()=>{
   finally{$("sendChat").disabled=false;}
 });
 $("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
-setInterval(()=>{if(initData){if(activeScreen==="home"){loadChat();loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();}}},8000);
+setInterval(()=>{if(initData){if(activeScreen==="home"){loadChat();loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();loadInventory();}}},8000);
 
 $("uploadAvatar").addEventListener("click",async()=>{
   const file=$("avatarFile").files?.[0];if(!file){$("avatarStatus").textContent="Сначала выбери изображение.";return;}
@@ -530,3 +530,5 @@ $("admPromoList").addEventListener("click",async event=>{
     document.querySelector('[data-admin-section="promos"]').scrollIntoView({behavior:"smooth"});
   }catch(e){adminMessage(e.message,true);}
 });
+
+$("globalChatMessages").addEventListener("click",event=>{const b=event.target.closest("[data-player-id]");if(b)openPlayerProfile(b.dataset.playerId);});
