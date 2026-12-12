@@ -19,6 +19,18 @@ const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } cat
 document.addEventListener("click", event => {
   const target = event.target instanceof Element ? event.target : event.target?.parentElement;
   if (!target) return;
+  const adminTabButton = target.closest(".admin-tab");
+  if (adminTabButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const tabName = adminTabButton.dataset.adminTab;
+    if (tabName) {
+      adminTab(tabName);
+      if (tabName === "player-list") loadAdminPlayers(true);
+    }
+    return;
+  }
   const adminButton = target.closest("#adminEntry");
   if (adminButton) {
     event.preventDefault();
