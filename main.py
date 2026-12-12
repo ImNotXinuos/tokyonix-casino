@@ -976,11 +976,11 @@ async def market_list(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
-            m.item_type,m.effect_value,m.image_url,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
+            m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
             FROM market_items m WHERE m.enabled=TRUE ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
-        "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],
+        "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
         "owned":bool(r["owned"])} for r in rows]}
 
 
@@ -1089,6 +1089,7 @@ async def admin_market(request: Request):
             item_type=str(body.get("item_type","collectible")).strip()
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
+            auctionable=bool(body.get("auctionable",False)); tradable=bool(body.get("tradable",False))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
             if item_type not in {"avatar","frame","nickname_color","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
             if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
@@ -1098,12 +1099,12 @@ async def admin_market(request: Request):
             enabled=bool(body.get("enabled",True))
             if not name or gold<0 or stars<0: raise HTTPException(400,"Проверь название и цены")
             if item_id:
-                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,updated_at=NOW() WHERE id=$10""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,item_id)
+                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,auctionable=$10,tradable=$11,updated_at=NOW() WHERE id=$12""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,item_id)
             else:
-                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url)
+                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable)
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
-        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url FROM market_items ORDER BY id DESC")
-    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"]} for r in rows]}
+        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable FROM market_items ORDER BY id DESC")
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"]} for r in rows]}
 
 
 @app.post("/api/admin/broadcast")
@@ -1333,7 +1334,7 @@ async def auction_api(request: Request):
                 if gold_to_int(p["gold"])<bid: raise HTTPException(400,"Недостаточно GOLD")
                 bal=gold_to_int(p["gold"])-bid
                 await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(bal),tid)
-                await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Ставка на аукционе',$4)",tid,str(-bid),"G"+str(bal),"auction:bid:"+str(lid)+":"+str(tid))
+                await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Ставка на аукционе',$4)",tid,str(-bid),"G"+str(bal),"auction:bid:"+str(lid)+":"+str(tid)+":"+secrets.token_hex(4))
                 if a["highest_bidder"]:
                     oldid=a["highest_bidder"]; oldbid=gold_to_int(a["current_bid"])
                     old=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",oldid)
