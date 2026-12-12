@@ -6,6 +6,7 @@ import logging
 import secrets
 import asyncio
 import sqlite3
+from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
 
@@ -1137,7 +1138,9 @@ async def admin_promos(request: Request):
             try: reward=int(body.get("reward_gold",0)); limit=int(body.get("max_uses",0))
             except (TypeError,ValueError): raise HTTPException(400,"Награда и лимит должны быть числами")
             if not code or not code.replace("_","").isalnum() or reward<=0 or limit<0: raise HTTPException(400,"Проверь код, награду и лимит")
-            expires=str(body.get("expires_at","")).strip() or None
+            expires_raw=str(body.get("expires_at","")).strip()
+            expires=datetime.fromisoformat(expires_raw.replace("Z","+00:00")) if expires_raw else None
+            if expires and expires.tzinfo is None: expires=expires.replace(tzinfo=timezone.utc)
             if promo_id:
                 await db.execute("UPDATE promo_codes SET code=$1,reward_gold=$2,max_uses=$3,expires_at=$4,enabled=$5 WHERE id=$6",code,str(reward),limit,expires,bool(body.get("enabled",True)),promo_id)
             else:
