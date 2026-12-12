@@ -621,27 +621,38 @@ async def crash_state(request: Request):
     if (await runtime_setting("game_crash_enabled", "true")).lower() != "true":
         raise HTTPException(403, "Crash временно отключён администрацией")
     async with pool.acquire() as db:
-        async with db.transaction():
-            current = await advance_crash_round(db)
-            wager = await db.fetchrow("SELECT * FROM crash_bets WHERE round_id=$1 AND telegram_id=$2",
-                current["id"], telegram_id)
-            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1", telegram_id)
-            now = await db.fetchval("SELECT clock_timestamp()")
-            multiplier = 1.0
-            elapsed = 0.0
-            if current["status"] == "running":
-                elapsed = max(0.0, (now - current["started_at"]).total_seconds())
-                multiplier = min(float(current["crash_at"]), crash_multiplier(current["started_at"], now))
-            remaining = max(0.0, (current["betting_ends_at"] - now).total_seconds()) if current["status"] == "betting" else 0.0
-            return {"round_id": current["id"], "status": current["status"],
-                "betting_remaining": round(remaining, 2), "multiplier": multiplier,
-                "elapsed": round(elapsed, 2),
-                "crash_at": float(current["crash_at"]) if current["status"] == "crashed" else None,
-                "bet": ({"status": wager["status"], "amount": gold_to_int(wager["bet"]),
-                    "payout": gold_to_int(wager["payout"]), "net": gold_to_int(wager["net"]),
-                    "cashout_multiplier": float(wager["cashout_multiplier"]) if wager["cashout_multiplier"] else None}
-                    if wager else None),
-                "balance": str(gold_to_int(player["gold"])) if player else "0"}
+        # State polling is frequent. Avoid taking the global round-advance lock on
+        # every poll; acquire it only when a round actually needs a transition.
+        current = await db.fetchrow("SELECT * FROM crash_rounds ORDER BY id DESC LIMIT 1")
+        now = await db.fetchval("SELECT clock_timestamp()")
+        needs_advance = current is None or current["status"] == "crashed"
+        if current and current["status"] == "betting":
+            needs_advance = now >= current["betting_ends_at"]
+        elif current and current["status"] == "running":
+            crash_seconds = math.log(max(1.0, float(current["crash_at"]))) / CRASH_GROWTH_RATE
+            needs_advance = now >= current["started_at"] + timedelta(seconds=crash_seconds)
+        if needs_advance:
+            async with db.transaction():
+                current = await advance_crash_round(db)
+                now = await db.fetchval("SELECT clock_timestamp()")
+        wager = await db.fetchrow("SELECT * FROM crash_bets WHERE round_id=$1 AND telegram_id=$2",
+            current["id"], telegram_id)
+        player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1", telegram_id)
+        multiplier = 1.0
+        elapsed = 0.0
+        if current["status"] == "running":
+            elapsed = max(0.0, (now - current["started_at"]).total_seconds())
+            multiplier = min(float(current["crash_at"]), crash_multiplier(current["started_at"], now))
+        remaining = max(0.0, (current["betting_ends_at"] - now).total_seconds()) if current["status"] == "betting" else 0.0
+        return {"round_id": current["id"], "status": current["status"],
+            "betting_remaining": round(remaining, 2), "multiplier": multiplier,
+            "elapsed": round(elapsed, 2),
+            "crash_at": float(current["crash_at"]) if current["status"] == "crashed" else None,
+            "bet": ({"status": wager["status"], "amount": gold_to_int(wager["bet"]),
+                "payout": gold_to_int(wager["payout"]), "net": gold_to_int(wager["net"]),
+                "cashout_multiplier": float(wager["cashout_multiplier"]) if wager["cashout_multiplier"] else None}
+                if wager else None),
+            "balance": str(gold_to_int(player["gold"])) if player else "0"}
 
 
 @app.post("/api/crash/bet")
