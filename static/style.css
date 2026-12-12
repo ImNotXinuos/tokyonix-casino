@@ -1753,3 +1753,61 @@ html body[data-season="autumn"] :is(.season-choice.selected,.nav-item.active,.ma
 .radio-search input:focus{border-color:var(--accent,#d5a34d);box-shadow:0 0 0 3px rgba(213,163,77,.14)}
 .radio-search button{flex:0 0 auto;white-space:nowrap}
 @media(max-width:420px){.radio-search{gap:7px}.radio-search button{padding-left:10px;padding-right:10px;font-size:12px}}
+
+
+/* TOKYONIX UNIVERSAL LIQUID GLASS + LIVING SEASONAL BACKGROUND */
+:root{
+  --season-a:#a65cff;
+  --season-b:#54247c;
+  --season-c:#21142f;
+  --season-line:#8b62b2;
+  --season-glow:#a65cff66;
+  --season-ink:#f7f2ff;
+}
+body{
+  background-color:#090711;
+  background-image:
+    radial-gradient(ellipse at 18% 12%,color-mix(in srgb,var(--season-a) 30%,transparent),transparent 42%),
+    radial-gradient(ellipse at 88% 78%,color-mix(in srgb,var(--season-b) 35%,transparent),transparent 44%),
+    linear-gradient(125deg,var(--season-c) 0%,#090711 34%,var(--season-b) 68%,var(--season-c) 100%) !important;
+  background-size:180% 180%,180% 180%,320% 320%;
+  animation:tokyonix-liquid-gradient 24s ease-in-out infinite alternate;
+}
+@keyframes tokyonix-liquid-gradient{
+  0%{background-position:0% 0%,100% 100%,0% 50%}
+  50%{background-position:80% 20%,15% 75%,100% 50%}
+  100%{background-position:20% 100%,85% 0%,0% 50%}
+}
+/* Glass treatment is shared by the default theme and every seasonal theme. */
+button,select,[role="button"],
+.game-card,.market-item,.inventory-item,.history-row,.progress-card,.admin-stat,
+.nav-item,.season-choice,.market-filter,.admin-tab,.game-tab,.bet-adjust,
+.claim-reward,.small-action,.spin,.prefix-badge,.radio-genre,.radio-station,.radio-show-more{
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+  border-color:color-mix(in srgb,var(--season-a) 48%,#ffffff55);
+  box-shadow:
+    inset 0 1px 0 #ffffff55,
+    inset 0 -1px 0 #ffffff12,
+    0 5px 18px #0005,
+    0 0 0 1px color-mix(in srgb,var(--season-a) 13%,transparent);
+  transition:background .35s ease,border-color .3s ease,box-shadow .3s ease,transform .2s ease,filter .2s ease;
+}
+button,select,[role="button"],
+.game-card,.market-item,.inventory-item,.history-row,.progress-card,.admin-stat,
+.nav-item,.season-choice,.market-filter,.admin-tab,.game-tab,.bet-adjust,
+.claim-reward,.small-action,.spin,.radio-genre,.radio-station,.radio-show-more{
+  overflow:hidden;
+}
+button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{
+  transform:translateY(1px) scale(.985);
+  box-shadow:inset 0 2px 8px #0004,0 2px 8px #0004;
+}
+button:focus-visible,select:focus-visible,[role="button"]:focus-visible{
+  outline:2px solid var(--season-a);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  body{animation:none!important}
+  button,select,[role="button"]{transition:none!important}
+}
