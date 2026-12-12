@@ -1230,7 +1230,6 @@ $("refreshProgress").addEventListener("click",loadProgress);
 // OWNER ADMIN PANEL
 let adminPlayersCache = {};
 let adminItemsCache = {};
-let adminLoaded = false;
 function adminMessage(message, bad=false, success=false){
   const el=$("adminMessage"); if(!el)return;
   el.textContent=message; el.classList.toggle("error",bad); el.classList.toggle("success",success);
@@ -1246,7 +1245,6 @@ async function openAdminPanel(){
     adminMessage("Доступ подтверждён. Загружаем данные панели…");
     const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
     const failed=results.filter(x=>x.status==="rejected").length;
-    adminLoaded=true;
     adminMessage(failed?"Панель открыта, но часть разделов не загрузилась. Попробуй обновить их позже.":"Доступ подтверждён сервером. Панель владельца активна.",failed>0);
   }catch(e){
     let message=e.message||"Не удалось проверить доступ.";
