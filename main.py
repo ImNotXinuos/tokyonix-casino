@@ -665,7 +665,7 @@ async def crash_place_bet(request: Request):
         request_id = str(body.get("requestId", ""))
     except (TypeError, ValueError):
         raise HTTPException(400, "Проверь размер ставки")
-    min_bet = int(await runtime_setting("min_bet", str(MIN_BET)))
+    min_bet = 1
     max_bet = int(await runtime_setting("max_bet", str(MAX_BET)))
     if bet < min_bet or bet > max_bet:
         raise HTTPException(400, f"Ставка должна быть от {min_bet} до {max_bet:,} GOLD".replace(",", " "))
