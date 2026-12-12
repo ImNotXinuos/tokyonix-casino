@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let initData = "";
 let busy = false;
 let selectedGame = "roulette";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 
 async function api(path, payload = {}) {
@@ -25,7 +26,7 @@ async function loadProfileFeatures() {
 async function loadLeaders() {
   try {
     const data=await api("/api/leaderboard");
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row"><div><b>'+(i+1)+'. '+(p.first_name||p.username||"Игрок")+'</b><small>Уровень '+p.level+'</small></div><strong>'+fmt(p.gold)+' GOLD</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row"><div><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Уровень '+p.level+'</small></div><strong>'+fmt(p.gold)+' GOLD</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+e.message+'</p>'; }
 }
 async function loadTransactions() {
