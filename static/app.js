@@ -26,6 +26,14 @@ async function loadProfileFeatures() {
   try {
     const data=await api("/api/profile/stats");
     $("statGames").textContent=fmt(data.stats.games);
+    applyPlayerData(data.player);
+    if($("profileDisplayName"))$("profileDisplayName").textContent=data.player.first_name||data.player.username||"Игрок";
+    if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
+    if($("profileAvatar")){
+      $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
+      $("profileAvatar").style.borderColor=data.player.frame||"var(--season-line)";
+      $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";
+    }
     $("statWins").textContent=fmt(data.stats.wins);
     $("statWagered").textContent=fmt(data.stats.wagered)+" G";
     $("statNet").textContent=(BigInt(data.stats.net)>0n?"+":"")+fmt(data.stats.net)+" G";
