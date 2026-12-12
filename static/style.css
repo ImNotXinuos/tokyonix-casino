@@ -1085,3 +1085,8 @@ body[data-season] .season-effects:after{
 button.danger{border-color:#b34e60!important;color:#ff9aa8!important}
 #dailyCountdown{font-size:12px;text-align:center;color:var(--season-a)}
 #activityList{margin-top:12px}
+
+.ban-overlay{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:22px;background:#07050ddd;backdrop-filter:blur(12px)}
+.ban-overlay[hidden]{display:none}
+.ban-modal{width:min(440px,100%);padding:28px 22px;border:1px solid #b34e60;border-radius:22px;background:linear-gradient(145deg,#32121b,#120b16);box-shadow:0 20px 70px #000c;text-align:center}
+.ban-icon{font-size:42px}.ban-modal h2{color:#ff9aa8}.ban-modal p{line-height:1.55}
