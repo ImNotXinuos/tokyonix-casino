@@ -234,7 +234,7 @@ def validate_telegram_init_data(init_data: str, bot_token: str):
         return None
 
 
-async def authenticated_user(request: Request, allow_deleted: bool = False):
+async def authenticated_user(request: Request, allow_deleted: bool = False, allow_restricted: bool = False):
     try:
         body = await request.json()
     except Exception:
@@ -247,7 +247,7 @@ async def authenticated_user(request: Request, allow_deleted: bool = False):
         state = await pool.fetchrow("SELECT is_banned,is_deleted,ban_reason,ban_until FROM players WHERE telegram_id=$1", telegram_id)
         if state and state["is_deleted"] and not allow_deleted:
             raise HTTPException(403, "Аккаунт удалён. Восстановить его может только владелец.")
-        if state and state["is_banned"] and (not state["ban_until"] or state["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)):
+        if state and state["is_banned"] and not allow_restricted and (not state["ban_until"] or state["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)):
             raise HTTPException(403, state["ban_reason"] or "Доступ к аккаунту ограничен администрацией")
     return body, telegram_id
 
@@ -317,7 +317,7 @@ async def health():
 async def login(request: Request):
     if not BOT_TOKEN:
         raise HTTPException(503, "Bot is not configured")
-    body, telegram_id = await authenticated_user(request, allow_deleted=True)
+    body, telegram_id = await authenticated_user(request, allow_deleted=True, allow_restricted=True)
     user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
     async with pool.acquire() as db:
         await db.execute("""INSERT INTO players (telegram_id, username, first_name)
@@ -1160,9 +1160,11 @@ async def daily_showcase(request: Request):
         if count:
             day=await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
             offset=await db.fetchval("SELECT (EXTRACT(EPOCH FROM $1::date)::bigint / 86400) % $2",day,count)
-            row=await db.fetchrow("SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1",int(offset))
+            row=await db.fetchrow("""SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value,
+                EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$3 AND i.item_id=market_items.id) AS owned
+                FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1""",int(offset),None,telegram_id)
             if row:
-                item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"]}
+                item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"],"owned":bool(row["owned"])}
         leaders=await db.fetch("""WITH daily AS (
             SELECT telegram_id,SUM(net::numeric) AS net FROM (
                 SELECT telegram_id,net,created_at FROM slot_games
