@@ -2301,3 +2301,10 @@ body[data-season] .season-effects:after{animation-duration:10s!important}
 /* Avoid repaint churn while scrolling the leaderboard on mobile. */
 [data-screen="players"] .history-list{content-visibility:auto;contain-intrinsic-size:auto 220px;}
 [data-screen="players"] .leader-name-link{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;}
+
+
+/* Reliable touch interaction for player links on mobile. */
+#dailyLeaders .leader-name-link,#leaderList .leader-name-link{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;cursor:pointer;}
+#dailyLeaders .player-link-row,#leaderList .player-link-row{position:relative;}
+[data-screen="players"] .history-list{content-visibility:visible;}
+.admin-message.error{display:block;color:#ffb6b6;background:#4b182633;border:1px solid #a34a5b;border-radius:10px;padding:12px;line-height:1.45;}
