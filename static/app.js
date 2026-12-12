@@ -12,6 +12,10 @@ let currentPublicPlayerId = null;
 let currentGoldBalance = 0n;
 let crashPrefetchedState = null;
 let crashStateVersion = 0;
+// Initialize admin state before any UI handlers can call admin functions.
+let adminPlayersCache = {};
+let adminItemsCache = {};
+let adminPlayerOffset = 0;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 
@@ -1240,8 +1244,6 @@ $("refreshProgress").addEventListener("click",loadProgress);
 
 
 // OWNER ADMIN PANEL
-let adminPlayersCache = {};
-let adminItemsCache = {};
 function adminMessage(message, bad=false, success=false){
   const el=$("adminMessage"); if(!el)return;
   el.textContent=message; el.classList.toggle("error",bad); el.classList.toggle("success",success);
@@ -1279,7 +1281,6 @@ async function loadAdminOverview(){
     $("admRecent").innerHTML=d.recent.map(x=>'<div class="history-row"><div><b>'+esc(x.action)+'</b><small>'+esc(x.target_id||"Система")+' · '+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong>ЖУРНАЛ</strong></div>').join("")||'<p class="muted">Действий пока нет.</p>';
   }catch(e){adminMessage(e.message,true);}
 }
-let adminPlayerOffset=0;
 async function loadAdminPlayers(reset=true){
   try{
     const query=$("admPlayerQuery").value.trim();
