@@ -90,7 +90,7 @@
         <button class="admin-tab" data-admin-tab="economy">Экономика</button>
         <button class="admin-tab" data-admin-tab="market">Рынок</button>
         <button class="admin-tab" data-admin-tab="games">Игры</button>
-        <button class="admin-tab" data-admin-tab="audit">Журнал</button>
+        <button class="admin-tab" data-admin-tab="settings">Настройки</button>
       </nav>
       <p class="admin-message" id="adminMessage">Проверка прав владельца…</p>
       <div class="admin-section" data-admin-section="overview">
@@ -116,6 +116,9 @@
           <label>Опыт XP<input id="admXpInput" type="number" min="0" inputmode="numeric"></label>
           <label>Уровень<input id="admLevelInput" type="number" min="1" inputmode="numeric"></label>
           <label class="admin-check"><input id="admBannedInput" type="checkbox"> Заблокировать аккаунт</label>
+          <label class="admin-check"><input id="admVipInput" type="checkbox"> VIP-статус</label>
+          <button class="small-action" id="admPlayerTransactions">История операций игрока</button>
+          <div id="admPlayerTxList" class="history-list"></div>
           <button class="spin" id="admSavePlayer">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
         </div>
       </div>
@@ -149,7 +152,12 @@
         <p class="muted">Выключенная игра перестанет принимать новые ставки.</p>
         <div id="admGameList" class="admin-game-list"></div>
       </div>
-      <div class="admin-section" data-admin-section="audit" hidden>
+      <div class="admin-section" data-admin-section="settings" hidden>
+        <h3>Рассылка игрокам</h3>
+        <p class="muted">Сообщение будет отправлено всем пользователям, которые запускали Mini App и есть в базе.</p>
+        <textarea id="admBroadcastMessage" rows="4" maxlength="3500" placeholder="Текст объявления…"></textarea>
+        <button class="spin" id="admSendBroadcast">ОТПРАВИТЬ РАССЫЛКУ</button>
+        <p class="muted" id="admBroadcastResult"></p>
         <h3>Журнал действий администратора</h3>
         <button class="small-action" id="admRefreshAudit">Обновить журнал</button>
         <div id="admAuditList" class="history-list"><p class="muted">Загрузка…</p></div>
