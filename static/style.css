@@ -2170,3 +2170,11 @@ body[data-season="autumn"]::before{
 /* Keep seasonal ambient layers moving more briskly without stacking heavy filters. */
 body[data-season] .season-effects:before{animation-duration:12s!important}
 body[data-season] .season-effects:after{animation-duration:10s!important}
+
+/* Faster full-screen ambient background drift, stars and orbit rings. */
+.tokyonix-moving-bg::before{animation-duration:12s!important}
+.tokyonix-moving-bg::after{animation-duration:16s!important}
+.tokyonix-moving-bg i:nth-child(1){animation-duration:15s!important}
+.tokyonix-moving-bg i:nth-child(2){animation-duration:18s!important}
+.tokyonix-moving-bg i:nth-child(3){animation-duration:14s!important}
+#diceStage .dice-shadow{filter:none!important;box-shadow:0 3px 8px #0008}
