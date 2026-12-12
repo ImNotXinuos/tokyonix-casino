@@ -1101,7 +1101,10 @@ async def admin_market(request: Request):
     async with pool.acquire() as db:
         if action=="delete":
             item_id=int(body.get("id",0))
-            owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE item_id=$1)",item_id)
+            owned=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM player_inventory WHERE item_id=$1)
+                OR EXISTS(SELECT 1 FROM daily_showcase_days WHERE item_id=$1)
+                OR EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1)
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE offered_item_id=$1 OR requested_item_id=$1)""",item_id)
             if owned:
                 await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE id=$1",item_id)
             else:
