@@ -22,11 +22,11 @@ function nicknameColorPreview(value,caption="Так будет выглядет�
 }
 function safeImageUrl(value){
   const url=String(value||"").trim();
-  return /^(https?:\\/\\/|data:image\\/(?:png|jpe?g|gif|webp);base64,)/i.test(url)?esc(url):"";
+  return (url.startsWith("https://")||url.startsWith("http://")||/^data:image/i.test(url))?esc(url):"";
 }
 function cleanEffectValue(value,fallback=""){
   const effect=String(value||"").trim();
-  if(/<\\/?[a-z][\\s\\S]*?>/i.test(effect)||/^<!doctype/i.test(effect))return fallback;
+  if(effect.includes("<")&&effect.includes(">"))return fallback;
   return effect.slice(0,120);
 }
 function itemArtwork(item){
