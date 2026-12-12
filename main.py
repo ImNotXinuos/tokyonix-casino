@@ -901,11 +901,11 @@ async def market_list(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
-            m.item_type,m.effect_value,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
+            m.item_type,m.effect_value,m.image_url,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
             FROM market_items m WHERE m.enabled=TRUE ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
-        "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],
+        "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],
         "owned":bool(r["owned"])} for r in rows]}
 
 
@@ -952,7 +952,7 @@ async def inventory_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
-        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,
+        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,
             i.acquired_at,p.avatar,p.profile_frame,p.nickname_color
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             JOIN players p ON p.telegram_id=i.telegram_id
@@ -964,7 +964,7 @@ async def inventory_list(request: Request):
         kind=r["item_type"]
         current={"avatar":r["avatar"],"frame":r["profile_frame"],"nickname_color":r["nickname_color"]}.get(kind,"")
         items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],
-            "type":kind,"effect_value":r["effect_value"],"equipped":bool(r["effect_value"] and current==r["effect_value"]),
+            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"equipped":bool(r["effect_value"] and current==r["effect_value"]),
             "acquired_at":r["acquired_at"].isoformat()})
     return {"items":items,"active":active}
 
