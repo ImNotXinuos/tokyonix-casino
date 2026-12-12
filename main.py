@@ -130,6 +130,7 @@ async def init_db():
             rarity TEXT NOT NULL DEFAULT 'Обычный', enabled BOOLEAN NOT NULL DEFAULT TRUE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS item_type TEXT NOT NULL DEFAULT 'collectible'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
         await db.execute("""CREATE TABLE IF NOT EXISTS player_inventory (
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
@@ -1012,6 +1013,8 @@ async def admin_market(request: Request):
             rarity=str(body.get("rarity","Обычный")).strip()[:40]
             item_type=str(body.get("item_type","collectible")).strip()
             effect_value=str(body.get("effect_value","")).strip()[:120]
+            image_url=str(body.get("image_url","")).strip()[:1000]
+            if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
             if item_type not in {"avatar","frame","nickname_color","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
             if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
                 raise HTTPException(400,"Для рамки и цвета ника укажи HEX-цвет, например #ffcc66")
@@ -1020,12 +1023,12 @@ async def admin_market(request: Request):
             enabled=bool(body.get("enabled",True))
             if not name or gold<0 or stars<0: raise HTTPException(400,"Проверь название и цены")
             if item_id:
-                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,updated_at=NOW() WHERE id=$9""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,item_id)
+                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,updated_at=NOW() WHERE id=$10""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,item_id)
             else:
-                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value) VALUES($1,$2,$3,$4,$5,$6,$7,$8)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value)
+                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url)
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
-        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value FROM market_items ORDER BY id DESC")
-    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"]} for r in rows]}
+        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url FROM market_items ORDER BY id DESC")
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"]} for r in rows]}
 
 
 @app.post("/api/admin/broadcast")
@@ -1192,11 +1195,11 @@ async def daily_showcase(request: Request):
         if count:
             day=await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
             offset=await db.fetchval("SELECT (EXTRACT(EPOCH FROM $1::date)::bigint / 86400) % $2",day,count)
-            row=await db.fetchrow("""SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value,
+            row=await db.fetchrow("""SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value,image_url,
                 EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=market_items.id) AS owned
                 FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1""",int(offset),telegram_id)
             if row:
-                item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"],"owned":bool(row["owned"])}
+                item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"],"image_url":row["image_url"],"owned":bool(row["owned"])}
         leaders=await db.fetch("""WITH daily AS (
             SELECT telegram_id,SUM(net::numeric) AS net FROM (
                 SELECT telegram_id,net,created_at FROM slot_games
