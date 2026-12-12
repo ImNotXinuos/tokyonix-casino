@@ -713,7 +713,7 @@ async def crash_cashout(request: Request):
                 raise HTTPException(409, "Слишком поздно — раунд уже закончился")
             if current["id"] != round_id or current["status"] != "running":
                 raise HTTPException(409, "Вывод станет доступен после начала раунда")
-            now = await db.fetchval("SELECT NOW()")
+            now = await db.fetchval("SELECT clock_timestamp()")
             multiplier = min(float(current["crash_at"]), crash_multiplier(current["started_at"], now))
             payout = int(gold_to_int(wager["bet"]) * multiplier)
             net = payout - gold_to_int(wager["bet"])
