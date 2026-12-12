@@ -453,3 +453,89 @@ button,.nav-item svg{touch-action:manipulation}
   .screen-enter,.screen-exit{animation:none!important}
   .season-effects:before,.season-effects:after{animation:none!important}
 }
+
+
+/* SPRING REWORK — a soft flowering garden, deliberately unlike the tropical summer sea */
+body[data-season="spring"]{
+  --season-a:#f3a6c8;--season-b:#a8c98b;--season-c:#fff0f5;
+  --season-line:#d99ab9;--season-glow:#f4a8cc44;--season-ink:#51354b;
+  background-color:#f8eaf1;
+  background-image:
+    radial-gradient(ellipse at 12% 8%,#f6c6d955 0,transparent 34%),
+    radial-gradient(ellipse at 88% 20%,#c9ddb877 0,transparent 32%),
+    radial-gradient(ellipse at 50% 75%,#fff6dc88 0,transparent 48%),
+    linear-gradient(180deg,#f8eaf1 0%,#f2e6ee 52%,#e8e8d9 100%);
+}
+body[data-season="spring"] .app-shell{color:#51354b}
+body[data-season="spring"] .welcome .eyebrow,
+body[data-season="spring"] .balance-label{color:#98627f}
+body[data-season="spring"] .muted,
+body[data-season="spring"] .balance-foot{color:#82677c}
+body[data-season="spring"] .balance-card,
+body[data-season="spring"] .slot-panel,
+body[data-season="spring"] .game-panel,
+body[data-season="spring"] .profile-tools,
+body[data-season="spring"] .setting-card,
+body[data-season="spring"] .market-hero,
+body[data-season="spring"] .history-row,
+body[data-season="spring"] .progress-card{
+  color:#51354b;
+  background:linear-gradient(145deg,#fff8fbf2,#f4e3edee 70%,#e8efdf);
+  border:1px solid #e3b4ca;
+  box-shadow:0 10px 28px #a76e8b20,inset 0 1px 0 #fff;
+}
+body[data-season="spring"] .balance-card{background:linear-gradient(120deg,#f7dce9,#fff8f4 72%,#e4efd9)}
+body[data-season="spring"] .balance-card:after{border-color:#b77c9a22;box-shadow:0 0 0 20px #b77c9a0c,0 0 0 40px #b77c9a08}
+body[data-season="spring"] .spin,
+body[data-season="spring"] .game-tab.active{
+  color:#fff9fc;
+  background-image:linear-gradient(110deg,#e9a6c5,#c985aa 58%,#9ab887);
+  border-color:#d58eaf;
+  box-shadow:0 5px 16px #c985aa44,inset 0 1px 0 #fff9;
+}
+body[data-season="spring"] button:not(.spin):not(.game-tab.active),
+body[data-season="spring"] select{
+  color:#65475b;
+  background-color:#fff6fa;
+  border-color:#dfb3c8;
+}
+body[data-season="spring"] .reels div,
+body[data-season="spring"] .stats-grid>div,
+body[data-season="spring"] .progress-track,
+body[data-season="spring"] .paytable div{
+  color:#65475b;background:linear-gradient(145deg,#fffafd,#f0e2ec);border-color:#e4c1d2;
+}
+body[data-season="spring"] .nav-item{color:#76536b}
+body[data-season="spring"] .nav-item.active{color:#fff;background:linear-gradient(120deg,#d994b6,#a9bd91)}
+body[data-season="spring"] .bottom-nav{background:rgba(255,246,250,.97)!important;border:1px solid #e5bfd1!important;box-shadow:0 8px 26px #8f5c762b!important}
+body[data-season="spring"] .season-choice{color:#68495e}
+body[data-season="spring"] .season-choice.selected{background:linear-gradient(120deg,#f3c5d9,#dce9cf)}
+body[data-season="spring"] footer{color:#987c91}
+body[data-season="spring"] .season-effects:before{
+  inset:-15% -8% 0;
+  background-image:
+    radial-gradient(ellipse 7px 13px at 30px 35px,#f6bfd7e8 96%,transparent),
+    radial-gradient(ellipse 6px 12px at 36px 29px,#fff0f6 96%,transparent),
+    radial-gradient(ellipse 5px 10px at 120px 112px,#e9a9c8e8 96%,transparent),
+    radial-gradient(ellipse 4px 9px at 126px 106px,#fff5f8 96%,transparent),
+    radial-gradient(ellipse 3px 3px at 34px 32px,#e6c46b 96%,transparent),
+    radial-gradient(ellipse 3px 3px at 124px 109px,#e6c46b 96%,transparent);
+  background-size:190px 210px;
+  opacity:.75;
+  animation:springGardenFall 24s linear infinite;
+}
+body[data-season="spring"] .season-effects:after{
+  content:"";position:absolute;inset:0;
+  background-image:
+    radial-gradient(ellipse 2px 5px at 22px 40px,#fff9 98%,transparent),
+    radial-gradient(ellipse 2px 5px at 100px 120px,#f2c5d8 98%,transparent),
+    radial-gradient(circle at 65px 75px,#fff8 0 1px,transparent 2px);
+  background-size:155px 175px;opacity:.5;
+  animation:springGardenGlint 17s ease-in-out infinite alternate;
+}
+@keyframes springGardenFall{
+  0%{transform:translate3d(-2%,-12%,0) rotate(-3deg)}
+  50%{transform:translate3d(3%,22%,0) rotate(4deg)}
+  100%{transform:translate3d(-3%,52%,0) rotate(-3deg)}
+}
+@keyframes springGardenGlint{from{transform:translateY(-2%)}to{transform:translateY(12%)}}
