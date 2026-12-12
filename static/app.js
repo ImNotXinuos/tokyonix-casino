@@ -120,11 +120,25 @@ async function equipInventoryItem(id,button){
   catch(e){button.textContent=e.message;button.disabled=false;}
 }
 
-async function loadTransactions() {
-  try {
-    const data=await api("/api/transactions");
-    $("transactionList").innerHTML=data.transactions.map(t=>'<div class="history-row"><div><b>'+esc(t.description)+'</b><small>'+new Date(t.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(t.amount>=0?"positive":"negative")+'">'+(t.amount>0?"+":"")+fmt(t.amount)+' G</strong></div>').join("")||'<p class="muted">Операций пока нет.</p>';
-  } catch(e) { $("transactionList").innerHTML='<p class="muted">'+e.message+'</p>'; }
+let activityCategory="all";
+async function loadActivity(){
+  try{
+    const d=await api("/api/activity",{category:activityCategory,date_from:$("activityFrom").value,date_to:$("activityTo").value});
+    $("activityList").innerHTML=d.items.map(x=>'<div class="history-row"><div><b>'+esc(x.description)+'</b><small>'+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong class="'+(Number(x.amount)>=0?"positive":"negative")+'">'+(Number(x.amount)>0?"+":"")+fmt(x.amount)+' G</strong></div>').join("")||'<p class="muted">За выбранный период операций нет.</p>';
+  }catch(e){$("activityList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadTransactions(){return loadActivity();}
+async function loadDailyShowcase(){
+  try{
+    const d=await api("/api/daily-showcase");
+    if(d.item){
+      const p=d.item, owned=marketItemsCache.some(x=>x.id===p.id&&x.owned);
+      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+esc(p.type==="avatar"?(p.effect_value||"🎁"):"✦")+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p><div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+(owned?'<span class="claimed-tag">Уже в инвентаре</span>':'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>')+'</div></article>';
+    }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
+    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<button class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</b><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></button>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
+    const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
+    tick();if(window.dailyTimer)clearInterval(window.dailyTimer);window.dailyTimer=setInterval(tick,1000);
+  }catch(e){$("dailyItem").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
 function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`; }
@@ -147,10 +161,12 @@ async function boot() {
   try {
     const data=await api("/api/login"); const p=data.player;
     if(data.is_admin){$("adminEntry").hidden=false;}
+    if(data.account_deleted){$("status").textContent="Этот аккаунт удалён. Восстановить его может только владелец.";return;}
+    if(data.banned){$("status").textContent="Аккаунт заблокирован: "+(data.ban_reason||"причина не указана");return;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
-    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory()]);
+    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity()]);
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
@@ -217,6 +233,7 @@ document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.tab==="inventory")loadInventory();if(b.dataset.tab==="activity")loadActivity();}));
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
 $("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
@@ -247,7 +264,13 @@ $("dailyClaim").addEventListener("click",async()=>{
   finally { $("dailyClaim").disabled=false; }
 });
 $("loadLeaders").addEventListener("click",loadLeaders);
-$("loadTransactions").addEventListener("click",loadTransactions);
+$("refreshActivity").addEventListener("click",loadActivity);
+document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
+$("openSettings").addEventListener("click",()=>{setScreen("profile");document.querySelector(".settings-screen")?.scrollIntoView({behavior:"smooth"});});
+$("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
+$("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
+$("dailyItem").addEventListener("click",async event=>{const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
+$("dailyLeaders").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("refreshProgress").addEventListener("click",loadProgress);
 
 
@@ -264,7 +287,7 @@ async function openAdminPanel(){
     await api("/api/admin/check");
     setScreen("admin");
     adminMessage("Доступ подтверждён сервером. Панель владельца активна.");
-    await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit()]);
+    await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
     adminLoaded=true;
   }catch(e){adminMessage(e.message,true);alert(e.message);}
 }
@@ -404,3 +427,21 @@ $("admSaveItem").addEventListener("click",saveAdminItem);
 $("admNewItem").addEventListener("click",resetAdminItem);
 $("admRefreshAudit").addEventListener("click",loadAdminAudit);
 $("admSendBroadcast").addEventListener("click",sendAdminBroadcast);
+
+
+async function loadAdminDeleted(){
+  try{
+    const d=await api("/api/admin/deleted-accounts");
+    $("admDeletedList").innerHTML=d.players.map(p=>'<div class="history-row"><div><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+' · Telegram '+p.telegram_id+'</small></div><button class="small-action" data-restore-account="'+p.telegram_id+'">Восстановить</button></div>').join("")||'<p class="muted">Удалённых аккаунтов нет.</p>';
+  }catch(e){$("admDeletedList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadAdminPromos(){
+  try{
+    const d=await api("/api/admin/promos");
+    $("admPromoList").innerHTML=d.promos.map(p=>'<div class="history-row"><div><b>'+esc(p.code)+'</b><small>+'+fmt(p.reward_gold)+' GOLD · '+p.used_count+'/'+(p.max_uses||"∞")+' · '+(p.enabled?"активен":"выключен")+'</small></div><button class="small-action" data-promo-toggle="'+p.id+'">'+(p.enabled?"Выключить":"Включить")+'</button></div>').join("")||'<p class="muted">Промокодов пока нет.</p>';
+  }catch(e){$("admPromoList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+$("admLoadDeleted").addEventListener("click",loadAdminDeleted);
+$("admDeletedList").addEventListener("click",async event=>{const b=event.target.closest("[data-restore-account]");if(!b)return;if(!confirm("Восстановить аккаунт и прежний прогресс?"))return;try{await api("/api/admin/account/restore",{telegram_id:Number(b.dataset.restoreAccount)});await loadAdminDeleted();adminMessage("Аккаунт восстановлен.");}catch(e){adminMessage(e.message,true);}});
+$("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
+$("admPromoList").addEventListener("click",async event=>{const b=event.target.closest("[data-promo-toggle]");if(!b)return;try{await api("/api/admin/promos",{action:"toggle",id:Number(b.dataset.promoToggle)});await loadAdminPromos();}catch(e){adminMessage(e.message,true);}});
