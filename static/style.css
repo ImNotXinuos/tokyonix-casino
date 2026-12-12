@@ -693,3 +693,88 @@ body[data-season="summer"] .season-effects:after{
 }
 @keyframes summerBreeze{from{transform:translate3d(-1%,-1%,0)}to{transform:translate3d(2%,2%,0)}}
 @media(prefers-reduced-motion:reduce){body[data-season="summer"] .season-effects:before,body[data-season="summer"] .season-effects:after{animation:none!important}}
+
+
+/* SEASONAL FRAME + GLASS EDGE FINISH */
+.balance-card,.slot-panel,.game-panel,.profile-tools,.setting-card,.market-hero,
+.game-card,.history-row,.progress-card,.stats-grid>div,.market-preview>div{
+  position:relative;
+  border-radius:22px;
+  border:1px solid color-mix(in srgb,var(--season-line) 78%,#e8f7ff 22%);
+  box-shadow:0 16px 38px #0008,inset 0 1px 0 #ffffff24,
+    inset 0 0 0 1px #ffffff08,0 0 22px color-mix(in srgb,var(--season-glow) 38%,transparent);
+  backdrop-filter:blur(14px) saturate(125%);
+  -webkit-backdrop-filter:blur(14px) saturate(125%);
+}
+.balance-card:before,.slot-panel:before,.game-panel:before,.profile-tools:before,
+.setting-card:before,.market-hero:before,.game-card:before,.history-row:before,.progress-card:before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,#ffffff18,transparent 24%,transparent 72%,#ffffff08);
+  box-shadow:inset 0 1px 0 #ffffff30,inset 1px 0 0 #ffffff12;
+}
+.bottom-nav{
+  border:1px solid color-mix(in srgb,var(--season-line) 72%,#eafaff 28%)!important;
+  box-shadow:0 15px 40px #000b,inset 0 1px 0 #ffffff30,0 0 24px var(--season-glow)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+/* Decorative seasonal frame stays at the screen edges and never blocks taps. */
+.app-shell:after{
+  content:"";position:fixed;inset:0;z-index:3;pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--season-line) 38%,transparent);
+  box-shadow:inset 0 0 28px color-mix(in srgb,var(--season-glow) 24%,transparent);
+  opacity:.9;
+}
+body[data-season="winter"] .app-shell:after{
+  border:0;
+  background-image:
+    radial-gradient(circle at 8% 2%,#fff 0 1.4px,transparent 2.4px),
+    radial-gradient(circle at 23% 1.5%,#bdeeff 0 1.8px,transparent 2.8px),
+    radial-gradient(circle at 48% 2.2%,#fff 0 1.5px,transparent 2.5px),
+    radial-gradient(circle at 72% 1.4%,#bdeeff 0 1.8px,transparent 2.8px),
+    radial-gradient(circle at 91% 2%,#fff 0 1.5px,transparent 2.5px),
+    radial-gradient(ellipse at 50% 0%,#8bdfff33 0,transparent 44%),
+    linear-gradient(90deg,#b8eaff55,transparent 5%,transparent 95%,#b8eaff55);
+  background-size:100% 100%; 
+  filter:drop-shadow(0 0 5px #8bdfff99);
+}
+/* Tiny warm bulbs draped along the upper edge; snowy fir silhouettes frame both sides. */
+body[data-season="winter"] .app-shell:before{
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='150' viewBox='0 0 420 150'%3E%3Cpath d='M-10 15 Q95 75 210 24 T430 18' fill='none' stroke='%23b9eaff' stroke-width='2' stroke-opacity='.8'/%3E%3Cg stroke='%23b9eaff' stroke-width='1.5'%3E%3Cpath d='M35 42v12M105 54v12M176 44v12M247 43v12M318 47v12M386 35v12'/%3E%3C/g%3E%3Cg fill='%23ffe6a1' stroke='%23fff4d2' stroke-width='1'%3E%3Ccircle cx='35' cy='58' r='4'/%3E%3Ccircle cx='105' cy='66' r='4'/%3E%3Ccircle cx='176' cy='56' r='4'/%3E%3Ccircle cx='247' cy='55' r='4'/%3E%3Ccircle cx='318' cy='59' r='4'/%3E%3Ccircle cx='386' cy='47' r='4'/%3E%3C/g%3E%3Cg fill='%23c9efff' fill-opacity='.78' stroke='%23e8f9ff' stroke-opacity='.8'%3E%3Cpath d='M0 150L0 75 13 95 5 91 19 111 9 106 26 127 14 122 30 150Z'/%3E%3Cpath d='M420 150L420 75 407 95 415 91 401 111 411 106 394 127 406 122 390 150Z'/%3E%3C/g%3E%3Cg stroke='%23e7f8ff' stroke-opacity='.8' stroke-width='2' fill='none'%3E%3Cpath d='M8 105l24 8m-20-20 23 8m-24 18 27 9M412 105l-24 8m20-20-23 8m24 18-27 9'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-size:100% 150px;background-position:top center;
+  opacity:.95;z-index:4;pointer-events:none;
+}
+body[data-season="winter"] .season-effects:before,
+body[data-season="winter"] .season-effects:after{z-index:1}
+body[data-season="winter"] .app-shell:after{box-shadow:inset 0 0 34px #80dfff33,inset 0 0 5px #d9f6ff66}
+body[data-season="spring"] .app-shell:after{
+  border:0;box-shadow:inset 0 0 34px #e995bf22;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='500' viewBox='0 0 220 500'%3E%3Cg fill='%238dbb7a' fill-opacity='.5' stroke='%23c4dfa8' stroke-opacity='.55'%3E%3Cpath d='M0 0Q55 65 15 130Q65 115 80 165Q18 190 0 145Z'/%3E%3Cpath d='M0 185Q65 220 20 285Q72 265 92 320Q25 345 0 300Z'/%3E%3Cpath d='M220 0Q165 65 205 130Q155 115 140 165Q202 190 220 145Z'/%3E%3Cpath d='M220 185Q155 220 200 285Q148 265 128 320Q195 345 220 300Z'/%3E%3C/g%3E%3C/svg%3E") repeat-y left top/110px 250px,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='500' viewBox='0 0 220 500'%3E%3Cg fill='%23d98eb6' fill-opacity='.65'%3E%3Ccircle cx='25' cy='85' r='6'/%3E%3Ccircle cx='195' cy='210' r='6'/%3E%3Ccircle cx='30' cy='350' r='5'/%3E%3C/g%3E%3C/svg%3E") repeat-y right top/110px 250px;
+  opacity:.7;
+}
+body[data-season="summer"] .app-shell:after{
+  border:0;box-shadow:inset 0 0 42px #28c6b833;
+  background:
+  radial-gradient(ellipse at 0% 15%,#4bbd8066 0 4%,transparent 13%),
+  radial-gradient(ellipse at 100% 28%,#4bbd8066 0 4%,transparent 13%),
+  radial-gradient(ellipse at 0% 75%,#e9b65b55 0 3%,transparent 12%),
+  radial-gradient(ellipse at 100% 82%,#e9b65b55 0 3%,transparent 12%);
+}
+body[data-season="autumn"] .app-shell:after{
+  border:0;box-shadow:inset 0 0 38px #c8783830;
+  background:
+  radial-gradient(ellipse at 0% 12%,#bd713b88 0 3%,transparent 12%),
+  radial-gradient(ellipse at 100% 30%,#d89a4e77 0 3%,transparent 12%),
+  radial-gradient(ellipse at 0% 68%,#9a552f77 0 3%,transparent 12%),
+  radial-gradient(ellipse at 100% 88%,#d89a4e77 0 3%,transparent 12%);
+}
+@media(max-width:420px){
+  body[data-season="winter"] .app-shell:before{background-size:100% 112px}
+  .app-shell:after{opacity:.68}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-season="winter"] .season-effects:before,
+  body[data-season="winter"] .season-effects:after{animation:none!important}
+}
