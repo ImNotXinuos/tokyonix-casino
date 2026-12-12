@@ -150,61 +150,78 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"uptempo",searchTags:["uptempo","uptempo hardcore"],matchAny:["uptempo"],excludeAny:["hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
-  {id:"hardcore",searchTags:["hardcore","gabber"],matchAny:["hardcore","gabber"],excludeAny:["uptempo","hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
-  {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],matchAny:["jumpstyle","hardstyle","frenchcore"],excludeAny:["uptempo","chill","chillout","lofi","ambient"]},
-  {id:"phonk",searchTags:["phonk","house phonk","aggressive phonk","hard phonk","drift phonk"],matchAny:["phonk"],excludeAny:["chill","chillout","lofi","ambient","lo-fi"],preferAny:["house","aggressive","hard","drift"]}
+  {id:"uptempo",searchTags:["uptempo"],matchTags:["uptempo"],excludeTags:["hardstyle","jumpstyle","frenchcore","hardcore","gabber","chill","chillout","lofi","ambient"]},
+  {id:"hardcore",searchTags:["hardcore","gabber"],matchTags:["hardcore","gabber"],excludeTags:["uptempo","hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
+  {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],matchTags:["jumpstyle","hardstyle","frenchcore"],excludeTags:["uptempo","hardcore","gabber","chill","chillout","lofi","ambient"]},
+  {id:"phonk",searchTags:["phonk"],matchTags:["phonk"],excludeTags:["chill","chillout","lofi","ambient","lo-fi"],preferTags:["house","aggressive","hard","drift"]}
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
+function normalizeRadioWords(value){
+  return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean).map(word=>({
+    dnb:"drum", "drumandbass":"drum", "drum-bass":"drum", "hardstyle":"hardstyle",
+    "uptempo":"uptempo", "gabber":"gabber", "phonk":"phonk"
+  }[word]||word));
+}
+function getRadioTagWords(station){
+  return new Set(String(station.tags||"").split(",").flatMap(tag=>normalizeRadioWords(tag)));
+}
+function isRadioStationPlayable(station){
+  if(!station||!station.stationuuid||typeof station.url_resolved!=="string")return false;
+  if(!station.url_resolved.startsWith("https://")||Number(station.lastcheckok)!==1)return false;
+  if(Number(station.bitrate)>0&&Number(station.bitrate)<32)return false;
+  return true;
+}
 function ensureRadioStations(){if(!radioLoadedGenre||!radioStationCache.size)loadRadioStations(radioGenre);}
 async function loadRadioStations(genre,customQuery=""){
   const host=$("radioStations");if(!host)return;
-  if(radioLoadedGenre===genre&&radioStationCache.size){renderRadioStations();return;}
-  const token=++radioLoadToken,config=RADIO_GENRES.find(x=>x.id===genre)||RADIO_GENRES[0],query=String(customQuery||"").trim().toLowerCase(),searchTags=query?[query]:config.searchTags;
-  radioShowAllStations=false;
-  radioSearchMode=!!query;radioSearchQuery=query;
-  host.innerHTML='<p class="muted radio-loading">Ищем подходящие радиостанции…</p>';
+  const query=String(customQuery||"").trim().toLowerCase();
+  const cacheKey=query?"search:"+query:genre;
+  if(radioLoadedGenre===cacheKey&&radioStationCache.size){radioSearchMode=!!query;radioSearchQuery=query;renderRadioStations();return;}
+  const token=++radioLoadToken,config=RADIO_GENRES.find(x=>x.id===genre)||RADIO_GENRES[0];
+  const searchTags=query?normalizeRadioWords(query):config.searchTags;
+  radioShowAllStations=false;radioSearchMode=!!query;radioSearchQuery=query;
+  host.innerHTML='<p class="muted radio-loading">Ищем станции с точным совпадением жанра…</p>';
   radioStationCache=new Map();
   const servers=["https://de1.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json","https://all.api.radio-browser.info/json"];
   let stations=[],lastError=null,loadedAny=false;
   for(const base of servers){
     try{
-      const batches=await Promise.all(searchTags.map(async tag=>{
-        const params=new URLSearchParams({tag,hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
-        const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"}});
+      const batches=await Promise.all([...new Set(searchTags)].map(async tag=>{
+        const params=new URLSearchParams({tag,tagExact:"true",hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
+        const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
         if(!response.ok)throw new Error("Каталог временно недоступен");
-        const data=await response.json();
-        return Array.isArray(data)?data:[];
+        const data=await response.json();return Array.isArray(data)?data:[];
       }));
-      stations=batches.flat();
-      loadedAny=true;
-      break;
+      stations=batches.flat();loadedAny=true;break;
     }catch(error){lastError=error;}
   }
   if(token!==radioLoadToken)return;
   const unique=[...new Map(stations.filter(s=>s&&s.stationuuid).map(s=>[String(s.stationuuid),s])).values()];
-  const playable=unique.filter(s=>{
-    if(typeof s.url_resolved!=="string"||!s.url_resolved.startsWith("https://")||Number(s.lastcheckok)===0)return false;
-    const tags=String(s.tags||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    const searchable=tags.join(" ")+" "+String(s.name||"").toLowerCase();
-    if(query){const terms=query.split(/\s+/).filter(Boolean);return terms.every(term=>searchable.includes(term));}
-    const matches=config.matchAny.some(term=>searchable.includes(term));
-    const excluded=config.excludeAny.some(term=>tags.some(tag=>tag===term)||searchable.includes(term));
+  const queryWords=normalizeRadioWords(query);
+  const playable=unique.filter(station=>{
+    if(!isRadioStationPlayable(station))return false;
+    const tagWords=getRadioTagWords(station);
+    const nameWords=new Set(normalizeRadioWords(station.name));
+    if(query){
+      // Every entered word must be present as a complete tag/name word; no substring matches.
+      return queryWords.length>0&&queryWords.every(word=>tagWords.has(word)||nameWords.has(word));
+    }
+    const matches=config.matchTags.some(tag=>tagWords.has(tag));
+    const excluded=config.excludeTags.some(tag=>tagWords.has(tag));
     return matches&&!excluded;
   }).sort((a,b)=>{
-    const score=s=>{
-      const tags=String(s.tags||"").toLowerCase();
-      const preferred=config.preferAny||[];
-      const preference=preferred.reduce((n,term)=>n+(tags.includes(term)?1:0),0);
-      return preference*100000+Number(s.clickcount||0);
+    const score=station=>{
+      const tags=getRadioTagWords(station);
+      const preferred=(config.preferTags||[]).reduce((sum,tag)=>sum+(tags.has(tag)?1:0),0);
+      return preferred*100000+Number(station.clickcount||0);
     };
     return score(b)-score(a);
   });
   if(!loadedAny)stations=[];
-  playable.forEach(s=>radioStationCache.set(String(s.stationuuid),s));
-  radioLoadedGenre=query?"search:"+query:genre;
+  playable.forEach(station=>radioStationCache.set(String(station.stationuuid),station));
+  radioLoadedGenre=cacheKey;
   if(!playable.length){
-    host.innerHTML=query?'<p class="muted">По этому жанру пока не нашли подходящие радиостанции. Попробуй другое название.</p>':'<p class="muted">Пока не нашли доступные HTTPS-потоки для этой категории. Попробуй позже.</p>';
+    host.innerHTML=query?'<p class="muted">Точных совпадений пока нет. Попробуй более короткое название жанра.</p>':'<p class="muted">Пока не нашли проверенные HTTPS-станции для этой категории. Попробуй позже.</p>';
     if(lastError)host.innerHTML+='<small class="radio-source-note">Каталог радиостанций сейчас не отвечает.</small>';
     return;
   }
