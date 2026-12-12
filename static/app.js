@@ -2,10 +2,8 @@ const tg = window.Telegram?.WebApp;
 const $ = (id) => document.getElementById(id);
 let initData = "";
 let busy = false;
-const fmt = n => {
-  try { return BigInt(String(n)).toLocaleString("ru-RU"); }
-  catch { return "0"; }
-};
+let selectedGame = "roulette";
+const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 
 async function api(path, payload = {}) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
@@ -14,49 +12,77 @@ async function api(path, payload = {}) {
   return data;
 }
 function showBalance(n) { $("gold").textContent = fmt(n); }
-function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
+function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
+function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`; }
 
 async function loadHistory() {
   try {
-    const data = await api("/api/slots/history");
-    const box = $("historyList");
-    if (!data.games.length) { box.innerHTML='<p class="muted">История появится после первой игры.</p>'; return; }
-    box.innerHTML = data.games.map(g => `<div class="history-row"><div><b>${g.symbols.join(" ")}</b><small>Ставка ${fmt(g.bet)} GOLD · ${g.multiplier ? `x${g.multiplier}` : "Без комбинации"}</small></div><strong class="${g.net>0?'positive':'negative'}">${g.net>0?'+':''}${fmt(g.net)} GOLD</strong></div>`).join("");
+    const [slots, games] = await Promise.all([api("/api/slots/history"), api("/api/games/history")]);
+    const rows = [
+      ...slots.games.map(g=>({name:"🎰 Слоты",bet:g.bet,net:g.net,label:g.symbols.join(" ")})),
+      ...games.games.map(g=>({name:({roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip"})[g.game]||g.game,bet:g.bet,net:g.net,label:g.result.label}))
+    ].slice(0,20);
+    const box=$("historyList");
+    if(!rows.length){box.innerHTML='<p class="muted">История появится после первой игры.</p>';return;}
+    box.innerHTML=rows.map(g=>`<div class="history-row"><div><b>${g.label}</b><small>${g.name} · ставка ${fmt(g.bet)} GOLD</small></div><strong class="${g.net>0?'positive':'negative'}">${g.net>0?'+':''}${fmt(g.net)} GOLD</strong></div>`).join("");
   } catch(e) { $("historyList").innerHTML=`<p class="muted">${e.message}</p>`; }
 }
-
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
   try {
     const data=await api("/api/login"); const p=data.player;
     $("greeting").textContent=`Привет, ${p.first_name}!`;
-    $("status").textContent="Профиль подключён · удачи за барабанами!";
+    $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     showBalance(p.gold); $("level").textContent=p.level; $("playerid").textContent=`ID: ${p.id}`;
     $("avatar").textContent=(p.first_name||"?").slice(0,1).toUpperCase();
     setBusy(false); await loadHistory();
   } catch(e) { $("status").textContent=e.message; }
 }
-
+function selectGame(game) {
+  selectedGame=game;
+  document.querySelectorAll(".game-tab").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
+  $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP"})[game];
+  $("choice").innerHTML = ({
+    roulette:'<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option><option value="0">Число 0 · x36</option><option value="7">Число 7 · x36</option><option value="17">Число 17 · x36</option><option value="29">Число 29 · x36</option>',
+    blackjack:'<option value="stand">Раздать карты · автоигра</option>',
+    dice:'<option value="low">1–3 · x2</option><option value="high">4–6 · x2</option>',
+    coin:'<option value="heads">Орёл · x2</option><option value="tails">Решка · x2</option>'
+  })[game];
+  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты."})[game];
+  $("gameResult").textContent="Выбери ставку и нажми «Играть».";
+}
 $("spin").addEventListener("click", async () => {
   if (busy || !initData) return;
   const bet=Math.floor(Number($("bet").value));
-  if (!Number.isSafeInteger(bet) || bet<10 || bet>1000000000) { $("result").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD"; return; }
-  setBusy(true); $("result").textContent="Барабаны вращаются…";
-  const reels=$("reels"); reels.classList.add("spinning");
-  const requestId=(crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`);
+  if (!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("result").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
+  setBusy(true);$("result").textContent="Барабаны вращаются…";$("reels").classList.add("spinning");
   try {
-    const data=await api("/api/slots/play", {bet, requestId});
-    reels.innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");
-    showBalance(data.balance);
-    if (data.multiplier) $("result").innerHTML=`🎉 ПОБЕДА! <b>x${data.multiplier}</b> · Выплата <b>+${fmt(data.payout)} GOLD</b>`;
-    else $("result").textContent=`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
+    const data=await api("/api/slots/play",{bet,requestId:requestId()});
+    $("reels").innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");showBalance(data.balance);
+    $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
     await loadHistory();
-  } catch(e) { $("result").textContent=e.message; }
-  finally { reels.classList.remove("spinning"); setBusy(false); }
+  } catch(e){$("result").textContent=e.message;}
+  finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
-
-document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const v=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)+Number(b.dataset.delta)));$("bet").value=v;}));
+$("gamePlay").addEventListener("click",async()=>{
+  if(busy||!initData)return;
+  const bet=Math.floor(Number($("bet").value));
+  if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("gameResult").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
+  setBusy(true);$("gameResult").textContent="Играем…";
+  try{
+    const data=await api("/api/games/play",{game:selectedGame,choice:$("choice").value,bet,requestId:requestId()});
+    showBalance(data.balance);
+    const r=data.result;
+    let detail=r.label;
+    if(selectedGame==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
+    $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
+    await loadHistory();
+  }catch(e){$("gameResult").textContent=e.message;}
+  finally{setBusy(false);}
+});
+document.querySelectorAll(".game-tab").forEach(b=>b.addEventListener("click",()=>selectGame(b.dataset.game)));
+document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)+Number(b.dataset.delta)));}));
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
-boot();
+selectGame("roulette");boot();
