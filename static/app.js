@@ -157,10 +157,8 @@ const RADIO_GENRES=[
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
 function normalizeRadioWords(value){
-  return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean).map(word=>({
-    dnb:"drum", "drumandbass":"drum", "drum-bass":"drum", "hardstyle":"hardstyle",
-    "uptempo":"uptempo", "gabber":"gabber", "phonk":"phonk"
-  }[word]||word));
+  const normalized=String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/drum\s*(?:and|&)\s*bass|\bdnb\b/g,"drumandbass");
+  return normalized.replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean);
 }
 function getRadioTagWords(station){
   return new Set(String(station.tags||"").split(",").flatMap(tag=>normalizeRadioWords(tag)));
