@@ -130,8 +130,15 @@ async function openPlayerProfile(playerId) {
   try {
     const data=await api("/api/player/profile",{player_id:Number(playerId)});
     const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
+    currentPublicPlayerId=Number(p.id);
     const publicAvatar=(p.avatar||"").startsWith("data:image/")?'<img src="'+esc(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()));
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" style="color:'+esc(p.nickname_color||"inherit")+'">'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
+    const own=await api("/api/inventory");
+    const ownTradable=(own.items||[]).filter(x=>x.trade_available);
+    const requestedItems=data.tradable_items||[];
+    const ownOptions=ownTradable.map(x=>'<option value="'+x.id+'">'+esc(cleanItemText(x.name,"Предмет"))+' · '+esc(x.rarity)+'</option>').join("");
+    const requestedOptions=requestedItems.map(x=>'<option value="'+x.id+'">'+esc(cleanItemText(x.name,"Предмет"))+' · '+esc(x.rarity)+'</option>').join("");
+    const tradePanel=requestedItems.length&&ownTradable.length?'<div class="profile-trade-panel"><button type="button" class="spin" id="openProfileTrade">🤝 Предложить обмен</button><div id="profileTradeForm" hidden><p class="muted">Выбери предмет, который отдаёшь, и предмет игрока, который хочешь получить.</p><label>Твой предмет<select id="profileTradeOffered"><option value="">Выбери свой предмет</option>'+ownOptions+'</select></label><label>Предмет игрока<select id="profileTradeRequested"><option value="">Выбери предмет игрока</option>'+requestedOptions+'</select></label><button type="button" class="small-action" id="sendProfileTrade">Отправить предложение</button></div></div>':'<p class="muted profile-trade-note">'+(!requestedItems.length?'У игрока пока нет предметов, доступных для обмена.':'У тебя пока нет предметов, доступных для обмена.')+'</p>';
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" style="color:'+esc(p.nickname_color||"inherit")+'">'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -159,9 +166,9 @@ async function loadInventory(){
   try{
     const d=await api("/api/inventory");
     const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",prefix:"Префикс",collectible:"Предмет"};
-    const auctionSelect=$("auctionItemSelect"),tradeSelect=$("tradeOfferedItem");
-    auctionSelect.innerHTML='<option value="">Выбери предмет из инвентаря</option>'+d.items.filter(x=>x.auctionable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
-    tradeSelect.innerHTML='<option value="">Выбери предмет для обмена</option>'+d.items.filter(x=>x.tradable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
+    const auctionSelect=$("auctionItemSelect");
+    const auctionItems=d.items.filter(x=>x.auction_available);
+    auctionSelect.innerHTML='<option value="">'+(auctionItems.length?'Выбери предмет из инвентаря':'Нет доступных предметов для аукциона')+'</option>'+auctionItems.map(x=>'<option value="'+x.id+'">'+esc(cleanItemText(x.name,"Предмет"))+' · '+esc(x.rarity)+'</option>').join("");
     $("inventoryList").innerHTML=d.items.map(item=>{
       const equipable=["avatar","frame","nickname_color","prefix"].includes(item.type);
       return '<div class="inventory-item">'+(safeImageUrl(item.image_url)?'<img class="inventory-thumb" src="'+safeImageUrl(item.image_url)+'" alt="">':'')+'<div class="inventory-item-info"><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small>'+itemEffectPreview(item,"Предпросмотр эффекта предмета")+'</div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
@@ -526,6 +533,7 @@ $("admAddWarning").addEventListener("click",async()=>{
 
 async function loadAuction(){
   try{
+    await loadInventory();
     const d=await api("/api/auction");
     if(d.balance!=null)showBalance(d.balance);
     $("auctionItems").innerHTML=d.auctions.map(a=>'<div class="history-row"><div><b>'+esc(a.name)+' · '+esc(a.rarity)+'</b><small>Продавец: Игрок #'+a.seller_id+' · Старт '+fmt(a.starting_price)+' G · до '+new Date(a.ends_at).toLocaleString("ru-RU")+'</small><small>Текущая ставка: '+fmt(a.current_bid)+' G</small></div><button class="small-action" data-auction-bid="'+a.id+'">Сделать ставку</button></div>').join("")||'<p class="muted">Активных аукционов нет.</p>';
@@ -547,7 +555,9 @@ async function loadChat(){
 $("refreshAuction").addEventListener("click",loadAuction);
 $("refreshTrades").addEventListener("click",loadTrades);
 $("createAuction").addEventListener("click",async()=>{
-  try{await api("/api/auction",{action:"create",item_id:Number($("auctionItemSelect").value),starting_price:$("auctionStartPrice").value,hours:Number($("auctionHours").value)});$("auctionStartPrice").value="";await loadAuction();alert("Предмет выставлен на аукцион.");}
+  const itemId=Number($("auctionItemSelect").value);
+  if(!itemId){alert("Сначала выбери доступный предмет из инвентаря.");return;}
+  try{await api("/api/auction",{action:"create",item_id:itemId,starting_price:$("auctionStartPrice").value,hours:Number($("auctionHours").value)});$("auctionStartPrice").value="";await Promise.all([loadAuction(),loadInventory()]);alert("Предмет выставлен на аукцион.");}
   catch(e){alert(e.message);}
 });
 $("auctionItems").addEventListener("click",async event=>{
@@ -556,9 +566,20 @@ $("auctionItems").addEventListener("click",async event=>{
   try{const d=await api("/api/auction",{action:"bid",listing_id:Number(b.dataset.auctionBid),bid:Number(bid)});showBalance(d.balance||$("gold").textContent.replace(/\s/g,""));await loadAuction();await loadProfileFeatures();await loadLeaders();}
   catch(e){alert(e.message);}
 });
-$("createTrade").addEventListener("click",async()=>{
-  try{await api("/api/trades",{action:"create",to_player_id:Number($("tradePlayerId").value),offered_item_id:Number($("tradeOfferedItem").value),requested_item_id:Number($("tradeRequestedItem").value)});await loadTrades();alert("Предложение обмена отправлено.");}
-  catch(e){alert(e.message);}
+$("publicPlayerProfile").addEventListener("click",async event=>{
+  const open=event.target.closest("#openProfileTrade");
+  if(open){$("profileTradeForm").hidden=false;open.hidden=true;return;}
+  const send=event.target.closest("#sendProfileTrade");
+  if(!send)return;
+  const offered=Number($("profileTradeOffered").value),requested=Number($("profileTradeRequested").value);
+  if(!currentPublicPlayerId||!offered||!requested){alert("Выбери оба предмета для обмена.");return;}
+  send.disabled=true;
+  try{
+    await api("/api/trades",{action:"create",to_player_id:currentPublicPlayerId,offered_item_id:offered,requested_item_id:requested});
+    await loadTrades();
+    send.textContent="Предложение отправлено";
+    alert("Предложение обмена отправлено игроку #"+currentPublicPlayerId+".");
+  }catch(e){alert(e.message);send.disabled=false;}
 });
 $("tradeOffers").addEventListener("click",async event=>{
   const b=event.target.closest("[data-trade-accept],[data-trade-reject],[data-trade-cancel]");if(!b)return;
