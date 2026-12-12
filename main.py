@@ -111,6 +111,7 @@ async def init_db():
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_frame TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS nickname_color TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_prefix_item_id BIGINT")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS player_id BIGINT")
         await db.execute("""WITH numbered AS (
             SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at ASC, telegram_id ASC) AS new_id
@@ -647,7 +648,7 @@ async def profile_stats(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        player = await db.fetchrow("SELECT player_id,telegram_id,username,first_name,gold,xp,level,is_vip,avatar,profile_frame,nickname_color,created_at FROM players WHERE telegram_id=$1", telegram_id)
+        player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.created_at, mi.effect_value AS prefix_value,mi.description AS prefix_description FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.telegram_id=$1""", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
@@ -657,7 +658,7 @@ async def profile_stats(request: Request):
             FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL
                   SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 
 @app.post("/api/player/profile")
@@ -672,8 +673,8 @@ async def public_player_profile(request: Request):
     if public_id <= 0:
         raise HTTPException(400, "Некорректный ID игрока")
     async with pool.acquire() as db:
-        player = await db.fetchrow("""SELECT player_id, username, first_name, xp, level, is_vip, avatar, profile_frame, nickname_color, created_at
-            FROM players WHERE player_id=$1""", public_id)
+        player = await db.fetchrow("""SELECT p.player_id,p.username,p.first_name,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.created_at, mi.effect_value AS prefix_value,mi.description AS prefix_description
+            FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.player_id=$1""", public_id)
         if not player:
             raise HTTPException(404, "Игрок не найден")
         totals = await db.fetchrow("""WITH all_games AS (
@@ -689,6 +690,7 @@ async def public_player_profile(request: Request):
         "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
         "level":int(player["level"]),"vip":bool(player["is_vip"]),
         "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],
+        "prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "",
         "created_at":player["created_at"].isoformat()},
         "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
         "win_rate":round(wins*100/games,1) if games else 0,
@@ -723,14 +725,16 @@ async def leaderboard(request: Request):
         FROM players p LEFT JOIN game_totals g ON g.telegram_id=p.telegram_id WHERE p.is_deleted=FALSE
         ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,games_played=EXCLUDED.games_played,
             wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
-        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,r.gold_balance,r.biggest_win,r.wins,r.games_played
+        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,r.gold_balance,r.biggest_win,r.wins,r.games_played,mi.effect_value AS prefix_value,mi.description AS prefix_description
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
             WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 20""")
         place=await db.fetchval(f"""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             WHERE p.is_deleted=FALSE AND r.{column}>(SELECT {column} FROM player_records WHERE telegram_id=$1)""",telegram_id)
     labels={"gold":"GOLD на балансе","biggest_win":"Крупнейший выигрыш","wins":"Количество побед","games":"Сыграно игр"}
     return {"record_type":record_type,"record_label":labels[record_type],"players":[
         {"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"level":r["level"],
+         "prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "",
          "gold":str(int(r["gold_balance"])),"value":str(int(r[column]))} for r in rows],"place":int(place)}
 
 
@@ -1056,18 +1060,19 @@ async def inventory_list(request: Request):
     _, telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
         rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
-            i.acquired_at,p.avatar,p.profile_frame,p.nickname_color
+            i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             JOIN players p ON p.telegram_id=i.telegram_id
             WHERE i.telegram_id=$1 ORDER BY i.acquired_at DESC""",telegram_id)
-        player=await db.fetchrow("SELECT avatar,profile_frame,nickname_color FROM players WHERE telegram_id=$1",telegram_id)
-    active={"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"]}
+        player=await db.fetchrow("SELECT avatar,profile_frame,nickname_color,profile_prefix_item_id FROM players WHERE telegram_id=$1",telegram_id)
+    active={"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"prefix_item_id":player["profile_prefix_item_id"]}
     items=[]
     for r in rows:
         kind=r["item_type"]
         current={"avatar":r["avatar"],"frame":r["profile_frame"],"nickname_color":r["nickname_color"]}.get(kind,"")
+        equipped=(int(r["id"])==int(r["profile_prefix_item_id"] or 0)) if kind=="prefix" else bool(r["effect_value"] and current==r["effect_value"])
         items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],
-            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"equipped":bool(r["effect_value"] and current==r["effect_value"]),
+            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"equipped":equipped,
             "acquired_at":r["acquired_at"].isoformat()})
     return {"items":items,"active":active}
 
@@ -1088,6 +1093,9 @@ async def inventory_equip(request: Request):
         if not item:
             raise HTTPException(404,"Предмет не найден в инвентаре")
         columns={"avatar":"avatar","frame":"profile_frame","nickname_color":"nickname_color"}
+        if item["item_type"]=="prefix":
+            await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",item_id,telegram_id)
+            return {"success":True,"message":"Префикс установлен рядом с ником"}
         column=columns.get(item["item_type"])
         if not column:
             raise HTTPException(400,"Этот предмет нельзя экипировать")
@@ -1122,7 +1130,8 @@ async def admin_market(request: Request):
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",False)); tradable=bool(body.get("tradable",False))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
-            if item_type not in {"avatar","frame","nickname_color","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
+            if item_type not in {"avatar","frame","nickname_color","prefix","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
+            if item_type=="prefix" and (not effect_value or not description): raise HTTPException(400,"Для префикса укажи символ в значении эффекта и пояснение в описании")
             if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
                 raise HTTPException(400,"Для рамки и цвета ника укажи HEX-цвет, например #ffcc66")
             try: gold=int(body.get("price_gold",0)); stars=int(body.get("price_stars",0))
@@ -1352,9 +1361,10 @@ async def daily_showcase(request: Request):
                 UNION ALL SELECT telegram_id,net,created_at FROM casino_games
             ) g WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date
             GROUP BY telegram_id HAVING COUNT(*)>0
-        ) SELECT p.player_id,p.first_name,p.username,d.net FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
+        ) SELECT p.player_id,p.first_name,p.username,d.net,mi.effect_value AS prefix_value,mi.description AS prefix_description
+          FROM daily d JOIN players p ON p.telegram_id=d.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
           WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""")
-    return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
+    return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
 
 
 async def auction_settlement_loop():
@@ -1495,10 +1505,10 @@ async def global_chat(request: Request):
             last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
             if last and (datetime.now(timezone.utc)-last).total_seconds()<2: raise HTTPException(429,"Подожди немного перед следующим сообщением")
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
-        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at FROM global_chat_messages c
-            JOIN players p ON p.telegram_id=c.telegram_id WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
+        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,mi.effect_value AS prefix_value,mi.description AS prefix_description FROM global_chat_messages c
+            JOIN players p ON p.telegram_id=c.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
     return {"messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
-        "message":r["message"],"created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
+        "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
 
 
 @app.get("/api/config")

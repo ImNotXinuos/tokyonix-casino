@@ -1227,3 +1227,43 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 @media(prefers-reduced-motion:reduce){
   input,textarea,select{transition:none}
 }
+
+
+/* Player prefixes and live item previews */
+.prefix-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:27px;min-height:25px;padding:2px 6px;margin:0 5px 0 0;
+  border:1px solid var(--season-line);border-radius:8px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--season-a) 22%,var(--season-c)),var(--season-c));
+  color:var(--season-ink);font-size:15px;line-height:1;
+  box-shadow:0 0 12px var(--season-glow);vertical-align:middle;cursor:pointer
+}
+.prefix-badge:active{transform:scale(.96)}
+.prefix-description{
+  display:inline-block;margin:4px 5px;padding:5px 9px;
+  border:1px solid var(--season-line);border-radius:9px;
+  background:var(--season-c);color:var(--season-ink);
+  font-size:10px;font-weight:650;vertical-align:middle;
+  box-shadow:0 5px 16px #0006
+}
+.profile-identity #profileDisplayName,.profile-name-line{display:flex;align-items:center;flex-wrap:wrap;gap:3px}
+.profile-name-line .prefix-badge{flex:0 0 auto}
+.daily-name-preview{
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;
+  margin:8px 0;padding:10px 12px;border:1px solid var(--season-line);
+  border-radius:12px;background:color-mix(in srgb,var(--season-c) 72%,#080611)
+}
+.daily-name-preview>span:not(.prefix-description){font-size:17px;font-weight:850;letter-spacing:.2px}
+.daily-name-preview small{flex-basis:100%;font-size:9px;color:var(--season-muted,#b9a9c7)}
+.chat-player-head,.leader-name-line{display:flex;align-items:center;flex-wrap:wrap;gap:3px;min-width:0}
+.chat-player-link,.leader-name-link{
+  display:inline;padding:0;border:0;background:transparent;
+  color:var(--season-a);font-size:11px;font-weight:800;text-align:left;cursor:pointer
+}
+.chat-player-link.chat-name-link{color:var(--season-a)}
+.chat-player-head .prefix-badge{min-width:22px;min-height:21px;padding:2px 5px;font-size:12px}
+.player-link-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.leader-name-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+.leader-name-wrap small{font-size:10px;color:var(--season-muted,#b9a9c7)}
+.leader-name-link{font-size:12px}
+@media(max-width:420px){.daily-name-preview{padding:9px}.prefix-description{font-size:9px}}
