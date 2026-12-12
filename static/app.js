@@ -143,10 +143,10 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"uptempo",tags:["uptempo"],exclude:["hardstyle","jumpstyle","frenchcore"]},
-  {id:"hardcore",tags:["hardcore","gabber"],exclude:["uptempo","hardstyle","jumpstyle","frenchcore"]},
-  {id:"jumpstyle",tags:["jumpstyle","frenchcore"],exclude:[]},
-  {id:"phonk",tags:["phonk"],exclude:[]}
+  {id:"uptempo",tags:["uptempo"],exclude:["hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
+  {id:"hardcore",tags:["hardcore","gabber"],exclude:["uptempo","hardstyle","jumpstyle","frenchcore","chill","chillout","lofi","ambient"]},
+  {id:"jumpstyle",tags:["jumpstyle","hardstyle","frenchcore"],exclude:["uptempo","chill","chillout","lofi","ambient"]},
+  {id:"phonk",tags:["phonk"],requireAny:["house","aggressive","aggressive house","hard phonk"],exclude:["chill","chillout","chill phonk","lofi","ambient","lo-fi"]}
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0;
 function ensureRadioStations(){if(!radioLoadedGenre||!radioStationCache.size)loadRadioStations(radioGenre);}
@@ -175,11 +175,11 @@ async function loadRadioStations(genre){
   if(token!==radioLoadToken)return;
   const playable=[...new Map(stations.filter(s=>{
     if(!s||!s.stationuuid||typeof s.url_resolved!=="string"||!s.url_resolved.startsWith("https://")||Number(s.lastcheckok)===0)return false;
-    const tags=String(s.tags||"").toLowerCase().split(",").map(x=>x.trim());
-    const haystack=(String(s.name||"")+" "+String(s.tags||"")+" "+String(s.homepage||"")).toLowerCase();
-    const matches=config.tags.some(tag=>tags.includes(tag)||haystack.includes(tag));
+    const tags=String(s.tags||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+    const matches=config.tags.some(tag=>tags.includes(tag));
+    const required=config.requireAny?config.requireAny.some(tag=>tags.includes(tag)):true;
     const excluded=config.exclude.some(tag=>tags.includes(tag));
-    return matches&&!excluded;
+    return matches&&required&&!excluded;
   }).map(s=>[String(s.stationuuid),s])).values()];
   if(!loadedAny)stations=[];
   playable.forEach(s=>radioStationCache.set(String(s.stationuuid),s));
