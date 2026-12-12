@@ -709,8 +709,11 @@ async def crash_cashout(request: Request):
     body, telegram_id = await authenticated_user(request)
     try:
         round_id = int(body.get("roundId", 0))
+        click_elapsed = float(body.get("clickElapsed", -1))
     except (TypeError, ValueError):
         raise HTTPException(400, "Некорректный раунд")
+    if not math.isfinite(click_elapsed) or click_elapsed < 0:
+        raise HTTPException(400, "Некорректное время нажатия")
     async with pool.acquire() as db:
         async with db.transaction():
             round_row = await db.fetchrow("SELECT * FROM crash_rounds WHERE id=$1", round_id)
@@ -730,13 +733,17 @@ async def crash_cashout(request: Request):
             if wager["status"] not in ("pending", "lost") or not round_row["started_at"]:
                 raise HTTPException(409, "Вывод уже недоступен в этом раунде")
             crash_seconds = math.log(max(1.0, float(round_row["crash_at"]))) / CRASH_GROWTH_RATE
-            crash_deadline = round_row["started_at"] + timedelta(seconds=crash_seconds)
-            # Eligibility is based on when this request reached the app server,
-            # not when a database query eventually completed.
-            if request_received_at < round_row["started_at"] or request_received_at >= crash_deadline:
+            server_elapsed = max(0.0, (request_received_at - round_row["started_at"]).total_seconds())
+            # The browser timestamps the physical click against the last server
+            # state anchor. This preserves an on-time click across mobile/network
+            # latency, while rejecting client timestamps that are in the future.
+            if click_elapsed > server_elapsed + 0.35:
+                raise HTTPException(409, "Некорректное время нажатия")
+            if click_elapsed >= crash_seconds:
                 raise HTTPException(409, "Слишком поздно — раунд уже закончился")
+            click_at = round_row["started_at"] + timedelta(seconds=click_elapsed)
             multiplier = min(float(round_row["crash_at"]),
-                crash_multiplier(round_row["started_at"], request_received_at))
+                crash_multiplier(round_row["started_at"], click_at))
             payout = int(gold_to_int(wager["bet"]) * multiplier)
             net = payout - gold_to_int(wager["bet"])
             new_balance = balance + payout
