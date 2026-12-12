@@ -32,6 +32,7 @@ async function loadProfileFeatures() {
       $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
       $("profileAvatar").style.borderColor=data.player.frame||"var(--season-line)";
       $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";
+      if($("profileDisplayName"))$("profileDisplayName").style.color=data.player.nickname_color||"inherit";
     }
     $("statWins").textContent=fmt(data.stats.wins);
     $("statWagered").textContent=fmt(data.stats.wagered)+" G";
@@ -86,9 +87,10 @@ function renderMarketItems(){
   $("marketItems").innerHTML=items.map(item=>{
     const owned=item.owned;
     const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
+    const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
     const preview=item.type==="avatar"?(item.effect_value||"🎁"):"✦";
     const previewStyle=item.type==="frame"?"border:2px solid "+item.effect_value+";":item.type==="nickname_color"?"color:"+item.effect_value+";":"";
-    const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
+    const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
     const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
     return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+esc(preview)+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p><div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
