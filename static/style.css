@@ -1745,3 +1745,11 @@ html body[data-season="autumn"] :is(.season-choice.selected,.nav-item.active,.ma
   border-color:#f0b66f!important;
   box-shadow:inset 0 1px 0 #fff0c9cc,inset 0 -5px 10px #58241199,0 0 0 1px #f0b66f55,0 5px 16px #a84e2d55!important;
 }
+
+
+/* Custom radio genre search */
+.radio-search{display:flex;gap:10px;align-items:center;margin:14px 0 12px}
+.radio-search input{flex:1;min-width:0;width:100%;padding:13px 14px;border:1px solid var(--border-color,rgba(255,255,255,.14));border-radius:13px;background:rgba(8,12,22,.72);color:var(--text,#fff);font:inherit;outline:none}
+.radio-search input:focus{border-color:var(--accent,#d5a34d);box-shadow:0 0 0 3px rgba(213,163,77,.14)}
+.radio-search button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:420px){.radio-search{gap:7px}.radio-search button{padding-left:10px;padding-right:10px;font-size:12px}}
