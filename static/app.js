@@ -58,7 +58,7 @@ async function loadProgress() {
     $("achievementList").innerHTML=render(data.achievements)||'<p class="muted">Достижений пока нет.</p>';
     document.querySelectorAll(".claim-reward").forEach(button=>button.addEventListener("click",async()=>{
       button.disabled=true;
-      try{const result=await api("/api/progress/claim",{id:button.dataset.reward});showBalance(result.balance);await loadProgress();await loadProfileFeatures();await loadTransactions();}
+      try{const result=await api("/api/progress/claim",{id:button.dataset.reward});showBalance(result.balance);await loadProgress();await loadProfileFeatures();await loadTransactions();await loadLeaders();}
       catch(e){button.textContent=e.message;button.disabled=false;}
     }));
   } catch(e) {
@@ -261,7 +261,7 @@ $("dailyClaim").addEventListener("click",async()=>{
     const d=await api("/api/daily/claim");
     showBalance(d.balance);
     $("dailyStatus").textContent=d.message+(d.claimed?" · +"+fmt(d.amount)+" GOLD":"");
-    await loadProfileFeatures(); await loadTransactions(); await loadProgress();
+    await loadProfileFeatures(); await loadTransactions(); await loadProgress(); await loadLeaders();
   } catch(e) { $("dailyStatus").textContent=e.message; }
   finally { $("dailyClaim").disabled=false; }
 });
@@ -270,9 +270,9 @@ document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("c
 $("refreshActivity").addEventListener("click",loadActivity);
 document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
 $("openSettings").addEventListener("click",()=>{setScreen("profile");document.querySelector(".settings-screen")?.scrollIntoView({behavior:"smooth"});});
-$("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
+$("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
-$("dailyItem").addEventListener("click",async event=>{const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
+$("dailyItem").addEventListener("click",async event=>{const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
 $("dailyLeaders").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("refreshProgress").addEventListener("click",loadProgress);
 
@@ -489,7 +489,7 @@ $("createAuction").addEventListener("click",async()=>{
 $("auctionItems").addEventListener("click",async event=>{
   const b=event.target.closest("[data-auction-bid]");if(!b)return;
   const bid=prompt("Введи сумму ставки в GOLD:");if(!bid)return;
-  try{const d=await api("/api/auction",{action:"bid",listing_id:Number(b.dataset.auctionBid),bid:Number(bid)});showBalance(d.balance||$("gold").textContent.replace(/\s/g,""));await loadAuction();await loadProfileFeatures();}
+  try{const d=await api("/api/auction",{action:"bid",listing_id:Number(b.dataset.auctionBid),bid:Number(bid)});showBalance(d.balance||$("gold").textContent.replace(/\s/g,""));await loadAuction();await loadProfileFeatures();await loadLeaders();}
   catch(e){alert(e.message);}
 });
 $("createTrade").addEventListener("click",async()=>{
