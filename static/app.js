@@ -4,6 +4,7 @@ let initData = "";
 let busy = false;
 let selectedGame = "roulette";
 let currentPlayerId = null;
+let currentPublicPlayerId = null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 
@@ -17,6 +18,7 @@ function showBalance(n) { $("gold").textContent = fmt(n); }
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
+  if(player.id!=null)currentPublicPlayerId=String(player.id);
   if (player.gold != null) showBalance(player.gold);
   if (player.level != null) $("level").textContent = fmt(player.level);
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
@@ -104,9 +106,12 @@ async function loadInventory(){
   try{
     const d=await api("/api/inventory");
     const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
+    const auctionSelect=$("auctionItemSelect"),tradeSelect=$("tradeOfferedItem");
+    auctionSelect.innerHTML='<option value="">Выбери предмет из инвентаря</option>'+d.items.filter(x=>x.auctionable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
+    tradeSelect.innerHTML='<option value="">Выбери предмет для обмена</option>'+d.items.filter(x=>x.tradable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
     $("inventoryList").innerHTML=d.items.map(item=>{
       const equipable=["avatar","frame","nickname_color"].includes(item.type);
-      return '<div class="inventory-item">'+(item.image_url?'<img class="inventory-thumb" src="'+esc(item.image_url)+'" alt="">':'')+'<div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
+      return '<div class="inventory-item">'+(item.image_url?'<img class="inventory-thumb" src="'+esc(item.image_url)+'" alt="">':'')+'<div><b>'+esc(item.name)+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -372,12 +377,12 @@ async function loadAdminGames(){
 }
 function resetAdminItem(){
   $("admItemId").value="";$("admItemName").value="";$("admItemDescription").value="";
-  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemImage").value="";$("admItemEnabled").checked=true;
+  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemImage").value="";$("admItemAuctionable").checked=false;$("admItemTradable").checked=false;$("admItemEnabled").checked=true;
 }
 function editAdminItem(id){
   const p=adminItemsCache[String(id)];if(!p)return;
   $("admItemId").value=p.id;$("admItemName").value=p.name;$("admItemDescription").value=p.description;
-  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemType").value=p.type||"collectible";$("admItemEffect").value=p.effect_value||"";$("admItemImage").value=p.image_url||"";$("admItemEnabled").checked=p.enabled;
+  $("admItemGold").value=p.price_gold;$("admItemStars").value=p.price_stars;$("admItemRarity").value=p.rarity;$("admItemType").value=p.type||"collectible";$("admItemEffect").value=p.effect_value||"";$("admItemImage").value=p.image_url||"";$("admItemAuctionable").checked=!!p.auctionable;$("admItemTradable").checked=!!p.tradable;$("admItemEnabled").checked=p.enabled;
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function loadAdminMarket(){
@@ -397,7 +402,7 @@ async function loadAdminMarket(){
 }
 async function saveAdminItem(){
   try{
-    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,item_type:$("admItemType").value,effect_value:$("admItemEffect").value,image_url:$("admItemImage").value,enabled:$("admItemEnabled").checked});
+    await api("/api/admin/market",{action:"save",id:$("admItemId").value||0,name:$("admItemName").value,description:$("admItemDescription").value,price_gold:$("admItemGold").value,price_stars:$("admItemStars").value,rarity:$("admItemRarity").value,item_type:$("admItemType").value,effect_value:$("admItemEffect").value,image_url:$("admItemImage").value,auctionable:$("admItemAuctionable").checked,tradable:$("admItemTradable").checked,enabled:$("admItemEnabled").checked});
     resetAdminItem();await loadAdminMarket();adminMessage("Предмет сохранён.");
   }catch(e){adminMessage(e.message,true);}
 }
@@ -455,3 +460,56 @@ $("admAddWarning").addEventListener("click",async()=>{
   try{const d=await api("/api/admin/player/warning",{target_id:Number(id)});adminMessage(d.message,d.blocked,!d.blocked);await loadAdminPlayers();selectAdminPlayer(id);}
   catch(e){adminMessage(e.message,true);}
 });
+
+
+async function loadAuction(){
+  try{
+    const d=await api("/api/auction");
+    $("auctionItems").innerHTML=d.auctions.map(a=>'<div class="history-row"><div><b>'+esc(a.name)+' · '+esc(a.rarity)+'</b><small>Продавец: Игрок #'+a.seller_id+' · Старт '+fmt(a.starting_price)+' G · до '+new Date(a.ends_at).toLocaleString("ru-RU")+'</small><small>Текущая ставка: '+fmt(a.current_bid)+' G</small></div><button class="small-action" data-auction-bid="'+a.id+'">Сделать ставку</button></div>').join("")||'<p class="muted">Активных аукционов нет.</p>';
+  }catch(e){$("auctionItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadTrades(){
+  try{
+    const d=await api("/api/trades");
+    $("tradeOffers").innerHTML=d.offers.map(o=>'<div class="history-row"><div><b>'+esc(o.offered_name)+' ⇄ '+esc(o.requested_name)+'</b><small>'+ (o.incoming?'От игрока #'+o.from_player:'Для игрока #'+o.to_player)+' · '+esc(o.status)+'</small></div>'+(o.status==="pending"?(o.incoming?'<button class="small-action" data-trade-accept="'+o.id+'">Принять</button><button class="small-action danger" data-trade-reject="'+o.id+'">Отклонить</button>':'<button class="small-action danger" data-trade-cancel="'+o.id+'">Отменить</button>'):'')+'</div>').join("")||'<p class="muted">Предложений обмена пока нет.</p>';
+  }catch(e){$("tradeOffers").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+async function loadChat(){
+  try{
+    const d=await api("/api/chat");
+    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><b>Игрок #'+m.player_id+' · '+esc(m.name)+'</b><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
+    $("globalChatMessages").scrollTop=$("globalChatMessages").scrollHeight;
+  }catch(e){$("globalChatMessages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+}
+$("refreshAuction").addEventListener("click",loadAuction);
+$("refreshTrades").addEventListener("click",loadTrades);
+$("createAuction").addEventListener("click",async()=>{
+  try{await api("/api/auction",{action:"create",item_id:Number($("auctionItemSelect").value),starting_price:$("auctionStartPrice").value,hours:Number($("auctionHours").value)});$("auctionStartPrice").value="";await loadAuction();alert("Предмет выставлен на аукцион.");}
+  catch(e){alert(e.message);}
+});
+$("auctionItems").addEventListener("click",async event=>{
+  const b=event.target.closest("[data-auction-bid]");if(!b)return;
+  const bid=prompt("Введи сумму ставки в GOLD:");if(!bid)return;
+  try{const d=await api("/api/auction",{action:"bid",listing_id:Number(b.dataset.auctionBid),bid:Number(bid)});showBalance(d.balance||$("gold").textContent.replace(/\s/g,""));await loadAuction();await loadProfileFeatures();}
+  catch(e){alert(e.message);}
+});
+$("createTrade").addEventListener("click",async()=>{
+  try{await api("/api/trades",{action:"create",to_player_id:Number($("tradePlayerId").value),offered_item_id:Number($("tradeOfferedItem").value),requested_item_id:Number($("tradeRequestedItem").value)});await loadTrades();alert("Предложение обмена отправлено.");}
+  catch(e){alert(e.message);}
+});
+$("tradeOffers").addEventListener("click",async event=>{
+  const b=event.target.closest("[data-trade-accept],[data-trade-reject],[data-trade-cancel]");if(!b)return;
+  const action=b.dataset.tradeAccept?"accept":b.dataset.tradeReject?"reject":"cancel";
+  try{await api("/api/trades",{action,offer_id:Number(b.dataset.tradeAccept||b.dataset.tradeReject||b.dataset.tradeCancel)});await Promise.all([loadTrades(),loadInventory()]);}
+  catch(e){alert(e.message);}
+});
+$("refreshChat").addEventListener("click",loadChat);
+$("sendChat").addEventListener("click",async()=>{
+  const message=$("globalChatInput").value.trim();if(!message)return;
+  $("sendChat").disabled=true;
+  try{await api("/api/chat",{action:"send",message});$("globalChatInput").value="";await loadChat();}
+  catch(e){alert(e.message);}
+  finally{$("sendChat").disabled=false;}
+});
+$("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
+setInterval(()=>{if(initData){loadChat();loadAuction();loadTrades();}},8000);
