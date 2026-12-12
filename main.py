@@ -1426,7 +1426,7 @@ async def market_buy(request: Request):
             await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2)",telegram_id,item_id)
             await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES($1,'market',$2,$3,$4,$5)""",telegram_id,str(-price),"G"+str(new_balance),
-                "Покупка: "+item["name"],"market:"+str(telegram_id)+":"+str(item_id))
+                "Покупка: "+item["name"],"market:"+str(telegram_id)+":"+str(item_id)+":"+secrets.token_hex(8))
     return {"success":True,"balance":str(new_balance),"message":"Покупка успешна. Предмет добавлен в инвентарь."}
 
 
