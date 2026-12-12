@@ -2153,3 +2153,20 @@ body[data-season="autumn"]::before{
 .level-progress-footer b{color:#ffe0a0;font-size:10px;text-align:right}
 .level-reward-notice{display:none;margin:8px 0 0;color:#ffe0a0;font-size:11px;font-weight:800}
 .level-reward-notice.visible{display:block}
+
+
+/* Performance and crisp die faces: avoid expensive filters during 3D motion. */
+#diceStage #diceCube{transform-style:preserve-3d!important;filter:none!important;will-change:transform;backface-visibility:visible!important}
+#diceStage #diceCube .dice-face{border-radius:0!important;overflow:hidden!important;backface-visibility:hidden!important;background-color:#d8d3df!important;box-shadow:inset 0 2px 5px #fff,inset 0 -5px 9px #898196,0 0 0 1px #766d82!important}
+#diceStage .dice-shadow{filter:none!important;opacity:.5}
+#diceStage.is-rolling #diceCube{animation:dice-cube-tumble 1.45s linear infinite!important}
+@keyframes dice-cube-tumble{0%{transform:translate3d(0,0,0) rotateX(0) rotateY(0) rotateZ(0)}25%{transform:translate3d(-5px,-12px,0) rotateX(180deg) rotateY(180deg) rotateZ(45deg)}50%{transform:translate3d(5px,-3px,0) rotateX(360deg) rotateY(360deg) rotateZ(90deg)}75%{transform:translate3d(-3px,-10px,0) rotateX(540deg) rotateY(540deg) rotateZ(135deg)}100%{transform:translate3d(0,0,0) rotateX(720deg) rotateY(720deg) rotateZ(180deg)}}
+.dice-stage.has-result .dice-cube{animation:none!important;filter:none!important}
+.achievement-period-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.achievement-period-tabs .market-filter{min-width:0;padding:10px 5px;font-size:11px}
+[data-screen="achievements"] .progress-list{display:grid;gap:10px}
+[data-screen="achievements"] .subheading{margin-top:22px}
+@media(max-width:420px){.bottom-nav{gap:2px}.nav-item{min-width:0;padding-left:3px;padding-right:3px}.nav-item small{font-size:8px}}
+/* Keep seasonal ambient layers moving more briskly without stacking heavy filters. */
+body[data-season] .season-effects:before{animation-duration:12s!important}
+body[data-season] .season-effects:after{animation-duration:10s!important}
