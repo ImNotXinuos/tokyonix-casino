@@ -102,7 +102,7 @@ async function loadMarket(){
 async function loadInventory(){
   try{
     const d=await api("/api/inventory");
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Коллекция"};
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
     $("inventoryList").innerHTML=d.items.map(item=>{
       const equipable=["avatar","frame","nickname_color"].includes(item.type);
       return '<div class="inventory-item"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
@@ -207,7 +207,7 @@ $("gamePlay").addEventListener("click",async()=>{
     let detail=r.label;
     if(selectedGame==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
     $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
-    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures()]);
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase()]);
   }catch(e){$("gameResult").textContent=e.message;}
   finally{setBusy(false);}
 });
