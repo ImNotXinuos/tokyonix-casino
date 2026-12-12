@@ -1286,6 +1286,146 @@ async def daily_showcase(request: Request):
     return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
 
 
+
+
+async def settle_expired_auctions():
+    async with pool.acquire() as db:
+        async with db.transaction():
+            rows=await db.fetch("SELECT id,seller_id,item_id,current_bid,highest_bidder FROM auction_listings WHERE status='active' AND ends_at<=NOW() FOR UPDATE SKIP LOCKED")
+            for r in rows:
+                if r["highest_bidder"] and gold_to_int(r["current_bid"])>0:
+                    amount=gold_to_int(r["current_bid"])
+                    seller=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",r["seller_id"])
+                    if seller:
+                        bal=gold_to_int(seller["gold"])+amount
+                        await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(bal),r["seller_id"])
+                        await db.execute("UPDATE player_inventory SET telegram_id=$1 WHERE telegram_id=$2 AND item_id=$3",r["highest_bidder"],r["seller_id"],r["item_id"])
+                        await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Продажа предмета на аукционе',$4)",r["seller_id"],str(amount),"G"+str(bal),"auction:seller:"+str(r["id"]))
+                await db.execute("UPDATE auction_listings SET status='finished' WHERE id=$1",r["id"])
+
+
+@app.post("/api/auction")
+async def auction_api(request: Request):
+    body,tid=await authenticated_user(request)
+    action=str(body.get("action","list"))
+    async with pool.acquire() as db:
+        if action=="create":
+            try: item_id=int(body.get("item_id",0)); start=int(body.get("starting_price",0)); hours=int(body.get("hours",24))
+            except (TypeError,ValueError): raise HTTPException(400,"Проверь цену и срок")
+            if start<10000 or not 1<=hours<=72: raise HTTPException(400,"Минимум 10 000 GOLD, срок 1–72 часа")
+            async with db.transaction():
+                item=await db.fetchrow("SELECT m.auctionable FROM market_items m JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2 FOR UPDATE",tid,item_id)
+                if not item or not item["auctionable"]: raise HTTPException(403,"Предмет нельзя выставить на аукцион")
+                locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
+                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""",item_id)
+                if locked: raise HTTPException(409,"Предмет уже участвует в другой операции")
+                await db.execute("INSERT INTO auction_listings(seller_id,item_id,starting_price,ends_at) VALUES($1,$2,$3,NOW()+($4::text||' hours')::interval)",tid,item_id,str(start),hours)
+        elif action=="bid":
+            try: lid=int(body.get("listing_id",0)); bid=int(body.get("bid",0))
+            except (TypeError,ValueError): raise HTTPException(400,"Некорректная ставка")
+            async with db.transaction():
+                a=await db.fetchrow("SELECT * FROM auction_listings WHERE id=$1 AND status='active' FOR UPDATE",lid)
+                if not a or a["ends_at"]<=datetime.now(timezone.utc): raise HTTPException(404,"Аукцион завершён")
+                if a["seller_id"]==tid: raise HTTPException(400,"Нельзя делать ставку на свой предмет")
+                minimum=max(gold_to_int(a["starting_price"]),gold_to_int(a["current_bid"])+1)
+                if bid<minimum: raise HTTPException(400,"Минимальная ставка: "+str(minimum)+" GOLD")
+                p=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",tid)
+                if gold_to_int(p["gold"])<bid: raise HTTPException(400,"Недостаточно GOLD")
+                bal=gold_to_int(p["gold"])-bid
+                await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(bal),tid)
+                await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Ставка на аукционе',$4)",tid,str(-bid),"G"+str(bal),"auction:bid:"+str(lid)+":"+str(tid))
+                if a["highest_bidder"]:
+                    oldid=a["highest_bidder"]; oldbid=gold_to_int(a["current_bid"])
+                    old=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",oldid)
+                    if old:
+                        oldbal=gold_to_int(old["gold"])+oldbid
+                        await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(oldbal),oldid)
+                        await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Возврат перебитой ставки',$4)",oldid,str(oldbid),"G"+str(oldbal),"auction:refund:"+str(lid)+":"+str(oldid)+":"+secrets.token_hex(4))
+                await db.execute("UPDATE auction_listings SET current_bid=$1,highest_bidder=$2 WHERE id=$3",str(bid),tid,lid)
+        elif action=="cancel":
+            lid=int(body.get("listing_id",0))
+            await db.execute("UPDATE auction_listings SET status='cancelled' WHERE id=$1 AND seller_id=$2 AND status='active' AND highest_bidder IS NULL",lid,tid)
+        elif action!="list": raise HTTPException(400,"Неизвестное действие")
+    await settle_expired_auctions()
+    async with pool.acquire() as db:
+        rows=await db.fetch("""SELECT a.id,a.item_id,a.starting_price,a.current_bid,a.highest_bidder,a.ends_at,m.name,m.rarity,m.image_url,
+            p.player_id AS seller_player_id,p.first_name AS seller_name FROM auction_listings a
+            JOIN market_items m ON m.id=a.item_id JOIN players p ON p.telegram_id=a.seller_id
+            WHERE a.status='active' ORDER BY a.ends_at LIMIT 100""")
+    return {"auctions":[{"id":r["id"],"item_id":r["item_id"],"name":r["name"],"rarity":r["rarity"],"image_url":r["image_url"],
+        "starting_price":gold_to_int(r["starting_price"]),"current_bid":gold_to_int(r["current_bid"]),
+        "has_bid":bool(r["highest_bidder"]),"seller_id":r["seller_player_id"],"seller_name":r["seller_name"] or "Игрок",
+        "ends_at":r["ends_at"].isoformat()} for r in rows]}
+
+
+@app.post("/api/trades")
+async def trades_api(request: Request):
+    body,tid=await authenticated_user(request)
+    action=str(body.get("action","list"))
+    async with pool.acquire() as db:
+        if action=="create":
+            try: to_id=int(body.get("to_player_id",0)); offered=int(body.get("offered_item_id",0)); requested=int(body.get("requested_item_id",0))
+            except (TypeError,ValueError): raise HTTPException(400,"Проверь ID игрока и предметы")
+            target=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1 AND is_deleted=FALSE",to_id)
+            if not target or target==tid: raise HTTPException(404,"Игрок не найден")
+            async with db.transaction():
+                valid=await db.fetchval("SELECT COUNT(*)=2 FROM market_items WHERE id=ANY($1::bigint[]) AND tradable=TRUE",[offered,requested])
+                own=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",tid,offered)
+                theirs=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",target,requested)
+                if not valid or not own or not theirs: raise HTTPException(400,"Предметы недоступны для обмена")
+                locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE status='active' AND item_id=ANY($1::bigint[]))
+                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""",[offered,requested])
+                if locked: raise HTTPException(409,"Один из предметов уже участвует в сделке")
+                await db.execute("INSERT INTO trade_offers(from_user,to_user,offered_item_id,requested_item_id) VALUES($1,$2,$3,$4)",tid,target,offered,requested)
+        elif action=="accept":
+            offer_id=int(body.get("offer_id",0))
+            async with db.transaction():
+                o=await db.fetchrow("SELECT * FROM trade_offers WHERE id=$1 AND to_user=$2 AND status='pending' FOR UPDATE",offer_id,tid)
+                if not o: raise HTTPException(404,"Предложение не найдено")
+                for owner,item_id in [(o["from_user"],o["offered_item_id"]),(tid,o["requested_item_id"])]:
+                    if not await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",owner,item_id):
+                        raise HTTPException(409,"Предмет больше не принадлежит участнику")
+                await db.execute("DELETE FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4)",o["from_user"],o["offered_item_id"],tid,o["requested_item_id"])
+                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2),($3,$4)",o["from_user"],o["requested_item_id"],tid,o["offered_item_id"])
+                await db.execute("UPDATE trade_offers SET status='accepted',updated_at=NOW() WHERE id=$1",offer_id)
+                await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'trade','0',(SELECT gold FROM players WHERE telegram_id=$1),'Обмен предметами',$2)",o["from_user"],"trade:"+str(offer_id)+":from")
+                await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'trade','0',(SELECT gold FROM players WHERE telegram_id=$1),'Обмен предметами',$2)",tid,"trade:"+str(offer_id)+":to")
+        elif action=="reject":
+            await db.execute("UPDATE trade_offers SET status='rejected',updated_at=NOW() WHERE id=$1 AND to_user=$2 AND status='pending'",int(body.get("offer_id",0)),tid)
+        elif action=="cancel":
+            await db.execute("UPDATE trade_offers SET status='cancelled',updated_at=NOW() WHERE id=$1 AND from_user=$2 AND status='pending'",int(body.get("offer_id",0)),tid)
+        elif action!="list": raise HTTPException(400,"Неизвестное действие")
+    async with pool.acquire() as db:
+        me=await db.fetchval("SELECT player_id FROM players WHERE telegram_id=$1",tid)
+        rows=await db.fetch("""SELECT t.id,t.from_user,t.to_user,t.offered_item_id,t.requested_item_id,t.status,t.created_at,
+            p1.player_id AS from_player,p1.first_name AS from_name,p2.player_id AS to_player,p2.first_name AS to_name,
+            m1.name AS offered_name,m2.name AS requested_name FROM trade_offers t
+            JOIN players p1 ON p1.telegram_id=t.from_user JOIN players p2 ON p2.telegram_id=t.to_user
+            JOIN market_items m1 ON m1.id=t.offered_item_id JOIN market_items m2 ON m2.id=t.requested_item_id
+            WHERE t.from_user=$1 OR t.to_user=$1 ORDER BY t.id DESC LIMIT 100""",tid)
+    return {"offers":[{"id":r["id"],"from_player":r["from_player"],"from_name":r["from_name"] or "Игрок",
+        "to_player":r["to_player"],"to_name":r["to_name"] or "Игрок","offered_item_id":r["offered_item_id"],
+        "requested_item_id":r["requested_item_id"],"offered_name":r["offered_name"],"requested_name":r["requested_name"],
+        "status":r["status"],"incoming":r["to_player"]==me,"created_at":r["created_at"].isoformat()} for r in rows]}
+
+
+@app.post("/api/chat")
+async def global_chat(request: Request):
+    body,tid=await authenticated_user(request)
+    action=str(body.get("action","list"))
+    async with pool.acquire() as db:
+        if action=="send":
+            message=str(body.get("message","")).strip()
+            if not message or len(message)>400: raise HTTPException(400,"Сообщение должно содержать от 1 до 400 символов")
+            last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
+            if last and (datetime.now(timezone.utc)-last).total_seconds()<2: raise HTTPException(429,"Подожди немного перед следующим сообщением")
+            await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
+        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at FROM global_chat_messages c
+            JOIN players p ON p.telegram_id=c.telegram_id WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
+    return {"messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
+        "message":r["message"],"created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
+
+
 @app.get("/api/config")
 async def config():
     return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin"]}
