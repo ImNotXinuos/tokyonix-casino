@@ -680,7 +680,7 @@ async def public_player_profile(request: Request):
         target_telegram_id=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1",public_id)
         tradable_rows=await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.effect_value,m.image_url
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
-            WHERE i.telegram_id=$1 AND m.tradable=TRUE
+            WHERE i.telegram_id=$1
               AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
               AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
             ORDER BY i.acquired_at DESC""",target_telegram_id)
@@ -1079,7 +1079,7 @@ async def inventory_list(request: Request):
         rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
             (m.auctionable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS auction_available,
-            (m.tradable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+            (NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS trade_available,
             i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
@@ -1477,7 +1477,7 @@ async def trades_api(request: Request):
             target=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1 AND is_deleted=FALSE",to_id)
             if not target or target==tid: raise HTTPException(404,"Игрок не найден")
             async with db.transaction():
-                valid=await db.fetchval("SELECT COUNT(*)=2 FROM market_items WHERE id=ANY($1::bigint[]) AND tradable=TRUE",[offered,requested])
+                valid=offered>0 and requested>0 and offered!=requested and await db.fetchval("SELECT COUNT(*)=2 FROM market_items WHERE id=ANY($1::bigint[])",[offered,requested])
                 locked_rows=await db.fetch("SELECT telegram_id,item_id FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4) FOR UPDATE",tid,offered,target,requested)
                 if not valid or len(locked_rows)!=2: raise HTTPException(400,"Предметы недоступны для обмена")
                 locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE status='active' AND item_id=ANY($1::bigint[]))
