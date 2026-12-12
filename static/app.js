@@ -9,6 +9,7 @@ let crashActionBusy = false;
 let crashCurrentState = null;
 let currentPlayerId = null;
 let currentPublicPlayerId = null;
+let currentGoldBalance = 0n;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 function prefixBadge(prefix,description){
@@ -132,7 +133,7 @@ async function api(path, payload = {}) {
   if (!r.ok) throw new Error(data.detail || "Ошибка запроса");
   return data;
 }
-function showBalance(n) { $("gold").textContent = fmt(n); }
+function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); }
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
@@ -368,11 +369,11 @@ function renderCrashState(data) {
   $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Забрал x"+Number(wager.cashout_multiplier).toFixed(2)+" · +"+fmt(wager.net)+" GOLD":"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
   $("crashBet").hidden=!(data.status==="betting"&&!wager);
   $("crashBet").disabled=crashActionBusy;
-  $("crashBet").textContent="🚀 ПОСТАВИТЬ "+fmt(Math.floor(Number($("bet").value)||10))+" GOLD";
+  $("crashBet").textContent="🚀 ПОСТАВИТЬ СТАВКУ";
   $("crashCashout").hidden=!(data.status==="running"&&wager&&wager.status==="pending");
   $("crashCashout").disabled=crashActionBusy;
   crashLastCashoutText="";
-  if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята. Раунд скоро начнётся.":"Успей поставить до начала раунда.";
+  if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята":"Успей поставить до начала раунда.";
   else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Кнопка вывода работает сразу. Множитель на экране анимируется плавно, результат подтверждает сервер.";
   else if(wager?.status==="cashed_out") $("crashNote").textContent="Выплата зафиксирована: +"+fmt(wager.net)+" GOLD. Можешь дождаться следующего раунда.";
   else if(wager?.status==="lost") $("crashNote").textContent="Краш! Ставка этого раунда проиграла.";
@@ -428,8 +429,8 @@ $("spin").addEventListener("click", async () => {
 });
 $("crashBet").addEventListener("click",async()=>{
   if(crashActionBusy||!initData||!crashCurrentState)return;
-  const bet=Math.floor(Number($("bet").value));
-  if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("crashNote").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
+  const bet=Math.floor(Number($("crashBetAmount").value));
+  if(!Number.isSafeInteger(bet)||bet<1||bet>1000000000){$("crashNote").textContent="Укажи ставку от 1 до 1 000 000 000 GOLD";return;}
   const request= requestId();
   const previousBalance=BigInt(String(crashCurrentState.balance??"0").replace(/^G/,""));
   const optimisticBalance=(previousBalance>BigInt(bet)?previousBalance-BigInt(bet):0n).toString();
@@ -440,14 +441,14 @@ $("crashBet").addEventListener("click",async()=>{
   crashCurrentState={...crashCurrentState,balance:optimisticBalance,bet:{status:"pending",amount:bet,payout:0,net:0,cashout_multiplier:null}};
   showBalance(crashCurrentState.balance);
   renderCrashState(crashCurrentState);
-  $("crashNote").textContent="Ставка отправлена · ждём подтверждение сервера.";
+  $("crashNote").textContent="";
   try {
     const data=await api("/api/crash/bet",{bet,requestId:request});
     showBalance(data.balance);
     crashCurrentState={...crashCurrentState,round_id:data.round_id,balance:data.balance,bet:{...crashCurrentState.bet,amount:data.bet||bet}};
-    $("crashNote").textContent="Ставка принята! Ждём начало раунда.";
+    $("crashNote").textContent="Ставка принята";
     renderCrashState(crashCurrentState);
-    $("crashNote").textContent="Ставка принята! Ждём начало раунда.";
+    $("crashNote").textContent="Ставка принята";
   } catch(e) {
     $("crashNote").textContent=e.message;
     refreshCrashState();
@@ -505,7 +506,8 @@ $("gamePlay").addEventListener("click",async()=>{
   finally{setBusy(false);}
 });
 document.querySelectorAll(".game-tab").forEach(b=>b.addEventListener("click",()=>selectGame(b.dataset.game)));
-document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)+Number(b.dataset.delta)));}));
+document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.target||"bet");const min=Number(input.min||10);input.value=Math.max(min,Math.min(Number(input.max||1000000000),Math.floor(Number(input.value)||min)+Number(b.dataset.delta)));}));
+document.querySelectorAll("[data-max-target]").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.maxTarget);if(input)input.value=currentGoldBalance.toString();}));
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 selectGame("roulette");boot();
