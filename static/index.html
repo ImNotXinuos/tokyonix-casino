@@ -55,7 +55,7 @@
       <div class="reels" id="reels"><div>🍒</div><div>🔔</div><div>💎</div></div>
       <div class="result" id="result">Выбери ставку и нажми «Крутить»</div>
       <div class="bet-title">РАЗМЕР СТАВКИ · МИНИМУМ 10 GOLD</div>
-      <div class="bet-controls"><button class="bet-adjust" data-delta="-10">−</button><input id="bet" type="number" min="10" max="1000000000" step="10" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10">+</button></div>
+      <div class="bet-controls"><button class="bet-adjust" data-delta="-10">−</button><input id="bet" type="number" min="10" max="1000000000" step="10" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10">+</button><button type="button" class="bet-adjust" data-max-target="bet">MAX</button></div>
       <div class="bet-presets"><button data-bet="10">10</button><button data-bet="50">50</button><button data-bet="100">100</button><button data-bet="500">500</button><button data-bet="1000">1K</button></div>
       <button class="spin" id="spin" disabled>🎰 КРУТИТЬ</button>
       <div class="paytable"><b>ТАБЛИЦА ВЫПЛАТ</b><div>🍒🍒🍒 <strong>x3</strong></div><div>🍋🍋🍋 <strong>x4</strong></div><div>🍇🍇🍇 <strong>x5</strong></div><div>🔔🔔🔔 <strong>x8</strong></div><div>💎💎💎 <strong>x15</strong></div><div>7️⃣7️⃣7️⃣ <strong>x30</strong></div><small>Множитель включает возврат поставленной ставки.</small></div>
@@ -84,7 +84,7 @@
         </div>
         <div class="crash-round-info"><span id="crashBetInfo">Ставок пока нет</span><span id="crashRoundId">Раунд —</span></div>
         <div class="bet-title">РАЗМЕР СТАВКИ · ОТ 1 GOLD</div>
-        <div class="bet-controls"><button class="bet-adjust" data-delta="-10" data-target="crashBetAmount">−</button><input id="crashBetAmount" type="number" min="1" max="1000000000" step="1" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10" data-target="crashBetAmount">+</button></div>
+        <div class="bet-controls"><button class="bet-adjust" data-delta="-10" data-target="crashBetAmount">−</button><input id="crashBetAmount" type="number" min="1" max="1000000000" step="1" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10" data-target="crashBetAmount">+</button><button type="button" class="bet-adjust" data-max-target="crashBetAmount">MAX</button></div>
         <button class="spin crash-bet-button" id="crashBet">🚀 ПОСТАВИТЬ СТАВКУ</button>
         <button class="spin crash-cashout-button" id="crashCashout" hidden>💰 ЗАБРАТЬ ВЫИГРЫШ</button>
         <p class="crash-note" id="crashNote">Сделай ставку до начала раунда. Забери выигрыш вручную, пока множитель растёт.</p>
