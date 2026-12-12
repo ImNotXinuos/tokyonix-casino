@@ -725,7 +725,7 @@ async def leaderboard(request: Request):
         FROM players p LEFT JOIN game_totals g ON g.telegram_id=p.telegram_id WHERE p.is_deleted=FALSE
         ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,games_played=EXCLUDED.games_played,
             wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
-        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,r.gold_balance,r.biggest_win,r.wins,r.games_played,mi.effect_value AS prefix_value,mi.description AS prefix_description
+        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,p.nickname_color,r.gold_balance,r.biggest_win,r.wins,r.games_played,mi.effect_value AS prefix_value,mi.description AS prefix_description
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
             WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 20""")
@@ -734,7 +734,7 @@ async def leaderboard(request: Request):
     labels={"gold":"GOLD на балансе","biggest_win":"Крупнейший выигрыш","wins":"Количество побед","games":"Сыграно игр"}
     return {"record_type":record_type,"record_label":labels[record_type],"players":[
         {"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"level":r["level"],
-         "prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "",
+         "prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "",
          "gold":str(int(r["gold_balance"])),"value":str(int(r[column]))} for r in rows],"place":int(place)}
 
 
@@ -862,17 +862,24 @@ async def admin_overview(request: Request):
 async def admin_players(request: Request):
     body, admin_id = await require_admin(request)
     query = str(body.get("query","")).strip()[:100]
+    try:
+        offset=max(0,min(int(body.get("offset",0)),1000000))
+    except (TypeError,ValueError):
+        offset=0
+    limit=50
     async with pool.acquire() as db:
         if query:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
                 FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR first_name ILIKE $1
-                ORDER BY last_seen DESC LIMIT 50""", "%"+query+"%")
+                ORDER BY last_seen DESC LIMIT $2 OFFSET $3""", "%"+query+"%", limit+1, offset)
         else:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
-                FROM players ORDER BY last_seen DESC LIMIT 50""")
+                FROM players ORDER BY last_seen DESC LIMIT $1 OFFSET $2""", limit+1, offset)
+    has_more=len(rows)>limit
+    rows=rows[:limit]
     return {"players":[{"id":r["telegram_id"],"player_id":r["player_id"],"username":r["username"],"first_name":r["first_name"],
         "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],"warning_count":r["warning_count"],"ban_reason":r["ban_reason"],"ban_until":r["ban_until"].isoformat() if r["ban_until"] else None,
-        "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat()} for r in rows]}
+        "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat()} for r in rows],"has_more":has_more,"next_offset":offset+len(rows)}
 
 
 @app.post("/api/admin/player/update")
@@ -1361,10 +1368,10 @@ async def daily_showcase(request: Request):
                 UNION ALL SELECT telegram_id,net,created_at FROM casino_games
             ) g WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date
             GROUP BY telegram_id HAVING COUNT(*)>0
-        ) SELECT p.player_id,p.first_name,p.username,d.net,mi.effect_value AS prefix_value,mi.description AS prefix_description
+        ) SELECT p.player_id,p.first_name,p.username,p.nickname_color,d.net,mi.effect_value AS prefix_value,mi.description AS prefix_description
           FROM daily d JOIN players p ON p.telegram_id=d.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
           WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""")
-    return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
+    return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
 
 
 async def auction_settlement_loop():
@@ -1505,10 +1512,10 @@ async def global_chat(request: Request):
             last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
             if last and (datetime.now(timezone.utc)-last).total_seconds()<2: raise HTTPException(429,"Подожди немного перед следующим сообщением")
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
-        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,mi.effect_value AS prefix_value,mi.description AS prefix_description FROM global_chat_messages c
+        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,mi.effect_value AS prefix_value,mi.description AS prefix_description FROM global_chat_messages c
             JOIN players p ON p.telegram_id=c.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
     return {"messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
-        "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
+        "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
 
 
 @app.get("/api/config")
