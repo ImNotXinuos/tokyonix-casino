@@ -813,3 +813,15 @@ body[data-season="autumn"] .app-shell:after{
   body[data-season="summer"] .app-shell:after{background-size:58px 280px,58px 280px;opacity:.55}
   body[data-season="autumn"] .app-shell:after{background-size:54px 260px;opacity:.62}
 }
+
+
+/* WINTER CLEANUP: remove the unwanted garland, fir cutouts and icy viewport frame.
+   Keep the winter palette and the gentle snowfall animation. */
+body[data-season="winter"] .app-shell:before,
+body[data-season="winter"] .app-shell:after{
+  display:none!important;
+  content:none!important;
+  background:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
