@@ -11,7 +11,8 @@
   <main>
     <section class="welcome" data-screen="home"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
     <section class="balance-card" data-screen="home"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
-    <section class="section" data-screen="home"><div class="section-heading"><h2>✨ Предмет дня</h2><span class="live-tag">ОБНОВЛЕНИЕ 00:00 UTC</span></div><div id="dailyItem" class="market-items"><p class="muted">Загружаем предмет дня…</p></div><p class="muted" id="dailyCountdown"></p><div class="section-heading subheading"><h2>🏆 Топ-3 за сегодня</h2><span class="live-tag">ПО ЧИСТОМУ РЕЗУЛЬТАТУ</span></div><div id="dailyLeaders" class="history-list"><p class="muted">Загрузка рейтинга…</p></div></section>
+    <section class="section" data-screen="home"><div class="section-heading"><h2>✨ Предмет дня</h2><span class="live-tag">ОБНОВЛЕНИЕ 00:00 UTC</span></div><div id="dailyItem" class="market-items"><p class="muted">Загружаем предмет дня…</p></div><p class="muted" id="dailyCountdown"></p><div class="section-heading subheading"><h2>🏆 Топ-3 за сегодня</h2><span class="live-tag">ПО ЧИСТОМУ РЕЗУЛЬТАТУ</span></div><div id="dailyLeaders" class="history-list"><p class="muted">Загрузка рейтинга…</p></div>
+      <div class="section-heading subheading"><h2>💬 Глобальный чат</h2><button class="small-action" id="refreshChat">Обновить</button></div><div id="globalChatMessages" class="chat-messages"></div><div class="admin-search"><input id="globalChatInput" maxlength="400" placeholder="Напиши сообщение…"><button class="small-action" id="sendChat">Отправить</button></div></section>
     <section class="section profile-tools" data-screen="profile">
       <div class="section-heading"><h2>👤 Твой профиль</h2><span class="live-tag">ПРОГРЕСС</span></div>
       <div id="profileIdentity" class="profile-identity"><div id="profileAvatar" class="profile-avatar">T</div><div><b id="profileDisplayName">Игрок</b><small id="profilePublicId">Игрок #—</small></div></div>
@@ -84,6 +85,12 @@
         <button class="market-filter" data-market-filter="collectible">Коллекции</button>
       </div>
       <div id="marketItems" class="market-items"><p class="muted">Загружаем каталог…</p></div>
+      <div class="section-heading subheading"><h2>🔨 Аукцион</h2><button class="small-action" id="refreshAuction">Обновить</button></div>
+      <div class="admin-search"><select id="auctionItemSelect" class="game-choice"><option value="">Выбери предмет из инвентаря</option></select><input id="auctionStartPrice" type="number" min="10000" placeholder="Стартовая цена GOLD"><select id="auctionHours" class="game-choice"><option value="24">24 часа</option><option value="12">12 часов</option><option value="48">48 часов</option><option value="72">72 часа</option></select><button class="small-action" id="createAuction">Выставить</button></div>
+      <div id="auctionItems" class="history-list"><p class="muted">Активные аукционы появятся здесь.</p></div>
+      <div class="section-heading subheading"><h2>🤝 Обмены между игроками</h2><button class="small-action" id="refreshTrades">Обновить</button></div>
+      <div class="admin-form-grid"><label>ID игрока<input id="tradePlayerId" type="number" min="1" placeholder="Публичный ID"></label><label>Твой предмет<select id="tradeOfferedItem" class="game-choice"></select></label><label>ID предмета игрока<input id="tradeRequestedItem" type="number" min="1" placeholder="ID предмета"></label></div>
+      <button class="small-action" id="createTrade">Отправить предложение</button><div id="tradeOffers" class="history-list"></div>
       <p class="muted market-note">Покупки за GOLD доступны. Оплата Telegram Stars будет подключена отдельным этапом.</p>
     </section>
     <section class="section settings-screen" data-screen="profile">
@@ -175,6 +182,8 @@
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
+        <label class="admin-check"><input id="admItemAuctionable" type="checkbox"> Разрешить аукцион (ценные предметы)</label>
+        <label class="admin-check"><input id="admItemTradable" type="checkbox"> Разрешить обмены</label>
         <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
         <div id="admMarketList" class="history-list"><p class="muted">Загрузка рынка…</p></div>
       </div>
