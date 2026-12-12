@@ -2282,3 +2282,5 @@ body[data-season] .season-effects:after{animation-duration:10s!important}
 }
 #diceStage.has-result #diceCube{animation:none!important;filter:none!important}
 @media(prefers-reduced-motion:reduce){#diceStage.is-rolling #diceCube{animation:none!important}}
+
+#choice[hidden],#gameChoiceLabel[hidden],#gameBetBox[hidden],#gameChoiceControls[hidden],#gameOddsPreview[hidden]{display:none!important}
