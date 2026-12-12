@@ -140,3 +140,155 @@ body[data-season="autumn"] .spin,body[data-season="autumn"] .game-tab.active{bac
 body[data-season="autumn"] .reels div{background:linear-gradient(145deg,#60351f,#29160f);border-color:#c77a43}
 body[data-season="autumn"] .market-orb{background:linear-gradient(135deg,#ffd080,#a84e2d);color:#4b2414}
 @media(prefers-reduced-motion:reduce){.season-effects:before,.season-effects:after{animation:none!important}}
+
+
+/* SEASONAL DETAIL PASS: recognizable nature effects + tactile control surfaces */
+.season-effects{isolation:isolate}
+.season-effects:before,.season-effects:after{will-change:transform}
+body[data-season="spring"] .season-effects:before{
+  inset:-25% -8% 0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='240' viewBox='0 0 220 240'%3E%3Cg fill='%23ffb6d8' fill-opacity='.88' stroke='%23ffe2ef' stroke-opacity='.65' stroke-width='1'%3E%3Cellipse cx='32' cy='35' rx='5' ry='10' transform='rotate(-28 32 35)'/%3E%3Cellipse cx='42' cy='30' rx='5' ry='10' transform='rotate(35 42 30)'/%3E%3Cellipse cx='45' cy='42' rx='5' ry='10' transform='rotate(105 45 42)'/%3E%3Cellipse cx='31' cy='47' rx='5' ry='10' transform='rotate(165 31 47)'/%3E%3Cellipse cx='25' cy='38' rx='5' ry='10' transform='rotate(225 25 38)'/%3E%3C/g%3E%3Ccircle cx='36' cy='39' r='3.5' fill='%23ffd66e'/%3E%3Cg fill='%23f8d7e8' fill-opacity='.9'%3E%3Cellipse cx='145' cy='145' rx='5' ry='10' transform='rotate(-25 145 145)'/%3E%3Cellipse cx='155' cy='140' rx='5' ry='10' transform='rotate(45 155 140)'/%3E%3Cellipse cx='158' cy='152' rx='5' ry='10' transform='rotate(115 158 152)'/%3E%3Cellipse cx='145' cy='158' rx='5' ry='10' transform='rotate(175 145 158)'/%3E%3Cellipse cx='138' cy='148' rx='5' ry='10' transform='rotate(235 138 148)'/%3E%3C/g%3E%3Ccircle cx='149' cy='149' r='3.5' fill='%23f4c85d'/%3E%3Cpath d='M88 82q-20-18-28 2 17 13 28-2Zm0 0q18-20 27-1-14 16-27 1Z' fill='%2399c98a' fill-opacity='.8'/%3E%3C/svg%3E");
+  background-size:220px 240px;
+  background-repeat:repeat;
+  animation:springBlossoms 19s linear infinite;
+  opacity:.72;
+}
+body[data-season="spring"] .season-effects:after{
+  content:"";position:absolute;inset:-20% 0 0;
+  background-image:radial-gradient(circle at 18px 22px,#fff4fa 0 1px,transparent 2px),radial-gradient(circle at 95px 115px,#ffd4e7 0 1.5px,transparent 2.5px);
+  background-size:145px 170px;opacity:.38;animation:springSparkle 13s linear infinite;
+}
+@keyframes springBlossoms{0%{transform:translate3d(-2%,-8%,0) rotate(-2deg)}50%{transform:translate3d(3%,22%,0) rotate(3deg)}100%{transform:translate3d(-3%,48%,0) rotate(-2deg)}}
+@keyframes springSparkle{from{transform:translateY(-5%)}to{transform:translateY(25%)}}
+
+body[data-season="autumn"] .season-effects:before{
+  inset:-22% -8% 0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='250' viewBox='0 0 230 250'%3E%3Cg stroke='%236d351d' stroke-opacity='.65' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M36 28Q22 9 13 24Q7 39 36 51Q65 39 58 24Q49 9 36 28Z' fill='%23e77d32'/%3E%3Cpath d='M36 28L36 51M36 38L22 27M36 42L50 27' fill='none'/%3E%3Cpath d='M154 133Q129 119 126 140Q126 160 157 169Q185 151 174 134Q165 119 154 133Z' fill='%23c94f2e'/%3E%3Cpath d='M154 133L157 169M153 148L137 137M155 154L171 138' fill='none'/%3E%3Cpath d='M72 207Q54 189 44 205Q39 221 68 232Q96 218 88 202Q81 188 72 207Z' fill='%23f1b84f'/%3E%3Cpath d='M72 207L68 232M70 218L55 206M70 222L84 206' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:230px 250px;
+  background-repeat:repeat;
+  animation:autumnLeaves 17s linear infinite;
+  opacity:.82;
+}
+body[data-season="autumn"] .season-effects:after{
+  content:"";position:absolute;inset:-25% 0 0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='190' viewBox='0 0 170 190'%3E%3Cpath d='M30 15Q8 5 10 29Q13 49 37 58Q60 39 49 19Q41 7 30 15Z' fill='%23f4c66b' fill-opacity='.75' stroke='%23a65c2d' stroke-width='1'/%3E%3Cpath d='M30 15L37 58M31 34L17 23M34 42L47 26' stroke='%23a65c2d' fill='none'/%3E%3C/svg%3E");
+  background-size:170px 190px;background-repeat:repeat;
+  animation:autumnLeavesBack 24s linear infinite;opacity:.42;filter:blur(.25px)
+}
+@keyframes autumnLeaves{0%{transform:translate3d(-1%,-10%,0) rotate(-2deg)}25%{transform:translate3d(3%,8%,0) rotate(3deg)}55%{transform:translate3d(-3%,28%,0) rotate(-4deg)}100%{transform:translate3d(2%,52%,0) rotate(3deg)}}
+@keyframes autumnLeavesBack{from{transform:translate3d(3%,-8%,0) rotate(2deg)}to{transform:translate3d(-4%,45%,0) rotate(-5deg)}}
+
+/* Real seasonal material treatment on buttons, navigation and interactive tiles */
+body[data-season] .nav-item,
+body[data-season] .spin,
+body[data-season] .game-tab,
+body[data-season] .bet-adjust,
+body[data-season] .bet-presets button,
+body[data-season] .game-choice,
+body[data-season] .small-action,
+body[data-season] .claim-reward,
+body[data-season] .season-choice,
+body[data-season] .quick-links button{
+  position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 #ffffff20,inset 0 -2px 5px #0004,0 3px 10px #0003;
+  transition:filter .2s,transform .2s,box-shadow .2s;
+}
+body[data-season] .nav-item:active,
+body[data-season] .spin:active,
+body[data-season] .game-tab:active,
+body[data-season] .bet-adjust:active,
+body[data-season] .bet-presets button:active,
+body[data-season] .small-action:active{transform:translateY(1px);filter:brightness(1.12)}
+body[data-season] .nav-item.active:after,
+body[data-season] .spin:after,
+body[data-season] .game-tab.active:after,
+body[data-season] .season-choice.selected:after{
+  content:"";position:absolute;inset:2px;border-radius:inherit;pointer-events:none;opacity:.5
+}
+/* Winter: etched ice grain, frost crystals and snow along the button rim */
+body[data-season="winter"] .nav-item,
+body[data-season="winter"] .spin,
+body[data-season="winter"] .game-tab,
+body[data-season="winter"] .bet-adjust,
+body[data-season="winter"] .bet-presets button,
+body[data-season="winter"] .game-choice,
+body[data-season="winter"] .small-action,
+body[data-season="winter"] .claim-reward,
+body[data-season="winter"] .season-choice{
+  border:1px solid #9de8ff;
+  background-image:linear-gradient(135deg,#ffffff22 0 2%,transparent 2% 48%,#8fe5ff18 49% 51%,transparent 52%),repeating-linear-gradient(125deg,#d9f8ff0b 0 2px,transparent 2px 8px);
+  box-shadow:inset 0 0 0 1px #e6fbff35,inset 0 1px 9px #bcefff22,inset 0 -5px 10px #061b2b88,0 0 9px #75dfff28;
+  text-shadow:0 1px 2px #09283a88
+}
+body[data-season="winter"] .nav-item.active:after,
+body[data-season="winter"] .spin:after,
+body[data-season="winter"] .game-tab.active:after,
+body[data-season="winter"] .season-choice.selected:after{
+  background:repeating-linear-gradient(115deg,transparent 0 8px,#e6fbff28 9px 10px,transparent 11px 17px);
+  border:1px solid #e4faff88;box-shadow:inset 0 0 8px #dffaff55
+}
+/* Spring: soft petal grain, tiny blossom motifs and fresh green edge */
+body[data-season="spring"] .nav-item,
+body[data-season="spring"] .spin,
+body[data-season="spring"] .game-tab,
+body[data-season="spring"] .bet-adjust,
+body[data-season="spring"] .bet-presets button,
+body[data-season="spring"] .game-choice,
+body[data-season="spring"] .small-action,
+body[data-season="spring"] .claim-reward,
+body[data-season="spring"] .season-choice{
+  border-color:#c77ca8;
+  background-image:radial-gradient(ellipse at 12% 18%,#ffd9e955 0 3px,transparent 4px),radial-gradient(ellipse at 88% 78%,#a7d69a44 0 4px,transparent 5px),repeating-linear-gradient(35deg,#fff1f70a 0 3px,transparent 3px 9px);
+  box-shadow:inset 0 1px 0 #fff6,inset 0 -4px 8px #170c1d77,0 0 9px #ff9bc922
+}
+body[data-season="spring"] .nav-item.active:after,
+body[data-season="spring"] .spin:after,
+body[data-season="spring"] .game-tab.active:after,
+body[data-season="spring"] .season-choice.selected:after{
+  background-image:radial-gradient(circle at 12px 12px,#ffe2efaa 0 2px,transparent 3px),radial-gradient(circle at 19px 12px,#ffe2ef88 0 2px,transparent 3px),radial-gradient(circle at 15px 19px,#ffe2ef88 0 2px,transparent 3px);
+}
+/* Summer: woven sunlit canvas, fine wave lines and warm golden highlights */
+body[data-season="summer"] .nav-item,
+body[data-season="summer"] .spin,
+body[data-season="summer"] .game-tab,
+body[data-season="summer"] .bet-adjust,
+body[data-season="summer"] .bet-presets button,
+body[data-season="summer"] .game-choice,
+body[data-season="summer"] .small-action,
+body[data-season="summer"] .claim-reward,
+body[data-season="summer"] .season-choice{
+  border-color:#70e1d5;
+  background-image:repeating-linear-gradient(165deg,#fff2a51c 0 2px,transparent 2px 9px),linear-gradient(120deg,#ffffff12,transparent 55%);
+  box-shadow:inset 0 1px 0 #fff8,inset 0 -4px 9px #082c3388,0 0 10px #20c9c044
+}
+body[data-season="summer"] .nav-item.active:after,
+body[data-season="summer"] .spin:after,
+body[data-season="summer"] .game-tab.active:after,
+body[data-season="summer"] .season-choice.selected:after{
+  background:repeating-linear-gradient(0deg,transparent 0 7px,#fff4b733 8px 9px,transparent 10px 15px)
+}
+/* Autumn: embossed leather/wood grain, copper seams and tiny leaf embossing */
+body[data-season="autumn"] .nav-item,
+body[data-season="autumn"] .spin,
+body[data-season="autumn"] .game-tab,
+body[data-season="autumn"] .bet-adjust,
+body[data-season="autumn"] .bet-presets button,
+body[data-season="autumn"] .game-choice,
+body[data-season="autumn"] .small-action,
+body[data-season="autumn"] .claim-reward,
+body[data-season="autumn"] .season-choice{
+  border-color:#c47b4a;
+  background-image:repeating-linear-gradient(8deg,#ffd29b0b 0 2px,transparent 2px 6px),linear-gradient(135deg,#ffffff12,transparent 50%);
+  box-shadow:inset 0 1px 0 #ffe0b344,inset 0 -5px 9px #1a0b0788,0 0 9px #d978382e
+}
+body[data-season="autumn"] .nav-item.active:after,
+body[data-season="autumn"] .spin:after,
+body[data-season="autumn"] .game-tab.active:after,
+body[data-season="autumn"] .season-choice.selected:after{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='30' viewBox='0 0 36 30'%3E%3Cpath d='M10 4Q2 1 3 10Q5 18 13 20Q21 12 16 5Q13 2 10 4Z' fill='%23ffd18b' fill-opacity='.23'/%3E%3Cpath d='M10 4L13 20' stroke='%23ffe0ad' stroke-opacity='.35' fill='none'/%3E%3C/svg%3E");
+  background-repeat:repeat;background-size:36px 30px
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-season="spring"] .season-effects:before,body[data-season="spring"] .season-effects:after,
+ body[data-season="autumn"] .season-effects:before,body[data-season="autumn"] .season-effects:after{animation:none!important}
+}
