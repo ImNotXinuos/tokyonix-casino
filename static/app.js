@@ -23,6 +23,27 @@ async function loadProfileFeatures() {
     $("statNet").className=BigInt(data.stats.net)>=0n?"positive":"negative";
   } catch(e) { $("statGames").textContent="—"; }
 }
+
+async function loadProgress() {
+  try {
+    const data=await api("/api/progress");
+    const render=items=>items.map(item=>{
+      const pct=Math.min(100,Math.floor(item.progress/item.target*100));
+      const action=item.claimed?'<span class="claimed-tag">Получено</span>':item.completed?'<button class="claim-reward" data-reward="'+esc(item.id)+'">Забрать +'+fmt(item.reward)+' G</button>':'<span class="progress-count">'+fmt(item.progress)+' / '+fmt(item.target)+'</span>';
+      return '<div class="progress-card"><div class="progress-top"><div><b>'+esc(item.title)+'</b><small>'+esc(item.description)+'</small></div><strong>+'+fmt(item.reward)+' GOLD</strong></div><div class="progress-track"><i style="width:'+pct+'%"></i></div><div class="progress-bottom">'+action+'</div></div>';
+    }).join("");
+    $("taskList").innerHTML=render(data.tasks)||'<p class="muted">Заданий пока нет.</p>';
+    $("achievementList").innerHTML=render(data.achievements)||'<p class="muted">Достижений пока нет.</p>';
+    document.querySelectorAll(".claim-reward").forEach(button=>button.addEventListener("click",async()=>{
+      button.disabled=true;
+      try{const result=await api("/api/progress/claim",{id:button.dataset.reward});showBalance(result.balance);await loadProgress();await loadProfileFeatures();await loadTransactions();}
+      catch(e){button.textContent=e.message;button.disabled=false;}
+    }));
+  } catch(e) {
+    $("taskList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
+    $("achievementList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
+  }
+}
 async function loadLeaders() {
   try {
     const data=await api("/api/leaderboard");
@@ -59,7 +80,7 @@ async function boot() {
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     showBalance(p.gold); $("level").textContent=p.level; $("playerid").textContent=`ID: ${p.id}`;
     $("avatar").textContent=(p.first_name||"?").slice(0,1).toUpperCase();
-    setBusy(false); await loadHistory(); await loadProfileFeatures(); await loadLeaders();
+    setBusy(false); await loadHistory(); await loadProfileFeatures(); await loadLeaders(); await loadProgress();
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
@@ -116,9 +137,10 @@ $("dailyClaim").addEventListener("click",async()=>{
     const d=await api("/api/daily/claim");
     showBalance(d.balance);
     $("dailyStatus").textContent=d.message+(d.claimed?" · +"+fmt(d.amount)+" GOLD":"");
-    await loadProfileFeatures(); await loadTransactions();
+    await loadProfileFeatures(); await loadTransactions(); await loadProgress();
   } catch(e) { $("dailyStatus").textContent=e.message; }
   finally { $("dailyClaim").disabled=false; }
 });
 $("loadLeaders").addEventListener("click",loadLeaders);
 $("loadTransactions").addEventListener("click",loadTransactions);
+$("refreshProgress").addEventListener("click",loadProgress);
