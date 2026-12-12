@@ -156,6 +156,9 @@ async def init_db():
             telegram_id BIGINT PRIMARY KEY, gold_balance NUMERIC NOT NULL DEFAULT 0,
             games_played BIGINT NOT NULL DEFAULT 0, wins BIGINT NOT NULL DEFAULT 0,
             biggest_win NUMERIC NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS daily_showcase_days (
+            show_date DATE PRIMARY KEY, item_id BIGINT NOT NULL REFERENCES market_items(id),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE OR REPLACE FUNCTION tokyonix_sync_gold_record() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN
                 INSERT INTO player_records(telegram_id,gold_balance) VALUES(NEW.telegram_id,substring(NEW.gold from 2)::numeric)
                 ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,updated_at=NOW();
@@ -648,7 +651,7 @@ async def profile_stats(request: Request):
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
         other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
         outcome = await db.fetchrow("""SELECT COUNT(*) FILTER (WHERE net::numeric < 0) AS losses,
-            COALESCE(MAX(net::numeric),0) AS biggest_win
+            COALESCE(MAX(GREATEST(net::numeric,0)),0) AS biggest_win
             FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL
                   SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
@@ -1320,16 +1323,24 @@ async def admin_promos(request: Request):
 async def daily_showcase(request: Request):
     _, telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
-        count=await db.fetchval("SELECT COUNT(*) FROM market_items WHERE enabled=TRUE")
-        item=None
-        if count:
+        async with db.transaction():
             day=await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
-            offset=await db.fetchval("SELECT (EXTRACT(EPOCH FROM $1::date)::bigint / 86400) % $2",day,count)
+            chosen=await db.fetchval("SELECT item_id FROM daily_showcase_days WHERE show_date=$1",day)
+            if chosen is None:
+                count=await db.fetchval("SELECT COUNT(*) FROM market_items WHERE enabled=TRUE")
+                if count:
+                    offset=await db.fetchval("SELECT (EXTRACT(EPOCH FROM $1::date)::bigint / 86400) % $2",day,count)
+                    candidate=await db.fetchval("SELECT id FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1",int(offset))
+                    if candidate is not None:
+                        await db.execute("INSERT INTO daily_showcase_days(show_date,item_id) VALUES($1,$2) ON CONFLICT(show_date) DO NOTHING",day,candidate)
+                        chosen=await db.fetchval("SELECT item_id FROM daily_showcase_days WHERE show_date=$1",day)
             row=await db.fetchrow("""SELECT id,name,description,price_gold,price_stars,rarity,item_type,effect_value,image_url,
                 EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=market_items.id) AS owned
-                FROM market_items WHERE enabled=TRUE ORDER BY id OFFSET $1 LIMIT 1""",int(offset),telegram_id)
+                FROM market_items WHERE id=$1""",chosen,telegram_id) if chosen else None
             if row:
                 item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"],"image_url":row["image_url"],"owned":bool(row["owned"])}
+            else:
+                item=None
         leaders=await db.fetch("""WITH daily AS (
             SELECT telegram_id,SUM(net::numeric) AS net FROM (
                 SELECT telegram_id,net,created_at FROM slot_games
@@ -1339,8 +1350,6 @@ async def daily_showcase(request: Request):
         ) SELECT p.player_id,p.first_name,p.username,d.net FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
           WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""")
     return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
-
-
 
 
 async def auction_settlement_loop():
