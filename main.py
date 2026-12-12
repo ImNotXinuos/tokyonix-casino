@@ -1138,7 +1138,7 @@ async def leaderboard(request: Request):
         rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,r.gold_balance,r.biggest_win,r.wins,r.games_played,mi.effect_value AS prefix_value,mi.description AS prefix_description
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 20""")
+            WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 10""")
         place=await db.fetchval(f"""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             WHERE p.is_deleted=FALSE AND r.{column}>(SELECT {column} FROM player_records WHERE telegram_id=$1)""",telegram_id)
     labels={"gold":"GOLD на балансе","biggest_win":"Крупнейший выигрыш","wins":"Количество побед","games":"Сыграно игр"}

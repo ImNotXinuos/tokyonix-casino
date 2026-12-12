@@ -1153,7 +1153,7 @@ $("marketItems").addEventListener("click",event=>{const b=event.target.closest("
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
-$("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
+$("leaderList").addEventListener("click",event=>{const button=event.target.closest("button[data-player-id]");if(button&&$("leaderList").contains(button)){event.preventDefault();openPlayerProfile(button.dataset.playerId);}});
 $("playerProfileBack").addEventListener("click",()=>setScreen("players"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
   const theme=button.dataset.theme;
@@ -1202,13 +1202,12 @@ $("activityBack").addEventListener("click",()=>setScreen("settings"));
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
 $("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});playUiSound("success");showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
-document.addEventListener("click",event=>{
-  const row=event.target.closest("#dailyLeaders [data-player-id]");
-  if(!row)return;
+$("dailyLeaders").addEventListener("click",event=>{
+  const button=event.target.closest("button[data-player-id]");
+  if(!button||!$("dailyLeaders").contains(button))return;
   event.preventDefault();
-  event.stopPropagation();
-  openPlayerProfile(row.dataset.playerId);
-},true);
+  openPlayerProfile(button.dataset.playerId);
+});
 $("refreshProgress").addEventListener("click",loadProgress);
 
 
@@ -1223,17 +1222,22 @@ function adminMessage(message, bad=false, success=false){
 async function openAdminPanel(){
   const entry=$("adminEntry");
   if(entry)entry.disabled=true;
+  setScreen("admin");
+  adminTab("overview");
+  adminMessage("Проверяем права владельца на сервере…");
   try{
     await api("/api/admin/check");
-    setScreen("admin");
-    adminTab("overview");
-    adminMessage("Доступ подтверждён сервером. Панель владельца активна.");
-    await Promise.all([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
+    adminMessage("Доступ подтверждён. Загружаем данные панели…");
+    const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
+    const failed=results.filter(x=>x.status==="rejected").length;
     adminLoaded=true;
+    adminMessage(failed?"Панель открыта, но часть разделов не загрузилась. Попробуй обновить их позже.":"Доступ подтверждён сервером. Панель владельца активна.",failed>0);
   }catch(e){
-    const message=e.message.includes("ADMIN_TELEGRAM_ID")?"Админ-панель не настроена на сервере: проверь ADMIN_TELEGRAM_ID в Render Environment.":e.message;
+    let message=e.message||"Не удалось проверить доступ.";
+    if(message.includes("ADMIN_TELEGRAM_ID"))message="Render не настроен: добавь в Environment переменную ADMIN_TELEGRAM_ID со своим числовым Telegram ID и перезапусти сервис.";
+    else if(message.includes("Недостаточно прав"))message="Сервер отклонил доступ: Telegram ID аккаунта не совпадает с ADMIN_TELEGRAM_ID в Render. Проверь, что указан именно твой числовой ID.";
+    else if(message.includes("Не удалось подтвердить Telegram-профиль"))message="Telegram не передал данные авторизации. Закрой Mini App, заново открой её через бота и повтори вход.";
     adminMessage(message,true);
-    alert(message);
   }finally{if(entry)entry.disabled=false;}
 }
 function adminTab(name){
