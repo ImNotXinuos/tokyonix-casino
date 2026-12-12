@@ -1072,3 +1072,9 @@ body[data-season] .season-effects:after{
   body[data-season] .season-effects:before,
   body[data-season] .season-effects:after{animation:none!important}
 }
+
+.profile-identity{display:flex;align-items:center;gap:12px;padding:12px 0 16px}
+.profile-identity>div:last-child{display:grid;gap:4px}
+.profile-identity b{font-size:15px}
+.profile-identity small{font-size:10px;color:var(--season-a)}
+.profile-avatar{width:54px;height:54px;display:grid;place-items:center;border:2px solid var(--season-line);border-radius:17px;background:linear-gradient(135deg,var(--season-a),var(--season-b));color:var(--season-ink);font-size:25px;font-weight:900;box-shadow:0 0 18px var(--season-glow)}
