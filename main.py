@@ -303,11 +303,17 @@ async def start_handler(message: Message):
 async def lifespan(app: FastAPI):
     await init_db()
     task = asyncio.create_task(dp.start_polling(bot)) if bot else None
+    auction_task = asyncio.create_task(auction_settlement_loop())
     if not bot:
         log.warning("BOT_TOKEN is not set; bot polling is disabled.")
     try:
         yield
     finally:
+        auction_task.cancel()
+        try:
+            await auction_task
+        except asyncio.CancelledError:
+            pass
         if task:
             task.cancel()
             try:
@@ -1314,6 +1320,13 @@ async def daily_showcase(request: Request):
 
 
 
+async def auction_settlement_loop():
+    while True:
+        try: await settle_expired_auctions()
+        except Exception: log.exception("Auction settlement failed")
+        await asyncio.sleep(30)
+
+
 async def settle_expired_auctions():
     async with pool.acquire() as db:
         async with db.transaction():
@@ -1397,9 +1410,8 @@ async def trades_api(request: Request):
             if not target or target==tid: raise HTTPException(404,"Игрок не найден")
             async with db.transaction():
                 valid=await db.fetchval("SELECT COUNT(*)=2 FROM market_items WHERE id=ANY($1::bigint[]) AND tradable=TRUE",[offered,requested])
-                own=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",tid,offered)
-                theirs=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",target,requested)
-                if not valid or not own or not theirs: raise HTTPException(400,"Предметы недоступны для обмена")
+                locked_rows=await db.fetch("SELECT telegram_id,item_id FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4) FOR UPDATE",tid,offered,target,requested)
+                if not valid or len(locked_rows)!=2: raise HTTPException(400,"Предметы недоступны для обмена")
                 locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE status='active' AND item_id=ANY($1::bigint[]))
                     OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""",[offered,requested])
                 if locked: raise HTTPException(409,"Один из предметов уже участвует в сделке")
@@ -1409,9 +1421,8 @@ async def trades_api(request: Request):
             async with db.transaction():
                 o=await db.fetchrow("SELECT * FROM trade_offers WHERE id=$1 AND to_user=$2 AND status='pending' FOR UPDATE",offer_id,tid)
                 if not o: raise HTTPException(404,"Предложение не найдено")
-                for owner,item_id in [(o["from_user"],o["offered_item_id"]),(tid,o["requested_item_id"])]:
-                    if not await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",owner,item_id):
-                        raise HTTPException(409,"Предмет больше не принадлежит участнику")
+                owned_rows=await db.fetch("SELECT telegram_id,item_id FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4) FOR UPDATE",o["from_user"],o["offered_item_id"],tid,o["requested_item_id"])
+                if len(owned_rows)!=2: raise HTTPException(409,"Предмет больше не принадлежит участнику")
                 await db.execute("DELETE FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4)",o["from_user"],o["offered_item_id"],tid,o["requested_item_id"])
                 await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2),($3,$4)",o["from_user"],o["requested_item_id"],tid,o["offered_item_id"])
                 await db.execute("UPDATE trade_offers SET status='accepted',updated_at=NOW() WHERE id=$1",offer_id)
