@@ -71,6 +71,15 @@
       <h3 id="gameTitle">🎡 РУЛЕТКА</h3><p class="muted" id="gameHint"></p>
       <label class="bet-title" for="choice">ТВОЙ ВЫБОР</label>
       <select id="choice" class="game-choice"></select>
+      <div class="game-visual" id="gameVisual" data-game="roulette" aria-live="polite">
+        <div class="roulette-stage" id="rouletteStage">
+          <div class="roulette-wheel" id="rouletteWheel"><div class="roulette-number-ring" id="rouletteNumberRing"></div><div class="roulette-wheel-center"><b id="rouletteNumber">?</b><small id="rouletteColor">РУЛЕТКА</small></div></div>
+          <div class="roulette-ball" id="rouletteBall"></div>
+          <div class="roulette-pointer">▼</div>
+        </div>
+        <div class="dice-stage" id="diceStage" hidden><div class="dice-cube" id="diceCube">🎲</div><b id="diceFaceLabel">БРОСОК КУБИКА</b></div>
+        <div class="coin-stage" id="coinStage" hidden><div class="coin-perspective"><div class="coin-3d" id="coin3d"><div class="coin-face coin-heads">ОРЁЛ</div><div class="coin-face coin-tails">РЕШКА</div></div></div><b id="coinSideLabel">ПОДБРОСЬ МОНЕТУ</b></div>
+      </div>
       <div class="crash-game" id="crashGame" hidden>
         <div class="crash-stage" id="crashStage">
           <div class="crash-round-label" id="crashRoundStatus">Подключаем раунд…</div>
