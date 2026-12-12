@@ -414,3 +414,42 @@ body[data-season] button,
 body[data-season] [role="button"]{
   background-clip:padding-box;
 }
+
+
+/* FIXED FLOATING NAV + LIGHTWEIGHT MOTION */
+html{scroll-behavior:smooth;scroll-padding-bottom:110px}
+body{overscroll-behavior-y:contain}
+.app-shell{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.bottom-nav{
+  position:fixed!important;
+  z-index:1000!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:max(10px,env(safe-area-inset-bottom))!important;
+  transform:translate3d(-50%,0,0)!important;
+  width:min(720px,calc(100% - 22px))!important;
+  margin:0!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  background:rgba(17,12,29,.97)!important;
+  box-shadow:0 8px 26px #000b,0 0 16px var(--season-glow)!important;
+  will-change:transform;
+}
+.top{position:relative;z-index:2}
+.screen-enter{animation:screenIn .24s ease both}
+.screen-exit{animation:screenOut .11s ease both;pointer-events:none}
+@keyframes screenIn{from{opacity:0;transform:translate3d(0,9px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes screenOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,-4px,0)}}
+[data-screen]{scroll-margin-top:12px}
+button,.nav-item svg{touch-action:manipulation}
+.season-effects:before,.season-effects:after{will-change:transform}
+@media(max-width:600px){
+  .season-effects:before,.season-effects:after{animation-duration:1.35!important}
+  body[data-season] .balance-card,body[data-season] .slot-panel,body[data-season] .game-panel,
+  body[data-season] .profile-tools,body[data-season] .setting-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .screen-enter,.screen-exit{animation:none!important}
+  .season-effects:before,.season-effects:after{animation:none!important}
+}
