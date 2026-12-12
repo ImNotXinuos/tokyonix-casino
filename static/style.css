@@ -1094,3 +1094,8 @@ button.danger{border-color:#b34e60!important;color:#ff9aa8!important}
 .market-item-preview img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .inventory-thumb{width:44px;height:44px;object-fit:cover;border-radius:11px;flex:0 0 44px}
 .inventory-item{justify-content:flex-start}.inventory-item>div{flex:1}
+
+.profile-avatar img,.public-player-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.chat-messages{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding:10px;border:1px solid var(--season-line);border-radius:14px;background:#09071188}
+.chat-message{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:8px;border-bottom:1px solid #ffffff12}
+.chat-message b{font-size:11px;color:var(--season-a)}.chat-message span{grid-column:1/-1;font-size:13px;overflow-wrap:anywhere}.chat-message small{font-size:9px;color:var(--season-muted)}
