@@ -1586,7 +1586,7 @@ input,textarea,select{
 .radio-player-info{display:grid;gap:3px;flex:1;min-width:0}
 .radio-player-info small{color:var(--season-a);font-size:8px;font-weight:900;letter-spacing:1px}
 .radio-player-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.radio-player-info span{color:var(--season-muted);font-size:9px}
+.radio-player-info span{color:var(--season-muted);font-size:9px}.radio-track-info{display:block;color:var(--season-a);font-size:9px;line-height:1.35;overflow-wrap:anywhere;max-width:100%}
 .radio-player-controls{display:flex;gap:6px}
 .radio-player-controls button{display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border:1px solid var(--season-line);border-radius:10px;background:color-mix(in srgb,var(--season-a) 20%,var(--season-c));color:var(--season-ink);font-weight:900}
 .radio-volume{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:var(--season-muted);font-size:10px}
