@@ -2308,3 +2308,13 @@ body[data-season] .season-effects:after{animation-duration:10s!important}
 #dailyLeaders .player-link-row,#leaderList .player-link-row{position:relative;}
 [data-screen="players"] .history-list{content-visibility:visible;}
 .admin-message.error{display:block;color:#ffb6b6;background:#4b182633;border:1px solid #a34a5b;border-radius:10px;padding:12px;line-height:1.45;}
+
+
+/* Keep the owner entry and leaderboard names directly tappable on mobile. */
+#adminEntry,#dailyLeaders button[data-player-id],#leaderList button[data-player-id]{
+  position:relative;
+  z-index:30;
+  pointer-events:auto;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:rgba(180,130,255,.2);
+}
