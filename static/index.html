@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#090711"><title>TOKYONIX CASINO</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=major-systems-20261212">
+  <link rel="stylesheet" href="/static/style.css?v=prefix-preview-20261212">
 </head>
 <body><div class="ban-overlay" id="banOverlay" hidden><div class="ban-modal"><div class="ban-icon">⛔</div><h2>Доступ ограничен</h2><p id="banReasonText">Причина будет указана администрацией.</p><p class="muted" id="banUntilText"></p></div></div><div class="season-effects" aria-hidden="true"></div><div class="app-shell">
   <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div></header>
@@ -81,6 +81,7 @@
         <button class="market-filter" data-market-filter="avatar">Аватары</button>
         <button class="market-filter" data-market-filter="frame">Рамки</button>
         <button class="market-filter" data-market-filter="nickname_color">Цвет ника</button>
+        <button class="market-filter" data-market-filter="prefix">Префиксы</button>
       </div>
       <div id="marketItems" class="market-items"><p class="muted">Загружаем каталог…</p></div>
       <div class="section-heading subheading"><h2>🔨 Аукцион</h2><button class="small-action" id="refreshAuction">Обновить</button></div>
@@ -171,13 +172,13 @@
         <h3>Предметы рынка</h3>
         <input id="admItemId" type="hidden">
         <label>Название<input id="admItemName" maxlength="100" placeholder="Название предмета"></label>
-        <label>Описание<input id="admItemDescription" maxlength="500" placeholder="Описание"></label>
+        <label>Описание<input id="admItemDescription" maxlength="500" placeholder="Для префикса: что он означает, например «Король ставок»"></label>
         <div class="admin-form-grid">
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
-          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Аватар (эмодзи)</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option></select></label>
-          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Например: 🎭 или #ffcc66"></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Аватар (эмодзи)</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="prefix">Префикс (символ + значение)</option></select></label>
+          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Например: 🎭, 👑 или #ffcc66"></label>
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
@@ -214,4 +215,4 @@
     <button class="nav-item" data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg><small>Активность</small></button>
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Профиль</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. STYLE.</footer>
-</div><script src="/static/app.js?v=major-systems-20261212"></script></body></html>
+</div><script src="/static/app.js?v=prefix-preview-20261212"></script></body></html>
