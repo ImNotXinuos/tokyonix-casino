@@ -98,6 +98,9 @@ async def init_db():
         await db.execute("UPDATE players SET gold='G' || gold WHERE gold ~ '^[0-9]+$'")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_frame TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS nickname_color TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS player_id BIGINT")
         await db.execute("""WITH numbered AS (
             SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at ASC, telegram_id ASC) AS new_id
@@ -120,6 +123,12 @@ async def init_db():
             price_gold TEXT NOT NULL DEFAULT '0', price_stars INTEGER NOT NULL DEFAULT 0,
             rarity TEXT NOT NULL DEFAULT 'Обычный', enabled BOOLEAN NOT NULL DEFAULT TRUE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS item_type TEXT NOT NULL DEFAULT 'collectible'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_inventory (
+            telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
+            acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
+        await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -518,13 +527,17 @@ async def profile_stats(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        player = await db.fetchrow("SELECT player_id,telegram_id,username,first_name,gold,xp,level,is_vip,created_at FROM players WHERE telegram_id=$1", telegram_id)
+        player = await db.fetchrow("SELECT player_id,telegram_id,username,first_name,gold,xp,level,is_vip,avatar,profile_frame,nickname_color,created_at FROM players WHERE telegram_id=$1", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
         other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
+        outcome = await db.fetchrow("""SELECT COUNT(*) FILTER (WHERE net::numeric < 0) AS losses,
+            COALESCE(MAX(net::numeric),0) AS biggest_win
+            FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL
+                  SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 
 @app.post("/api/player/profile")
@@ -539,7 +552,7 @@ async def public_player_profile(request: Request):
     if public_id <= 0:
         raise HTTPException(400, "Некорректный ID игрока")
     async with pool.acquire() as db:
-        player = await db.fetchrow("""SELECT player_id, username, first_name, xp, level, is_vip, created_at
+        player = await db.fetchrow("""SELECT player_id, username, first_name, xp, level, is_vip, avatar, profile_frame, nickname_color, created_at
             FROM players WHERE player_id=$1""", public_id)
         if not player:
             raise HTTPException(404, "Игрок не найден")
@@ -555,6 +568,7 @@ async def public_player_profile(request: Request):
     return {"player":{"id":int(player["player_id"]),"username":player["username"],
         "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
         "level":int(player["level"]),"vip":bool(player["is_vip"]),
+        "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],
         "created_at":player["created_at"].isoformat()},
         "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
         "win_rate":round(wins*100/games,1) if games else 0,
