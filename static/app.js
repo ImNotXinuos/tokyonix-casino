@@ -580,7 +580,7 @@ async function loadTrades(){
 async function loadChat(){
   try{
     const d=await api("/api/chat");
-    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><div class="chat-player-head"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' ·</button>'+prefixBadge(m.prefix,m.prefix_description)+'<button class="chat-player-link chat-name-link" data-player-id="'+m.player_id+'" '+nicknameColorStyle(m.nickname_color)+'>'+esc(m.name)+'</button></div><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
+    $("globalChatMessages").innerHTML=d.messages.map(m=>'<div class="chat-message"><div class="chat-player-head"><button class="chat-player-link" data-player-id="'+m.player_id+'">Игрок #'+m.player_id+' ·</button>'+prefixBadge(m.prefix,m.prefix_description)+'<button class="chat-player-link chat-name-link" data-player-id="'+m.player_id+'" '+nicknameColorStyle(m.nickname_color,m.nickname_font)+'>'+esc(m.name)+'</button></div><span>'+esc(m.message)+'</span><small>'+new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<p class="muted">Чат пока пуст — начни общение!</p>';
     $("globalChatMessages").scrollTop=$("globalChatMessages").scrollHeight;
   }catch(e){$("globalChatMessages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
