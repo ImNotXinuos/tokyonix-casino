@@ -79,8 +79,7 @@ async function boot() {
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     showBalance(p.gold); $("level").textContent=p.level; $("playerid").textContent=`ID: ${p.id}`;
-    $("avatar").textContent=(p.first_name||"?").slice(0,1).toUpperCase();
-    setBusy(false); await loadHistory(); await loadProfileFeatures(); await loadLeaders(); await loadProgress();
+    setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress()]);
   } catch(e) { $("status").textContent=e.message; }
 }
 function selectGame(game) {
@@ -105,7 +104,7 @@ $("spin").addEventListener("click", async () => {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     $("reels").innerHTML=data.symbols.map(s=>`<div>${s}</div>`).join("");showBalance(data.balance);
     $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
-    await loadHistory(); await loadProgress();
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures()]);
   } catch(e){$("result").textContent=e.message;}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
 });
@@ -121,7 +120,7 @@ $("gamePlay").addEventListener("click",async()=>{
     let detail=r.label;
     if(selectedGame==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
     $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · ставка возвращена`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
-    await loadHistory(); await loadProgress();
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures()]);
   }catch(e){$("gameResult").textContent=e.message;}
   finally{setBusy(false);}
 });
@@ -130,10 +129,24 @@ document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 selectGame("roulette");boot();
+let activeScreen = "";
+let screenSwitching = false;
 function setScreen(screen) {
-  document.querySelectorAll("[data-screen]").forEach(el=>el.hidden=el.dataset.screen!==screen);
+  if (!screen || screen === activeScreen || screenSwitching) return;
+  screenSwitching = true;
+  const current = [...document.querySelectorAll("[data-screen]:not([hidden])")];
+  const next = [...document.querySelectorAll("[data-screen]")].filter(el=>el.dataset.screen===screen);
   document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.tab===screen));
-  window.scrollTo({top:0,behavior:"smooth"});
+  const finish = () => {
+    current.forEach(el=>{el.hidden=true;el.classList.remove("screen-exit");});
+    next.forEach(el=>{el.hidden=false;el.classList.remove("screen-enter");void el.offsetWidth;el.classList.add("screen-enter");});
+    activeScreen=screen;
+    window.scrollTo({top:0,behavior:"smooth"});
+    window.setTimeout(()=>{next.forEach(el=>el.classList.remove("screen-enter"));screenSwitching=false;},240);
+  };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  current.forEach(el=>el.classList.add("screen-exit"));
+  window.setTimeout(finish,110);
 }
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>setScreen(button.dataset.tab)));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
