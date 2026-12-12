@@ -1594,3 +1594,23 @@ input,textarea,select{
 .radio-source-note{display:block;margin-top:10px;color:var(--season-muted);font-size:9px;line-height:1.45}
 @media(max-width:360px){.radio-genres{gap:7px}.radio-genre{padding:8px;grid-template-columns:23px minmax(0,1fr);column-gap:6px}.radio-genre>span{width:23px;height:23px;font-size:14px}.radio-genre b{font-size:9px}.radio-station{gap:7px;padding:8px}.radio-station-action{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.radio-equalizer i{animation:none!important}}
+
+
+/* Radio station list: compact by default, expandable on demand */
+.radio-show-more{width:100%;margin-top:8px;padding:11px 14px;border:1px solid var(--season-line,#70469a);border-radius:11px;background:color-mix(in srgb,var(--season-c,#21142f) 82%,transparent);color:var(--season-ink,#f7f2ff);font-size:12px;font-weight:800;letter-spacing:.3px}
+
+/* Autumn material texture on every interactive control, not only the selected season tile */
+body[data-season="autumn"] button,
+body[data-season="autumn"] select,
+body[data-season="autumn"] [role="button"]{
+  border-color:#c47b4a!important;
+  background-color:#3b2119;
+  background-image:repeating-linear-gradient(8deg,#ffd29b18 0 1px,transparent 1px 5px),repeating-linear-gradient(92deg,#16090520 0 2px,transparent 2px 11px),linear-gradient(145deg,#ffffff13,transparent 48%)!important;
+  background-blend-mode:soft-light,normal,normal;
+  box-shadow:inset 0 1px 0 #ffe0b366,inset 0 -4px 9px #1a0b08aa,0 3px 12px #08040377;
+}
+body[data-season="autumn"] button.spin,
+body[data-season="autumn"] button.game-tab.active{
+  background-image:repeating-linear-gradient(8deg,#ffe2b622 0 1px,transparent 1px 6px),linear-gradient(105deg,#ffc875,#d17a3e 55%,#8f4329)!important;
+  background-blend-mode:soft-light,normal;
+}
