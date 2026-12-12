@@ -753,7 +753,9 @@ $("crashCashout").addEventListener("click",async()=>{
 
 // Animated game presentation. All final values come exclusively from the server response.
 const GAME_MOTION_REDUCED=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
-const GAME_DICE_FACES=["","⚀","⚁","⚂","⚃","⚄","⚅"];
+const GAME_DICE_FACES=["",1,2,3,4,5,6];
+function diceResultRotation(v){return ({1:"rotateX(0deg) rotateY(0deg)",2:"rotateX(-90deg) rotateY(0deg)",3:"rotateX(0deg) rotateY(-90deg)",4:"rotateX(0deg) rotateY(90deg)",5:"rotateX(90deg) rotateY(0deg)",6:"rotateX(0deg) rotateY(180deg)"})[v]||"rotateX(0deg) rotateY(0deg)";}
+function slotSymbolMarkup(v){const s=String(v??"");return /^7(?:️⃣)?$/u.test(s)?'<span class="slot-seven" aria-label="7">7</span>':esc(s);}
 const GAME_RED_NUMBERS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 function gameWait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 function runElementAnimation(el,frames,options){
@@ -782,7 +784,7 @@ function startGameAnimation(game){
     $("dealerTotal").textContent="";$("playerTotal").textContent="";
     $("blackjackStage").classList.add("is-dealing");
   }else if(game==="dice"){
-    $("diceCube").textContent="🎲";$("diceFaceLabel").textContent="КУБИК БРОСАЕТСЯ";
+    $("diceFaceLabel").textContent="КУБИК БРОСАЕТСЯ";
     $("diceStage").classList.remove("has-result");$("diceStage").classList.add("is-rolling");$("diceCube").style.transform="";
   }else if(game==="coin"){
     $("coinSideLabel").textContent="МОНЕТА В ВОЗДУХЕ";
@@ -838,15 +840,16 @@ async function finishGameAnimation(game,result,started){
     const roll=Number(result.roll);
     const cube=$("diceCube");
     $("diceStage").classList.remove("is-rolling");
+    const finalPose=diceResultRotation(roll);
     await runElementAnimation(cube,[
-      {transform:"translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)"},
-      {transform:"translateY(-38px) rotateX(360deg) rotateY(540deg) rotateZ(180deg)"},
-      {transform:"translateY(-12px) rotateX(900deg) rotateY(1260deg) rotateZ(360deg)"},
-      {transform:"translateY(-25px) rotateX(1440deg) rotateY(1980deg) rotateZ(540deg)"},
-      {transform:"translateY(0) rotateX(1800deg) rotateY(2520deg) rotateZ(720deg)"}
-    ],{duration:1450,easing:"cubic-bezier(.12,.78,.18,1)"});
-    cube.style.transform="translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
-    cube.textContent=GAME_DICE_FACES[roll]||"🎲";
+      {transform:"translate3d(-34px,-12px,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)"},
+      {transform:"translate3d(24px,-66px,0) rotateX(410deg) rotateY(530deg) rotateZ(190deg)"},
+      {transform:"translate3d(-12px,-96px,0) rotateX(930deg) rotateY(1120deg) rotateZ(370deg)"},
+      {transform:"translate3d(18px,-42px,0) rotateX(1510deg) rotateY(1710deg) rotateZ(550deg)"},
+      {transform:"translate3d(0,-8px,0) "+finalPose+" rotateZ(720deg)"},
+      {transform:"translate3d(0,0,0) "+finalPose}
+    ],{duration:1750,easing:"cubic-bezier(.12,.78,.18,1)"});
+    cube.style.transform=finalPose;
     $("diceFaceLabel").textContent=`ВЫПАЛО ${roll}`;
     $("diceStage").classList.remove("is-rolling");$("diceStage").classList.add("has-result");
   }else if(game==="coin"){
@@ -867,7 +870,7 @@ function startSlotsAnimation(){
   reels.innerHTML=Array.from({length:3},(_,index)=>{
     const sequence=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
     const loop=[...sequence,...sequence];
-    return '<div class="slot-reel-window"><div class="slot-reel-strip" style="--reel-index:'+index+'">'+loop.map(symbol=>'<span>'+symbol+'</span>').join("")+'</div></div>';
+    return '<div class="slot-reel-window"><div class="slot-reel-strip" style="--reel-index:'+index+'">'+loop.map(symbol=>slotSymbolMarkup(symbol)).join("")+'</div></div>';
   }).join("");
 }
 async function finishSlotsAnimation(symbols,started,isWin=false){
@@ -881,7 +884,7 @@ async function finishSlotsAnimation(symbols,started,isWin=false){
     strip.className="slot-reel-strip";
     const rows=Array.from({length:10},()=>SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]);
     rows.push(String(symbol),"");
-    strip.innerHTML=rows.map(value=>'<span>'+esc(value)+'</span>').join("");
+    strip.innerHTML=rows.map(value=>slotSymbolMarkup(value)).join("");
     const windowEl=document.createElement("div");
     windowEl.className="slot-reel-window";
     windowEl.appendChild(strip);
