@@ -10,6 +10,8 @@ let crashCurrentState = null;
 let currentPlayerId = null;
 let currentPublicPlayerId = null;
 let currentGoldBalance = 0n;
+let crashPrefetchedState = null;
+let crashStateVersion = 0;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 function prefixBadge(prefix,description){
@@ -295,6 +297,12 @@ async function boot() {
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
     applyPlayerData(p); $("playerid").textContent=`Игрок #${p.id}`;
+    // Warm up the shared Crash round while the rest of the app loads, so opening
+    // the game can immediately paint a real round instead of starting from zero.
+    api("/api/crash/state").then(data=>{
+      crashPrefetchedState=data;
+      if(selectedGame==="crash"&&!crashCurrentState)renderCrashState(data);
+    }).catch(()=>{});
     setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
   } catch(e) { $("status").textContent=e.message; }
 }
@@ -314,10 +322,12 @@ function drawCrashFrame(now=performance.now()) {
     const multiplier=Math.exp(elapsed*CRASH_GROWTH_RATE);
     const shown= "x"+multiplier.toFixed(2);
     if(shown!==crashLastMultiplierText){multiplierEl.textContent=shown;crashLastMultiplierText=shown;}
-    const x=Math.min(310,8+elapsed*30);
-    // Keep the visual curve smooth and rounded while preserving the exact server growth formula.
-    const growthShape=Math.pow(Math.max(0,Math.log(multiplier)),1.18);
-    const y=Math.max(15,130-Math.min(110,growthShape*18));
+    // A continuously easing horizontal travel prevents the rocket from freezing
+    // at the chart edge during longer rounds. Vertical movement follows the same
+    // exponential multiplier formula as the server.
+    const x=8+302*(1-Math.exp(-elapsed/10));
+    const growthShape=Math.pow(Math.max(0,Math.log(multiplier)),1.12);
+    const y=Math.max(15,130-Math.min(110,growthShape*16));
     const span=Math.max(0,x-8);
     const controlX1=8+span*.28;
     const controlX2=8+span*.72;
@@ -350,8 +360,7 @@ function drawCrashFrame(now=performance.now()) {
   else crashAnimationFrame=null;
 }
 function startCrashAnimation(){
-  if(crashAnimationFrame!==null)cancelAnimationFrame(crashAnimationFrame);
-  crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  if(crashAnimationFrame===null)crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
 }
 function renderCrashState(data) {
   crashCurrentState=data;
@@ -382,11 +391,16 @@ function renderCrashState(data) {
   startCrashAnimation();
 }
 async function refreshCrashState() {
-  if(!initData||selectedGame!=="crash"||crashPolling)return;
+  if(!initData||selectedGame!=="crash"||crashPolling||crashActionBusy)return;
   crashPolling=true;
-  try { renderCrashState(await api("/api/crash/state")); }
-  catch(e) { $("crashNote").textContent=e.message; }
-  finally { crashPolling=false; }
+  const version=crashStateVersion;
+  try {
+    const data=await api("/api/crash/state");
+    // Never let an older poll overwrite a bet/cashout that was just pressed.
+    if(version===crashStateVersion&&!crashActionBusy)renderCrashState(data);
+  } catch(e) {
+    if(version===crashStateVersion&&!crashActionBusy)$("crashNote").textContent=e.message;
+  } finally { crashPolling=false; }
 }
 function selectGame(game) {
   selectedGame=game;
@@ -407,11 +421,17 @@ function selectGame(game) {
   $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты.",crash:"Общие серверные раунды: сделай ставку до старта и забери выигрыш вручную, пока множитель растёт."})[game];
   $("gameResult").textContent=isCrash?"Crash работает в режиме общих раундов.":"Выбери ставку и нажми «Играть».";
   if(isCrash) {
+    if(crashPrefetchedState){
+      renderCrashState(crashPrefetchedState);
+      crashPrefetchedState=null;
+    } else if(crashCurrentState) {
+      renderCrashState(crashCurrentState);
+    }
     refreshCrashState();
     if(!crashPollTimer) crashPollTimer=window.setInterval(refreshCrashState,500);
-  } else if(crashPollTimer) {
-    window.clearInterval(crashPollTimer);
-    crashPollTimer=null;
+  } else {
+    if(crashPollTimer){window.clearInterval(crashPollTimer);crashPollTimer=null;}
+    if(crashAnimationFrame!==null){cancelAnimationFrame(crashAnimationFrame);crashAnimationFrame=null;}
   }
 }
 $("spin").addEventListener("click", async () => {
@@ -435,13 +455,14 @@ $("crashBet").addEventListener("click",async()=>{
   const previousBalance=BigInt(String(crashCurrentState.balance??"0").replace(/^G/,""));
   const optimisticBalance=(previousBalance>BigInt(bet)?previousBalance-BigInt(bet):0n).toString();
   crashActionBusy=true;
+  crashStateVersion++;
   $("crashBet").disabled=true;
-  $("crashNote").textContent="Отправляем ставку…";
-  // Optimistic UI: show the accepted action immediately while the server validates it.
+  // Instant optimistic confirmation. A failed server validation rolls the display
+  // back to the authoritative state; background polling is paused until then.
   crashCurrentState={...crashCurrentState,balance:optimisticBalance,bet:{status:"pending",amount:bet,payout:0,net:0,cashout_multiplier:null}};
   showBalance(crashCurrentState.balance);
   renderCrashState(crashCurrentState);
-  $("crashNote").textContent="";
+  $("crashNote").textContent="Ставка принята";
   try {
     const data=await api("/api/crash/bet",{bet,requestId:request});
     showBalance(data.balance);
@@ -451,9 +472,10 @@ $("crashBet").addEventListener("click",async()=>{
     $("crashNote").textContent="Ставка принята";
   } catch(e) {
     $("crashNote").textContent=e.message;
-    refreshCrashState();
+    crashCurrentState=null;
   } finally {
     crashActionBusy=false;
+    if(!crashCurrentState)refreshCrashState();
     $("crashBet").disabled=false;
     if(crashCurrentState) {
       $("crashBet").disabled=!(crashCurrentState.status==="betting"&&!crashCurrentState.bet);
@@ -467,9 +489,10 @@ $("crashCashout").addEventListener("click",async()=>{
   const wager=crashCurrentState.bet;
   if(!wager||wager.status!=="pending")return;
   crashActionBusy=true;
+  crashStateVersion++;
   $("crashCashout").disabled=true;
-  $("crashCashout").textContent="⏳ ЗАПРОС ОТПРАВЛЕН";
-  $("crashNote").textContent="Забираем выигрыш…";
+  // Keep the cashout control visually stable; the server confirms the payout
+  // asynchronously, but no "processing" screen or button-label shuffle is shown.
   try {
     const data=await api("/api/crash/cashout",{roundId});
     showBalance(data.balance);
@@ -480,9 +503,10 @@ $("crashCashout").addEventListener("click",async()=>{
     Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]).catch(()=>{});
   } catch(e) {
     $("crashNote").textContent=e.message;
-    refreshCrashState();
+    crashCurrentState=null;
   } finally {
     crashActionBusy=false;
+    if(!crashCurrentState)refreshCrashState();
     if(crashCurrentState) {
       $("crashBet").disabled=!(crashCurrentState.status==="betting"&&!crashCurrentState.bet);
       $("crashCashout").disabled=!(crashCurrentState.status==="running"&&crashCurrentState.bet?.status==="pending");
