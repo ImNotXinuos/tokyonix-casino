@@ -93,8 +93,15 @@
         <button class="game-tab" data-game="coin">🪙 Coin</button><button class="game-tab" data-game="crash">📈 Crash</button>
       </div>
       <h3 id="gameTitle">🎡 РУЛЕТКА</h3><p class="muted" id="gameHint"></p>
-      <label class="bet-title" for="choice">ТВОЙ ВЫБОР</label>
-      <select id="choice" class="game-choice"></select>
+      <div class="game-bet-box" id="gameBetBox">
+        <label class="bet-title" for="gameBetAmount">РАЗМЕР СТАВКИ · МИНИМУМ 10 GOLD</label>
+        <div class="bet-controls"><button class="bet-adjust" data-delta="-10" data-target="gameBetAmount">−</button><input id="gameBetAmount" type="number" min="10" max="1000000000" step="1" value="10" inputmode="numeric"><button class="bet-adjust" data-delta="10" data-target="gameBetAmount">+</button><button type="button" class="bet-adjust" data-max-target="gameBetAmount">MAX</button></div>
+        <div class="bet-presets game-bet-presets"><button type="button" data-game-bet="10">10</button><button type="button" data-game-bet="50">50</button><button type="button" data-game-bet="100">100</button><button type="button" data-game-bet="500">500</button><button type="button" data-game-bet="1000">1K</button></div>
+      </div>
+      <label class="bet-title" id="gameChoiceLabel">ТВОЙ ВЫБОР</label>
+      <div class="game-choice-controls" id="gameChoiceControls"></div>
+      <select id="choice" class="game-choice" hidden aria-hidden="true" tabindex="-1"></select>
+      <div class="game-odds-preview" id="gameOddsPreview" aria-live="polite"></div>
       <div class="game-visual" id="gameVisual" data-game="roulette" aria-live="polite">
         <div class="blackjack-stage" id="blackjackStage" hidden>
           <div class="blackjack-hand-block"><div class="blackjack-hand-label">ДИЛЕР <b id="dealerTotal"></b></div><div class="blackjack-hand" id="dealerCards"></div></div>
