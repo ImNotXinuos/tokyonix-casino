@@ -431,12 +431,13 @@ $("crashBet").addEventListener("click",async()=>{
   const bet=Math.floor(Number($("bet").value));
   if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("crashNote").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
   const request= requestId();
-  const previousBalance=Number(String(crashCurrentState.balance??"0").replace(/^G/,""));
+  const previousBalance=BigInt(String(crashCurrentState.balance??"0").replace(/^G/,""));
+  const optimisticBalance=(previousBalance>BigInt(bet)?previousBalance-BigInt(bet):0n).toString();
   crashActionBusy=true;
   $("crashBet").disabled=true;
   $("crashNote").textContent="Отправляем ставку…";
   // Optimistic UI: show the accepted action immediately while the server validates it.
-  crashCurrentState={...crashCurrentState,balance:String(Math.max(0,previousBalance-bet)),bet:{status:"pending",amount:bet,payout:0,net:0,cashout_multiplier:null}};
+  crashCurrentState={...crashCurrentState,balance:optimisticBalance,bet:{status:"pending",amount:bet,payout:0,net:0,cashout_multiplier:null}};
   showBalance(crashCurrentState.balance);
   renderCrashState(crashCurrentState);
   $("crashNote").textContent="Ставка отправлена · ждём подтверждение сервера.";
