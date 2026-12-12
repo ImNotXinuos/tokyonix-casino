@@ -1197,7 +1197,7 @@ async def delete_account(request: Request):
                     current=await db.fetchval("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
                     balance=gold_to_int(current)+amount
                     await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
-                    await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Возврат ставки при удалении аккаунта',$4)",telegram_id,str(amount),"G"+str(balance),"auction:delete-refund:"+str(bid_row["id"]))
+                    await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'auction',$2,$3,'Возврат ставки при удалении аккаунта',$4)",telegram_id,str(amount),"G"+str(balance),"auction:delete-refund:"+str(bid_row["id"])+":"+secrets.token_hex(4))
                 await db.execute("UPDATE auction_listings SET highest_bidder=NULL,current_bid='0' WHERE id=$1",bid_row["id"])
             await db.execute("INSERT INTO account_events(telegram_id,event) VALUES($1,'deleted')", telegram_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'account_deleted',$2,'{}'::jsonb)", int(ADMIN_TELEGRAM_ID or 0), telegram_id)
