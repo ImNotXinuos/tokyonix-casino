@@ -149,7 +149,7 @@ async function loadHistory() {
     const [slots, games] = await Promise.all([api("/api/slots/history"), api("/api/games/history")]);
     const rows = [
       ...slots.games.map(g=>({name:"🎰 Слоты",bet:g.bet,net:g.net,label:g.symbols.join(" ")})),
-      ...games.games.map(g=>({name:({roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip"})[g.game]||g.game,bet:g.bet,net:g.net,label:g.result.label}))
+      ...games.games.map(g=>({name:({roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip",crash:"📈 Crash"})[g.game]||g.game,bet:g.bet,net:g.net,label:g.result.label}))
     ].slice(0,20);
     const box=$("historyList");
     if(!rows.length){box.innerHTML='<p class="muted">История появится после первой игры.</p>';return;}
@@ -173,14 +173,15 @@ async function boot() {
 function selectGame(game) {
   selectedGame=game;
   document.querySelectorAll(".game-tab").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
-  $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP"})[game];
+  $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP",crash:"📈 CRASH"})[game];
   $("choice").innerHTML = ({
     roulette:'<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option><option value="0">Число 0 · x36</option><option value="7">Число 7 · x36</option><option value="17">Число 17 · x36</option><option value="29">Число 29 · x36</option>',
     blackjack:'<option value="stand">Раздать карты · автоигра</option>',
+    crash:'<option value="2">Автовывод x2</option><option value="1.5">Автовывод x1.5</option><option value="3">Автовывод x3</option><option value="5">Автовывод x5</option><option value="10">Автовывод x10</option>',
     dice:'<option value="low">1–3 · x2</option><option value="high">4–6 · x2</option>',
     coin:'<option value="heads">Орёл · x2</option><option value="tails">Решка · x2</option>'
   })[game];
-  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты."})[game];
+  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты.",crash:"Множитель растёт, пока не произойдёт краш. Выбери автоматический вывод заранее."})[game];
   $("gameResult").textContent="Выбери ставку и нажми «Играть».";
 }
 $("spin").addEventListener("click", async () => {
@@ -202,7 +203,7 @@ $("gamePlay").addEventListener("click",async()=>{
   if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("gameResult").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
   setBusy(true);$("gameResult").textContent="Играем…";
   try{
-    const data=await api("/api/games/play",{game:selectedGame,choice:$("choice").value,bet,requestId:requestId()});
+    const data=await api(selectedGame==="crash"?"/api/crash/play":"/api/games/play",selectedGame==="crash"?{cashout_at:Number($("choice").value),bet,requestId:requestId()}:{game:selectedGame,choice:$("choice").value,bet,requestId:requestId()});
     showBalance(data.balance);
     const r=data.result;
     let detail=r.label;
@@ -359,7 +360,7 @@ async function saveAdminSettings(){
   }catch(e){adminMessage(e.message,true);}
 }
 async function loadAdminGames(){
-  const names={slots:"🎰 Слоты",roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip"};
+  const names={slots:"🎰 Слоты",roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip",crash:"📈 Crash"};
   try{
     const d=await api("/api/admin/games");
     $("admGameList").innerHTML=Object.entries(names).map(([k,v])=>'<label class="admin-game-row"><span>'+v+'</span><input type="checkbox" data-admin-game="'+k+'" '+(d.games[k]?'checked':'')+'></label>').join("");
