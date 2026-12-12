@@ -663,7 +663,14 @@ async function refreshCrashState() {
 function setGameChoice(choice){
   const select=$("choice");
   if(!select)return;
-  select.value=String(choice);
+  const value=String(choice);
+  if(value&&!Array.from(select.options).some(option=>option.value===value)){
+    const option=document.createElement("option");
+    option.value=value;
+    option.textContent=/^\d+$/.test(value)?"Число "+value:"";
+    select.appendChild(option);
+  }
+  select.value=value;
   $("gameChoiceControls").querySelectorAll("[data-game-choice]").forEach(button=>{
     button.classList.toggle("active",button.dataset.gameChoice===String(choice));
   });
@@ -684,7 +691,7 @@ function updateGameOddsPreview(){
   }else if(selectedGame==="coin"){
     multiplier=2;label=choice==="heads"?"Орёл":"Решка";
   }else if(selectedGame==="blackjack"){
-    output.innerHTML='<div class="game-odds-row"><span>Возможная выплата</span><b>x2 · обычная победа</b></div><div class="game-odds-row"><span>Натуральный 21</span><b>x2.5</b></div><small>Ничья — возврат ставки x1. Коэффициенты определяются результатом раздачи.</small>';
+    output.innerHTML='<div class="game-odds-row"><span>Обычная победа · x2</span><b>'+fmt(bet*2)+' GOLD</b></div><div class="game-odds-row"><span>Натуральный 21 · x2.5</span><b>'+fmt(Math.floor(bet*2.5))+' GOLD</b></div><div class="game-odds-row"><span>Ничья · x1</span><b>'+fmt(bet)+' GOLD</b></div><small>Выплата включает возврат поставленной ставки. Коэффициент зависит от результата раздачи.</small>';
     return;
   }else{output.textContent="";return;}
   const payout=bet*multiplier;
@@ -702,6 +709,7 @@ function selectGame(game) {
     coin:'<option value="heads">Орёл</option><option value="tails">Решка</option>'
   })[game];
   const controls=$("gameChoiceControls");
+  $("gameChoiceLabel").textContent=game==="blackjack"?"РЕЖИМ ИГРЫ":"ТВОЙ ВЫБОР";
   if(game==="roulette"){
     controls.innerHTML='<div class="game-choice-row"><label for="rouletteNumberChoice">ПОСТАВИТЬ НА ЧИСЛО · 0–36</label><input id="rouletteNumberChoice" type="number" min="0" max="36" step="1" value="7" inputmode="numeric"></div><div class="game-choice-caption">Или выбери цвет</div><div class="game-choice-buttons"><button type="button" data-game-choice="red">🔴 Красное · x2</button><button type="button" data-game-choice="black">⚫ Чёрное · x2</button><button type="button" data-game-choice="green">🟢 Зелёное · x14</button></div>';
     $("rouletteNumberChoice").addEventListener("input",event=>{
