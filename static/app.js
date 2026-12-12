@@ -311,7 +311,8 @@ function drawCrashFrame(now=performance.now()) {
     if(multiplierEl.textContent!==label)multiplierEl.textContent=label;
     statusEl.textContent="РАУНД ЗАВЕРШЁН";
   }
-  crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  if(data.status!=="crashed") crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  else crashAnimationFrame=null;
 }
 function startCrashAnimation(){
   if(crashAnimationFrame!==null)cancelAnimationFrame(crashAnimationFrame);
