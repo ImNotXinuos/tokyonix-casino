@@ -154,18 +154,7 @@ async function loadDailyShowcase(){
 function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("gamePlay").disabled=value || !initData; $("spin").textContent=value ? "⏳ ВРАЩАЕМ…" : "🎰 КРУТИТЬ"; }
 function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`; }
 
-async function loadHistory() {
-  try {
-    const [slots, games] = await Promise.all([api("/api/slots/history"), api("/api/games/history")]);
-    const rows = [
-      ...slots.games.map(g=>({name:"🎰 Слоты",bet:g.bet,net:g.net,label:g.symbols.join(" ")})),
-      ...games.games.map(g=>({name:({roulette:"🎡 Рулетка",blackjack:"🃏 Blackjack",dice:"🎲 Dice",coin:"🪙 Coin Flip",crash:"📈 Crash"})[g.game]||g.game,bet:g.bet,net:g.net,label:g.result.label}))
-    ].slice(0,20);
-    const box=$("historyList");
-    if(!rows.length){box.innerHTML='<p class="muted">История появится после первой игры.</p>';return;}
-    box.innerHTML=rows.map(g=>`<div class="history-row"><div><b>${g.label}</b><small>${g.name} · ставка ${fmt(g.bet)} GOLD</small></div><strong class="${g.net>0?'positive':'negative'}">${g.net>0?'+':''}${fmt(g.net)} GOLD</strong></div>`).join("");
-  } catch(e) { $("historyList").innerHTML=`<p class="muted">${e.message}</p>`; }
-}
+async function loadHistory(){return loadActivity();}
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
