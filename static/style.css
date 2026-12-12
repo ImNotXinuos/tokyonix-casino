@@ -903,3 +903,34 @@ body[data-season="spring"] .history-row,body[data-season="spring"] .progress-car
 .admin-actions{display:flex;gap:5px}.admin-actions .small-action{font-size:10px;padding:7px}
 .admin-actions .danger{border-color:#8c4654;color:#ffb6bf}
 @media(max-width:390px){.admin-header{flex-wrap:wrap}.admin-header>div{flex:1}.admin-form-grid{grid-template-columns:1fr}}
+
+
+/* MOBILE PERFORMANCE PASS: preserve the casino look without expensive live filters. */
+@media(max-width:600px){
+  html{scroll-behavior:auto!important}
+  body{overscroll-behavior-y:auto}
+  body[data-season="spring"]{background-attachment:scroll!important}
+  .balance-card,.slot-panel,.game-panel,.profile-tools,.setting-card,.market-hero,
+  .game-card,.history-row,.progress-card,.stats-grid>div,.market-preview>div{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:0 7px 18px #0006,inset 0 1px 0 #ffffff12!important;
+  }
+  .bottom-nav{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:0 7px 20px #0009!important;
+    will-change:auto!important;
+  }
+  .season-effects:before,.season-effects:after{
+    animation:none!important;
+    filter:none!important;
+    will-change:auto!important;
+  }
+  .app-shell:after{
+    box-shadow:none!important;
+    opacity:.35!important;
+  }
+  .screen-enter,.screen-exit{animation:none!important}
+  .reels.spinning div{filter:none!important}
+}
