@@ -2,7 +2,10 @@ const tg = window.Telegram?.WebApp;
 const $ = (id) => document.getElementById(id);
 let initData = "";
 let busy = false;
-const fmt = n => Number(n).toLocaleString("ru-RU");
+const fmt = n => {
+  try { return BigInt(String(n)).toLocaleString("ru-RU"); }
+  catch { return "0"; }
+};
 
 async function api(path, payload = {}) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
@@ -38,7 +41,7 @@ async function boot() {
 $("spin").addEventListener("click", async () => {
   if (busy || !initData) return;
   const bet=Math.floor(Number($("bet").value));
-  if (!Number.isSafeInteger(bet) || bet<10 || bet>100000) { $("result").textContent="Ставка должна быть от 10 до 100 000 GOLD"; return; }
+  if (!Number.isSafeInteger(bet) || bet<10 || bet>1000000000) { $("result").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD"; return; }
   setBusy(true); $("result").textContent="Барабаны вращаются…";
   const reels=$("reels"); reels.classList.add("spinning");
   const requestId=(crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`);
@@ -53,7 +56,7 @@ $("spin").addEventListener("click", async () => {
   finally { reels.classList.remove("spinning"); setBusy(false); }
 });
 
-document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const v=Math.max(10,Math.min(100000,Math.floor(Number($("bet").value)||10)+Number(b.dataset.delta)));$("bet").value=v;}));
+document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const v=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)+Number(b.dataset.delta)));$("bet").value=v;}));
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
-$("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(100000,Math.floor(Number($("bet").value)||10)));});
+$("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 boot();
