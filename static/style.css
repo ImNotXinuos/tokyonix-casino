@@ -2284,3 +2284,20 @@ body[data-season] .season-effects:after{animation-duration:10s!important}
 @media(prefers-reduced-motion:reduce){#diceStage.is-rolling #diceCube{animation:none!important}}
 
 #choice[hidden],#gameChoiceLabel[hidden],#gameBetBox[hidden],#gameChoiceControls[hidden],#gameOddsPreview[hidden]{display:none!important}
+
+
+/* Coin flip: keep both coin sides on separate 3D planes and text readable. */
+.coin-face{
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+  transform-style:preserve-3d;
+  direction:ltr;
+  unicode-bidi:isolate;
+}
+.coin-heads{transform:translateZ(1px) scaleX(1);}
+.coin-tails{transform:rotateY(180deg) translateZ(1px) scaleX(1);}
+.coin-face,.coin-face *{ -webkit-font-smoothing:antialiased; }
+
+/* Avoid repaint churn while scrolling the leaderboard on mobile. */
+[data-screen="players"] .history-list{content-visibility:auto;contain-intrinsic-size:auto 220px;}
+[data-screen="players"] .leader-name-link{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;}
