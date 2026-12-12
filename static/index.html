@@ -81,6 +81,8 @@
         <button class="market-filter" data-market-filter="decoration">Украшения</button>
         <button class="market-filter" data-market-filter="frame">Рамки</button>
         <button class="market-filter" data-market-filter="nickname_color">Цвет ника</button>
+        <button class="market-filter" data-market-filter="nickname_font">Шрифты</button>
+        <button class="market-filter" data-market-filter="nickname_effect">Эффекты</button>
         <button class="market-filter" data-market-filter="prefix">Префиксы</button>
       </div>
       <div id="marketItems" class="market-items"><p class="muted">Загружаем каталог…</p></div>
@@ -188,8 +190,8 @@
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
-          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Старый тип: аватар</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="nickname_font">Шрифт ника</option><option value="decoration">Украшение аватара</option><option value="prefix">Префикс (символ + значение)</option></select></label>
-          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Шрифт: default, serif, rounded, mono, display"></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Старый тип: аватар</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="nickname_font">Шрифт ника</option><option value="nickname_effect">Эффект ника</option><option value="decoration">Украшение аватара</option><option value="prefix">Префикс (символ + значение)</option></select></label>
+          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Шрифт: default/serif/rounded/mono/display; эффект: gold/fire/ice/neon/rainbow"></label>
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
