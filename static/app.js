@@ -452,12 +452,12 @@ async function loadAdminDeleted(){
 async function loadAdminPromos(){
   try{
     const d=await api("/api/admin/promos");
-    $("admPromoList").innerHTML=d.promos.map(p=>'<div class="history-row"><div><b>'+esc(p.code)+'</b><small>+'+fmt(p.reward_gold)+' GOLD · '+p.used_count+'/'+(p.max_uses||"∞")+' · '+(p.enabled?"активен":"выключен")+'</small></div><button class="small-action" data-promo-toggle="'+p.id+'">'+(p.enabled?"Выключить":"Включить")+'</button></div>').join("")||'<p class="muted">Промокодов пока нет.</p>';
+    $("admPromoList").innerHTML=d.promos.map(p=>'<div class="history-row"><div><b>'+esc(p.code)+'</b><small>+'+fmt(p.reward_gold)+' GOLD · '+p.used_count+'/'+(p.max_uses||"∞")+' · '+(p.enabled?"активен":"выключен")+'</small></div><span><button class="small-action" data-promo-edit="'+p.id+'">Изменить</button> <button class="small-action" data-promo-toggle="'+p.id+'">'+(p.enabled?"Выключить":"Включить")+'</button></span></div>').join("")||'<p class="muted">Промокодов пока нет.</p>';
   }catch(e){$("admPromoList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 $("admLoadDeleted").addEventListener("click",loadAdminDeleted);
 $("admDeletedList").addEventListener("click",async event=>{const b=event.target.closest("[data-restore-account]");if(!b)return;if(!confirm("Восстановить аккаунт и прежний прогресс?"))return;try{await api("/api/admin/account/restore",{telegram_id:Number(b.dataset.restoreAccount)});await loadAdminDeleted();adminMessage("Аккаунт восстановлен.");}catch(e){adminMessage(e.message,true);}});
-$("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
+$("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",id:Number($("admPromoId").value||0),code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoId").value="";$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";$("admSavePromo").textContent="СОЗДАТЬ ПРОМОКОД";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
 $("admPromoList").addEventListener("click",async event=>{const b=event.target.closest("[data-promo-toggle]");if(!b)return;try{await api("/api/admin/promos",{action:"toggle",id:Number(b.dataset.promoToggle)});await loadAdminPromos();}catch(e){adminMessage(e.message,true);}});
 
 $("admAddWarning").addEventListener("click",async()=>{
@@ -528,4 +528,13 @@ $("uploadAvatar").addEventListener("click",async()=>{
   reader.onload=async()=>{try{const d=await api("/api/avatar/upload",{data_url:String(reader.result)});$("avatarStatus").textContent="Аватар обновлён.";await loadProfileFeatures();}catch(e){$("avatarStatus").textContent=e.message;}};
   reader.onerror=()=>{$("avatarStatus").textContent="Не удалось прочитать файл.";};
   reader.readAsDataURL(file);
+});
+
+$("admPromoList").addEventListener("click",async event=>{
+  const b=event.target.closest("[data-promo-edit]");if(!b)return;
+  try{const d=await api("/api/admin/promos");const p=d.promos.find(x=>String(x.id)===b.dataset.promoEdit);if(!p)return;
+    $("admPromoId").value=p.id;$("admPromoCode").value=p.code;$("admPromoReward").value=p.reward_gold;$("admPromoLimit").value=p.max_uses;
+    $("admPromoExpiry").value=p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):"";$("admSavePromo").textContent="СОХРАНИТЬ ИЗМЕНЕНИЯ";
+    document.querySelector('[data-admin-section="promos"]').scrollIntoView({behavior:"smooth"});
+  }catch(e){adminMessage(e.message,true);}
 });
