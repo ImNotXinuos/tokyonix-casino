@@ -619,7 +619,8 @@ function selectGame(game) {
   $("choice").hidden=isCrash;
   $("gamePlay").hidden=isCrash;
   $("crashGame").hidden=!isCrash;
-  $("gameVisual").hidden=isCrash||game==="blackjack";
+  $("gameVisual").hidden=isCrash;
+  $("blackjackStage").hidden=game!=="blackjack";
   $("rouletteStage").hidden=game!=="roulette";
   $("diceStage").hidden=game!=="dice";
   $("coinStage").hidden=game!=="coin";
@@ -755,6 +756,11 @@ function startGameAnimation(game){
     $("rouletteStage").classList.add("is-spinning");
     $("rouletteWheel").style.transform="rotate(0deg)";
     $("rouletteBall").style.opacity="1";
+  }else if(game==="blackjack"){
+    $("blackjackStage").classList.remove("has-result");
+    $("dealerCards").innerHTML="";$("playerCards").innerHTML="";
+    $("dealerTotal").textContent="";$("playerTotal").textContent="";
+    $("blackjackStage").classList.add("is-dealing");
   }else if(game==="dice"){
     $("diceCube").textContent="🎲";$("diceFaceLabel").textContent="КУБИК БРОСАЕТСЯ";
     $("diceStage").classList.remove("has-result");$("diceStage").classList.add("is-rolling");$("diceCube").style.transform="";
@@ -767,9 +773,35 @@ function startGameAnimation(game){
   }
   return started;
 }
+async function revealBlackjackHand(hostId,cards,suitOffset){
+  const host=$(hostId),suits=["♠","♥","♦","♣"];
+  for(let i=0;i<cards.length;i++){
+    const rank=String(cards[i]??"—");
+    const suit=suits[(i+suitOffset)%suits.length];
+    const card=document.createElement("div");
+    card.className="blackjack-card";
+    card.innerHTML='<span class="card-rank">◆</span><span class="card-suit">✦</span>';
+    host.appendChild(card);
+    await gameWait(135);
+    card.classList.add("revealing");
+    await gameWait(170);
+    card.classList.toggle("red-card",suit==="♥"||suit==="♦");
+    card.innerHTML='<span class="card-rank">'+esc(rank)+'</span><span class="card-suit">'+suit+'</span>';
+    card.classList.add("revealed");
+  }
+}
 async function finishGameAnimation(game,result,started){
   const elapsed=performance.now()-started;
-  if(game==="roulette"){
+  if(game==="blackjack"){
+    await gameWait(Math.max(0,350-elapsed));
+    await revealBlackjackHand("dealerCards",result.dealer||[],1);
+    $("dealerTotal").textContent=String(result.dealer_total??"");
+    await gameWait(260);
+    await revealBlackjackHand("playerCards",result.player||[],0);
+    $("playerTotal").textContent=String(result.player_total??"");
+    $("blackjackStage").classList.remove("is-dealing");
+    $("blackjackStage").classList.add("has-result");
+  }else if(game==="roulette"){
     const number=Number(result.number);
     const color=result.color==="red"?"КРАСНОЕ":result.color==="black"?"ЧЁРНОЕ":"ЗЕЛЁНОЕ";
     const remaining=Math.max(0,2450-elapsed);
