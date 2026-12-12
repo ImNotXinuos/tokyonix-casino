@@ -39,7 +39,6 @@
       <button class="spin daily-button" id="dailyClaim">🎁 ПОЛУЧИТЬ ЕЖЕДНЕВНЫЕ 1 000 GOLD</button>
       <p class="muted" id="dailyStatus">Каждый день доступна награда +1 000 GOLD и +5 XP.</p>
       <button class="admin-entry" id="adminEntry" hidden>🛡️ ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>
-      <button class="small-action" id="openSettings">⚙️ Настройки аккаунта</button>
     </section>
     <section class="section profile-tools public-profile-screen" data-screen="player-profile" hidden>
       <button class="small-action" id="playerProfileBack">← Назад к профилю</button>
@@ -58,14 +57,21 @@
       <div id="globalChatMessages" class="chat-messages"></div>
       <div class="admin-search"><input id="globalChatInput" maxlength="400" placeholder="Напиши сообщение…"><button class="small-action" id="sendChat">Отправить</button></div>
     </section>
-    <p class="notice home-notice" data-screen="home">GOLD — виртуальная валюта "TOKYONIX CASINO", которая используется только внутри приложения "TOKYONIX CASINO". Выводы и переводы в сторонние приватные проекты, такие как StandKnife, StandLeo, StandNova и прочие, а также выводы и переводы в реальную валюту невозможны.</p>
-    <section class="section profile-tools progress-panel" data-screen="profile">
-      <div class="section-heading"><h2>🎯 Задания на сегодня</h2><span class="live-tag">НАГРАДЫ GOLD</span></div>
-      <div id="taskList" class="progress-list"><p class="muted">Загружаем задания…</p></div>
+    <section class="section progress-panel" data-screen="achievements" hidden>
+      <div class="section-heading"><h2>🏆 Достижения и задания</h2><span class="live-tag">НАГРАДЫ GOLD</span></div>
+      <div class="market-filter-row achievement-period-tabs">
+        <button class="market-filter active" data-achievement-period="daily">Ежедневные</button>
+        <button class="market-filter" data-achievement-period="weekly">Недельные</button>
+        <button class="market-filter" data-achievement-period="permanent">Постоянные</button>
+      </div>
+      <p class="muted" id="achievementPeriodLabel">Обновляется каждый день</p>
       <div class="section-heading subheading"><h2>🏅 Достижения</h2></div>
-      <div id="achievementList" class="progress-list"><p class="muted">Загружаем достижения…</p></div>
+      <div id="dailyAchievementList" class="progress-list"><p class="muted">Загружаем достижения…</p></div>
+      <div class="section-heading subheading"><h2>🎯 Задания</h2></div>
+      <div id="dailyTaskList" class="progress-list"><p class="muted">Загружаем задания…</p></div>
       <button class="small-action" id="refreshProgress">Обновить прогресс</button>
     </section>
+    <p class="notice home-notice" data-screen="home">GOLD — виртуальная валюта "TOKYONIX CASINO", которая используется только внутри приложения "TOKYONIX CASINO". Выводы и переводы в сторонние приватные проекты, такие как StandKnife, StandLeo, StandNova и прочие, а также выводы и переводы в реальную валюту невозможны.</p>
     <section class="section" data-screen="profile"><div class="section-heading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div><div id="inventoryList" class="inventory-list"><p class="muted">Твои предметы появятся здесь.</p></div></section>
     <section class="section slot-panel" id="slotPanel" data-screen="games">
       <div class="section-heading"><h2>🎰 TOKYONIX SLOTS</h2><span class="live-tag">ИГРА ДОСТУПНА</span></div>
@@ -279,6 +285,7 @@
     <button class="nav-item" data-tab="players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3.5 5"/></svg><small>Игроки</small></button>
     <button class="nav-item" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><small>Чат</small></button>
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Профиль</small></button>
+    <button class="nav-item" data-tab="achievements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><small>Задания</small></button>
     <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. STYLE.</footer>
-</div><script src="/static/app.js?v=tokyonix-level-rewards-20261212"></script></body></html>
+</div><script src="/static/app.js?v=tokyonix-achievements-hub-20261213"></script></body></html>
