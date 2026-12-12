@@ -266,6 +266,25 @@ function renderRadioStations(){
   const moreMarkup=rows.length>3?'<button type="button" class="radio-show-more" data-radio-show-more>'+(radioShowAllStations?'Скрыть':'Показать ещё ('+(rows.length-3)+')')+'</button>':"";
   host.innerHTML=stationMarkup+moreMarkup;
 }
+async function checkRadioTrack(stationId){
+  const info=$("radioTrackInfo");if(!info)return;
+  info.textContent="Проверяем текущий трек…";
+  try{
+    const data=await api("/api/radio/track",{stationuuid:stationId});
+    if(!radioCurrentStation||radioCurrentStation.id!==stationId)return;
+    if(data.status==="ok"){
+      const artist=data.artist?data.artist+" — ":"";
+      const genre=data.genre?(" · жанр: "+({uptempo:"Uptempo",hardcore:"Hardcore",jumpstyle:"Jumpstyle / Hardstyle",phonk:"Phonk"}[data.genre]||data.genre)):" · жанр не подтверждён";
+      info.textContent="♫ "+artist+data.title+genre;
+      info.title=(data.tags||[]).join(", ");
+    }else{
+      info.textContent=data.message||"Текущий трек недоступен для проверки.";
+      info.title="";
+    }
+  }catch{
+    if(radioCurrentStation&&radioCurrentStation.id===stationId)info.textContent="Проверка трека временно недоступна.";
+  }
+}
 async function selectRadioStation(station){
   const audio=radioAudio;if(!audio)return;
   const item={id:String(station.stationuuid),name:cleanItemText(station.name,"Radio station"),url:station.url_resolved,genre:radioSearchMode?radioSearchQuery:radioGenre};
@@ -274,10 +293,12 @@ async function selectRadioStation(station){
   $("radioPlayer").hidden=false;
   $("radioNowPlaying").textContent=item.name;
   $("radioStatus").textContent="Подключаем эфир…";
+  $("radioTrackInfo").textContent="Проверяем текущий трек…";
   try{localStorage.setItem("tokyonix-radio-station",JSON.stringify(item));}catch{}
   audio.pause();audio.src=item.url;audio.load();audio.volume=radioVolume;
   renderRadioStations();
   try{await audio.play();}catch{$("radioStatus").textContent="Нажми ▶, чтобы начать воспроизведение.";}
+  checkRadioTrack(item.id);
 }
 document.addEventListener("click",event=>{const b=event.target.closest("button");if(!b||b.disabled||b.id==="soundEnabled")return;playUiSound(b.classList.contains("nav-item")?"tab":"click");});
 /* GLOBAL MOTION SYSTEM — smooth interactions and live content updates */
