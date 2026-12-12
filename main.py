@@ -1262,7 +1262,7 @@ async def activity_history(request: Request):
             SELECT 'game',net::numeric,CASE WHEN net::numeric>0 THEN 'Выигрыш · Слоты' ELSE 'Проигрыш · Слоты' END,created_at
             FROM slot_games WHERE telegram_id=$1 AND
             ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
-            AND ($3='' OR created_at >= $3::date) AND ($4='' OR created_at < ($4::date + INTERVAL '1 day'))
+            AND ($3::date IS NULL OR created_at >= $3::date) AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
             ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
     items=[{"category":r["category"],"amount":int(r["amount"]),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in list(tx)+list(games)]
     items.sort(key=lambda x:x["created_at"],reverse=True)
