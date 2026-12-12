@@ -1899,10 +1899,11 @@ button:focus-visible,select:focus-visible,[role="button"]:focus-visible{outline:
 .coin-stage.has-result .coin-3d{filter:drop-shadow(0 0 18px #e7bd5d88)}
 .reels.spinning div{animation:slots-reel-roll .12s linear infinite;animation-delay:calc(var(--reel-index,0)*-.035s);transform-style:preserve-3d;will-change:transform,filter}
 @keyframes slots-reel-roll{0%{transform:translateY(-8px) rotateX(18deg) scale(.97);filter:blur(2px) brightness(1.3)}100%{transform:translateY(8px) rotateX(-18deg) scale(1.02);filter:blur(.5px) brightness(.9)}}
-.reels.slot-reveal div{animation:slots-reel-stop .48s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--reel-index,0)*.16s)}
+.reels.slot-reveal .slot-reel-window{animation:slot-stop-flash .42s ease-out both}
+.reels.slot-reveal .slot-reel-strip,.reels.slot-reveal .slot-cell{animation:none!important;transform:none!important}
 @keyframes slots-reel-stop{0%{opacity:.35;transform:translateY(-28px) rotateX(70deg) scale(.86);filter:blur(5px)}70%{opacity:1;transform:translateY(5px) rotateX(-8deg) scale(1.05);filter:blur(0)}100%{transform:translateY(0) rotateX(0) scale(1);filter:drop-shadow(0 0 12px color-mix(in srgb,var(--season-a) 55%,transparent))}}
 @media(max-width:360px){.game-visual{min-height:202px;padding:10px 6px}.roulette-stage{transform:scale(.9)}.dice-cube{width:96px;height:96px;font-size:66px}.coin-3d{width:104px;height:104px}}
-@media(prefers-reduced-motion:reduce){.roulette-stage.is-spinning .roulette-wheel,.roulette-stage.is-spinning .roulette-ball,.dice-stage.is-rolling .dice-cube,.coin-stage.is-flipping .coin-3d,.reels.spinning div,.reels.slot-reveal div{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.roulette-stage.is-spinning .roulette-wheel,.roulette-stage.is-spinning .roulette-ball,.dice-stage.is-rolling .dice-cube,.coin-stage.is-flipping .coin-3d,.reels.spinning div,.reels.slot-reveal .slot-reel-window{animation:none!important}}
 
 
 /* Volume controls: keep the complete slider track inside its label on mobile. */
@@ -2075,6 +2076,8 @@ body[data-season="autumn"]::before{
   padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
   background:transparent!important;box-shadow:none!important;
   font-size:0!important;line-height:0!important;
+  /* filter/opacity/overflow on the 3D parent flatten its transformed faces */
+  filter:none!important;opacity:1!important;overflow:visible!important;
   transform-style:preserve-3d!important;transform-origin:50% 50% 0;
   backface-visibility:visible!important;will-change:transform;
 }
@@ -2106,7 +2109,8 @@ body[data-season="autumn"]::before{
 #diceStage .dice-face-1 .dice-pips i.pip{width:22px;height:22px}
 #diceStage .dice-shadow{width:104px;height:17px;bottom:-1px}
 #diceStage.is-rolling #diceCube{animation:dice-cube-tumble-3d 1.05s cubic-bezier(.35,.05,.55,.95) infinite!important}
-#diceStage.has-result #diceCube{filter:drop-shadow(0 13px 15px #0009)}
+#diceStage.has-result #diceCube{filter:none!important;animation:none!important}
+#diceStage.has-result .dice-shadow{opacity:1;filter:blur(9px);transform:scaleX(1.12)}
 @media(max-width:360px){
   #diceStage .dice-perspective{transform:scale(.88)}
 }
