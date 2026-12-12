@@ -331,7 +331,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=1;
+const APP_CACHE_VERSION=2;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","taskList","achievementList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
@@ -979,8 +979,9 @@ function setScreen(screen) {
     }
   });
 
+  const navScreen=screen==="player-profile"?"players":screen;
   document.querySelectorAll(".nav-item").forEach(el=>
-    el.classList.toggle("active",el.dataset.tab===screen)
+    el.classList.toggle("active",el.dataset.tab===navScreen)
   );
 
   if(!reduced){
@@ -998,13 +999,13 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="settings"){loadInventory();loadActivity();}}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="players"){loadLeaders();loadDailyShowcase();}if(button.dataset.tab==="chat"){loadChat();}if(button.dataset.tab==="settings"){loadInventory();loadActivity();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
 $("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
-$("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
+$("playerProfileBack").addEventListener("click",()=>setScreen("players"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
   const theme=button.dataset.theme;
   if(theme==="default")document.body.removeAttribute("data-season");
@@ -1317,7 +1318,7 @@ $("sendChat").addEventListener("click",async()=>{
   finally{$("sendChat").disabled=false;}
 });
 $("globalChatInput").addEventListener("keydown",event=>{if(event.key==="Enter")$("sendChat").click();});
-setInterval(()=>{if(initData){if(activeScreen==="home"){loadChat();loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();loadInventory();}}},8000);
+setInterval(()=>{if(initData){if(activeScreen==="home"){loadDailyShowcase();}if(activeScreen==="chat"){loadChat();}if(activeScreen==="players"){loadDailyShowcase();}if(activeScreen==="market"){loadAuction();loadTrades();loadInventory();}}},8000);
 
 $("uploadAvatar").addEventListener("click",async()=>{
   const file=$("avatarFile").files?.[0];if(!file){$("avatarStatus").textContent="Сначала выбери изображение.";return;}
