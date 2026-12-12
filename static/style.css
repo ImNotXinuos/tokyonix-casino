@@ -2025,3 +2025,41 @@ body[data-season="autumn"]::before{
 @media(prefers-reduced-motion:reduce){
   body::before,body::after{animation:none!important}
 }
+
+/* Dedicated GPU-composited full-screen moving seasonal atmosphere */
+.tokyonix-moving-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;isolation:isolate;background:#080611}
+.tokyonix-moving-bg::before{content:"";position:absolute;inset:-38%;width:176%;height:176%;background:radial-gradient(ellipse 32% 28% at 18% 24%,color-mix(in srgb,var(--season-a,#9b5cff) 30%,transparent),transparent 76%),radial-gradient(ellipse 34% 31% at 78% 68%,color-mix(in srgb,var(--season-b,#54247c) 32%,transparent),transparent 78%),radial-gradient(ellipse 25% 22% at 54% 18%,color-mix(in srgb,var(--season-a,#9b5cff) 15%,transparent),transparent 80%),radial-gradient(ellipse 28% 25% at 32% 82%,color-mix(in srgb,var(--season-b,#54247c) 18%,transparent),transparent 82%);opacity:.72;will-change:transform;animation:tokyonix-bg-drift 23s ease-in-out infinite alternate}
+.tokyonix-moving-bg::after{content:"";position:absolute;inset:0;opacity:.2;background-image:radial-gradient(circle,#fff 0 1px,transparent 1.8px),radial-gradient(circle,color-mix(in srgb,var(--season-a,#9b5cff) 80%,white) 0 1px,transparent 2px),linear-gradient(115deg,transparent 49.85%,#ffffff0b 50%,transparent 50.15%);background-size:83px 97px,137px 151px,100% 100%;animation:tokyonix-bg-stars 34s linear infinite}
+.tokyonix-moving-bg i{position:absolute;display:block;width:clamp(170px,42vw,420px);aspect-ratio:1;border-radius:50%;border:1px solid color-mix(in srgb,var(--season-a,#9b5cff) 13%,transparent);box-shadow:0 0 0 24px color-mix(in srgb,var(--season-a,#9b5cff) 3%,transparent),0 0 0 52px color-mix(in srgb,var(--season-b,#54247c) 4%,transparent);opacity:.36;will-change:transform}
+.tokyonix-moving-bg i:nth-child(1){left:-17%;top:16%;animation:tokyonix-orbit-a 31s ease-in-out infinite alternate}
+.tokyonix-moving-bg i:nth-child(2){right:-20%;top:48%;width:clamp(210px,50vw,500px);animation:tokyonix-orbit-b 37s ease-in-out infinite alternate}
+.tokyonix-moving-bg i:nth-child(3){left:28%;top:76%;width:clamp(120px,28vw,280px);opacity:.2;animation:tokyonix-orbit-c 28s ease-in-out infinite alternate}
+.tokyonix-moving-bg span{position:absolute;inset:0;opacity:.1;background:repeating-linear-gradient(135deg,transparent 0 78px,color-mix(in srgb,var(--season-a,#9b5cff) 12%,transparent) 79px 80px,transparent 81px 156px);mask-image:linear-gradient(180deg,transparent,#000 22%,#000 82%,transparent)}
+.app-shell{position:relative;z-index:1}
+@keyframes tokyonix-bg-drift{0%{transform:translate3d(-13%,-8%,0) rotate(-8deg) scale(.96)}30%{transform:translate3d(2%,3%,0) rotate(3deg) scale(1.04)}65%{transform:translate3d(13%,-4%,0) rotate(9deg) scale(1.1)}100%{transform:translate3d(-3%,12%,0) rotate(-3deg) scale(1.02)}}
+@keyframes tokyonix-bg-stars{from{background-position:0 0,0 0,0 0}to{background-position:83px 97px,-137px 151px,0 0}}
+@keyframes tokyonix-orbit-a{from{transform:translate3d(0,0,0)}to{transform:translate3d(34vw,18vh,0) rotate(28deg)}}
+@keyframes tokyonix-orbit-b{from{transform:translate3d(0,0,0)}to{transform:translate3d(-30vw,-20vh,0) rotate(-24deg)}}
+@keyframes tokyonix-orbit-c{from{transform:translate3d(0,0,0)}to{transform:translate3d(18vw,-14vh,0) rotate(36deg)}}
+/* True six-face 3D die with raised pips */
+.dice-perspective{position:relative;width:132px;height:132px;perspective:760px;display:grid;place-items:center}
+.dice-cube{--dice-size:104px;position:relative;width:var(--dice-size);height:var(--dice-size);transform-style:preserve-3d;will-change:transform;transform:rotateX(0deg) rotateY(0deg)}
+.dice-face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13px;border-radius:18px;border:2px solid #fff;background:linear-gradient(145deg,#fff,#e8e5ee 48%,#b7b1c2);box-shadow:inset 0 3px 8px #fff,inset 0 -7px 14px #827b91,0 2px 5px #0005;backface-visibility:hidden}
+.dice-face-1{transform:rotateY(0deg) translateZ(52px)}.dice-face-6{transform:rotateY(180deg) translateZ(52px)}.dice-face-3{transform:rotateY(90deg) translateZ(52px)}.dice-face-4{transform:rotateY(-90deg) translateZ(52px)}.dice-face-2{transform:rotateX(90deg) translateZ(52px)}.dice-face-5{transform:rotateX(-90deg) translateZ(52px)}
+.dice-face i{display:block;width:13px;height:13px;align-self:center;justify-self:center}
+.dice-face i.pip,.dice-face-2 i:nth-child(3),.dice-face-2 i:nth-child(7),.dice-face-3 i:nth-child(3),.dice-face-3 i:nth-child(5),.dice-face-3 i:nth-child(7),.dice-face-4 i:nth-child(1),.dice-face-4 i:nth-child(3),.dice-face-4 i:nth-child(7),.dice-face-4 i:nth-child(9),.dice-face-5 i:nth-child(1),.dice-face-5 i:nth-child(3),.dice-face-5 i:nth-child(5),.dice-face-5 i:nth-child(7),.dice-face-5 i:nth-child(9),.dice-face-6 i:nth-child(1),.dice-face-6 i:nth-child(3),.dice-face-6 i:nth-child(4),.dice-face-6 i:nth-child(6),.dice-face-6 i:nth-child(7),.dice-face-6 i:nth-child(9){border-radius:50%;background:radial-gradient(circle at 32% 28%,#ffb0b0,#d92743 58%,#8d1028);box-shadow:inset 0 1px 2px #fff8,0 2px 3px #4c0a1a}
+.dice-face-1 i:not(:nth-child(5)),.dice-face-2 i:not(:nth-child(3)):not(:nth-child(7)),.dice-face-3 i:not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(7)),.dice-face-4 i:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(7)):not(:nth-child(9)),.dice-face-5 i:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(7)):not(:nth-child(9)),.dice-face-6 i:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(4)):not(:nth-child(6)):not(:nth-child(7)):not(:nth-child(9)){visibility:hidden}
+.dice-face-1 i:nth-child(5){width:19px;height:19px}
+.dice-shadow{position:absolute;bottom:-5px;width:90px;height:16px;border-radius:50%;background:#0009;filter:blur(8px);transition:transform .35s,opacity .35s}
+.dice-stage.is-rolling .dice-shadow{transform:scaleX(.58);opacity:.55;animation:dice-shadow-roll 1s ease-in-out infinite alternate}
+@keyframes dice-shadow-roll{to{transform:scaleX(1.1);opacity:.9}}
+.dice-stage.is-rolling .dice-cube{animation:dice-cube-tumble-3d 1.1s cubic-bezier(.35,.05,.55,.95) infinite}
+@keyframes dice-cube-tumble-3d{0%{transform:translate3d(-25px,0,0) rotateX(0) rotateY(0) rotateZ(0)}24%{transform:translate3d(18px,-52px,0) rotateX(270deg) rotateY(390deg) rotateZ(120deg)}52%{transform:translate3d(-14px,-88px,0) rotateX(650deg) rotateY(820deg) rotateZ(250deg)}78%{transform:translate3d(22px,-40px,0) rotateX(1030deg) rotateY(1320deg) rotateZ(390deg)}100%{transform:translate3d(0,0,0) rotateX(1440deg) rotateY(1800deg) rotateZ(540deg)}}
+.dice-stage.has-result .dice-cube{filter:drop-shadow(0 13px 15px #0009)}.dice-stage.has-result .dice-shadow{opacity:.9}
+@media(max-width:360px){.dice-perspective{transform:scale(.88)}.dice-cube{--dice-size:92px}.dice-face{padding:11px}.dice-face-1{transform:rotateY(0deg) translateZ(46px)}.dice-face-6{transform:rotateY(180deg) translateZ(46px)}.dice-face-3{transform:rotateY(90deg) translateZ(46px)}.dice-face-4{transform:rotateY(-90deg) translateZ(46px)}.dice-face-2{transform:rotateX(90deg) translateZ(46px)}.dice-face-5{transform:rotateX(-90deg) translateZ(46px)}}
+@media(prefers-reduced-motion:reduce){.tokyonix-moving-bg::before,.tokyonix-moving-bg::after,.tokyonix-moving-bg i,.dice-stage.is-rolling .dice-cube,.dice-stage.is-rolling .dice-shadow{animation:none!important}.tokyonix-moving-bg::before{transform:none!important}}
+/* Metallic 7 glyph in slot reels */
+.slot-reel-strip .slot-seven{width:58px;height:72px;display:grid;place-items:center;font-family:Georgia,"Times New Roman",serif;font-size:66px;font-weight:1000;line-height:1;font-style:italic;letter-spacing:-7px;padding-right:7px;color:#fff1a8;background:linear-gradient(155deg,#fffbd0 0%,#ffe47a 18%,#e6a928 42%,#fff0a0 57%,#a85b12 78%,#ffe9a1 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #fff6b8) drop-shadow(0 5px 0 #8e4b10) drop-shadow(0 9px 7px #000b)}
+.reels.slot-win .slot-reel-window{border-color:#ffe28a;box-shadow:inset 0 0 24px #f7c64b44,0 0 28px #ffcf5caa}
+.reels.slot-win .slot-seven{filter:drop-shadow(0 0 5px #fff0a0) drop-shadow(0 3px 0 #9c5b12) drop-shadow(0 8px 10px #000b)}
+@media(prefers-reduced-motion:reduce){.dice-stage.is-rolling .dice-cube{animation:none!important}}
