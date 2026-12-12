@@ -9,7 +9,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", 
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 function prefixBadge(prefix,description){
   if(!prefix)return "";
-  return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(description||"Особое обозначение игрока")+'">'+esc(prefix)+'</button>';
+  const info=cleanItemText(description,"Особое обозначение игрока");
+  return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(info)+'">'+esc(cleanItemText(prefix,"✦"))+'</button>';
 }
 function safeNicknameColor(value){
   const color=String(value||"").trim();
@@ -19,6 +20,11 @@ function safeNicknameColor(value){
 }
 function nicknameColorPreview(value,caption="Так будет выглядеть ник"){
   return '<div class="daily-name-preview nickname-color-preview"><span style="color:'+safeNicknameColor(value)+'">Игрок</span><small>'+esc(caption)+'</small></div>';
+}
+function cleanItemText(value,fallback=""){
+  const text=String(value||"").trim();
+  if(text.includes("<")&&text.includes(">"))return fallback;
+  return text.slice(0,500);
 }
 function safeImageUrl(value){
   const url=String(value||"").trim();
@@ -31,7 +37,7 @@ function cleanEffectValue(value,fallback=""){
 }
 function itemArtwork(item){
   const image=safeImageUrl(item.image_url);
-  if(image)return '<img src="'+image+'" alt="'+esc(item.name||"Предмет")+'">';
+  if(image)return '<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">';
   const effect=cleanEffectValue(item.effect_value,"");
   const fallback={avatar:effect||"👤",frame:"◉",nickname_color:"A",prefix:effect||"👑",collectible:"🎁"}[item.type]||"🎁";
   return esc(fallback);
@@ -142,7 +148,7 @@ function renderMarketItems(){
     const effectPreview=itemEffectPreview(item,"Пример отображения ника после применения");
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
     const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",prefix:"Префикс",collectible:"Предмет"};
-    return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+previewHtml+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p>'+effectPreview+'<div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+    return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+previewHtml+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
@@ -158,7 +164,7 @@ async function loadInventory(){
     tradeSelect.innerHTML='<option value="">Выбери предмет для обмена</option>'+d.items.filter(x=>x.tradable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
     $("inventoryList").innerHTML=d.items.map(item=>{
       const equipable=["avatar","frame","nickname_color","prefix"].includes(item.type);
-      return '<div class="inventory-item">'+(safeImageUrl(item.image_url)?'<img class="inventory-thumb" src="'+safeImageUrl(item.image_url)+'" alt="">':'')+'<div class="inventory-item-info"><b>'+esc(item.name)+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small>'+itemEffectPreview(item,"Предпросмотр эффекта предмета")+'</div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
+      return '<div class="inventory-item">'+(safeImageUrl(item.image_url)?'<img class="inventory-thumb" src="'+safeImageUrl(item.image_url)+'" alt="">':'')+'<div class="inventory-item-info"><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small>'+itemEffectPreview(item,"Предпросмотр эффекта предмета")+'</div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
@@ -189,7 +195,7 @@ async function loadDailyShowcase(){
       const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
       let preview=itemArtwork(p);
       const demo=itemEffectPreview(p,"Так будет выглядеть ник после применения");
-      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
+      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(p.rarity)+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(p.description)+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
     $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
