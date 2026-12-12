@@ -11,6 +11,7 @@
   <main>
     <section class="welcome" data-screen="home"><p class="eyebrow">WELCOME TO YOUR PLAYGROUND</p><h1 id="greeting">Твоя игра начинается здесь</h1><p class="muted" id="status">Подключаем Telegram-профиль…</p></section>
     <section class="balance-card" data-screen="home"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
+    <section class="section" data-screen="home"><div class="section-heading"><h2>✨ Предмет дня</h2><span class="live-tag">ОБНОВЛЕНИЕ 00:00 UTC</span></div><div id="dailyItem" class="market-items"><p class="muted">Загружаем предмет дня…</p></div><p class="muted" id="dailyCountdown"></p><div class="section-heading subheading"><h2>🏆 Топ-3 за сегодня</h2><span class="live-tag">ПО ЧИСТОМУ РЕЗУЛЬТАТУ</span></div><div id="dailyLeaders" class="history-list"><p class="muted">Загрузка рейтинга…</p></div></section>
     <section class="section profile-tools" data-screen="profile">
       <div class="section-heading"><h2>👤 Твой профиль</h2><span class="live-tag">ПРОГРЕСС</span></div>
       <div id="profileIdentity" class="profile-identity"><div id="profileAvatar" class="profile-avatar">T</div><div><b id="profileDisplayName">Игрок</b><small id="profilePublicId">Игрок #—</small></div></div>
@@ -30,10 +31,9 @@
       <button class="spin daily-button" id="dailyClaim">🎁 ПОЛУЧИТЬ ЕЖЕДНЕВНЫЕ 1 000 GOLD</button>
       <p class="muted" id="dailyStatus">Каждый день доступна награда +1 000 GOLD и +5 XP.</p>
       <button class="admin-entry" id="adminEntry" hidden>🛡️ ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>
-      <div class="section-heading subheading"><h2>🏆 Лидеры</h2><button class="small-action" id="loadLeaders">Обновить</button></div>
-      <div id="leaderList" class="history-list"><p class="muted">Таблица лидеров загружается…</p></div>
-      <div class="section-heading subheading"><h2>📒 История операций</h2><button class="small-action" id="loadTransactions">Показать</button></div>
-      <div id="transactionList" class="history-list"><p class="muted">Здесь будут ставки, выигрыши и награды.</p></div>
+      <div class="section-heading subheading"><h2>🏅 Общие рекорды · GOLD</h2><button class="small-action" id="loadLeaders">Обновить</button></div>
+      <div id="leaderList" class="history-list"><p class="muted">Таблица рекордов загружается…</p></div>
+      <button class="small-action" id="openSettings">⚙️ Настройки аккаунта</button>
     </section>
     <section class="section profile-tools public-profile-screen" data-screen="player-profile" hidden>
       <button class="small-action" id="playerProfileBack">← Назад к профилю</button>
@@ -75,7 +75,7 @@
     <section class="section history" data-screen="games"><div class="section-heading"><h2>Последние игры</h2><span class="muted">до 20 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
     <section class="section market-screen" data-screen="market">
       <div class="section-heading"><h2>🛍️ TOKYONIX MARKET</h2><span class="live-tag">МАГАЗИН ОТКРЫТ</span></div>
-      <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Покупай предметы за GOLD, собирай коллекцию и меняй оформление профиля.</p></div>
+      <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Покупай предметы за GOLD, открывай аукцион и обменивайся с игроками.</p></div>
       <div class="market-filter-row">
         <button class="market-filter active" data-market-filter="all">Все</button>
         <button class="market-filter" data-market-filter="avatar">Аватары</button>
@@ -84,11 +84,9 @@
         <button class="market-filter" data-market-filter="collectible">Коллекции</button>
       </div>
       <div id="marketItems" class="market-items"><p class="muted">Загружаем каталог…</p></div>
-      <div class="section-heading subheading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div>
-      <div id="inventoryList" class="inventory-list"><p class="muted">Твои покупки появятся здесь.</p></div>
       <p class="muted market-note">Покупки за GOLD доступны. Оплата Telegram Stars будет подключена отдельным этапом.</p>
     </section>
-    <section class="section settings-screen" data-screen="settings">
+    <section class="section settings-screen" data-screen="profile">
       <div class="section-heading"><h2>⚙️ Настройки</h2><span class="live-tag">ПЕРСОНАЛИЗАЦИЯ</span></div>
       <div class="setting-card"><b>Оформление сезона</b><p class="muted">Выбирай тему вручную — она не зависит от погоды и календаря.</p>
         <div class="season-grid">
@@ -98,7 +96,12 @@
           <button class="season-choice" data-theme="autumn">🍂<span>Осень</span></button>
         </div>
       </div>
+      <div class="setting-card"><b>Промокод</b><p class="muted">Введи код, чтобы получить награду GOLD.</p><div class="admin-search"><input id="promoCodeInput" maxlength="40" placeholder="ПРОМОКОД"><button class="small-action" id="redeemPromo">Активировать</button></div><p class="muted" id="promoStatus"></p></div>
+      <div class="setting-card danger-zone"><b>Удаление аккаунта</b><p class="muted">Профиль будет скрыт, но прогресс и баланс сохранятся. Восстановить аккаунт сможет только владелец.</p><button class="small-action danger" id="deleteAccount">Удалить аккаунт</button></div>
     </section>
+
+    <section class="section" data-screen="inventory"><div class="section-heading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div><div id="inventoryList" class="inventory-list"><p class="muted">Твои предметы появятся здесь.</p></div></section>
+    <section class="section" data-screen="activity"><div class="section-heading"><h2>📊 Активность</h2><span class="live-tag">ИСТОРИЯ</span></div><div class="market-filter-row" id="activityFilters"><button class="market-filter active" data-activity-filter="all">Всё</button><button class="market-filter" data-activity-filter="purchases">Покупки</button><button class="market-filter" data-activity-filter="spending">Траты</button><button class="market-filter" data-activity-filter="wins">Выигрыши</button><button class="market-filter" data-activity-filter="losses">Проигрыши</button><button class="market-filter" data-activity-filter="credits">Начисления</button></div><div class="admin-form-grid"><label>С даты<input type="date" id="activityFrom"></label><label>По дату<input type="date" id="activityTo"></label></div><button class="small-action" id="refreshActivity">Применить фильтр</button><div id="activityList" class="history-list"><p class="muted">Здесь будет история операций.</p></div></section>
 
     <section class="section admin-screen" data-screen="admin">
       <div class="admin-header">
@@ -110,7 +113,7 @@
         <button class="admin-tab active" data-admin-tab="overview">Обзор</button>
         <button class="admin-tab" data-admin-tab="players">Игроки</button>
         <button class="admin-tab" data-admin-tab="economy">Экономика</button>
-        <button class="admin-tab" data-admin-tab="market">Рынок</button>
+        <button class="admin-tab" data-admin-tab="market">Рынок</button><button class="admin-tab" data-admin-tab="accounts">Удалённые</button><button class="admin-tab" data-admin-tab="promos">Промокоды</button>
         <button class="admin-tab" data-admin-tab="games">Игры</button>
         <button class="admin-tab" data-admin-tab="settings">Настройки</button>
       </nav>
@@ -171,6 +174,8 @@
         <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
         <div id="admMarketList" class="history-list"><p class="muted">Загрузка рынка…</p></div>
       </div>
+      <div class="admin-section" data-admin-section="accounts" hidden><h3>Удалённые аккаунты</h3><button class="small-action" id="admLoadDeleted">Обновить список</button><div id="admDeletedList" class="history-list"></div></div>
+      <div class="admin-section" data-admin-section="promos" hidden><h3>Управление промокодами</h3><label>Код<input id="admPromoCode" maxlength="40" placeholder="WELCOME"></label><div class="admin-form-grid"><label>Награда GOLD<input id="admPromoReward" type="number" min="1"></label><label>Лимит активаций (0 — без лимита)<input id="admPromoLimit" type="number" min="0"></label><label>Срок действия<input id="admPromoExpiry" type="datetime-local"></label></div><button class="spin" id="admSavePromo">СОЗДАТЬ ПРОМОКОД</button><div id="admPromoList" class="history-list"></div></div>
       <div class="admin-section" data-admin-section="games" hidden>
         <h3>Доступность игр</h3>
         <p class="muted">Выключенная игра перестанет принимать новые ставки.</p>
@@ -193,7 +198,8 @@
     <button class="nav-item active" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Главная</small></button>
     <button class="nav-item" data-tab="games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 5.2l-1 3.2a2 2 0 0 1-3.2 1L14 15H10l-2.6 2.4a2 2 0 0 1-3.2-1l-1-3.2A4 4 0 0 1 7 8Z"/><path d="M7 11v4m-2-2h4m7-1h.01M17 14h.01"/></svg><small>Игры</small></button>
     <button class="nav-item" data-tab="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.2 12H5.2L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3M9 13h.01M15 13h.01"/></svg><small>Рынок</small></button>
-    <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M18 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg><small>Профиль</small></button>
-    <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.4-.5a8 8 0 0 1-1.5.9l-.2 1.5h-3l-.2-1.5a8 8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a8 8 0 0 1 1.5-.9l.2-1.5h3l.2 1.5a8 8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
+    <button class="nav-item" data-tab="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4v10l-8 4-8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg><small>Инвентарь</small></button>
+    <button class="nav-item" data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg><small>Активность</small></button>
+    <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Профиль</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
 </div><script src="/static/app.js?v=market-inventory-unified-seasons-20261212"></script></body></html>
