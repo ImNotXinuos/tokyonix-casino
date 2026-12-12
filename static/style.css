@@ -743,6 +743,8 @@ body[data-season="winter"] .app-shell:before{
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='150' viewBox='0 0 420 150'%3E%3Cpath d='M-10 15 Q95 75 210 24 T430 18' fill='none' stroke='%23b9eaff' stroke-width='2' stroke-opacity='.8'/%3E%3Cg stroke='%23b9eaff' stroke-width='1.5'%3E%3Cpath d='M35 42v12M105 54v12M176 44v12M247 43v12M318 47v12M386 35v12'/%3E%3C/g%3E%3Cg fill='%23ffe6a1' stroke='%23fff4d2' stroke-width='1'%3E%3Ccircle cx='35' cy='58' r='4'/%3E%3Ccircle cx='105' cy='66' r='4'/%3E%3Ccircle cx='176' cy='56' r='4'/%3E%3Ccircle cx='247' cy='55' r='4'/%3E%3Ccircle cx='318' cy='59' r='4'/%3E%3Ccircle cx='386' cy='47' r='4'/%3E%3C/g%3E%3Cg fill='%23c9efff' fill-opacity='.78' stroke='%23e8f9ff' stroke-opacity='.8'%3E%3Cpath d='M0 150L0 75 13 95 5 91 19 111 9 106 26 127 14 122 30 150Z'/%3E%3Cpath d='M420 150L420 75 407 95 415 91 401 111 411 106 394 127 406 122 390 150Z'/%3E%3C/g%3E%3Cg stroke='%23e7f8ff' stroke-opacity='.8' stroke-width='2' fill='none'%3E%3Cpath d='M8 105l24 8m-20-20 23 8m-24 18 27 9M412 105l-24 8m20-20-23 8m24 18-27 9'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat:no-repeat;background-size:100% 150px;background-position:top center;
+  position:fixed;inset:0;width:auto;height:auto;top:0;right:0;bottom:0;left:0;
+  clip-path:none;background-repeat:no-repeat;background-size:100% 150px;background-position:top center;
   opacity:.95;z-index:4;pointer-events:none;
 }
 body[data-season="winter"] .season-effects:before,
