@@ -103,12 +103,13 @@
           <button class="season-choice" data-theme="autumn">🍂<span>Осень</span></button>
         </div>
       </div>
+      <div class="setting-card"><b>Аватар профиля</b><p class="muted">Загрузи PNG, JPG или WEBP до 400 КБ.</p><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="small-action" id="uploadAvatar">Сохранить аватар</button><p class="muted" id="avatarStatus"></p></div>
       <div class="setting-card"><b>Промокод</b><p class="muted">Введи код, чтобы получить награду GOLD.</p><div class="admin-search"><input id="promoCodeInput" maxlength="40" placeholder="ПРОМОКОД"><button class="small-action" id="redeemPromo">Активировать</button></div><p class="muted" id="promoStatus"></p></div>
       <div class="setting-card danger-zone"><b>Удаление аккаунта</b><p class="muted">Профиль будет скрыт, но прогресс и баланс сохранятся. Восстановить аккаунт сможет только владелец.</p><button class="small-action danger" id="deleteAccount">Удалить аккаунт</button></div>
     </section>
 
     <section class="section" data-screen="inventory"><div class="section-heading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div><div id="inventoryList" class="inventory-list"><p class="muted">Твои предметы появятся здесь.</p></div></section>
-    <section class="section" data-screen="activity"><div class="section-heading"><h2>📊 Активность</h2><span class="live-tag">ИСТОРИЯ</span></div><div class="market-filter-row" id="activityFilters"><button class="market-filter active" data-activity-filter="all">Всё</button><button class="market-filter" data-activity-filter="purchases">Покупки</button><button class="market-filter" data-activity-filter="spending">Траты</button><button class="market-filter" data-activity-filter="wins">Выигрыши</button><button class="market-filter" data-activity-filter="losses">Проигрыши</button><button class="market-filter" data-activity-filter="credits">Начисления</button></div><div class="admin-form-grid"><label>С даты<input type="date" id="activityFrom"></label><label>По дату<input type="date" id="activityTo"></label></div><button class="small-action" id="refreshActivity">Применить фильтр</button><div id="activityList" class="history-list"><p class="muted">Здесь будет история операций.</p></div></section>
+    <section class="section" data-screen="activity"><div class="section-heading"><h2>📊 Активность</h2><span class="live-tag">ИСТОРИЯ</span></div><div class="market-filter-row" id="activityFilters"><button class="market-filter active" data-activity-filter="all">Всё</button><button class="market-filter" data-activity-filter="purchases">Покупки</button><button class="market-filter" data-activity-filter="spending">Траты</button><button class="market-filter" data-activity-filter="wins">Выигрыши</button><button class="market-filter" data-activity-filter="losses">Проигрыши</button><button class="market-filter" data-activity-filter="credits">Начисления</button><button class="market-filter" data-activity-filter="trades">Обмены</button><button class="market-filter" data-activity-filter="auction">Аукцион</button></div><div class="admin-form-grid"><label>С даты<input type="date" id="activityFrom"></label><label>По дату<input type="date" id="activityTo"></label></div><button class="small-action" id="refreshActivity">Применить фильтр</button><div id="activityList" class="history-list"><p class="muted">Здесь будет история операций.</p></div></section>
 
     <section class="section admin-screen" data-screen="admin">
       <div class="admin-header">
@@ -177,7 +178,7 @@
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
-          <label>Тип предмета<select id="admItemType"><option value="collectible">Коллекционный предмет</option><option value="avatar">Аватар (эмодзи)</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option></select></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Аватар (эмодзи)</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option></select></label>
           <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Например: 🎭 или #ffcc66"></label>
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
