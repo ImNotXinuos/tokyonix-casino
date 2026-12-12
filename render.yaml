@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: tokyonix-casino
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    plan: free
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: WEBAPP_URL
+        sync: false
+      - key: DB_PATH
+        value: /var/data/tokyonix.db
