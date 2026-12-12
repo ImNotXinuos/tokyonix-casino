@@ -9,6 +9,10 @@ import asyncio
 import sqlite3
 import base64
 import re
+import ipaddress
+import socket
+import urllib.request
+import urllib.error
 from datetime import datetime, timezone, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
@@ -375,6 +379,160 @@ async def home():
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
     return {"status": "ok", "app": "TOKYONIX CASINO", "database": "postgresql" if pool else "disconnected"}
+
+
+
+_RADIO_TRACK_CACHE = {}
+
+def _is_public_https_url(url: str) -> bool:
+    try:
+        parsed = urlsplit(str(url or ""))
+        if parsed.scheme != "https" or not parsed.hostname:
+            return False
+        port = parsed.port or 443
+        addresses = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+        return bool(addresses) and all(ipaddress.ip_address(item[4][0]).is_global for item in addresses)
+    except Exception:
+        return False
+
+
+class _PublicHttpsRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _is_public_https_url(newurl):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _read_icy_track(stream_url: str):
+    if not _is_public_https_url(stream_url):
+        return None
+    opener = urllib.request.build_opener(_PublicHttpsRedirect())
+    request = urllib.request.Request(
+        stream_url,
+        headers={"Icy-MetaData": "1", "User-Agent": "TOKYONIX-CASINO/1.0", "Accept-Encoding": "identity"},
+    )
+    try:
+        with opener.open(request, timeout=5) as response:
+            metaint = int(response.headers.get("icy-metaint", "0") or 0)
+            if metaint <= 0 or metaint > 262144:
+                return None
+            remaining = metaint
+            while remaining:
+                chunk = response.read(min(remaining, 16384))
+                if not chunk:
+                    return None
+                remaining -= len(chunk)
+            size_byte = response.read(1)
+            if not size_byte:
+                return None
+            metadata_size = size_byte[0] * 16
+            if metadata_size <= 0:
+                return None
+            metadata = response.read(metadata_size).decode("utf-8", "replace").strip("\x00 ")
+            match = re.search(r"""StreamTitle\s*=\s*['"]([^'"]*)['"]""", metadata, re.I)
+            if not match:
+                return None
+            title = re.sub(r"\s+", " ", match.group(1)).strip()
+            if not title or title.lower() in {"unknown", "untitled", "no title"}:
+                return None
+            if " - " in title:
+                artist, track = title.split(" - ", 1)
+            else:
+                artist, track = "", title
+            return {"title": track.strip(), "artist": artist.strip(), "raw": title}
+    except Exception as exc:
+        log.info("Radio ICY metadata unavailable: %s", exc)
+        return None
+
+
+def _lookup_musicbrainz_tags(track):
+    title = str(track.get("title") or "").strip()
+    artist = str(track.get("artist") or "").strip()
+    if not title:
+        return []
+    query = f'recording:"{title}"'
+    if artist:
+        query += f' AND artist:"{artist}"'
+    search_url = "https://musicbrainz.org/ws/2/recording/?" + urlencode({"query": query, "fmt": "json", "limit": 3})
+    headers = {"User-Agent": "TOKYONIX-CASINO/1.0 (radio track genre lookup)", "Accept": "application/json"}
+    try:
+        request = urllib.request.Request(search_url, headers=headers)
+        with urllib.request.urlopen(request, timeout=5) as response:
+            payload = json.loads(response.read(500000).decode("utf-8", "replace"))
+        recordings = payload.get("recordings") or []
+        if not recordings:
+            return []
+        best = recordings[0]
+        if int(best.get("score") or 0) < 70 or not best.get("id"):
+            return []
+        detail_url = "https://musicbrainz.org/ws/2/recording/" + str(best["id"]) + "?" + urlencode({"inc": "tags", "fmt": "json"})
+        request = urllib.request.Request(detail_url, headers=headers)
+        with urllib.request.urlopen(request, timeout=5) as response:
+            detail = json.loads(response.read(300000).decode("utf-8", "replace"))
+        return [str(item.get("name") or "").lower() for item in (detail.get("tags") or []) if item.get("name")]
+    except Exception as exc:
+        log.info("MusicBrainz track genre lookup unavailable: %s", exc)
+        return []
+
+
+def _classify_track_tags(tags):
+    words = set()
+    for tag in tags:
+        words.update(re.findall(r"[a-z0-9]+", str(tag).lower()))
+    if "uptempo" in words:
+        return "uptempo"
+    if "jumpstyle" in words or "hardstyle" in words or "frenchcore" in words:
+        return "jumpstyle"
+    if "phonk" in words or ("drift" in words and "phonk" in words):
+        return "phonk"
+    if "hardcore" in words or "gabber" in words or "speedcore" in words or "terrorcore" in words:
+        return "hardcore"
+    return None
+
+
+def _get_radio_track_info(station_uuid: str):
+    now = datetime.now(timezone.utc).timestamp()
+    cached = _RADIO_TRACK_CACHE.get(station_uuid)
+    if cached and now - cached[0] < 120:
+        return cached[1]
+    try:
+        station_url = "https://de1.api.radio-browser.info/json/stations/byuuid/" + station_uuid
+        request = urllib.request.Request(station_url, headers={"User-Agent": "TOKYONIX-CASINO/1.0", "Accept": "application/json"})
+        with urllib.request.urlopen(request, timeout=4) as response:
+            rows = json.loads(response.read(200000).decode("utf-8", "replace"))
+        station = rows[0] if isinstance(rows, list) and rows else None
+        if not station or not station.get("url_resolved"):
+            result = {"status": "unavailable", "message": "Не удалось получить поток станции."}
+        else:
+            track = _read_icy_track(str(station["url_resolved"]))
+            if not track:
+                result = {"status": "unavailable", "message": "Станция не передаёт метаданные текущего трека."}
+            else:
+                tags = _lookup_musicbrainz_tags(track)
+                result = {
+                    "status": "ok",
+                    "title": track["title"],
+                    "artist": track["artist"],
+                    "genre": _classify_track_tags(tags),
+                    "tags": tags[:8],
+                    "message": "Трек получен из эфира; жанр определён по музыкальным тегам." if tags else "Трек получен из эфира, но жанровые теги для него не найдены.",
+                }
+    except Exception as exc:
+        log.info("Radio track lookup failed: %s", exc)
+        result = {"status": "unavailable", "message": "Сейчас не удалось проверить трек станции."}
+    _RADIO_TRACK_CACHE[station_uuid] = (now, result)
+    return result
+
+
+@app.post("/api/radio/track")
+async def radio_track_info(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    station_uuid = str(body.get("stationuuid") or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f-]{36}", station_uuid):
+        raise HTTPException(400, "Некорректный идентификатор радиостанции")
+    return await asyncio.to_thread(_get_radio_track_info, station_uuid)
 
 
 @app.post("/api/login")
