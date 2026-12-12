@@ -1278,9 +1278,9 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .inventory-item-info .daily-name-preview small{font-size:9px}
 
 
-/* Keep all six primary navigation items on one evenly sized row */
+/* Keep all five primary navigation items on one evenly sized row */
 .bottom-nav{
-  grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   gap:2px;
   padding:7px 5px;
 }
