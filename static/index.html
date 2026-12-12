@@ -92,7 +92,7 @@
       <div id="tradeOffers" class="history-list"></div>
       <p class="muted market-note">Покупки за GOLD доступны. Оплата Telegram Stars будет подключена отдельным этапом.</p>
     </section>
-    <section class="section settings-screen" data-screen="profile">
+    <section class="section settings-screen" data-screen="settings">
       <div class="section-heading"><h2>⚙️ Настройки</h2><span class="live-tag">ПЕРСОНАЛИЗАЦИЯ</span></div>
       <div class="setting-card"><b>Оформление сезона</b><p class="muted">Выбирай тему вручную — она не зависит от погоды и календаря.</p>
         <div class="season-grid">
@@ -102,13 +102,16 @@
           <button class="season-choice" data-theme="autumn">🍂<span>Осень</span></button>
         </div>
       </div>
+      <div class="setting-card"><b>Звуки интерфейса</b><p class="muted">Звуки нажатий, переключения вкладок, покупок и экипировки.</p><label class="sound-toggle"><input id="soundEnabled" type="checkbox" checked> Включить звуки</label><label class="sound-volume">Громкость <input id="soundVolume" type="range" min="0" max="100" step="5" value="35"></label></div>
+      <div class="setting-card"><b>Инвентарь</b><p class="muted">Просмотр и экипировка купленных предметов.</p><button class="small-action" id="settingsRefreshInventory">Обновить инвентарь</button></div>
+      <div class="setting-card"><b>История активности</b><p class="muted">Покупки, списания, начисления, выигрыши, обмены и аукционы.</p></div>
       <div class="setting-card"><b>Аватар профиля</b><p class="muted">Загрузи PNG, JPG или WEBP до 400 КБ.</p><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="small-action" id="uploadAvatar">Сохранить аватар</button><p class="muted" id="avatarStatus"></p></div>
       <div class="setting-card"><b>Промокод</b><p class="muted">Введи код, чтобы получить награду GOLD.</p><div class="admin-search"><input id="promoCodeInput" maxlength="40" placeholder="ПРОМОКОД"><button class="small-action" id="redeemPromo">Активировать</button></div><p class="muted" id="promoStatus"></p></div>
       <div class="setting-card danger-zone"><b>Удаление аккаунта</b><p class="muted">Профиль будет скрыт, но прогресс и баланс сохранятся. Восстановить аккаунт сможет только владелец.</p><button class="small-action danger" id="deleteAccount">Удалить аккаунт</button></div>
     </section>
 
-    <section class="section" data-screen="inventory"><div class="section-heading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div><div id="inventoryList" class="inventory-list"><p class="muted">Твои предметы появятся здесь.</p></div></section>
-    <section class="section" data-screen="activity"><div class="section-heading"><h2>📊 Активность</h2><span class="live-tag">ИСТОРИЯ</span></div><div class="market-filter-row" id="activityFilters"><button class="market-filter active" data-activity-filter="all">Всё</button><button class="market-filter" data-activity-filter="purchases">Покупки</button><button class="market-filter" data-activity-filter="spending">Траты</button><button class="market-filter" data-activity-filter="wins">Выигрыши</button><button class="market-filter" data-activity-filter="losses">Проигрыши</button><button class="market-filter" data-activity-filter="credits">Начисления</button><button class="market-filter" data-activity-filter="trades">Обмены</button><button class="market-filter" data-activity-filter="auction">Аукцион</button></div><div class="admin-form-grid"><label>С даты<input type="date" id="activityFrom"></label><label>По дату<input type="date" id="activityTo"></label></div><button class="small-action" id="refreshActivity">Применить фильтр</button><div id="activityList" class="history-list"><p class="muted">Здесь будет история операций.</p></div></section>
+    <section class="section" data-screen="settings"><div class="section-heading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div><div id="inventoryList" class="inventory-list"><p class="muted">Твои предметы появятся здесь.</p></div></section>
+    <section class="section" data-screen="settings"><div class="section-heading"><h2>📊 Активность</h2><span class="live-tag">ИСТОРИЯ</span></div><div class="market-filter-row" id="activityFilters"><button class="market-filter active" data-activity-filter="all">Всё</button><button class="market-filter" data-activity-filter="purchases">Покупки</button><button class="market-filter" data-activity-filter="spending">Траты</button><button class="market-filter" data-activity-filter="wins">Выигрыши</button><button class="market-filter" data-activity-filter="losses">Проигрыши</button><button class="market-filter" data-activity-filter="credits">Начисления</button><button class="market-filter" data-activity-filter="trades">Обмены</button><button class="market-filter" data-activity-filter="auction">Аукцион</button></div><div class="admin-form-grid"><label>С даты<input type="date" id="activityFrom"></label><label>По дату<input type="date" id="activityTo"></label></div><button class="small-action" id="refreshActivity">Применить фильтр</button><div id="activityList" class="history-list"><p class="muted">Здесь будет история операций.</p></div></section>
 
     <section class="section admin-screen" data-screen="admin">
       <div class="admin-header">
@@ -185,8 +188,8 @@
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
-          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Аватар (эмодзи)</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="prefix">Префикс (символ + значение)</option></select></label>
-          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Например: 🎭, 👑 или #ffcc66"></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Старый тип: аватар</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="nickname_font">Шрифт ника</option><option value="decoration">Украшение аватара</option><option value="prefix">Префикс (символ + значение)</option></select></label>
+          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Шрифт: default, serif, rounded, mono, display"></label>
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
@@ -219,8 +222,7 @@
     <button class="nav-item active" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Главная</small></button>
     <button class="nav-item" data-tab="games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 5.2l-1 3.2a2 2 0 0 1-3.2 1L14 15H10l-2.6 2.4a2 2 0 0 1-3.2-1l-1-3.2A4 4 0 0 1 7 8Z"/><path d="M7 11v4m-2-2h4m7-1h.01M17 14h.01"/></svg><small>Игры</small></button>
     <button class="nav-item" data-tab="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.2 12H5.2L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3M9 13h.01M15 13h.01"/></svg><small>Рынок</small></button>
-    <button class="nav-item" data-tab="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4v10l-8 4-8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg><small>Инвентарь</small></button>
-    <button class="nav-item" data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg><small>Активность</small></button>
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Профиль</small></button>
+    <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. STYLE.</footer>
 </div><script src="/static/app.js?v=prefix-preview-20261212"></script></body></html>
