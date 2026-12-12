@@ -66,10 +66,14 @@ async function loadProgress() {
     $("achievementList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
   }
 }
-async function loadLeaders() {
+let recordType="gold";
+async function loadLeaders(type=recordType) {
+  recordType=type;
   try {
-    const data=await api("/api/leaderboard");
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<button type="button" class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.gold)+' GOLD</strong></button>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    const data=await api("/api/leaderboard",{record_type:type});
+    $("recordLabel").textContent="Рейтинг: "+data.record_label;
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<button type="button" class="history-row player-link" data-player-id="'+p.id+'"><span><b>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></button>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    document.querySelectorAll("[data-record-type]").forEach(b=>b.classList.toggle("active",b.dataset.recordType===type));
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 async function openPlayerProfile(playerId) {
@@ -271,7 +275,8 @@ $("dailyClaim").addEventListener("click",async()=>{
   } catch(e) { $("dailyStatus").textContent=e.message; }
   finally { $("dailyClaim").disabled=false; }
 });
-$("loadLeaders").addEventListener("click",loadLeaders);
+$("loadLeaders").addEventListener("click",()=>loadLeaders());
+document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("click",()=>loadLeaders(b.dataset.recordType)));
 $("refreshActivity").addEventListener("click",loadActivity);
 document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
 $("openSettings").addEventListener("click",()=>{setScreen("profile");document.querySelector(".settings-screen")?.scrollIntoView({behavior:"smooth"});});
