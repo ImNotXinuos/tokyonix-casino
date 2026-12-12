@@ -97,6 +97,7 @@ async def init_db():
                 )
         await db.execute("UPDATE players SET gold='G' || gold WHERE gold ~ '^[0-9]+$'")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("""CREATE TABLE IF NOT EXISTS runtime_settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS admin_actions (
@@ -661,14 +662,14 @@ async def admin_players(request: Request):
     query = str(body.get("query","")).strip()[:100]
     async with pool.acquire() as db:
         if query:
-            rows = await db.fetch("""SELECT telegram_id,username,first_name,gold,xp,level,is_banned,created_at,last_seen
+            rows = await db.fetch("""SELECT telegram_id,username,first_name,gold,xp,level,is_banned,is_vip,created_at,last_seen
                 FROM players WHERE telegram_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR first_name ILIKE $1
                 ORDER BY last_seen DESC LIMIT 50""", "%"+query+"%")
         else:
             rows = await db.fetch("""SELECT telegram_id,username,first_name,gold,xp,level,is_banned,created_at,last_seen
                 FROM players ORDER BY last_seen DESC LIMIT 50""")
     return {"players":[{"id":r["telegram_id"],"username":r["username"],"first_name":r["first_name"],
-        "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],
+        "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],
         "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat()} for r in rows]}
 
 
@@ -681,7 +682,7 @@ async def admin_update_player(request: Request):
         raise HTTPException(400,"Нельзя изменить этот профиль")
     async with pool.acquire() as db:
         async with db.transaction():
-            player = await db.fetchrow("SELECT gold,xp,level,is_banned FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
+            player = await db.fetchrow("SELECT gold,xp,level,is_banned,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
             if not player: raise HTTPException(404,"Игрок не найден")
             new_gold = gold_to_int(player["gold"])
             if "gold" in body:
@@ -694,16 +695,32 @@ async def admin_update_player(request: Request):
             except (TypeError,ValueError): raise HTTPException(400,"XP и уровень должны быть числами")
             if xp < 0 or level < 1 or level > 1000000: raise HTTPException(400,"Некорректные XP или уровень")
             banned = bool(body.get("banned",player["is_banned"]))
-            await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3,is_banned=$4 WHERE telegram_id=$5",
-                "G"+str(new_gold),xp,level,banned,target_id)
+            vip = bool(body.get("vip",player["is_vip"]))
+            await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3,is_banned=$4,is_vip=$5 WHERE telegram_id=$6",
+                "G"+str(new_gold),xp,level,banned,vip,target_id)
             diff=new_gold-gold_to_int(player["gold"])
             if diff:
                 await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                     VALUES($1,'admin',$2,$3,$4,$5)""",target_id,str(diff),"G"+str(new_gold),
                     "Изменение баланса администратором","admin:"+str(admin_id)+":"+str(target_id)+":"+secrets.token_hex(8))
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,$2,$3,$4::jsonb)",
-                admin_id,"player_update",target_id,json.dumps({"gold":str(new_gold),"xp":xp,"level":level,"banned":banned}))
+                admin_id,"player_update",target_id,json.dumps({"gold":str(new_gold),"xp":xp,"level":level,"banned":banned,"vip":vip}))
     return {"success":True}
+
+
+@app.post("/api/admin/player/transactions")
+async def admin_player_transactions(request: Request):
+    body, _ = await require_admin(request)
+    try:
+        target_id = int(body.get("target_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный Telegram ID")
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT kind,amount,balance_after,description,created_at
+            FROM transactions WHERE telegram_id=$1 ORDER BY id DESC LIMIT 50""", target_id)
+    return {"transactions":[{"kind":r["kind"],"amount":str(gold_to_int(r["amount"])),
+        "balance":str(gold_to_int(r["balance_after"])),"description":r["description"],
+        "created_at":r["created_at"].isoformat()} for r in rows]}
 
 
 @app.post("/api/admin/settings")
@@ -772,6 +789,30 @@ async def admin_market(request: Request):
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
         rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled FROM market_items ORDER BY id DESC")
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"]} for r in rows]}
+
+
+@app.post("/api/admin/broadcast")
+async def admin_broadcast(request: Request):
+    body, admin_id = await require_admin(request)
+    message_text = str(body.get("message", "")).strip()
+    if not message_text or len(message_text) > 3500:
+        raise HTTPException(400, "Сообщение должно содержать от 1 до 3500 символов")
+    if not bot:
+        raise HTTPException(503, "Telegram-бот не настроен")
+    ids = await pool.fetch("SELECT telegram_id FROM players ORDER BY telegram_id")
+    sent = 0
+    failed = 0
+    for row in ids:
+        try:
+            await bot.send_message(chat_id=row["telegram_id"], text=message_text)
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.04)
+    async with pool.acquire() as db:
+        await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'broadcast',$2::jsonb)",
+            admin_id, json.dumps({"message":message_text[:500],"sent":sent,"failed":failed}))
+    return {"sent":sent,"failed":failed,"total":len(ids)}
 
 
 @app.post("/api/admin/audit")
