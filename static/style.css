@@ -292,3 +292,125 @@ body[data-season="autumn"] .season-choice.selected:after{
  body[data-season="spring"] .season-effects:before,body[data-season="spring"] .season-effects:after,
  body[data-season="autumn"] .season-effects:before,body[data-season="autumn"] .season-effects:after{animation:none!important}
 }
+
+
+/* COMPLETE SEASONAL CONTROL SYSTEM — every real button gets a deliberate material */
+body[data-season] button,
+body[data-season] select,
+body[data-season] [role="button"]{
+  -webkit-tap-highlight-color:transparent;
+  border-style:solid;
+  border-width:1px;
+  position:relative;
+  isolation:isolate;
+  transition:background .25s,border-color .25s,box-shadow .25s,filter .2s,transform .2s;
+}
+body[data-season] button:focus-visible,
+body[data-season] select:focus-visible,
+body[data-season] [role="button"]:focus-visible{
+  outline:2px solid var(--season-a);
+  outline-offset:3px;
+}
+body[data-season] button:disabled{
+  filter:saturate(.35) brightness(.78);
+  cursor:not-allowed;
+}
+body[data-season] button:not(:disabled):active,
+body[data-season] [role="button"]:not([aria-disabled="true"]):active{
+  transform:translateY(1px) scale(.99);
+}
+
+/* WINTER — cold enamel, frosted glass, crystalline edge */
+body[data-season="winter"] button,
+body[data-season="winter"] select,
+body[data-season="winter"] [role="button"]{
+  border-color:#9de8ff;
+  background-color:#15394f;
+  background-image:repeating-linear-gradient(128deg,#e5fbff12 0 1px,transparent 1px 7px),linear-gradient(145deg,#ffffff1c,transparent 48%),linear-gradient(145deg,#24546d,#102b40);
+  box-shadow:inset 0 1px 0 #ffffffa6,inset 0 -3px 8px #061a2a99,0 3px 12px #020d1766;
+}
+body[data-season="winter"] button.spin,
+body[data-season="winter"] button.game-tab.active{
+  color:#082033;
+  background-image:repeating-linear-gradient(128deg,#ffffff22 0 1px,transparent 1px 8px),linear-gradient(110deg,#c8f5ff,#65b9dc 58%,#347da9);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 8px #28617b66,0 5px 16px #65d9ff44;
+}
+body[data-season="winter"] .avatar{
+  color:#eafaff;
+  border:1px solid #c8f5ff;
+  background-image:radial-gradient(circle at 30% 20%,#ffffff66,transparent 42%),linear-gradient(145deg,#347da9,#102b40);
+  box-shadow:inset 0 0 0 2px #dffaff33,0 0 14px #65d9ff55;
+}
+
+/* SPRING — porcelain pink, blossom flecks and fresh green accents */
+body[data-season="spring"] button,
+body[data-season="spring"] select,
+body[data-season="spring"] [role="button"]{
+  border-color:#d58bb4;
+  background-color:#3a203b;
+  background-image:radial-gradient(circle at 13% 22%,#ffe4f477 0 2px,transparent 3px),radial-gradient(circle at 87% 76%,#b5d99b55 0 3px,transparent 4px),repeating-linear-gradient(35deg,#fff1f70b 0 1px,transparent 1px 8px),linear-gradient(145deg,#563451,#29182f);
+  box-shadow:inset 0 1px 0 #fff8,inset 0 -3px 8px #170c1d88,0 3px 12px #12071366;
+}
+body[data-season="spring"] button.spin,
+body[data-season="spring"] button.game-tab.active{
+  color:#fff8fc;
+  background-image:radial-gradient(circle at 13% 22%,#fff5fa66 0 2px,transparent 3px),repeating-linear-gradient(35deg,#fff6fa22 0 1px,transparent 1px 8px),linear-gradient(110deg,#ffafd0,#c879ad 55%,#895b9f);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 8px #582a5966,0 5px 16px #ff91c944;
+}
+body[data-season="spring"] .avatar{
+  color:#fff8fc;
+  background-image:radial-gradient(circle at 30% 20%,#fff8 0 2px,transparent 3px),linear-gradient(145deg,#f4a9cc,#80528f);
+  border-color:#ffd8eb;
+}
+
+/* SUMMER — sunlit woven fabric, sea-glass and warm golden highlights */
+body[data-season="summer"] button,
+body[data-season="summer"] select,
+body[data-season="summer"] [role="button"]{
+  border-color:#75e4d7;
+  background-color:#174650;
+  background-image:repeating-linear-gradient(165deg,#fff2a51c 0 1px,transparent 1px 7px),repeating-linear-gradient(75deg,#ffffff0a 0 1px,transparent 1px 9px),linear-gradient(145deg,#23717a,#123d49);
+  box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 8px #082c3388,0 3px 12px #061c2266;
+}
+body[data-season="summer"] button.spin,
+body[data-season="summer"] button.game-tab.active{
+  color:#10353b;
+  background-image:repeating-linear-gradient(165deg,#fff8d52b 0 1px,transparent 1px 8px),linear-gradient(105deg,#ffe69a,#ffd166 45%,#20c7bd);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 8px #8c662c55,0 5px 16px #20c9c055;
+}
+body[data-season="summer"] .avatar{
+  color:#49300f;
+  border-color:#ffe69a;
+  background-image:radial-gradient(circle at 30% 20%,#fff9 0 2px,transparent 3px),linear-gradient(145deg,#ffe08a,#18aeb5);
+}
+
+/* AUTUMN — embossed walnut, leather grain, copper seams and leaf detail */
+body[data-season="autumn"] button,
+body[data-season="autumn"] select,
+body[data-season="autumn"] [role="button"]{
+  border-color:#c47b4a;
+  background-color:#3b2119;
+  background-image:repeating-linear-gradient(8deg,#ffd29b12 0 1px,transparent 1px 5px),repeating-linear-gradient(92deg,#16090518 0 2px,transparent 2px 11px),linear-gradient(145deg,#633a27,#2b170f);
+  box-shadow:inset 0 1px 0 #ffe0b366,inset 0 -4px 9px #1a0b08aa,0 3px 12px #08040377;
+}
+body[data-season="autumn"] button.spin,
+body[data-season="autumn"] button.game-tab.active{
+  color:#fff7ed;
+  background-image:repeating-linear-gradient(8deg,#ffe2b622 0 1px,transparent 1px 6px),linear-gradient(105deg,#ffc875,#d17a3e 55%,#8f4329);
+  box-shadow:inset 0 1px 0 #fff0c8,inset 0 -4px 9px #51251488,0 5px 16px #d9783855;
+}
+body[data-season="autumn"] .avatar{
+  color:#fff4df;
+  border-color:#e6a36a;
+  background-image:radial-gradient(circle at 30% 20%,#fff8 0 2px,transparent 3px),linear-gradient(145deg,#d58a48,#703a24);
+}
+
+/* Keep native controls readable and make all button families share the same finish. */
+body[data-season] select,
+body[data-season] .game-choice{
+  color:inherit;
+}
+body[data-season] button,
+body[data-season] [role="button"]{
+  background-clip:padding-box;
+}
