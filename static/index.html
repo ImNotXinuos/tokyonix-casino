@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#090711"><title>TOKYONIX CASINO</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=player-profiles-seasons-admin-id-20261212">
+  <link rel="stylesheet" href="/static/style.css?v=market-inventory-unified-seasons-20261212">
 </head>
 <body><div class="season-effects" aria-hidden="true"></div><div class="app-shell">
   <header class="top"><div class="brand-mark">T</div><div><div class="brand">TOKYONIX</div><div class="subbrand">CASINO</div></div></header>
@@ -13,6 +13,7 @@
     <section class="balance-card" data-screen="home"><div class="balance-label">ТВОЙ БАЛАНС</div><div class="balance"><span class="coin">G</span><strong id="gold">—</strong></div><div class="balance-foot"><span>Уровень <b id="level">—</b></span><span id="playerid"></span></div></section>
     <section class="section profile-tools" data-screen="profile">
       <div class="section-heading"><h2>👤 Твой профиль</h2><span class="live-tag">ПРОГРЕСС</span></div>
+      <div id="profileIdentity" class="profile-identity"><div id="profileAvatar" class="profile-avatar">T</div><div><b id="profileDisplayName">Игрок</b><small id="profilePublicId">Игрок #—</small></div></div>
       <div class="stats-grid">
         <div><small>Сыграно игр</small><b id="statGames">—</b></div>
         <div><small>Побед</small><b id="statWins">—</b></div>
@@ -22,6 +23,9 @@
       <div class="stats-grid player-admin-stats">
         <div><small>Опыт XP</small><b id="profileXp">—</b></div>
         <div><small>VIP-статус</small><b id="profileVip">—</b></div>
+        <div><small>Поражений</small><b id="statLosses">—</b></div>
+        <div><small>Винрейт</small><b id="statWinRate">—</b></div>
+        <div><small>Крупнейший выигрыш</small><b id="statBiggestWin">—</b></div>
       </div>
       <button class="spin daily-button" id="dailyClaim">🎁 ПОЛУЧИТЬ ЕЖЕДНЕВНЫЕ 1 000 GOLD</button>
       <p class="muted" id="dailyStatus">Каждый день доступна награда +1 000 GOLD и +5 XP.</p>
@@ -70,9 +74,19 @@
     </section>
     <section class="section history" data-screen="games"><div class="section-heading"><h2>Последние игры</h2><span class="muted">до 20 игр</span></div><div id="historyList" class="history-list"><p class="muted">История появится после первой игры.</p></div></section>
     <section class="section market-screen" data-screen="market">
-      <div class="section-heading"><h2>🛍️ TOKYONIX MARKET</h2><span class="live-tag">СКОРО</span></div>
-      <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Здесь появятся предметы, оформление профиля, цвета ника и редкие коллекционные вещи.</p></div>
-      <div class="market-preview"><div>🎭<b>Образы</b><small>Аватары и рамки</small></div><div>💎<b>Редкости</b><small>Коллекционные вещи</small></div><div>🎨<b>Цвета ника</b><small>Персонализация</small></div></div>
+      <div class="section-heading"><h2>🛍️ TOKYONIX MARKET</h2><span class="live-tag">МАГАЗИН ОТКРЫТ</span></div>
+      <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Покупай предметы за GOLD, собирай коллекцию и меняй оформление профиля.</p></div>
+      <div class="market-filter-row">
+        <button class="market-filter active" data-market-filter="all">Все</button>
+        <button class="market-filter" data-market-filter="avatar">Аватары</button>
+        <button class="market-filter" data-market-filter="frame">Рамки</button>
+        <button class="market-filter" data-market-filter="nickname_color">Цвет ника</button>
+        <button class="market-filter" data-market-filter="collectible">Коллекции</button>
+      </div>
+      <div id="marketItems" class="market-items"><p class="muted">Загружаем каталог…</p></div>
+      <div class="section-heading subheading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div>
+      <div id="inventoryList" class="inventory-list"><p class="muted">Твои покупки появятся здесь.</p></div>
+      <p class="muted market-note">Покупки за GOLD доступны. Оплата Telegram Stars будет подключена отдельным этапом.</p>
     </section>
     <section class="section settings-screen" data-screen="settings">
       <div class="section-heading"><h2>⚙️ Настройки</h2><span class="live-tag">ПЕРСОНАЛИЗАЦИЯ</span></div>
@@ -150,6 +164,8 @@
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Коллекционный предмет</option><option value="avatar">Аватар (эмодзи)</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option></select></label>
+          <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Например: 🎭 или #ffcc66"></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
         <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
@@ -180,4 +196,4 @@
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M18 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg><small>Профиль</small></button>
     <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.4-.5a8 8 0 0 1-1.5.9l-.2 1.5h-3l-.2-1.5a8 8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a8 8 0 0 1 1.5-.9l.2-1.5h3l.2 1.5a8 8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. COLLECT.</footer>
-</div><script src="/static/app.js?v=player-profiles-seasons-admin-id-20261212"></script></body></html>
+</div><script src="/static/app.js?v=market-inventory-unified-seasons-20261212"></script></body></html>

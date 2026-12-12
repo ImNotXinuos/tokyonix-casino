@@ -98,6 +98,9 @@ async def init_db():
         await db.execute("UPDATE players SET gold='G' || gold WHERE gold ~ '^[0-9]+$'")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_frame TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS nickname_color TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS player_id BIGINT")
         await db.execute("""WITH numbered AS (
             SELECT telegram_id, ROW_NUMBER() OVER (ORDER BY created_at ASC, telegram_id ASC) AS new_id
@@ -120,6 +123,24 @@ async def init_db():
             price_gold TEXT NOT NULL DEFAULT '0', price_stars INTEGER NOT NULL DEFAULT 0,
             rarity TEXT NOT NULL DEFAULT 'Обычный', enabled BOOLEAN NOT NULL DEFAULT TRUE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS item_type TEXT NOT NULL DEFAULT 'collectible'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_inventory (
+            telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
+            acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
+        await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
+        await db.execute("""INSERT INTO market_items
+            (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value)
+            SELECT v.name,v.description,v.price_gold,v.price_stars,v.rarity,TRUE,v.item_type,v.effect_value
+            FROM (VALUES
+                ('Золотая корона','Аватар для тех, кто играет по-крупному.','25000',0,'Редкий','avatar','👑'),
+                ('Джекпот','Игровой автомат в твоём профиле.','15000',0,'Необычный','avatar','🎰'),
+                ('Аметистовая рамка','Фиолетовая рамка профиля.','20000',0,'Редкий','frame','#a65cff'),
+                ('Золотая рамка','Золотое оформление профиля.','50000',0,'Эпический','frame','#f2c56b'),
+                ('Ледяной ник','Холодный голубой цвет ника.','12000',0,'Необычный','nickname_color','#8fe4ff'),
+                ('Рубиновый ник','Яркий рубиновый цвет ника.','12000',0,'Необычный','nickname_color','#ff6688')
+            ) AS v(name,description,price_gold,price_stars,rarity,item_type,effect_value)
+            WHERE NOT EXISTS (SELECT 1 FROM market_items)""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -518,13 +539,17 @@ async def profile_stats(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        player = await db.fetchrow("SELECT player_id,telegram_id,username,first_name,gold,xp,level,is_vip,created_at FROM players WHERE telegram_id=$1", telegram_id)
+        player = await db.fetchrow("SELECT player_id,telegram_id,username,first_name,gold,xp,level,is_vip,avatar,profile_frame,nickname_color,created_at FROM players WHERE telegram_id=$1", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
         other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
+        outcome = await db.fetchrow("""SELECT COUNT(*) FILTER (WHERE net::numeric < 0) AS losses,
+            COALESCE(MAX(net::numeric),0) AS biggest_win
+            FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL
+                  SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 
 @app.post("/api/player/profile")
@@ -539,7 +564,7 @@ async def public_player_profile(request: Request):
     if public_id <= 0:
         raise HTTPException(400, "Некорректный ID игрока")
     async with pool.acquire() as db:
-        player = await db.fetchrow("""SELECT player_id, username, first_name, xp, level, is_vip, created_at
+        player = await db.fetchrow("""SELECT player_id, username, first_name, xp, level, is_vip, avatar, profile_frame, nickname_color, created_at
             FROM players WHERE player_id=$1""", public_id)
         if not player:
             raise HTTPException(404, "Игрок не найден")
@@ -555,6 +580,7 @@ async def public_player_profile(request: Request):
     return {"player":{"id":int(player["player_id"]),"username":player["username"],
         "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
         "level":int(player["level"]),"vip":bool(player["is_vip"]),
+        "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],
         "created_at":player["created_at"].isoformat()},
         "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
         "win_rate":round(wins*100/games,1) if games else 0,
@@ -814,6 +840,107 @@ async def admin_games(request: Request):
     return {"games":settings}
 
 
+
+
+@app.post("/api/market")
+async def market_list(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
+            m.item_type,m.effect_value,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
+            FROM market_items m WHERE m.enabled=TRUE ORDER BY m.id DESC""", telegram_id)
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
+        "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
+        "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],
+        "owned":bool(r["owned"])} for r in rows]}
+
+
+@app.post("/api/market/buy")
+async def market_buy(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    try:
+        item_id=int(body.get("item_id",0))
+    except (TypeError,ValueError):
+        raise HTTPException(400,"Некорректный предмет")
+    if item_id<=0:
+        raise HTTPException(400,"Некорректный предмет")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            item=await db.fetchrow("SELECT id,name,price_gold,price_stars FROM market_items WHERE id=$1 AND enabled=TRUE FOR UPDATE",item_id)
+            if not item:
+                raise HTTPException(404,"Предмет больше недоступен")
+            price=gold_to_int(item["price_gold"])
+            if price<=0:
+                raise HTTPException(400,"Для этого предмета не настроена цена в GOLD")
+            owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",telegram_id,item_id)
+            if owned:
+                raise HTTPException(409,"Этот предмет уже есть в инвентаре")
+            player=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            if not player:
+                raise HTTPException(404,"Профиль не найден")
+            balance=gold_to_int(player["gold"])
+            if balance<price:
+                raise HTTPException(400,"Недостаточно GOLD для покупки")
+            new_balance=balance-price
+            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(new_balance),telegram_id)
+            await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2)",telegram_id,item_id)
+            await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES($1,'market',$2,$3,$4,$5)""",telegram_id,str(-price),"G"+str(new_balance),
+                "Покупка: "+item["name"],"market:"+str(telegram_id)+":"+str(item_id))
+    return {"success":True,"balance":str(new_balance),"message":"Покупка успешна. Предмет добавлен в инвентарь."}
+
+
+@app.post("/api/inventory")
+async def inventory_list(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id=await authenticated_user(request)
+    async with pool.acquire() as db:
+        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,
+            i.acquired_at,p.avatar,p.profile_frame,p.nickname_color
+            FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+            JOIN players p ON p.telegram_id=i.telegram_id
+            WHERE i.telegram_id=$1 ORDER BY i.acquired_at DESC""",telegram_id)
+        player=await db.fetchrow("SELECT avatar,profile_frame,nickname_color FROM players WHERE telegram_id=$1",telegram_id)
+    active={"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"]}
+    items=[]
+    for r in rows:
+        kind=r["item_type"]
+        current={"avatar":r["avatar"],"frame":r["profile_frame"],"nickname_color":r["nickname_color"]}.get(kind,"")
+        items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],
+            "type":kind,"effect_value":r["effect_value"],"equipped":bool(r["effect_value"] and current==r["effect_value"]),
+            "acquired_at":r["acquired_at"].isoformat()})
+    return {"items":items,"active":active}
+
+
+@app.post("/api/inventory/equip")
+async def inventory_equip(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body,telegram_id=await authenticated_user(request)
+    try:
+        item_id=int(body.get("item_id",0))
+    except (TypeError,ValueError):
+        raise HTTPException(400,"Некорректный предмет")
+    async with pool.acquire() as db:
+        item=await db.fetchrow("""SELECT m.item_type,m.effect_value FROM market_items m
+            JOIN player_inventory i ON i.item_id=m.id
+            WHERE i.telegram_id=$1 AND m.id=$2""",telegram_id,item_id)
+        if not item:
+            raise HTTPException(404,"Предмет не найден в инвентаре")
+        columns={"avatar":"avatar","frame":"profile_frame","nickname_color":"nickname_color"}
+        column=columns.get(item["item_type"])
+        if not column:
+            raise HTTPException(400,"Этот предмет нельзя экипировать")
+        if not item["effect_value"]:
+            raise HTTPException(400,"У предмета не настроен внешний вид")
+        await db.execute(f"UPDATE players SET {column}=$1 WHERE telegram_id=$2",item["effect_value"],telegram_id)
+    return {"success":True,"message":"Предмет применён к профилю"}
+
 @app.post("/api/admin/market")
 async def admin_market(request: Request):
     body, admin_id = await require_admin(request)
@@ -821,24 +948,33 @@ async def admin_market(request: Request):
     async with pool.acquire() as db:
         if action=="delete":
             item_id=int(body.get("id",0))
-            await db.execute("DELETE FROM market_items WHERE id=$1",item_id)
-            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'market_delete',$2,'{}'::jsonb)",admin_id,item_id)
+            owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE item_id=$1)",item_id)
+            if owned:
+                await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE id=$1",item_id)
+            else:
+                await db.execute("DELETE FROM market_items WHERE id=$1",item_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'market_delete',$2,$3::jsonb)",admin_id,item_id,json.dumps({"archived":bool(owned)}))
         elif action=="save":
             item_id=int(body.get("id",0) or 0)
             name=str(body.get("name","")).strip()[:100]
             description=str(body.get("description","")).strip()[:500]
             rarity=str(body.get("rarity","Обычный")).strip()[:40]
+            item_type=str(body.get("item_type","collectible")).strip()
+            effect_value=str(body.get("effect_value","")).strip()[:120]
+            if item_type not in {"avatar","frame","nickname_color","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
+            if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
+                raise HTTPException(400,"Для рамки и цвета ника укажи HEX-цвет, например #ffcc66")
             try: gold=int(body.get("price_gold",0)); stars=int(body.get("price_stars",0))
             except (TypeError,ValueError): raise HTTPException(400,"Цена должна быть числом")
             enabled=bool(body.get("enabled",True))
             if not name or gold<0 or stars<0: raise HTTPException(400,"Проверь название и цены")
             if item_id:
-                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,updated_at=NOW() WHERE id=$7""",name,description,str(gold),stars,rarity,enabled,item_id)
+                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,updated_at=NOW() WHERE id=$9""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,item_id)
             else:
-                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled) VALUES($1,$2,$3,$4,$5,$6)""",name,description,str(gold),stars,rarity,enabled)
+                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value) VALUES($1,$2,$3,$4,$5,$6,$7,$8)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value)
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
-        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled FROM market_items ORDER BY id DESC")
-    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"]} for r in rows]}
+        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value FROM market_items ORDER BY id DESC")
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"]} for r in rows]}
 
 
 @app.post("/api/admin/broadcast")
