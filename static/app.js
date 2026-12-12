@@ -231,14 +231,14 @@ async function loadAdminPlayers(){
     adminPlayersCache={};
     $("admPlayerList").innerHTML=d.players.map(p=>{
       adminPlayersCache[String(p.id)]=p;
-      return '<button class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>ID '+p.id+(p.username?' · @'+esc(p.username):'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
+      return '<button class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
     }).join("")||'<p class="muted">Игроки не найдены.</p>';
     document.querySelectorAll("[data-admin-player]").forEach(b=>b.addEventListener("click",()=>selectAdminPlayer(b.dataset.adminPlayer)));
   }catch(e){$("admPlayerList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 function selectAdminPlayer(id){
   const p=adminPlayersCache[String(id)];if(!p)return;
-  $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · ID "+p.id+(p.username?" · @"+p.username:"");
+  $("admTargetId").value=p.id;$("admSelectedPlayer").textContent=(p.first_name||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
   $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
   $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
   $("admPlayerTxList").innerHTML="";
