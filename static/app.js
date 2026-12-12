@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let initData = "";
 let busy = false;
 let selectedGame = "roulette";
+let currentPlayerId = null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 
@@ -13,6 +14,14 @@ async function api(path, payload = {}) {
   return data;
 }
 function showBalance(n) { $("gold").textContent = fmt(n); }
+function applyPlayerData(player) {
+  if (!player) return;
+  if (player.id != null) currentPlayerId = String(player.id);
+  if (player.gold != null) showBalance(player.gold);
+  if (player.level != null) $("level").textContent = fmt(player.level);
+  if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
+  if ($("profileVip")) $("profileVip").textContent = player.vip ? "АКТИВЕН" : "НЕТ";
+}
 async function loadProfileFeatures() {
   try {
     const data=await api("/api/profile/stats");
@@ -79,7 +88,7 @@ async function boot() {
     if(data.is_admin){$("adminEntry").hidden=false;}
     $("greeting").textContent=`Привет, ${p.first_name}!`;
     $("status").textContent="Профиль подключён · удачи за игровыми столами!";
-    showBalance(p.gold); $("level").textContent=p.level; $("playerid").textContent=`ID: ${p.id}`;
+    applyPlayerData(p); $("playerid").textContent=`ID: ${p.id}`;
     setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress()]);
   } catch(e) { $("status").textContent=e.message; }
 }
@@ -179,9 +188,9 @@ $("refreshProgress").addEventListener("click",loadProgress);
 let adminPlayersCache = {};
 let adminItemsCache = {};
 let adminLoaded = false;
-function adminMessage(message, bad=false){
+function adminMessage(message, bad=false, success=false){
   const el=$("adminMessage"); if(!el)return;
-  el.textContent=message; el.classList.toggle("error",bad);
+  el.textContent=message; el.classList.toggle("error",bad); el.classList.toggle("success",success);
 }
 async function openAdminPanel(){
   try{
@@ -226,9 +235,15 @@ function selectAdminPlayer(id){
 async function saveAdminPlayer(){
   const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
   try{
-    await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked});
-    adminMessage("Профиль игрока обновлён. Все изменения записаны в журнал.");
+    const saved=await api("/api/admin/player/update",{target_id:Number(id),gold:$("admGoldInput").value,xp:$("admXpInput").value,level:$("admLevelInput").value,banned:$("admBannedInput").checked,vip:$("admVipInput").checked});
+    if (String(id) === currentPlayerId) applyPlayerData(saved.player);
+    adminMessage("✓ Изменения успешно применены и сохранены.",false,true);
     await Promise.all([loadAdminPlayers(),loadAdminOverview()]);
+    if (String(id) === currentPlayerId) {
+      const fresh=await api("/api/profile/stats");
+      applyPlayerData(fresh.player);
+    }
+    selectAdminPlayer(id);
   }catch(e){adminMessage(e.message,true);}
 }
 async function loadAdminPlayerTransactions(){
