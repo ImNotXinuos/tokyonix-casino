@@ -1394,3 +1394,5 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .profile-avatar,.public-player-avatar{position:relative;overflow:visible}
 .effect-avatar.decoration-demo{overflow:visible;border-radius:50%;background:transparent}
 .settings-screen .setting-card{scroll-margin-top:12px}
+
+@keyframes nickname-rainbow{from{background-position:0 0}to{background-position:200% 0}}
