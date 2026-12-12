@@ -466,7 +466,7 @@ async def play_game(request: Request):
         raise HTTPException(400, "Ставка должна быть числом")
     min_bet = int(await runtime_setting("min_bet", str(MIN_BET)))
     max_bet = int(await runtime_setting("max_bet", str(MAX_BET)))
-    game_setting_key = {"roulette":"game_roulette_enabled","blackjack":"game_blackjack_enabled","dice":"game_dice_enabled","coin":"game_coin_enabled"}.get(game, "")
+    game_setting_key = {"roulette":"game_roulette_enabled","blackjack":"game_blackjack_enabled","dice":"game_dice_enabled","coin":"game_coin_enabled","crash":"game_crash_enabled"}.get(game, "")
     if game_setting_key and (await runtime_setting(game_setting_key, "true")).lower() != "true":
         raise HTTPException(403, "Эта игра временно отключена администрацией")
     if bet < min_bet or bet > max_bet:
@@ -505,6 +505,49 @@ async def play_game(request: Request):
                 VALUES ($1,'game',$2,$3,$4,$5) ON CONFLICT (reference_id) DO NOTHING""",
                 telegram_id,str(net),"G"+str(balance),game+" · ставка "+str(bet),"game:"+request_id)
     return {"game": game, "bet": bet, "choice": choice, "result": result, "payout": payout, "net": net, "balance": str(balance), "duplicate": False}
+
+
+
+
+@app.post("/api/crash/play")
+async def play_crash(request: Request):
+    body, telegram_id = await authenticated_user(request)
+    if (await runtime_setting("game_crash_enabled","true")).lower()!="true":
+        raise HTTPException(403,"Crash временно отключён администрацией")
+    try:
+        bet=int(body.get("bet",0)); target=float(body.get("cashout_at",2.0))
+    except (TypeError,ValueError):
+        raise HTTPException(400,"Проверь ставку и множитель")
+    min_bet=int(await runtime_setting("min_bet",str(MIN_BET)))
+    max_bet=int(await runtime_setting("max_bet",str(MAX_BET)))
+    if bet<min_bet or bet>max_bet: raise HTTPException(400,f"Ставка должна быть от {min_bet} до {max_bet:,} GOLD".replace(",", " "))
+    if not (1.1<=target<=20): raise HTTPException(400,"Автовывод должен быть от x1.1 до x20")
+    request_id=str(body.get("requestId",""))
+    if len(request_id)<12 or len(request_id)>80: raise HTTPException(400,"Некорректный идентификатор игры")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            previous=await db.fetchrow("SELECT bet,choice,result_json,payout,net,balance_after FROM casino_games WHERE request_id=$1 AND telegram_id=$2",request_id,telegram_id)
+            if previous:
+                return {"bet":gold_to_int(previous["bet"]),"result":json.loads(previous["result_json"]),
+                    "payout":gold_to_int(previous["payout"]),"net":gold_to_int(previous["net"]),
+                    "balance":str(gold_to_int(previous["balance_after"])),"duplicate":True}
+            player=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            if not player: raise HTTPException(404,"Профиль не найден")
+            balance=gold_to_int(player["gold"])
+            if balance<bet: raise HTTPException(400,"Недостаточно GOLD")
+            random_value=secrets.randbelow(990001)/1000000
+            crash_at=max(1.0,round(0.99/(1-random_value),2))
+            won=crash_at>=target
+            payout=int(bet*target) if won else 0
+            net=payout-bet
+            new_balance=balance+net
+            result={"crash_at":crash_at,"cashout_at":target,"label":("Успешный вывод на x"+str(target) if won else "Краш на x"+str(crash_at))}
+            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(new_balance),telegram_id)
+            await db.execute("""INSERT INTO casino_games(request_id,telegram_id,game,bet,choice,result_json,payout,net,balance_after)
+                VALUES($1,$2,'crash',$3,$4,$5,$6,$7,$8)""",request_id,telegram_id,str(bet),str(target),json.dumps(result),str(payout),str(net),"G"+str(new_balance))
+            await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES($1,'game',$2,$3,$4,$5)""",telegram_id,str(net),"G"+str(new_balance),"Crash: "+result["label"],"crash:"+request_id)
+    return {"bet":bet,"result":result,"payout":payout,"net":net,"balance":str(new_balance)}
 
 
 @app.post("/api/games/history")
