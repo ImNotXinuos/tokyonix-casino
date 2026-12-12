@@ -450,7 +450,7 @@ async function loadAdminPromos(){
 }
 $("admLoadDeleted").addEventListener("click",loadAdminDeleted);
 $("admDeletedList").addEventListener("click",async event=>{const b=event.target.closest("[data-restore-account]");if(!b)return;if(!confirm("Восстановить аккаунт и прежний прогресс?"))return;try{await api("/api/admin/account/restore",{telegram_id:Number(b.dataset.restoreAccount)});await loadAdminDeleted();adminMessage("Аккаунт восстановлен.");}catch(e){adminMessage(e.message,true);}});
-$("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",id:Number($("admPromoId").value||0),code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoId").value="";$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";$("admSavePromo").textContent="СОЗДАТЬ ПРОМОКОД";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
+$("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",id:Number($("admPromoId").value||0),code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,enabled:$("admPromoEnabled").value==="true",expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoId").value="";$("admPromoEnabled").value="true";$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";$("admSavePromo").textContent="СОЗДАТЬ ПРОМОКОД";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
 $("admPromoList").addEventListener("click",async event=>{const b=event.target.closest("[data-promo-toggle]");if(!b)return;try{await api("/api/admin/promos",{action:"toggle",id:Number(b.dataset.promoToggle)});await loadAdminPromos();}catch(e){adminMessage(e.message,true);}});
 
 $("admAddWarning").addEventListener("click",async()=>{
@@ -526,7 +526,7 @@ $("uploadAvatar").addEventListener("click",async()=>{
 $("admPromoList").addEventListener("click",async event=>{
   const b=event.target.closest("[data-promo-edit]");if(!b)return;
   try{const d=await api("/api/admin/promos");const p=d.promos.find(x=>String(x.id)===b.dataset.promoEdit);if(!p)return;
-    $("admPromoId").value=p.id;$("admPromoCode").value=p.code;$("admPromoReward").value=p.reward_gold;$("admPromoLimit").value=p.max_uses;
+    $("admPromoId").value=p.id;$("admPromoEnabled").value=String(p.enabled);$("admPromoCode").value=p.code;$("admPromoReward").value=p.reward_gold;$("admPromoLimit").value=p.max_uses;
     $("admPromoExpiry").value=p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):"";$("admSavePromo").textContent="СОХРАНИТЬ ИЗМЕНЕНИЯ";
     document.querySelector('[data-admin-section="promos"]').scrollIntoView({behavior:"smooth"});
   }catch(e){adminMessage(e.message,true);}
