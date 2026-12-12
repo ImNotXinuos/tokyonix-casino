@@ -126,6 +126,11 @@ function initRadioSystem(){
     genres.querySelectorAll("[data-radio-genre]").forEach(x=>x.classList.toggle("active",x===b));
     loadRadioStations(radioGenre);
   });
+  const genreSearch=$("radioGenreSearch"),genreSearchBtn=$("radioGenreSearchBtn");
+  const runGenreSearch=()=>{const query=String(genreSearch?.value||"").trim();if(query.length<2){$("radioStations").innerHTML='<p class="muted">Введи название жанра (минимум 2 символа).</p>';return;}radioSearchMode=true;loadRadioStations("custom",query);};
+  genreSearchBtn?.addEventListener("click",runGenreSearch);
+  genreSearch?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();runGenreSearch();}});
+  genres.addEventListener("click",event=>{if(event.target.closest("[data-radio-genre]")){radioSearchMode=false;radioSearchQuery="";if(genreSearch)genreSearch.value="";}});
   $("radioStations").addEventListener("click",event=>{
     const more=event.target.closest("[data-radio-show-more]");
     if(more){radioShowAllStations=!radioShowAllStations;renderRadioStations();return;}
@@ -150,20 +155,21 @@ const RADIO_GENRES=[
   {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],matchAny:["jumpstyle","hardstyle","frenchcore"],excludeAny:["uptempo","chill","chillout","lofi","ambient"]},
   {id:"phonk",searchTags:["phonk","house phonk","aggressive phonk","hard phonk","drift phonk"],matchAny:["phonk"],excludeAny:["chill","chillout","lofi","ambient","lo-fi"],preferAny:["house","aggressive","hard","drift"]}
 ];
-let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false;
+let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
 function ensureRadioStations(){if(!radioLoadedGenre||!radioStationCache.size)loadRadioStations(radioGenre);}
-async function loadRadioStations(genre){
+async function loadRadioStations(genre,customQuery=""){
   const host=$("radioStations");if(!host)return;
   if(radioLoadedGenre===genre&&radioStationCache.size){renderRadioStations();return;}
-  const token=++radioLoadToken,config=RADIO_GENRES.find(x=>x.id===genre)||RADIO_GENRES[0];
+  const token=++radioLoadToken,config=RADIO_GENRES.find(x=>x.id===genre)||RADIO_GENRES[0],query=String(customQuery||"").trim().toLowerCase(),searchTags=query?[query]:config.searchTags;
   radioShowAllStations=false;
+  radioSearchMode=!!query;radioSearchQuery=query;
   host.innerHTML='<p class="muted radio-loading">Ищем подходящие радиостанции…</p>';
   radioStationCache=new Map();
   const servers=["https://de1.api.radio-browser.info/json","https://nl1.api.radio-browser.info/json","https://all.api.radio-browser.info/json"];
   let stations=[],lastError=null,loadedAny=false;
   for(const base of servers){
     try{
-      const batches=await Promise.all(config.searchTags.map(async tag=>{
+      const batches=await Promise.all(searchTags.map(async tag=>{
         const params=new URLSearchParams({tag,hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
         const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"}});
         if(!response.ok)throw new Error("Каталог временно недоступен");
@@ -181,6 +187,7 @@ async function loadRadioStations(genre){
     if(typeof s.url_resolved!=="string"||!s.url_resolved.startsWith("https://")||Number(s.lastcheckok)===0)return false;
     const tags=String(s.tags||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
     const searchable=tags.join(" ")+" "+String(s.name||"").toLowerCase();
+    if(query){const terms=query.split(/\s+/).filter(Boolean);return terms.every(term=>searchable.includes(term));}
     const matches=config.matchAny.some(term=>searchable.includes(term));
     const excluded=config.excludeAny.some(term=>tags.some(tag=>tag===term)||searchable.includes(term));
     return matches&&!excluded;
@@ -195,9 +202,9 @@ async function loadRadioStations(genre){
   });
   if(!loadedAny)stations=[];
   playable.forEach(s=>radioStationCache.set(String(s.stationuuid),s));
-  radioLoadedGenre=genre;
+  radioLoadedGenre=query?"search:"+query:genre;
   if(!playable.length){
-    host.innerHTML='<p class="muted">Пока не нашли доступные HTTPS-потоки для этой категории. Попробуй позже.</p>';
+    host.innerHTML=query?'<p class="muted">По этому жанру пока не нашли подходящие радиостанции. Попробуй другое название.</p>':'<p class="muted">Пока не нашли доступные HTTPS-потоки для этой категории. Попробуй позже.</p>';
     if(lastError)host.innerHTML+='<small class="radio-source-note">Каталог радиостанций сейчас не отвечает.</small>';
     return;
   }
@@ -219,7 +226,7 @@ function renderRadioStations(){
 }
 async function selectRadioStation(station){
   const audio=radioAudio;if(!audio)return;
-  const item={id:String(station.stationuuid),name:cleanItemText(station.name,"Radio station"),url:station.url_resolved,genre:radioGenre};
+  const item={id:String(station.stationuuid),name:cleanItemText(station.name,"Radio station"),url:station.url_resolved,genre:radioSearchMode?radioSearchQuery:radioGenre};
   if(!item.url||!item.url.startsWith("https://")){$("radioStatus").textContent="Эта станция не поддерживает защищённый поток.";return;}
   radioCurrentStation=item;
   $("radioPlayer").hidden=false;
@@ -745,17 +752,25 @@ $("leaderList").addEventListener("click",event=>{const row=event.target.closest(
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
 document.querySelectorAll(".season-choice").forEach(button=>button.addEventListener("click",()=>{
   const theme=button.dataset.theme;
-  document.body.dataset.season=theme;
+  if(theme==="default")document.body.removeAttribute("data-season");
+  else if(["winter","spring","summer","autumn"].includes(theme))document.body.dataset.season=theme;
+  else return;
   document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el===button));
-  try{localStorage.setItem("tokyonix-season",theme);}catch{}
+  try{if(theme==="default")localStorage.removeItem("tokyonix-season");else localStorage.setItem("tokyonix-season",theme);}catch{}
 }));
 try{
   const savedTheme=localStorage.getItem("tokyonix-season");
   if(savedTheme&&["winter","spring","summer","autumn"].includes(savedTheme)){
     document.body.dataset.season=savedTheme;
     document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme===savedTheme));
+  }else{
+    document.body.removeAttribute("data-season");
+    document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme==="default"));
   }
-}catch{}
+}catch{
+  document.body.removeAttribute("data-season");
+  document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme==="default"));
+}
 initSoundSettings();
 initRadioSystem();
 setScreen("home");
@@ -776,6 +791,8 @@ document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("c
 $("refreshActivity").addEventListener("click",loadActivity);
 document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
 $("openSettings").addEventListener("click",()=>setScreen("settings"));
+$("openActivityHistory").addEventListener("click",()=>{setScreen("activity");loadActivity();});
+$("activityBack").addEventListener("click",()=>setScreen("settings"));
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
 $("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});playUiSound("success");showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
