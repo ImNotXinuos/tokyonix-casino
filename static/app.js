@@ -95,7 +95,7 @@ function saveSoundSettings(){try{localStorage.setItem("tokyonix-sound-enabled",s
 function initSoundSettings(){
   try{const e=localStorage.getItem("tokyonix-sound-enabled");if(e!==null)soundEnabled=e==="1";const v=Number(localStorage.getItem("tokyonix-sound-volume"));if(Number.isFinite(v)&&v>=0&&v<=1)soundVolume=v;}catch{}
   const t=$("soundEnabled"),v=$("soundVolume");if(t){t.checked=soundEnabled;t.addEventListener("change",()=>{soundEnabled=t.checked;saveSoundSettings();if(soundEnabled)playUiSound("success");});}
-  if(v){v.value=String(Math.round(soundVolume*100));v.addEventListener("input",()=>{soundVolume=Number(v.value)/100;saveSoundSettings();});}
+  if(v){const out=$("soundVolumeValue");const sync=()=>{v.value=String(Math.round(soundVolume*100));if(out)out.textContent=v.value+"%";};sync();v.addEventListener("input",()=>{soundVolume=Number(v.value)/100;sync();saveSoundSettings();});}
 }
 
 function initRadioSystem(){
@@ -106,7 +106,7 @@ function initRadioSystem(){
     const v=Number(localStorage.getItem("tokyonix-radio-volume"));
     if(Number.isFinite(v)&&v>=0&&v<=1)radioVolume=v;
     const g=localStorage.getItem("tokyonix-radio-genre");
-    if(RADIO_GENRES.some(x=>x.id===g))radioGenre=g;
+    if(g==="uptempo"||g==="hardcore")radioGenre="hardcore";else if(RADIO_GENRES.some(x=>x.id===g))radioGenre=g;
     const saved=JSON.parse(localStorage.getItem("tokyonix-radio-station")||"null");
     if(saved&&saved.url&&saved.url.startsWith("https://")){
       radioCurrentStation=saved;
@@ -117,7 +117,7 @@ function initRadioSystem(){
     }
   }catch{}
   audio.volume=radioVolume;
-  if(volume){volume.value=String(Math.round(radioVolume*100));volume.addEventListener("input",()=>{radioVolume=Number(volume.value)/100;audio.volume=radioVolume;try{localStorage.setItem("tokyonix-radio-volume",String(radioVolume));}catch{}});}
+  if(volume){const out=$("radioVolumeValue");const sync=()=>{volume.value=String(Math.round(radioVolume*100));if(out)out.textContent=volume.value+"%";};sync();volume.addEventListener("input",()=>{radioVolume=Number(volume.value)/100;audio.volume=radioVolume;sync();try{localStorage.setItem("tokyonix-radio-volume",String(radioVolume));}catch{}});}
   genres.querySelectorAll("[data-radio-genre]").forEach(b=>b.classList.toggle("active",b.dataset.radioGenre===radioGenre));
   genres.addEventListener("click",event=>{
     const b=event.target.closest("[data-radio-genre]");if(!b)return;
@@ -150,12 +150,11 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"uptempo",searchTags:["uptempo","uptempo hardcore"],searchNames:["uptempo","uptempo hardcore"],matchTags:["uptempo","uptempo hardcore"],relatedTags:["hardcore","gabber","terror","speedcore"]},
-  {id:"hardcore",searchTags:["hardcore","gabber","hardcore techno"],searchNames:["hardcore","gabber"],matchTags:["hardcore","gabber","hardcore techno"],relatedTags:["terrorcore","speedcore"]},
+  {id:"hardcore",searchTags:["uptempo","uptempo hardcore","hardcore","gabber","hardcore techno","terror","speedcore","terrorcore"],searchNames:["uptempo","uptempo hardcore","hardcore","gabber"],matchTags:["uptempo","uptempo hardcore","hardcore","gabber","hardcore techno"],relatedTags:["terror","speedcore","terrorcore"]},
   {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],searchNames:["jumpstyle","hardstyle"],matchTags:["jumpstyle","hardstyle","frenchcore"],relatedTags:["hard dance"]},
   {id:"phonk",searchTags:["phonk","drift phonk","house phonk"],searchNames:["phonk","drift phonk"],matchTags:["phonk","drift phonk","house phonk"],relatedTags:["drift","house"],preferTags:["aggressive","hard"]}
 ];
-let radioAudio=null,radioVolume=.65,radioGenre="uptempo",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
+let radioAudio=null,radioVolume=.65,radioGenre="hardcore",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
 function normalizeRadioWords(value){
   const normalized=String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/drum\s*(?:and|&)\s*bass|\bdnb\b/g,"drumandbass");
   return normalized.replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean);
