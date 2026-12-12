@@ -381,6 +381,8 @@ function renderCrashState(data) {
   $("crashBet").textContent="🚀 ПОСТАВИТЬ СТАВКУ";
   $("crashCashout").hidden=!(data.status==="running"&&wager&&wager.status==="pending");
   $("crashCashout").disabled=false;
+  $("crashCashout").classList.remove("cashout-pending");
+  $("crashCashout").textContent="💰 ЗАБРАТЬ ВЫИГРЫШ";
   crashLastCashoutText="";
   if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята":"Успей поставить до начала раунда.";
   else if(data.status==="running"&&wager?.status==="pending") $("crashNote").textContent="Кнопка вывода работает сразу. Множитель на экране анимируется плавно, результат подтверждает сервер.";
@@ -492,9 +494,15 @@ $("crashCashout").addEventListener("click",async()=>{
   if(!wager||wager.status!=="pending")return;
   crashActionBusy=true;
   crashStateVersion++;
-  // Keep the button visually active; crashActionBusy prevents duplicate requests.
-  // Keep the cashout control visually stable; the server confirms the payout
-  // asynchronously, but no "processing" screen or button-label shuffle is shown.
+  // Acknowledge the physical tap immediately; do not make the player tap again
+  // while the server is confirming the cashout.
+  const cashoutButton=$("crashCashout");
+  const clickMultiplier=Math.exp(clickElapsed*CRASH_GROWTH_RATE);
+  cashoutButton.disabled=true;
+  cashoutButton.classList.add("cashout-pending");
+  cashoutButton.textContent="⏳ ЗАБИРАЮ...";
+  $("crashBetInfo").textContent="⏳ Запрос на вывод · x"+clickMultiplier.toFixed(2);
+  $("crashNote").textContent="Нажатие принято · подтверждаю вывод…";
   try {
     const data=await api("/api/crash/cashout",{roundId,clickElapsed});
     showBalance(data.balance);

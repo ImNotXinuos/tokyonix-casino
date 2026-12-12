@@ -1535,3 +1535,23 @@ input,textarea,select{
 @media(max-width:360px){
   .bet-controls [data-max-target]{flex-basis:52px;width:52px;min-width:52px;max-width:52px;font-size:10px}
 }
+
+
+/* Instant visual acknowledgement for Crash cashout */
+.crash-cashout-button.cashout-pending,
+.crash-cashout-button.cashout-pending:disabled{
+  opacity:1;
+  filter:brightness(1.12) saturate(1.08);
+  color:#171006;
+  background:linear-gradient(100deg,#ffe28a,#e7a832);
+  box-shadow:0 0 0 2px #ffe08a55,0 0 24px #e7b94f66;
+  cursor:wait;
+  animation:crash-cashout-pulse .72s ease-in-out infinite alternate;
+}
+@keyframes crash-cashout-pulse{
+  from{transform:translateZ(0) scale(1);box-shadow:0 0 0 2px #ffe08a44,0 0 12px #e7b94f44}
+  to{transform:translateZ(0) scale(1.018);box-shadow:0 0 0 3px #ffe08a88,0 0 25px #e7b94f88}
+}
+@media(prefers-reduced-motion:reduce){
+  .crash-cashout-button.cashout-pending{animation:none}
+}
