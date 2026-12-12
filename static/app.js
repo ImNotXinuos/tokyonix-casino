@@ -39,12 +39,14 @@ function itemArtwork(item){
   const image=safeImageUrl(item.image_url);
   if(image)return '<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">';
   const effect=cleanEffectValue(item.effect_value,"");
-  const fallback={avatar:effect||"👤",frame:"◉",nickname_color:"A",prefix:effect||"👑",collectible:"🎁"}[item.type]||"🎁";
+  const fallback={avatar:effect||"👤",frame:"◇",nickname_color:"A",nickname_font:"Aa",prefix:effect||"👑",decoration:effect||"👑",collectible:"🎁"}[item.type]||"🎁";
   return esc(fallback);
 }
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
   if(type==="nickname_color")return nicknameColorPreview(effect,caption);
+  if(type==="nickname_font")return '<div class="daily-name-preview item-demo-preview"><span style="font-family:'+safeNicknameFont(effect)+'">TOKYONIX</span><small>'+esc(caption)+' · шрифт ника</small></div>';
+  if(type==="decoration")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar decoration-demo">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👑"))+'</span><span>Игрок</span><small>'+esc(caption)+' · украшение аватара</small></div>';
   if(type==="prefix")return '<div class="daily-name-preview item-demo-preview">'+prefixBadge(effect||"👑",item.description)+'<span>Игрок</span><small>'+esc(caption)+'</small></div>';
   if(type==="frame")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar" style="border-color:'+safeNicknameColor(effect)+'">T</span><span>Игрок</span><small>'+esc(caption)+' · рамка профиля</small></div>';
   if(type==="avatar")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👤"))+'</span><span>Игрок</span><small>'+esc(caption)+' · аватар профиля</small></div>';
@@ -52,9 +54,39 @@ function itemEffectPreview(item,caption="Так будет выглядеть п
   const icon=image?'<span class="effect-avatar effect-item-image"><img src="'+image+'" alt=""></span>':'<span class="effect-avatar">🎁</span>';
   return '<div class="daily-name-preview item-demo-preview">'+icon+'<span>'+esc(cleanItemText(item.name,"Предмет"))+'</span><small>'+esc(caption)+'</small></div>';
 }
-function nicknameColorStyle(value){
-  return value? 'style="color:'+safeNicknameColor(value)+'"':"";
+function safeNicknameFont(value){
+  const fonts={default:"Inter,system-ui,-apple-system,Segoe UI,sans-serif",serif:"Georgia,serif",rounded:"Trebuchet MS,Arial,sans-serif",mono:"Courier New,monospace",display:"Impact,Haettenschweiler,sans-serif"};
+  return fonts[String(value||"default")]||fonts.default;
 }
+function nicknameColorStyle(value,font){
+  const styles=[];if(value)styles.push("color:"+safeNicknameColor(value));if(font)styles.push("font-family:"+safeNicknameFont(font));
+  return styles.length?'style="'+styles.join(";")+'"':"";
+}
+function decorationMarkup(player){
+  if(!player)return "";const image=safeImageUrl(player.decoration_image_url),effect=cleanEffectValue(player.decoration_value,"👑");
+  if(!image&&!effect)return "";
+  return '<span class="avatar-decoration">'+(image?'<img src="'+image+'" alt="">':esc(effect))+'</span>';
+}
+let soundEnabled=true,soundVolume=.35,audioContext=null;
+function playUiSound(kind="click"){
+  if(!soundEnabled||soundVolume<=0)return;
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    audioContext=audioContext||new C();if(audioContext.state==="suspended")audioContext.resume();
+    const s={click:[620,.045,"sine"],tab:[460,.065,"triangle"],success:[880,.12,"sine"],equip:[740,.09,"triangle"],error:[190,.14,"sawtooth"]}[kind]||[620,.045,"sine"];
+    const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime;o.type=s[2];o.frequency.setValueAtTime(s[0],t);
+    if(kind==="success")o.frequency.exponentialRampToValueAtTime(1180,t+.11);
+    g.gain.setValueAtTime(Math.max(.0001,soundVolume*.13),t);g.gain.exponentialRampToValueAtTime(.0001,t+s[1]);
+    o.connect(g);g.connect(audioContext.destination);o.start(t);o.stop(t+s[1]+.01);
+  }catch{}
+}
+function saveSoundSettings(){try{localStorage.setItem("tokyonix-sound-enabled",soundEnabled?"1":"0");localStorage.setItem("tokyonix-sound-volume",String(soundVolume));}catch{}}
+function initSoundSettings(){
+  try{const e=localStorage.getItem("tokyonix-sound-enabled");if(e!==null)soundEnabled=e==="1";const v=Number(localStorage.getItem("tokyonix-sound-volume"));if(Number.isFinite(v)&&v>=0&&v<=1)soundVolume=v;}catch{}
+  const t=$("soundEnabled"),v=$("soundVolume");if(t){t.checked=soundEnabled;t.addEventListener("change",()=>{soundEnabled=t.checked;saveSoundSettings();if(soundEnabled)playUiSound("success");});}
+  if(v){v.value=String(Math.round(soundVolume*100));v.addEventListener("input",()=>{soundVolume=Number(v.value)/100;saveSoundSettings();});}
+}
+document.addEventListener("click",event=>{const b=event.target.closest("button");if(!b||b.disabled||b.id==="soundEnabled")return;playUiSound(b.classList.contains("nav-item")?"tab":"click");});
 
 async function api(path, payload = {}) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
@@ -81,8 +113,8 @@ async function loadProfileFeatures() {
     if($("profileAvatar")){
       if((data.player.avatar||"").startsWith("data:image/"))$("profileAvatar").innerHTML='<img src="'+esc(data.player.avatar)+'" alt="Аватар">';else $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
       $("profileAvatar").style.borderColor=data.player.frame||"var(--season-line)";
-      $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";
-      if($("profileDisplayName"))$("profileDisplayName").style.color=data.player.nickname_color||"inherit";
+      $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";$("profileAvatar").insertAdjacentHTML("beforeend",decorationMarkup(data.player));
+      if($("profileDisplayName")){$("profileDisplayName").style.color=data.player.nickname_color||"inherit";$("profileDisplayName").style.fontFamily=safeNicknameFont(data.player.nickname_font);}
     }
     $("statWins").textContent=fmt(data.stats.wins);
     $("statWagered").textContent=fmt(data.stats.wagered)+" G";
@@ -120,7 +152,7 @@ async function loadLeaders(type=recordType) {
   try {
     const data=await api("/api/leaderboard",{record_type:type});
     $("recordLabel").textContent="Рейтинг: "+data.record_label;
-    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color)+'>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
+    $("leaderList").innerHTML=data.players.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color,p.nickname_font)+'>'+(i+1)+'. '+esc(p.first_name||p.username||"Игрок")+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+' · Уровень '+p.level+'</small></span><strong>'+fmt(p.value)+(type==="gold"||type==="biggest_win"?" GOLD":"")+'</strong></div>').join("")||'<p class="muted">Пока нет игроков.</p>';
     document.querySelectorAll("[data-record-type]").forEach(b=>b.classList.toggle("active",b.dataset.recordType===type));
   } catch(e) { $("leaderList").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
@@ -131,7 +163,7 @@ async function openPlayerProfile(playerId) {
     const data=await api("/api/player/profile",{player_id:Number(playerId)});
     const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
     currentPublicPlayerId=Number(p.id);
-    const publicAvatar=(p.avatar||"").startsWith("data:image/")?'<img src="'+esc(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()));
+    const publicAvatar=((p.avatar||"").startsWith("data:image/")?'<img src="'+esc(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase())))+decorationMarkup(p);
     const own=await api("/api/inventory");
     const ownTradable=(own.items||[]).filter(x=>x.trade_available);
     const requestedItems=data.tradable_items||[];
@@ -139,7 +171,7 @@ async function openPlayerProfile(playerId) {
     const requestedOptions=requestedItems.map(x=>'<option value="'+x.id+'">'+esc(cleanItemText(x.name,"Предмет"))+' · '+esc(x.rarity)+'</option>').join("");
     const canStartTrade=requestedItems.length>0&&ownTradable.length>0;
     const tradePanel=data.can_trade?'<div class="profile-trade-panel"><button type="button" class="spin" id="openProfileTrade" '+(canStartTrade?'':'disabled')+'>🤝 Предложить обмен</button>'+(canStartTrade?'<div id="profileTradeForm" hidden><p class="muted">Выбери предмет, который отдаёшь, и предмет игрока, который хочешь получить.</p><label>Твой предмет<select id="profileTradeOffered"><option value="">Выбери свой предмет</option>'+ownOptions+'</select></label><label>Предмет игрока<select id="profileTradeRequested"><option value="">Выбери предмет игрока</option>'+requestedOptions+'</select></label><button type="button" class="small-action" id="sendProfileTrade">Отправить предложение</button></div>':'<p class="muted">'+(!requestedItems.length?'У игрока пока нет предметов, доступных для обмена.':'У тебя пока нет предметов, доступных для обмена.')+'</p>')+'</div>':'';
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" style="color:'+esc(p.nickname_color||"inherit")+'">'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" '+nicknameColorStyle(p.nickname_color,p.nickname_font)+'>'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -151,12 +183,10 @@ function renderMarketItems(){
     const owned=item.owned;
     const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
     const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
-    const previewStyle=item.type==="frame"?"border:2px solid "+safeNicknameColor(item.effect_value)+";":"";
-    const previewHtml=itemArtwork(item);
     const effectPreview=itemEffectPreview(item,"Пример эффекта после покупки");
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",prefix:"Префикс",collectible:"Предмет"};
-    return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+previewHtml+'</div><div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",nickname_font:"Шрифт ника",prefix:"Префикс",decoration:"Украшение",collectible:"Предмет"};
+    return '<article class="market-item"><div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
@@ -166,24 +196,24 @@ async function loadMarket(){
 async function loadInventory(){
   try{
     const d=await api("/api/inventory");
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",prefix:"Префикс",collectible:"Предмет"};
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",nickname_font:"Шрифт ника",prefix:"Префикс",decoration:"Украшение",collectible:"Предмет"};
     const auctionSelect=$("auctionItemSelect");
     const auctionItems=d.items.filter(x=>x.auction_available);
     auctionSelect.innerHTML='<option value="">'+(auctionItems.length?'Выбери предмет из инвентаря':'Нет доступных предметов для аукциона')+'</option>'+auctionItems.map(x=>'<option value="'+x.id+'">'+esc(cleanItemText(x.name,"Предмет"))+' · '+esc(x.rarity)+'</option>').join("");
     $("inventoryList").innerHTML=d.items.map(item=>{
-      const equipable=["avatar","frame","nickname_color","prefix"].includes(item.type);
+      const equipable=["avatar","frame","nickname_color","nickname_font","prefix","decoration"].includes(item.type);
       return '<div class="inventory-item">'+(safeImageUrl(item.image_url)?'<img class="inventory-thumb" src="'+safeImageUrl(item.image_url)+'" alt="">':'')+'<div class="inventory-item-info"><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small>'+itemEffectPreview(item,"Предпросмотр эффекта предмета")+'</div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
 }
 async function buyMarketItem(id,button){
   button.disabled=true;
-  try{const result=await api("/api/market/buy",{item_id:Number(id)});showBalance(result.balance);await Promise.all([loadMarket(),loadInventory(),loadTransactions(),loadProfileFeatures()]);}
+  try{const result=await api("/api/market/buy",{item_id:Number(id)});playUiSound("success");showBalance(result.balance);await Promise.all([loadMarket(),loadInventory(),loadTransactions(),loadProfileFeatures()]);}
   catch(e){button.textContent=e.message;button.disabled=false;}
 }
 async function equipInventoryItem(id,button){
   button.disabled=true;
-  try{const result=await api("/api/inventory/equip",{item_id:Number(id)});button.textContent=result.message;await Promise.all([loadInventory(),loadProfileFeatures()]);}
+  try{const result=await api("/api/inventory/equip",{item_id:Number(id)});playUiSound("equip");button.textContent=result.message;await Promise.all([loadInventory(),loadProfileFeatures()]);}
   catch(e){button.textContent=e.message;button.disabled=false;}
 }
 
@@ -201,11 +231,10 @@ async function loadDailyShowcase(){
     if(d.item){
       const p=d.item, owned=!!p.owned;
       const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
-      let preview=itemArtwork(p);
       const demo=itemEffectPreview(p,"Пример эффекта после покупки");
-      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-preview">'+preview+'</div><div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(p.rarity,"Обычный"))+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(cleanItemText(p.description,""))+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
+      $("dailyItem").innerHTML='<article class="market-item"><div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(p.rarity,"Обычный"))+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(cleanItemText(p.description,""))+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
-    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
+    $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color,p.nickname_font)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
     tick();if(window.dailyTimer)clearInterval(window.dailyTimer);window.dailyTimer=setInterval(tick,1000);
   }catch(e){$("dailyItem").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
@@ -289,11 +318,12 @@ function setScreen(screen) {
   activeScreen=screen;
   window.scrollTo(0,0);
 }
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}}));
+document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="settings"){loadInventory();loadActivity();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.tab==="inventory")loadInventory();if(b.dataset.tab==="activity")loadActivity();}));
+$("settingsRefreshInventory")?.addEventListener("click",loadInventory);
+$("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));
 $("leaderList").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("playerProfileBack").addEventListener("click",()=>setScreen("profile"));
@@ -310,6 +340,7 @@ try{
     document.querySelectorAll(".season-choice").forEach(el=>el.classList.toggle("selected",el.dataset.theme===savedTheme));
   }
 }catch{}
+initSoundSettings();
 setScreen("home");
 
 
@@ -327,10 +358,10 @@ $("loadLeaders").addEventListener("click",()=>loadLeaders());
 document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("click",()=>loadLeaders(b.dataset.recordType)));
 $("refreshActivity").addEventListener("click",loadActivity);
 document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListener("click",()=>{activityCategory=b.dataset.activityFilter;document.querySelectorAll("[data-activity-filter]").forEach(x=>x.classList.toggle("active",x===b));loadActivity();}));
-$("openSettings").addEventListener("click",()=>{setScreen("profile");document.querySelector(".settings-screen")?.scrollIntoView({behavior:"smooth"});});
+$("openSettings").addEventListener("click",()=>setScreen("settings"));
 $("redeemPromo").addEventListener("click",async()=>{const b=$("redeemPromo");b.disabled=true;try{const d=await api("/api/promo/redeem",{code:$("promoCodeInput").value});showBalance(d.balance);$("promoStatus").textContent=d.message+" +"+fmt(d.amount)+" GOLD";$("promoCodeInput").value="";await loadActivity();await loadLeaders();}catch(e){$("promoStatus").textContent=e.message;}finally{b.disabled=false;}});
 $("deleteAccount").addEventListener("click",async()=>{if(!confirm("Удалить аккаунт? Баланс и прогресс сохранятся, но вход будет закрыт. Восстановить сможет только владелец."))return;if(!confirm("Подтверди удаление аккаунта ещё раз."))return;try{await api("/api/account/delete");$("status").textContent="Аккаунт удалён. Для восстановления обратись к владельцу.";document.querySelectorAll(".nav-item").forEach(x=>x.disabled=true);}catch(e){alert(e.message);}});
-$("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
+$("dailyItem").addEventListener("click",async event=>{if(event.target.closest("[data-prefix-info]"))return;const b=event.target.closest("[data-daily-buy]");if(!b)return;b.disabled=true;try{const d=await api("/api/market/buy",{item_id:Number(b.dataset.dailyBuy)});playUiSound("success");showBalance(d.balance);await Promise.all([loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadLeaders()]);}catch(e){b.textContent=e.message;b.disabled=false;}});
 $("dailyLeaders").addEventListener("click",event=>{const row=event.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("refreshProgress").addEventListener("click",loadProgress);
 
