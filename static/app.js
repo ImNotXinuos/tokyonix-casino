@@ -3,6 +3,10 @@ const $ = (id) => document.getElementById(id);
 let initData = "";
 let busy = false;
 let selectedGame = "roulette";
+let crashPollTimer = null;
+let crashPolling = false;
+let crashActionBusy = false;
+let crashCurrentState = null;
 let currentPlayerId = null;
 let currentPublicPlayerId = null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -263,6 +267,44 @@ async function boot() {
     setBusy(false); await Promise.all([loadHistory(),loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
   } catch(e) { $("status").textContent=e.message; }
 }
+function renderCrashState(data) {
+  crashCurrentState=data;
+  showBalance(data.balance);
+  const stage=$("crashStage");
+  const multiplier=Number(data.multiplier||1);
+  const crashed=data.status==="crashed";
+  stage.classList.toggle("crash-ended",crashed);
+  $("crashMultiplier").textContent=crashed?("КРАШ x"+Number(data.crash_at||1).toFixed(2)):("x"+multiplier.toFixed(2));
+  $("crashRoundId").textContent="Раунд #"+data.round_id;
+  const x=Math.min(310,8+Number(data.elapsed||0)*25);
+  const y=Math.max(15,130-Math.min(110,Math.log(Math.max(1,multiplier))*38));
+  const path="M8 130 Q"+Math.max(8,x*.48)+" "+Math.max(25,y+55)+" "+x+" "+y;
+  $("crashLine").setAttribute("d",path);
+  $("crashArea").setAttribute("d",path+" L"+x+" 136 L8 136 Z");
+  $("crashRocket").setAttribute("cx",x);
+  $("crashRocket").setAttribute("cy",y);
+  if(data.status==="betting") $("crashRoundStatus").textContent="СТАВКИ ОТКРЫТЫ · "+Math.ceil(data.betting_remaining)+" сек";
+  else if(data.status==="running") $("crashRoundStatus").textContent="РАУНД ИДЁТ · ЗАБИРАЙ ВОВРЕМЯ";
+  else $("crashRoundStatus").textContent="РАУНД ЗАВЕРШЁН";
+  const wager=data.bet;
+  $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Забрал x"+Number(wager.cashout_multiplier).toFixed(2)+" · +"+fmt(wager.net)+" GOLD":"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
+  $("crashBet").hidden=!(data.status==="betting"&&!wager);
+  $("crashBet").disabled=crashActionBusy;
+  $("crashBet").textContent="🚀 ПОСТАВИТЬ "+fmt(Math.floor(Number($("bet").value)||10))+" GOLD";
+  $("crashCashout").hidden=!(data.status==="running"&&wager&&wager.status==="pending");
+  $("crashCashout").disabled=crashActionBusy;
+  $("crashCashout").textContent="💰 ЗАБРАТЬ "+fmt(Math.floor(Number(wager?.amount||0)*multiplier))+" GOLD";
+  if(data.status==="betting") $("crashNote").textContent=wager?"Ставка принята. Раунд скоро начнётся.":"Успей поставить до начала раунда.";
+  else if(data.status==="running") $("crashNote").textContent=wager?.status==="pending"?"Нажми «Забрать», чтобы зафиксировать выплату. Если множитель обгонит краш — ставка сгорит.":"Раунд уже идёт. Следующий раунд скоро откроет приём ставок.";
+  else $("crashNote").textContent="Новый раунд скоро начнётся. Результат уже зафиксирован сервером.";
+}
+async function refreshCrashState() {
+  if(!initData||selectedGame!=="crash"||crashPolling)return;
+  crashPolling=true;
+  try { renderCrashState(await api("/api/crash/state")); }
+  catch(e) { $("crashNote").textContent=e.message; }
+  finally { crashPolling=false; }
+}
 function selectGame(game) {
   selectedGame=game;
   document.querySelectorAll(".game-tab").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
@@ -270,12 +312,24 @@ function selectGame(game) {
   $("choice").innerHTML = ({
     roulette:'<option value="red">Красное · x2</option><option value="black">Чёрное · x2</option><option value="green">Зелёное · x14</option><option value="0">Число 0 · x36</option><option value="7">Число 7 · x36</option><option value="17">Число 17 · x36</option><option value="29">Число 29 · x36</option>',
     blackjack:'<option value="stand">Раздать карты · автоигра</option>',
-    crash:'<option value="2">Автовывод x2</option><option value="1.5">Автовывод x1.5</option><option value="3">Автовывод x3</option><option value="5">Автовывод x5</option><option value="10">Автовывод x10</option>',
+    crash:'',
     dice:'<option value="low">1–3 · x2</option><option value="high">4–6 · x2</option>',
     coin:'<option value="heads">Орёл · x2</option><option value="tails">Решка · x2</option>'
   })[game];
-  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты.",crash:"Множитель растёт, пока не произойдёт краш. Выбери автоматический вывод заранее."})[game];
-  $("gameResult").textContent="Выбери ставку и нажми «Играть».";
+  const isCrash=game==="crash";
+  document.querySelector('label[for="choice"]').hidden=isCrash;
+  $("choice").hidden=isCrash;
+  $("gamePlay").hidden=isCrash;
+  $("crashGame").hidden=!isCrash;
+  $("gameHint").textContent=({roulette:"Европейская рулетка: выбери цвет или число. Выплата включает ставку.",blackjack:"Авто-блэкджек: игрок и дилер получают карты; добор автоматически до 17.",dice:"Угадай диапазон броска шестигранного кубика.",coin:"Угадай сторону монеты.",crash:"Общие серверные раунды: сделай ставку до старта и забери выигрыш вручную, пока множитель растёт."})[game];
+  $("gameResult").textContent=isCrash?"Crash работает в режиме общих раундов.":"Выбери ставку и нажми «Играть».";
+  if(isCrash) {
+    refreshCrashState();
+    if(!crashPollTimer) crashPollTimer=window.setInterval(refreshCrashState,650);
+  } else if(crashPollTimer) {
+    window.clearInterval(crashPollTimer);
+    crashPollTimer=null;
+  }
 }
 $("spin").addEventListener("click", async () => {
   if (busy || !initData) return;
@@ -289,6 +343,31 @@ $("spin").addEventListener("click", async () => {
     await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
   } catch(e){$("result").textContent=e.message;}
   finally{$("reels").classList.remove("spinning");setBusy(false);}
+});
+$("crashBet").addEventListener("click",async()=>{
+  if(crashActionBusy||!initData||!crashCurrentState)return;
+  const bet=Math.floor(Number($("bet").value));
+  if(!Number.isSafeInteger(bet)||bet<10||bet>1000000000){$("crashNote").textContent="Ставка должна быть от 10 до 1 000 000 000 GOLD";return;}
+  crashActionBusy=true;$("crashBet").disabled=true;
+  try {
+    const data=await api("/api/crash/bet",{bet,requestId:requestId()});
+    showBalance(data.balance);
+    $("crashNote").textContent="Ставка принята! Ждём начало раунда.";
+    await refreshCrashState();
+  } catch(e) {$("crashNote").textContent=e.message;}
+  finally {crashActionBusy=false;if(crashCurrentState)renderCrashState(crashCurrentState);}
+});
+$("crashCashout").addEventListener("click",async()=>{
+  if(crashActionBusy||!initData||!crashCurrentState)return;
+  crashActionBusy=true;$("crashCashout").disabled=true;
+  try {
+    const data=await api("/api/crash/cashout",{roundId:crashCurrentState.round_id});
+    showBalance(data.balance);
+    $("crashNote").textContent="Успешно! Ты забрал x"+Number(data.multiplier).toFixed(2)+" · выплата "+fmt(data.payout)+" GOLD.";
+    await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
+    await refreshCrashState();
+  } catch(e) {$("crashNote").textContent=e.message;await refreshCrashState();}
+  finally {crashActionBusy=false;if(crashCurrentState)renderCrashState(crashCurrentState);}
 });
 $("gamePlay").addEventListener("click",async()=>{
   if(busy||!initData)return;
