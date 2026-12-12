@@ -9,6 +9,7 @@ let crashActionBusy = false;
 let crashCurrentState = null;
 let currentPlayerId = null;
 let currentPublicPlayerId = null;
+let currentGoldBalance = 0n;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
 function prefixBadge(prefix,description){
@@ -132,7 +133,7 @@ async function api(path, payload = {}) {
   if (!r.ok) throw new Error(data.detail || "Ошибка запроса");
   return data;
 }
-function showBalance(n) { $("gold").textContent = fmt(n); }
+function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); }
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
@@ -506,6 +507,7 @@ $("gamePlay").addEventListener("click",async()=>{
 });
 document.querySelectorAll(".game-tab").forEach(b=>b.addEventListener("click",()=>selectGame(b.dataset.game)));
 document.querySelectorAll(".bet-adjust").forEach(b=>b.addEventListener("click",()=>{const input=$(b.dataset.target||"bet");const min=Number(input.min||10);input.value=Math.max(min,Math.min(Number(input.max||1000000000),Math.floor(Number(input.value)||min)+Number(b.dataset.delta)));}));
+document.querySelectorAll("[data-max-target]").forEach(button=>button.addEventListener("click",()=>{const input=$(button.dataset.maxTarget);if(input)input.value=currentGoldBalance.toString();}));
 document.querySelectorAll("[data-bet]").forEach(b=>b.addEventListener("click",()=>{$("bet").value=b.dataset.bet;}));
 $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("bet").value)||10)));});
 selectGame("roulette");boot();
