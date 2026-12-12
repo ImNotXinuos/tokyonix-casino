@@ -7,6 +7,10 @@ let currentPlayerId = null;
 let currentPublicPlayerId = null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const fmt = n => { try { return BigInt(String(n)).toLocaleString("ru-RU"); } catch { return "0"; } };
+function prefixBadge(prefix,description){
+  if(!prefix)return "";
+  return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(description||"Особое обозначение игрока")+'">'+esc(prefix)+'</button>';
+}
 
 async function api(path, payload = {}) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
@@ -28,7 +32,7 @@ async function loadProfileFeatures() {
   try {
     const data=await api("/api/profile/stats");
     $("statGames").textContent=fmt(data.stats.games);
-    if($("profileDisplayName"))$("profileDisplayName").textContent=data.player.first_name||data.player.username||"Игрок";
+    if($("profileDisplayName"))$("profileDisplayName").innerHTML=prefixBadge(data.player.prefix,data.player.prefix_description)+'<span>'+esc(data.player.first_name||data.player.username||"Игрок")+'</span>';
     if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
     if($("profileAvatar")){
       if((data.player.avatar||"").startsWith("data:image/"))$("profileAvatar").innerHTML='<img src="'+esc(data.player.avatar)+'" alt="Аватар">';else $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
@@ -83,7 +87,7 @@ async function openPlayerProfile(playerId) {
     const data=await api("/api/player/profile",{player_id:Number(playerId)});
     const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
     const publicAvatar=(p.avatar||"").startsWith("data:image/")?'<img src="'+esc(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase()));
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 style="color:'+esc(p.nickname_color||"inherit")+'">'+esc(p.first_name||p.username||"Игрок")+'</h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"inherit")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" style="color:'+esc(p.nickname_color||"inherit")+'">'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>';
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -95,11 +99,11 @@ function renderMarketItems(){
     const owned=item.owned;
     const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
     const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
-    const preview=item.type==="avatar"?(item.effect_value||"🎁"):"✦";
+    const preview=item.type==="avatar"?(item.effect_value||"🎁"):item.type==="prefix"?(item.effect_value||"👑"):"✦";
     const previewStyle=item.type==="frame"?"border:2px solid "+item.effect_value+";":item.type==="nickname_color"?"color:"+item.effect_value+";":"";
     const previewHtml=item.image_url?'<img src="'+esc(item.image_url)+'" alt="'+esc(item.name)+'">':esc(preview);
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",prefix:"Префикс",collectible:"Предмет"};
     return '<article class="market-item"><div class="market-item-preview" style="'+previewStyle+'">'+previewHtml+'</div><div class="market-item-info"><span class="rarity-label">'+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(item.name)+'</b><p>'+esc(item.description)+'</p><div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
@@ -110,12 +114,12 @@ async function loadMarket(){
 async function loadInventory(){
   try{
     const d=await api("/api/inventory");
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",collectible:"Предмет"};
+    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",prefix:"Префикс",collectible:"Предмет"};
     const auctionSelect=$("auctionItemSelect"),tradeSelect=$("tradeOfferedItem");
     auctionSelect.innerHTML='<option value="">Выбери предмет из инвентаря</option>'+d.items.filter(x=>x.auctionable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
     tradeSelect.innerHTML='<option value="">Выбери предмет для обмена</option>'+d.items.filter(x=>x.tradable).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
     $("inventoryList").innerHTML=d.items.map(item=>{
-      const equipable=["avatar","frame","nickname_color"].includes(item.type);
+      const equipable=["avatar","frame","nickname_color","prefix"].includes(item.type);
       return '<div class="inventory-item">'+(item.image_url?'<img class="inventory-thumb" src="'+esc(item.image_url)+'" alt="">':'')+'<div><b>'+esc(item.name)+'</b><small>ID '+item.id+' · '+esc(item.rarity)+' · '+esc(kinds[item.type]||"Предмет")+'</small></div>'+(item.equipped?'<span class="claimed-tag">Надето</span>':equipable?'<button class="small-action inventory-equip" data-equip-item="'+item.id+'">Применить</button>':'<span class="muted">В инвентаре</span>')+'</div>';
     }).join("")||'<p class="muted">Инвентарь пока пуст. Загляни на рынок!</p>';
   }catch(e){$("inventoryList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
