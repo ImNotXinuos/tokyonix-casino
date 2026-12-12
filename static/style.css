@@ -1503,3 +1503,35 @@ input,textarea,select{
     transition-duration:.01ms!important;
   }
 }
+
+
+/* Compact, correctly sized MAX stake control */
+.bet-controls [data-max-target]{
+  flex:0 0 58px;
+  width:58px;
+  min-width:58px;
+  max-width:58px;
+  height:46px;
+  min-height:46px;
+  padding:0 5px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:12px;
+  font-family:inherit;
+  font-size:11px;
+  line-height:1;
+  font-weight:850;
+  letter-spacing:.45px;
+  white-space:nowrap;
+  overflow:hidden;
+  box-sizing:border-box;
+  background:linear-gradient(145deg,#302044,#171020);
+  color:#f4d58c;
+  border:1px solid #80613a;
+  box-shadow:inset 0 1px 0 #ffffff18,0 3px 10px #0003;
+}
+.bet-controls [data-max-target]:active{transform:scale(.97)}
+@media(max-width:360px){
+  .bet-controls [data-max-target]{flex-basis:52px;width:52px;min-width:52px;max-width:52px;font-size:10px}
+}
