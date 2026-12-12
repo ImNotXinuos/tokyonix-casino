@@ -934,3 +934,57 @@ body[data-season="spring"] .history-row,body[data-season="spring"] .progress-car
   .screen-enter,.screen-exit{animation:none!important}
   .reels.spinning div{filter:none!important}
 }
+
+
+/* Spring foliage + lightweight seasonal motion on phones */
+body[data-season="spring"] .season-effects:before{
+  inset:-18% -8% 0;
+  background-image:
+    radial-gradient(ellipse 8px 19px at 34px 46px,#75b95ddd 0 58%,#397d48 62%,transparent 72%),
+    radial-gradient(ellipse 7px 17px at 112px 92px,#9bcf72ee 0 58%,#477f43 62%,transparent 72%),
+    radial-gradient(ellipse 8px 18px at 194px 30px,#4f9d5cdd 0 58%,#2d6d43 62%,transparent 72%),
+    radial-gradient(ellipse 7px 16px at 70px 176px,#b0d981dd 0 58%,#548e49 62%,transparent 72%),
+    radial-gradient(ellipse 8px 18px at 224px 154px,#6eaf59dd 0 58%,#397744 62%,transparent 72%),
+    linear-gradient(112deg,transparent 0 48%,#b5d88b66 49% 50%,transparent 51%);
+  background-size:260px 230px;
+  opacity:.72;
+  animation:spring-foliage-drift 25s ease-in-out infinite alternate!important;
+  will-change:transform;
+}
+body[data-season="spring"] .season-effects:after{
+  content:"";
+  position:absolute;
+  inset:-12% -10% -8%;
+  background-image:
+    radial-gradient(ellipse 6px 15px at 18px 70px,#4d9856cc 0 58%,#2e6c40 62%,transparent 74%),
+    radial-gradient(ellipse 6px 14px at 145px 24px,#a0c96dcc 0 58%,#4a8548 62%,transparent 74%),
+    radial-gradient(ellipse 7px 16px at 205px 126px,#79b960cc 0 58%,#3a7545 62%,transparent 74%);
+  background-size:280px 220px;
+  opacity:.42;
+  animation:spring-foliage-drift-reverse 34s ease-in-out infinite alternate!important;
+  will-change:transform;
+}
+@keyframes spring-foliage-drift{
+  from{transform:translate3d(-1.5%,-3%,0) rotate(-2deg)}
+  to{transform:translate3d(2%,5%,0) rotate(3deg)}
+}
+@keyframes spring-foliage-drift-reverse{
+  from{transform:translate3d(2%,-2%,0) rotate(2deg)}
+  to{transform:translate3d(-2%,4%,0) rotate(-3deg)}
+}
+.admin-message.success{color:#8df0b5;border-color:#34775e}
+.admin-message.error{color:#ffabb5}
+.player-admin-stats{margin-top:10px}
+.player-admin-stats>div{min-height:64px}
+@media(max-width:600px){
+  .season-effects:before,.season-effects:after{filter:none!important;will-change:transform!important}
+  body[data-season="winter"] .season-effects:before{animation:snowfall 17s linear infinite!important}
+  body[data-season="winter"] .season-effects:after{animation:snowfall 25s linear infinite!important}
+  body[data-season="spring"] .season-effects:before{animation:spring-foliage-drift 25s ease-in-out infinite alternate!important}
+  body[data-season="spring"] .season-effects:after{animation:spring-foliage-drift-reverse 34s ease-in-out infinite alternate!important}
+  body[data-season="summer"] .season-effects:before{animation:sunshine 9s ease-in-out infinite alternate!important}
+  body[data-season="summer"] .season-effects:after{animation:summer-waves 22s ease-in-out infinite alternate!important}
+  body[data-season="autumn"] .season-effects:before{animation:leaves 22s linear infinite!important}
+  body[data-season="autumn"] .season-effects:after{animation:leaves 29s linear infinite reverse!important}
+}
+@keyframes summer-waves{from{transform:translate3d(-1%,0,0) rotate(-4deg)}to{transform:translate3d(1%,3px,0) rotate(-2deg)}}
