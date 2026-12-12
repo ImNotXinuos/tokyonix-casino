@@ -1276,3 +1276,30 @@ input[type="checkbox"],input[type="radio"]{accent-color:var(--season-a)}
 .inventory-item-info .daily-name-preview{margin:5px 0 2px;padding:7px 9px}
 .inventory-item-info .daily-name-preview>span{font-size:14px}
 .inventory-item-info .daily-name-preview small{font-size:9px}
+
+
+/* Keep all six primary navigation items on one evenly sized row */
+.bottom-nav{
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:2px;
+  padding:7px 5px;
+}
+.nav-item{
+  min-width:0;
+  padding:6px 1px;
+  gap:3px;
+}
+.nav-item svg{width:19px;height:19px}
+.nav-item small{
+  max-width:100%;
+  font-size:8px;
+  letter-spacing:-.25px;
+  line-height:1.15;
+  white-space:nowrap;
+}
+@media(max-width:360px){
+  .bottom-nav{gap:1px;padding:6px 4px}
+  .nav-item{padding:5px 0}
+  .nav-item svg{width:17px;height:17px}
+  .nav-item small{font-size:7px;letter-spacing:-.35px}
+}
