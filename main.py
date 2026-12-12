@@ -156,12 +156,11 @@ async def init_db():
             telegram_id BIGINT PRIMARY KEY, gold_balance NUMERIC NOT NULL DEFAULT 0,
             games_played BIGINT NOT NULL DEFAULT 0, wins BIGINT NOT NULL DEFAULT 0,
             biggest_win NUMERIC NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
-        await db.execute("""CREATE OR REPLACE FUNCTION tokyonix_sync_gold_record() RETURNS trigger AS $
-            BEGIN
+        await db.execute("""CREATE OR REPLACE FUNCTION tokyonix_sync_gold_record() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN
                 INSERT INTO player_records(telegram_id,gold_balance) VALUES(NEW.telegram_id,substring(NEW.gold from 2)::numeric)
                 ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,updated_at=NOW();
                 RETURN NEW;
-            END; $ LANGUAGE plpgsql""")
+            END;'""")
         await db.execute("DROP TRIGGER IF EXISTS players_gold_record_sync ON players")
         await db.execute("CREATE TRIGGER players_gold_record_sync AFTER INSERT OR UPDATE OF gold ON players FOR EACH ROW EXECUTE FUNCTION tokyonix_sync_gold_record()")
         await db.execute("""CREATE TABLE IF NOT EXISTS promo_codes (
