@@ -486,7 +486,7 @@ export default function App() {
   const refreshCaseConfig=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     try{
-      const data=await postApi<{cases:Record<string,any>[]>('/api/admin/cases',initData,{action:'list'});
+      const data=await postApi<{cases:Record<string,any>[]}>('/api/admin/cases',initData,{action:'list'});
       const cases=data.cases||[];setCaseConfigList(cases);
       setCaseConfigDraft(current=>current||(()=>{const first=cases[0];return first?{case_id:first.id,price_gold:String(first.price||0),knife_weight:String(first.knife_weight||0),enabled:!!first.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(first.odds?.[k]??'')]))}:null})());
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить настройки кейсов.');}
@@ -500,9 +500,9 @@ export default function App() {
     setAdminBusy(true);setAdminError('');setAdminMessage('');
     try{
       const payload={action:'save',case_id:caseConfigDraft.case_id,price_gold:Number(caseConfigDraft.price_gold||0),knife_weight:Number(caseConfigDraft.knife_weight||0),enabled:!!caseConfigDraft.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,Number(caseConfigDraft.odds?.[k]||0)]))};
-      const data=await postApi<{cases:Record<string,any>[]>('/api/admin/cases',initData,payload);
+      const data=await postApi<{cases:Record<string,any>[]}>('/api/admin/cases',initData,payload);
       setCaseConfigList(data.cases||[]);setAdminMessage('Настройки кейса сохранены.');void refreshCases();
-      const saved=(data.cases||[]).find(x=>x.id===caseConfigDraft.case_id);if(saved)selectCaseConfig(saved.id);
+      const saved=(data.cases||[]).find(x=>x.id===caseConfigDraft.case_id);if(saved)setCaseConfigDraft({case_id:saved.id,price_gold:String(saved.price||0),knife_weight:String(saved.knife_weight||0),enabled:!!saved.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(saved.odds?.[k]??'')]))});
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить настройки кейса.');}
     finally{setAdminBusy(false);}
   };
