@@ -3026,17 +3026,25 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
   }
 }
 
-/* Scroll softness without filters: a translucent veil, no layout changes or GPU blur passes. */
+/* Real scroll blur: one transparent backdrop layer; no white veil and no filters on app content. */
 .scroll-soft-overlay{
   position:fixed;
   inset:0;
   z-index:2;
   pointer-events:none;
-  opacity:0;
-  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 48%,rgba(0,0,0,.025));
-  transition:opacity 90ms linear;
+  visibility:hidden;
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
-body.scroll-soft-active .scroll-soft-overlay{opacity:1}
-body.scroll-soft-active .tokyonix-moving-bg,
-body.scroll-soft-active .season-effects{opacity:.88}
-@media(prefers-reduced-motion:reduce){.scroll-soft-overlay{transition:none}}
+body.scroll-soft-active .scroll-soft-overlay{
+  visibility:visible;
+  -webkit-backdrop-filter:blur(1.35px);
+  backdrop-filter:blur(1.35px);
+}
+@media(max-width:700px){
+  body.scroll-soft-active .scroll-soft-overlay{
+    -webkit-backdrop-filter:blur(1.1px);
+    backdrop-filter:blur(1.1px);
+  }
+}
