@@ -129,8 +129,8 @@ export default function GameScene({game,busy,result,crash}:Props){
         const ring=new Graphics().circle(0,0,radius-10).stroke({color:0x80521d,width:2});coin.addChild(ring);
         addText(coin,'T',0,-5,radius*.9,0x593713,'900');addText(coin,'TOKYONIX',0,radius*.43,7,0x593713,'900');
         const blur=addMotion(coin);
-        if(busy){timeline=gsap.timeline({repeat:-1});timeline.to(coin,{rotationY:Math.PI*2,duration:.34,ease:'none',repeat:-1,onUpdate:()=>{blur.velocity={x:Math.sin(coin.rotationY)*12,y:0};}});}
-        else gsap.fromTo(coin,{rotation:Math.PI*5,scale:.65},{rotation:Math.PI*6+(String(result?.result?.side??result?.side)==='tails'?Math.PI:0),scale:1,duration:1.8,ease:'power3.out'});
+        if(busy){timeline=gsap.timeline({repeat:-1});timeline.to(coin.scale,{x:.1,duration:.17,ease:'power1.inOut',repeat:-1,yoyo:true,onUpdate:()=>{blur.velocity={x:(1-Math.abs(coin.scale.x))*16,y:0};}});}
+        else {const tails=String(result?.result?.side??result?.side)==='tails';gsap.fromTo(coin.scale,{x:.08,y:.72},{x:tails?-.98:1,y:1,duration:1.25,ease:'power3.out'});gsap.fromTo(coin,{rotation:Math.PI*4},{rotation:Math.PI*6,duration:1.25,ease:'power3.out'});}
         addText(root,'FLIP  /  '+(busy?'IN MOTION':String(result?.result?.side??result?.side??'READY').toUpperCase()),centerX,centerY+radius+35,10,palette.pale,'800');
       }
 
