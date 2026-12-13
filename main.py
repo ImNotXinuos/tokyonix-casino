@@ -3062,6 +3062,15 @@ async def global_chat(request: Request):
         "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
 
 
+@app.post("/api/presence")
+async def update_presence(request: Request):
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        await db.execute("UPDATE players SET last_seen=NOW() WHERE telegram_id=$1 AND is_deleted=FALSE", telegram_id)
+        online = await db.fetchval("SELECT COUNT(*) FROM players WHERE is_deleted=FALSE AND is_banned=FALSE AND last_seen > NOW() - INTERVAL '2 minutes'")
+    return {"online": int(online or 0)}
+
+
 @app.get("/api/config")
 async def config():
     return {"name": "TOKYONIX PROJECT", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin", "crash"]}
