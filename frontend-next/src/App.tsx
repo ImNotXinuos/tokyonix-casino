@@ -209,7 +209,7 @@ export default function App() {
 
         {screen === 'Задания' && <>
           <p className="lead">Ежедневные, недельные и постоянные задания. Прогресс рассчитывается по твоей реальной игровой статистике.</p>
-          <div className="daily-reward-card"><div><small>ЕЖЕДНЕВНАЯ НАГРАДА</small><b>+{formatGold(player?.vip ? 2000 : 1000)} GOLD</b><span>{player?.vip ? 'VIP: награда x2' : 'Забирай каждый день'}</span></div><button disabled={taskBusy} onClick={()=>void claimDailyReward()}>Забрать</button></div>
+          <div className="daily-reward-card"><div><small>ЕЖЕДНЕВНАЯ НАГРАДА</small><b>Забери подарок</b><span>{player?.vip ? 'VIP: ежедневная награда x2' : 'Награда каждый день'}</span></div><button disabled={taskBusy} onClick={()=>void claimDailyReward()}>Забрать</button></div>
           {dailyMessage && <p className="task-success">{dailyMessage}</p>}
           {taskError && <p className="game-error">{taskError}</p>}
           <div className="task-tabs">
