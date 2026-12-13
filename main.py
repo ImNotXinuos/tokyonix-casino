@@ -1650,6 +1650,11 @@ async def admin_player_warning(request: Request):
     except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
     if target_id<=0 or target_id==admin_id: raise HTTPException(400,"Нельзя выдать предупреждение этому аккаунту")
     async with pool.acquire() as db:
+        is_target_admin = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",target_id)
+        if target_id == int(OWNER_TELEGRAM_ID) or (is_target_admin and admin_id != int(OWNER_TELEGRAM_ID)):
+            raise HTTPException(403,"Нельзя выдать предупреждение владельцу или администратору")
+        if target_id == admin_id:
+            raise HTTPException(400,"Нельзя выдать предупреждение самому себе")
         async with db.transaction():
             player=await db.fetchrow("SELECT warning_count FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
             if not player: raise HTTPException(404,"Игрок не найден")
@@ -1661,6 +1666,69 @@ async def admin_player_warning(request: Request):
                 ban_until=CASE WHEN $2 THEN NULL ELSE ban_until END WHERE telegram_id=$3""",count,blocked,target_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_warning',$2,$3::jsonb)",admin_id,target_id,json.dumps({"warning_count":count,"blocked":blocked}))
     return {"warning_count":count,"blocked":blocked,"message":"Игрок заблокирован: получено 3 предупреждения." if blocked else "Предупреждение выдано."}
+
+
+
+
+
+@app.post("/api/admin/player/moderation-ban")
+async def admin_player_moderation_ban(request: Request):
+    body, admin_id = await require_admin(request)
+    try:
+        target_id = int(body.get("target_id", 0))
+        hours = int(body.get("hours", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный игрок или срок блокировки")
+    reason = str(body.get("reason", "")).strip()[:500] or "Нарушение правил чата"
+    if target_id <= 0 or target_id == admin_id or target_id == int(OWNER_TELEGRAM_ID):
+        raise HTTPException(400, "Нельзя заблокировать этот аккаунт")
+    if hours < 0 or hours > 87600:
+        raise HTTPException(400, "Срок должен быть от 0 до 87600 часов")
+    async with pool.acquire() as db:
+        target_admin = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)", target_id)
+        if target_admin and admin_id != int(OWNER_TELEGRAM_ID):
+            raise HTTPException(403, "Администратор не может блокировать другого администратора")
+        exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
+        if not exists:
+            raise HTTPException(404, "Игрок не найден")
+        until = datetime.now(timezone.utc) + timedelta(hours=hours) if hours else None
+        await db.execute("UPDATE players SET is_banned=TRUE,ban_reason=$1,ban_until=$2 WHERE telegram_id=$3", reason, until, target_id)
+        await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_ban',$2,$3::jsonb)", admin_id, target_id, json.dumps({"reason":reason,"hours":hours}))
+    return {"success":True,"message":"Игрок заблокирован."}
+
+
+@app.post("/api/admin/player/mute")
+async def admin_player_mute(request: Request):
+    body, admin_id = await require_admin(request)
+    try:
+        target_id = int(body.get("target_id", 0))
+        minutes = int(body.get("minutes", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный игрок или срок мута")
+    action = str(body.get("action", "mute")).lower()
+    if target_id <= 0 or target_id == admin_id or target_id == int(OWNER_TELEGRAM_ID):
+        raise HTTPException(400, "Нельзя изменить мут этого аккаунта")
+    async with pool.acquire() as db:
+        exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
+        if not exists:
+            raise HTTPException(404, "Игрок не найден")
+        if action == "unmute":
+            await db.execute("DELETE FROM chat_mutes WHERE telegram_id=$1", target_id)
+            details = {"action":"unmute"}
+            message = "Мут снят."
+        else:
+            if minutes < 1 or minutes > 43200:
+                raise HTTPException(400, "Срок мута должен быть от 1 минуты до 30 дней")
+            reason = str(body.get("reason", "")).strip()[:300] or "Нарушение правил чата"
+            until = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+            await db.execute("""INSERT INTO chat_mutes(telegram_id,muted_by,reason,muted_until)
+                VALUES($1,$2,$3,$4) ON CONFLICT(telegram_id) DO UPDATE SET
+                muted_by=EXCLUDED.muted_by,reason=EXCLUDED.reason,muted_until=EXCLUDED.muted_until,updated_at=NOW()""",
+                target_id,admin_id,reason,until)
+            details = {"action":"mute","minutes":minutes,"reason":reason}
+            message = "Мут выдан на "+str(minutes)+" мин."
+        await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'chat_mute',$2,$3::jsonb)",admin_id,target_id,json.dumps(details))
+    return {"success":True,"message":message}
 
 
 @app.post("/api/admin/player/transactions")
@@ -1799,6 +1867,7 @@ async def inventory_list(request: Request):
         current={"avatar":r["avatar"],"frame":r["profile_frame"],"nickname_color":r["nickname_color"],"nickname_font":r["profile_nickname_font"],"nickname_effect":r["profile_nickname_effect"]}.get(kind,"")
         if kind=="prefix": equipped=int(r["id"])==int(r["profile_prefix_item_id"] or 0)
         elif kind=="decoration": equipped=int(r["id"])==int(r["profile_decoration_item_id"] or 0)
+        elif kind=="nickname_color": equipped=bool(r["effect_value"] and (r["effect_value"]==r["profile_nickname_effect"] or r["effect_value"]==r["nickname_color"]))
         else: equipped=bool(r["effect_value"] and current==r["effect_value"])
         items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],
             "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"auction_available":bool(r["auction_available"]),"trade_available":bool(r["trade_available"]),"equipped":equipped,
@@ -1829,10 +1898,15 @@ async def inventory_equip(request: Request):
             if item["effect_value"] not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"У предмета указан неизвестный шрифт")
             await db.execute("UPDATE players SET profile_nickname_font=$1 WHERE telegram_id=$2",item["effect_value"],telegram_id)
             return {"success":True,"message":"Шрифт ника установлен"}
-        if item["item_type"]=="nickname_effect":
-            if item["effect_value"] not in {"gold","fire","ice","neon","rainbow"}: raise HTTPException(400,"У предмета указан неизвестный эффект")
-            await db.execute("UPDATE players SET profile_nickname_effect=$1 WHERE telegram_id=$2",item["effect_value"],telegram_id)
-            return {"success":True,"message":"Эффект ника установлен"}
+        if item["item_type"]=="nickname_color":
+            effect = item["effect_value"] if item["effect_value"] in {"gold","fire","ice","neon","rainbow"} else ""
+            if effect:
+                await db.execute("UPDATE players SET profile_nickname_effect=$1,nickname_color='' WHERE telegram_id=$2",effect,telegram_id)
+                return {"success":True,"message":"Эффект ника установлен"}
+            if not re.match(r"^#[0-9a-fA-F]{3,8}$",str(item["effect_value"] or "")):
+                raise HTTPException(400,"Для цвета ника укажи корректный HEX-код")
+            await db.execute("UPDATE players SET nickname_color=$1,profile_nickname_effect='' WHERE telegram_id=$2",item["effect_value"],telegram_id)
+            return {"success":True,"message":"Цвет ника установлен"}
         if item["item_type"]=="prefix":
             await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",item_id,telegram_id)
             return {"success":True,"message":"Префикс установлен рядом с ником"}
@@ -1871,10 +1945,10 @@ async def admin_market(request: Request):
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
-            if item_type not in {"avatar","frame","nickname_color","nickname_font","nickname_effect","prefix","decoration","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
+            if item_type not in {"frame","nickname_color","prefix","collectible"}: raise HTTPException(400,"Неизвестный тип предмет")
             if item_type=="avatar" and not image_url and not effect_value: raise HTTPException(400,"Для аватара укажи ссылку на изображение")
             if item_type=="nickname_font" and effect_value not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"Выбери один из доступных шрифтов ника")
-            if item_type=="nickname_effect" and effect_value not in {"gold","fire","ice","neon","rainbow"}: raise HTTPException(400,"Выбери доступный эффект ника: gold, fire, ice, neon или rainbow")
+            if item_type=="nickname_color" and effect_value not in {"gold","fire","ice","neon","rainbow"} and not re.match(r"^#[0-9a-fA-F]{3,8}$",effect_value): raise HTTPException(400,"Для цвета/эффекта ника укажи HEX-код или gold/fire/ice/neon/rainbow")
             if item_type=="decoration" and not effect_value and not image_url: raise HTTPException(400,"Для украшения укажи символ или ссылку на изображение")
             if item_type=="prefix" and (not effect_value or not description): raise HTTPException(400,"Для префикса укажи символ в значении эффекта и пояснение в описании")
             if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
@@ -2350,6 +2424,10 @@ async def global_chat(request: Request):
     action=str(body.get("action","list"))
     async with pool.acquire() as db:
         if action=="send":
+            mute = await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1",tid)
+            if mute and mute["muted_until"] > datetime.now(timezone.utc):
+                remaining = max(1, int((mute["muted_until"]-datetime.now(timezone.utc)).total_seconds()/60))
+                raise HTTPException(403,"Ты не можешь писать в чате. Осталось примерно "+str(remaining)+" мин. Причина: "+(mute["reason"] or "Нарушение правил"))
             message=str(body.get("message","")).strip()
             if not message or len(message)>400: raise HTTPException(400,"Сообщение должно содержать от 1 до 400 символов")
             last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
@@ -2357,7 +2435,9 @@ async def global_chat(request: Request):
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
         rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,mi.effect_value AS prefix_value,mi.description AS prefix_description FROM global_chat_messages c
             JOIN players p ON p.telegram_id=c.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
-    return {"messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
+    mute_state=await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1 AND muted_until>NOW()",tid)
+    return {"muted_until":mute_state["muted_until"].isoformat() if mute_state else None,
+        "messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
         "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
 
 
