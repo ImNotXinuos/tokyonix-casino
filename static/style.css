@@ -2935,3 +2935,22 @@ body[data-season="autumn"] .prefix-badge[data-prefix-tag="ADMIN"]{
   body[data-season="autumn"] .season-effects:before,
   body[data-season="autumn"] .season-effects:after{animation:none!important}
 }
+
+
+/* Theme-aware monochrome treatment for the supplied TOKYONIX mark.
+   The source image alpha is used as a mask, so its silhouette is unchanged. */
+.brand-mark{position:relative;isolation:isolate}
+.brand-mark img,.launch-logo img{opacity:0}
+.brand-mark::before,.launch-logo::before{
+  content:"";position:absolute;inset:5px;
+  background:var(--season-a,#a65cff);
+  -webkit-mask-image:url("https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png");
+  mask-image:url("https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png");
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:contain;mask-size:contain;
+  filter:drop-shadow(0 0 12px color-mix(in srgb,var(--season-a,#a65cff) 48%,transparent));
+  pointer-events:none;
+}
+.launch-logo{position:relative;isolation:isolate}
+.launch-logo::before{inset:0;animation:launch-logo-breathe 1.8s ease-in-out infinite alternate}
