@@ -244,3 +244,33 @@
 .app-shell>.topbar,.app-shell>.screen-content,.app-shell>footer,.app-shell>.radio-dock{position:relative;z-index:1}
 .app-shell>.bottom-nav{z-index:60}
 @media(prefers-reduced-motion:reduce){.app-shell:before,.app-shell:after,.game-scene.is-busy *{animation:none!important;transition:none!important}}
+
+
+/* Lightweight seasonal particle layer; CSS transforms replace the per-frame Pixi blur filter. */
+.motion-stage{position:absolute;inset:0;z-index:0;display:block;opacity:.72;pointer-events:none;overflow:hidden}
+.motion-stage canvas{display:none}
+.motion-stage i{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border:1px solid currentColor;border-radius:35% 65% 55% 45%;opacity:var(--alpha);transform:rotate(var(--turn));animation:seasonal-particle-float var(--duration) ease-in-out var(--delay) infinite alternate;will-change:transform}
+.motion-stage i:nth-child(1){--x:7%;--y:18%;--size:13px;--alpha:.45;--turn:18deg;--duration:8s;--delay:-2s}
+.motion-stage i:nth-child(2){--x:18%;--y:68%;--size:8px;--alpha:.38;--turn:45deg;--duration:11s;--delay:-5s}
+.motion-stage i:nth-child(3){--x:31%;--y:28%;--size:17px;--alpha:.32;--turn:0deg;--duration:13s;--delay:-7s}
+.motion-stage i:nth-child(4){--x:43%;--y:82%;--size:9px;--alpha:.4;--turn:30deg;--duration:9s;--delay:-3s}
+.motion-stage i:nth-child(5){--x:56%;--y:14%;--size:11px;--alpha:.42;--turn:70deg;--duration:12s;--delay:-6s}
+.motion-stage i:nth-child(6){--x:68%;--y:61%;--size:15px;--alpha:.3;--turn:15deg;--duration:10s;--delay:-4s}
+.motion-stage i:nth-child(7){--x:82%;--y:25%;--size:8px;--alpha:.48;--turn:55deg;--duration:14s;--delay:-8s}
+.motion-stage i:nth-child(8){--x:92%;--y:76%;--size:12px;--alpha:.34;--turn:20deg;--duration:9s;--delay:-1s}
+.motion-stage i:nth-child(9){--x:12%;--y:91%;--size:6px;--alpha:.42;--turn:0deg;--duration:12s;--delay:-9s}
+.motion-stage i:nth-child(10){--x:25%;--y:45%;--size:7px;--alpha:.3;--turn:35deg;--duration:10s;--delay:-6s}
+.motion-stage i:nth-child(11){--x:74%;--y:42%;--size:6px;--alpha:.4;--turn:0deg;--duration:15s;--delay:-4s}
+.motion-stage i:nth-child(12){--x:88%;--y:9%;--size:17px;--alpha:.27;--turn:45deg;--duration:12s;--delay:-7s}
+.motion-stage i:nth-child(13){--x:49%;--y:53%;--size:5px;--alpha:.4;--turn:0deg;--duration:8s;--delay:-3s}
+.motion-stage i:nth-child(14){--x:37%;--y:7%;--size:9px;--alpha:.32;--turn:65deg;--duration:13s;--delay:-10s}
+.motion-spark{position:absolute;color:currentColor;font-size:17px;opacity:.45;animation:seasonal-spark-pulse 4.8s ease-in-out infinite alternate;will-change:transform,opacity}
+.motion-spark.spark-one{left:15%;top:38%}.motion-spark.spark-two{right:17%;top:53%;animation-delay:-2s;font-size:22px}.motion-spark.spark-three{right:34%;top:12%;animation-delay:-3.2s;font-size:12px}
+@keyframes seasonal-particle-float{0%{translate:0 0;rotate:0deg}100%{translate:18px -24px;rotate:32deg}}
+@keyframes seasonal-spark-pulse{0%{transform:scale(.7) rotate(-12deg);opacity:.16}100%{transform:scale(1.18) rotate(18deg);opacity:.62}}
+.motion-stage-default{color:#b79aff}.motion-stage-winter{color:#9fe7ff}.motion-stage-spring{color:#91e7a5}.motion-stage-summer{color:#ffe27c}.motion-stage-autumn{color:#e8a06a}
+.motion-stage-summer i:nth-child(odd){border-radius:50%;border-color:#ffe27c}.motion-stage-summer i:nth-child(even){border-color:#54d5c4}
+.motion-stage-autumn i:nth-child(odd){border-radius:70% 20% 70% 20%;border-color:#e6a06a}.motion-stage-autumn i:nth-child(even){border-color:#c66d3b;transform:rotate(45deg)}
+.motion-stage-winter i{border-radius:50%;box-shadow:0 0 9px #8bdcff55}
+.motion-stage-spring i:nth-child(odd){border-radius:90% 10% 90% 10%;border-color:#8de5a4}
+@media(prefers-reduced-motion:reduce){.motion-stage i,.motion-spark{animation:none!important;will-change:auto}}
