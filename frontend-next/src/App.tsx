@@ -976,7 +976,7 @@ export default function App() {
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
           <div className="case-hero">
             <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
-            <div className="case-hero-art"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||'/cases/nebula.webp'} alt="" loading="eager" decoding="async"/></div>
+            <div className="case-hero-art"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||'/static/next-engine/cases/nebula.webp'} alt="" loading="eager" decoding="async"/></div>
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
           <div className="case-grid">
