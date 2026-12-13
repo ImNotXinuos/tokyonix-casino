@@ -198,8 +198,11 @@ export default function App() {
     const initData=getTelegramInitData(); if(!initData || profileSyncInFlight.current)return;
     profileSyncInFlight.current=true;
     try {
-      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
-      setProfile(fresh);
+      const [fresh,balance]=await Promise.all([
+        postApi<ProfileResponse>('/api/profile/stats',initData),
+        postApi<{balance:string}>('/api/balance',initData)
+      ]);
+      setProfile({...fresh,player:{...fresh.player,gold:balance.balance}});
     } catch { /* retain cached snapshot */ }
     finally { profileSyncInFlight.current=false; }
   }, []);
@@ -363,7 +366,14 @@ export default function App() {
     setCaseError('');
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
-      const cases=data.cases||[];setCaseList(cases);
+      const received=data.cases||[];
+      const artworkFallback=[
+        {id:'pharaoh',name:'Pharaoh',image_url:'/static/next-engine/cases/pharaoh.webp'},
+        {id:'cosmic',name:'Cosmic',image_url:'/static/next-engine/cases/cosmic.webp'},
+        {id:'carbon',name:'Carbon',image_url:'/static/next-engine/cases/carbon.webp'}
+      ];
+      const cases=[...received,...artworkFallback.filter(item=>!received.some((entry:any)=>entry.id===item.id)).map(item=>({...item,enabled:false,ready:false,price_gold:'0',items_count:0,contents:[]}))];
+      setCaseList(cases);
       const selected=cases.find((item:any)=>item.id===selectedCaseRef.current)||cases[0];
       setCaseContents(selected?.contents||[]);setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
