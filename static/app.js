@@ -719,7 +719,8 @@ function drawCrashFrame(now=performance.now()) {
     if(multiplierEl.textContent!==label)multiplierEl.textContent=label;
     statusEl.textContent="РАУНД ЗАВЕРШЁН";
   }
-  if(data.status!=="crashed"&&!GAME_MOTION_REDUCED()) crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  // Crash chart animation is gameplay feedback and stays smooth even when decorative motion is disabled.
+  if(data.status!=="crashed") crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
   else crashAnimationFrame=null;
 }
 function startCrashAnimation(){
