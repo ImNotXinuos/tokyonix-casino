@@ -408,7 +408,7 @@
 .case-reel-window:before,.case-reel-window:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:38px;pointer-events:none}
 .case-reel-window:before{left:0;background:linear-gradient(90deg,#080a0c,transparent)}
 .case-reel-window:after{right:0;background:linear-gradient(270deg,#080a0c,transparent)}
-.case-reel-track{display:flex;align-items:center;gap:9px;width:max-content;height:100%;padding:0 12px;animation:case-reel-roll 2.4s cubic-bezier(.08,.72,.18,1) forwards;will-change:transform}
+.case-reel-track{display:flex;align-items:center;gap:9px;width:max-content;height:100%;padding:0 12px;transform:translate3d(0,0,0);will-change:transform;backface-visibility:hidden}
 .case-reel-item{display:flex;flex:0 0 104px;height:108px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px;border:1px solid #ffffff20;border-radius:11px;background:linear-gradient(145deg,#23252a,#111316);text-align:center}
 .case-reel-item img{width:48px;height:48px;object-fit:contain}.case-reel-item>span{display:grid;place-items:center;width:48px;height:48px;border-radius:10px;background:#ffffff0b;color:#d9bd7a;font-size:22px}
 .case-reel-item b{display:-webkit-box;overflow:hidden;width:100%;color:#f4efdf;font-size:9px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -437,3 +437,25 @@
 .case-box.case-model:before{display:none}
 .case-box.case-model .case-case-lock{position:absolute;z-index:5;left:calc(50% - 7px);top:27px;width:14px;height:22px;border:2px solid #f1d38b;border-radius:4px;background:linear-gradient(90deg,#6b542d,#e6c77e,#6b542d);box-shadow:0 2px 5px #000b}
 .case-box.case-model .case-case-lock:before{content:"";position:absolute;left:2px;top:-9px;width:6px;height:9px;border:2px solid #e9ca7d;border-bottom:0;border-radius:7px 7px 0 0}
+
+
+/* Collection view: lightweight item cards, defer image decode until visible. */
+.collection-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0;padding:16px 18px;border:1px solid #a58aff35;border-radius:17px;background:linear-gradient(120deg,#211c38e8,#111522e8)}
+.collection-summary small{display:block;color:#a9a2c6;font-size:9px;letter-spacing:.14em}.collection-summary b{display:block;margin-top:5px;font-size:27px}.collection-summary>span{color:#8f89ad;font-size:9px;letter-spacing:.1em;text-align:right}
+.collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.collection-item{display:flex;min-width:0;flex-direction:column;gap:10px;padding:12px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1d30ed,#111421ed);text-align:left;cursor:pointer}
+.collection-art{display:grid;place-items:center;min-height:112px;border-radius:12px;background:radial-gradient(ellipse at 50% 70%,#7660b52a,transparent 70%);overflow:hidden}
+.collection-art img{display:block;width:100%;height:112px;object-fit:contain;content-visibility:auto}
+.collection-art i{color:#b4a1ff;font-size:32px;font-style:normal}
+.collection-copy{display:flex;min-width:0;flex-direction:column;gap:5px}
+.collection-copy small{color:#a99aff;font-size:9px;text-transform:uppercase;letter-spacing:.07em}
+.collection-copy b{overflow:hidden;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.collection-copy em{overflow:hidden;color:#9693aa;font-size:10px;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
+.collection-detail{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:18px;padding:20px;border:1px solid #a58aff45;border-radius:20px;background:linear-gradient(145deg,#211c38f5,#111522f5)}
+.collection-detail>img{width:min(100%,280px);height:210px;object-fit:contain}
+.collection-detail>small{color:#a99aff;font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+.collection-detail>b{font-size:19px;text-align:center}.collection-detail>span{color:#aaa7bd;font-size:12px;text-align:center}
+.collection-detail .back-link{align-self:flex-start}
+@media(max-width:360px){.collection-grid{grid-template-columns:1fr}.collection-art{min-height:130px}}
+
+.admin-catalog-hint{margin:8px 0 14px;color:#a6a2b9;font-size:11px;line-height:1.6}

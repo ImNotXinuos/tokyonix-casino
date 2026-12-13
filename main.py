@@ -216,6 +216,11 @@ async def init_db():
             rarity TEXT NOT NULL DEFAULT 'Обычный', enabled BOOLEAN NOT NULL DEFAULT TRUE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS item_type TEXT NOT NULL DEFAULT 'collectible'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS case_id TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS game_model TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS skin_name TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS drop_weight INTEGER NOT NULL DEFAULT 100")
+        await db.execute("CREATE INDEX IF NOT EXISTS market_items_case_pool_idx ON market_items(case_id,enabled,item_type)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
@@ -2083,10 +2088,13 @@ async def admin_games(request: Request):
 
 
 CASE_DEFINITIONS = {
-    "starter": {"name":"Первый шаг","price":2500,"odds":{"Обычный":7000,"Редкий":2300,"Эпический":650,"Легендарный":50}},
-    "premium": {"name":"Премиум","price":12000,"odds":{"Обычный":4200,"Редкий":3600,"Эпический":1800,"Легендарный":400}},
-    "elite": {"name":"Элитный","price":50000,"odds":{"Обычный":1800,"Редкий":3900,"Эпический":3100,"Легендарный":1100,"Мифический":100}},
+    # knife_weight is measured in basis points: 100 = 1.00%, 150 = 1.50%, 180 = 1.80%.
+    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5258,"Epic":2976,"Legendary":1488,"Arcane":198}},
+    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5236,"Epic":2964,"Legendary":1482,"Arcane":198}},
+    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5205,"Epic":2946,"Legendary":1473,"Arcane":196}},
 }
+CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
+
 
 @app.post("/api/cases")
 async def cases_list(request: Request):
@@ -2094,18 +2102,28 @@ async def cases_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url
-            FROM market_items m WHERE m.enabled=TRUE
-            AND m.item_type NOT IN ('avatar','nickname_font')
-            ORDER BY m.id DESC LIMIT 300""")
+        rows = await db.fetch("""WITH ranked AS (
+                SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,
+                    ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
+                FROM market_items
+                WHERE enabled=TRUE AND case_id=ANY($1::text[])
+                  AND item_type=ANY($2::text[]) AND image_url<>''
+            )
+            SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id
+            FROM ranked WHERE pool_rank<=13 ORDER BY case_id,id""",
+            list(CASE_DEFINITIONS.keys()), list(CASE_ITEM_TYPES))
+        case_contents = {key: [] for key in CASE_DEFINITIONS}
+        for r in rows:
+            case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
+                "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
+                "type":r["item_type"],"image_url":r["image_url"]})
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
-    contents = [{"id":int(r["id"]),"name":r["name"],"description":r["description"],
-        "rarity":r["rarity"],"type":r["item_type"],"image_url":r["image_url"]} for r in rows]
     return {"cases":[{"id":key,"name":value["name"],"price_gold":str(value["price"]),
-        "odds":value["odds"],"items_count":len(contents)} for key,value in CASE_DEFINITIONS.items()],
-        "contents":contents,
+        "odds":value["odds"],"knife_chance":value["knife_weight"]/100,
+        "items_count":len(case_contents[key]),"contents":case_contents[key]} for key,value in CASE_DEFINITIONS.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
+
 
 @app.post("/api/cases/open")
 async def case_open(request: Request):
@@ -2133,25 +2151,78 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
-            rows = await db.fetch("""SELECT id,name,description,rarity,item_type,effect_value,image_url,auctionable,tradable
-                FROM market_items WHERE enabled=TRUE
-                AND item_type NOT IN ('avatar','nickname_font')
-                ORDER BY id DESC LIMIT 500""")
-            if not rows:
-                raise HTTPException(503,"Пока нет предметов для наполнения кейсов")
-            odds = definition["odds"]
-            roll = secrets.randbelow(10000)
-            cursor = 0
-            selected_rarity = next(iter(odds))
-            for rarity,weight in odds.items():
-                cursor += weight
-                if roll < cursor:
-                    selected_rarity = rarity
+            rows = await db.fetch("""SELECT id,name,description,rarity,item_type,effect_value,image_url,
+                    auctionable,tradable,game_model,skin_name,drop_weight
+                FROM market_items
+                WHERE enabled=TRUE AND case_id=$1
+                  AND item_type=ANY($2::text[]) AND image_url<>''
+                ORDER BY id ASC LIMIT 13""",case_id,list(CASE_ITEM_TYPES))
+            if len(rows) != 12:
+                raise HTTPException(503,"Этот кейс ещё настраивается: в нём должно быть ровно 12 проверенных предметов.")
+            knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
+            non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
+            required_categories = set(CASE_ITEM_TYPES)
+            configured_categories = {str(r["item_type"]) for r in rows}
+            if not required_categories.issubset(configured_categories):
+                raise HTTPException(503,"В кейсе должны быть все 4 категории: скины оружия, ножи, брелоки и наклейки.")
+            if secrets.randbelow(10000) < int(definition["knife_weight"]):
+                reward_pool = knife_rows
+            else:
+                odds = definition["odds"]
+                rarity_roll = secrets.randbelow(sum(int(v) for v in odds.values()))
+                cursor = 0
+                selected_rarity = next(iter(odds))
+                for rarity, weight in odds.items():
+                    cursor += int(weight)
+                    if rarity_roll < cursor:
+                        selected_rarity = rarity
+                        break
+                rarity_aliases = {
+                    "rare": {"rare", "редкий", "редкая", "редкое"},
+                    "epic": {"epic", "эпический", "эпическая", "эпическое"},
+                    "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
+                    "arcane": {"arcane", "тайный", "тайная", "тайное"},
+                }
+                wanted = rarity_aliases.get(str(selected_rarity).casefold(), {str(selected_rarity).casefold()})
+                reward_pool = [r for r in non_knife_rows if str(r["rarity"]).casefold() in wanted]
+                if not reward_pool:
+                    available = {}
+                    for row in non_knife_rows:
+                        key = next((name for name, aliases in rarity_aliases.items() if str(row["rarity"]).casefold() in aliases), None)
+                        if key and key in definition["odds"]:
+                            available.setdefault(key, []).append(row)
+                    if not available:
+                        raise HTTPException(503,"В пуле кейса не настроены предметы с проверенной редкостью.")
+                    selected_pool = {key: int(definition["odds"][key.title()]) for key in available}
+                    fallback_roll = secrets.randbelow(sum(selected_pool.values()))
+                    fallback_cursor = 0
+                    selected_key = next(iter(available))
+                    for key, weight in selected_pool.items():
+                        fallback_cursor += weight
+                        if fallback_roll < fallback_cursor:
+                            selected_key = key
+                            break
+                    reward_pool = available[selected_key]
+            # Rarity modifies the per-item weight inside the selected tier.
+            # A higher real in-game rarity gets a smaller chance; owner-set drop_weight
+            # remains an additional balancing multiplier for individual skins.
+            rarity_factors = {
+                "rare": 1000, "uncommon": 1500, "common": 2000,
+                "epic": 500, "legendary": 200, "arcane": 50, "nameless": 5,
+                "редкий": 1000, "необычный": 1500, "обычный": 2000,
+                "эпический": 500, "легендарный": 200, "тайный": 50, "безымянный": 5,
+            }
+            def weighted_item_value(item):
+                rarity_key = str(item["rarity"] or "").casefold()
+                return max(1,int(item["drop_weight"] or 1)) * rarity_factors.get(rarity_key, 100)
+            total_weight = sum(weighted_item_value(r) for r in reward_pool)
+            item_roll = secrets.randbelow(total_weight)
+            reward = reward_pool[-1]
+            for candidate in reward_pool:
+                item_roll -= weighted_item_value(candidate)
+                if item_roll < 0:
+                    reward = candidate
                     break
-            pool_rows = [r for r in rows if str(r["rarity"]) == selected_rarity]
-            if not pool_rows:
-                pool_rows = list(rows)
-            reward = pool_rows[secrets.randbelow(len(pool_rows))]
             inserted = await db.fetchval("""INSERT INTO player_inventory(telegram_id,item_id)
                 VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id""",telegram_id,reward["id"])
             duplicate = inserted is None
@@ -2168,6 +2239,7 @@ async def case_open(request: Request):
             result = {"success":True,"case_id":case_id,"case_name":definition["name"],
                 "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
                 "compensation":str(refund),"item":{"id":int(reward["id"]),"name":reward["name"],
+                "skin_name":reward["skin_name"],"game_model":reward["game_model"],
                 "description":reward["description"],"rarity":reward["rarity"],"type":reward["item_type"],
                 "effect_value":reward["effect_value"],"image_url":reward["image_url"],
                 "auctionable":bool(reward["auctionable"]),"tradable":bool(reward["tradable"])}}
@@ -2280,7 +2352,7 @@ async def inventory_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
-        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
+        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,m.game_model,m.skin_name,
             (m.auctionable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS auction_available,
             (m.tradable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
@@ -2299,7 +2371,7 @@ async def inventory_list(request: Request):
         elif kind=="decoration": equipped=int(r["id"])==int(r["profile_decoration_item_id"] or 0)
         elif kind=="nickname_color": equipped=bool(r["effect_value"] and (r["effect_value"]==r["profile_nickname_effect"] or r["effect_value"]==r["nickname_color"]))
         else: equipped=bool(r["effect_value"] and current==r["effect_value"])
-        items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],
+        items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],"game_model":r["game_model"],"skin_name":r["skin_name"],
             "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"auction_available":bool(r["auction_available"]),"trade_available":bool(r["trade_available"]),"equipped":equipped,
             "acquired_at":r["acquired_at"].isoformat()})
     return {"items":items,"active":active}
@@ -2379,11 +2451,21 @@ async def admin_market(request: Request):
             description=str(body.get("description","")).strip()[:500]
             rarity=str(body.get("rarity","Обычный")).strip()[:40]
             item_type=str(body.get("item_type","collectible")).strip()
+            case_id=str(body.get("case_id","")).strip()[:30]
+            game_model=str(body.get("game_model","")).strip()[:100]
+            skin_name=str(body.get("skin_name","")).strip()[:120]
+            try: drop_weight=max(1,min(100000,int(body.get("drop_weight",100))))
+            except (TypeError,ValueError): raise HTTPException(400,"Вес выпадения должен быть числом")
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
-            if item_type not in {"frame","nickname_color","prefix","collectible"}: raise HTTPException(400,"Неизвестный тип предмет")
+            if item_type not in {"frame","nickname_color","prefix","collectible","weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Неизвестный тип предмет")
+            if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
+                if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
+                if not game_model or not skin_name or not image_url: raise HTTPException(400,"Для предмета Standoff 2 нужны модель, название скина и ссылка на изображение")
+            elif case_id or game_model or skin_name:
+                raise HTTPException(400,"Поля Standoff 2 доступны только для игровых скинов, брелоков и наклеек")
             if item_type=="avatar" and not image_url and not effect_value: raise HTTPException(400,"Для аватара укажи ссылку на изображение")
             if item_type=="nickname_font" and effect_value not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"Выбери один из доступных шрифтов ника")
             if item_type=="nickname_color" and effect_value not in {"gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"} and not re.match(r"^#[0-9a-fA-F]{3,8}$",effect_value): raise HTTPException(400,"Для цвета/эффекта ника укажи HEX-код или один из эффектов: gold, fire, ice, neon, rainbow, emerald, violet, crimson, ocean, aurora, silver, toxic, sunset")
@@ -2396,12 +2478,12 @@ async def admin_market(request: Request):
             enabled=bool(body.get("enabled",True))
             if not name or gold<0 or stars<0: raise HTTPException(400,"Проверь название и цены")
             if item_id:
-                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,auctionable=$10,tradable=$11,updated_at=NOW() WHERE id=$12""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,item_id)
+                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,auctionable=$10,tradable=$11,case_id=$12,game_model=$13,skin_name=$14,drop_weight=$15,updated_at=NOW() WHERE id=$16""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight,item_id)
             else:
-                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable)
+                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight)
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
-        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable FROM market_items ORDER BY id DESC")
-    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"]} for r in rows]}
+        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight FROM market_items ORDER BY id DESC")
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows]}
 
 
 @app.post("/api/admin/broadcast")
