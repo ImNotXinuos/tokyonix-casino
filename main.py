@@ -2112,6 +2112,19 @@ CASE_DEFINITIONS = {
 }
 CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
 CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
+CASE_RARITY_FACTORS = {
+    "rare": 1000, "uncommon": 1500, "common": 2000, "epic": 500,
+    "legendary": 200, "arcane": 50, "nameless": 5,
+    "редкий": 1000, "необычный": 1500, "обычный": 2000,
+    "эпический": 500, "легендарный": 200, "тайный": 50,
+    "тайная": 50, "тайное": 50, "безымянный": 5,
+    "безымянная": 5, "безымянное": 5,
+}
+
+
+def case_item_weight(item):
+    rarity_key = str(item["rarity"] or "").casefold()
+    return max(1, int(item["drop_weight"] or 1)) * CASE_RARITY_FACTORS.get(rarity_key, 100)
 
 
 async def load_case_definitions(db):
@@ -2142,20 +2155,26 @@ async def cases_list(request: Request):
     async with pool.acquire() as db:
         definitions = await load_case_definitions(db)
         rows = await db.fetch("""WITH ranked AS (
-                SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,
+                SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight,
                     ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
                 FROM market_items
                 WHERE enabled=TRUE AND case_id=ANY($1::text[])
                   AND item_type=ANY($2::text[]) AND image_url<>''
             )
-            SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id
+            SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
             FROM ranked WHERE pool_rank<=13 ORDER BY case_id,id""",
             list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
-                "type":r["item_type"],"image_url":r["image_url"]})
+                "type":r["item_type"],"image_url":r["image_url"],"drop_weight":int(r["drop_weight"] or 1)})
+        for case_id, contents in case_contents.items():
+            knife_items = [item for item in contents if item["type"] == "knife_skin"]
+            knife_total_weight = sum(case_item_weight(item) for item in knife_items)
+            knife_budget = int(definitions[case_id].get("knife_weight", 0)) / 100
+            for item in knife_items:
+                item["drop_chance"] = round(knife_budget * case_item_weight(item) / knife_total_weight, 4) if knife_total_weight else 0
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"],"art_key":value["art_key"],
@@ -2252,23 +2271,12 @@ async def case_open(request: Request):
                             selected_key = key
                             break
                     reward_pool = available[selected_key]
-            # Rarity modifies the per-item weight inside the selected tier.
-            # A higher real in-game rarity gets a smaller chance; owner-set drop_weight
-            # remains an additional balancing multiplier for individual skins.
-            rarity_factors = {
-                "rare": 1000, "uncommon": 1500, "common": 2000,
-                "epic": 500, "legendary": 200, "arcane": 50, "nameless": 5,
-                "редкий": 1000, "необычный": 1500, "обычный": 2000,
-                "эпический": 500, "легендарный": 200, "тайный": 50, "тайная": 50, "тайное": 50, "безымянный": 5, "безымянная": 5, "безымянное": 5,
-            }
-            def weighted_item_value(item):
-                rarity_key = str(item["rarity"] or "").casefold()
-                return max(1,int(item["drop_weight"] or 1)) * rarity_factors.get(rarity_key, 100)
-            total_weight = sum(weighted_item_value(r) for r in reward_pool)
+            # Individual knife weights combine official rarity and the owner's drop_weight.
+            total_weight = sum(case_item_weight(r) for r in reward_pool)
             item_roll = secrets.randbelow(total_weight)
             reward = reward_pool[-1]
             for candidate in reward_pool:
-                item_roll -= weighted_item_value(candidate)
+                item_roll -= case_item_weight(candidate)
                 if item_roll < 0:
                     reward = candidate
                     break
