@@ -23,6 +23,7 @@
     <section class="section profile-tools" data-screen="profile">
       <div class="section-heading"><h2>👤 Твой профиль</h2><span class="live-tag">ПРОГРЕСС</span></div>
       <div id="profileIdentity" class="profile-identity"><div id="profileAvatar" class="profile-avatar">T</div><div><b id="profileDisplayName">Игрок</b><small id="profilePublicId">Игрок #—</small></div></div>
+      <div class="profile-economy"><div><small>БАЛАНС</small><b><span>G</span><strong id="profileGold">—</strong></b></div><div><small>УРОВЕНЬ</small><b id="profileLevel">—</b></div></div>
       <div class="stats-grid">
         <div><small>Сыграно игр</small><b id="statGames">—</b></div>
         <div><small>Побед</small><b id="statWins">—</b></div>
@@ -57,23 +58,32 @@
       <div id="globalChatMessages" class="chat-messages"></div>
       <div class="admin-search"><input id="globalChatInput" maxlength="400" placeholder="Напиши сообщение…"><button class="small-action" id="sendChat">Отправить</button></div>
     </section>
-    <section class="section progress-panel" data-screen="achievements" hidden>
-      <div class="section-heading"><h2>🏆 Достижения и задания</h2><span class="live-tag">НАГРАДЫ GOLD</span></div>
-      <div class="market-filter-row achievement-period-tabs">
-        <button class="market-filter active" data-achievement-period="daily">Ежедневные</button>
-        <button class="market-filter" data-achievement-period="weekly">Недельные</button>
-        <button class="market-filter" data-achievement-period="permanent">Постоянные</button>
+    <section class="section progress-panel" data-screen="tasks" hidden>
+      <div class="section-heading"><h2>🎯 Задания</h2><span class="live-tag">ПРОГРЕСС И НАГРАДЫ</span></div>
+      <div class="market-filter-row task-period-tabs">
+        <button class="market-filter active" data-task-period="daily">Ежедневные</button>
+        <button class="market-filter" data-task-period="weekly">Недельные</button>
+        <button class="market-filter" data-task-period="permanent">Постоянные</button>
       </div>
-      <p class="muted" id="achievementPeriodLabel">Обновляется каждый день</p>
-      <div class="section-heading subheading" id="achievementListSection"><h2>🏅 Достижения</h2></div>
-      <div id="dailyAchievementList" class="progress-list"><p class="muted">Загружаем достижения…</p></div>
-      <div class="section-heading subheading"><h2>🎯 Задания</h2></div>
+      <p class="muted" id="taskPeriodLabel">Обновляется каждый день</p>
       <div id="dailyTaskList" class="progress-list"><p class="muted">Загружаем задания…</p></div>
       <button class="small-action" id="refreshProgress">Обновить прогресс</button>
     </section>
     <p class="notice home-notice" data-screen="home">GOLD — виртуальная валюта "TOKYONIX CASINO", которая используется только внутри приложения "TOKYONIX CASINO". Выводы и переводы в сторонние приватные проекты, такие как StandKnife, StandLeo, StandNova и прочие, а также выводы и переводы в реальную валюту невозможны.</p>
     <section class="section" data-screen="profile"><div class="section-heading"><h2>🎒 Мой инвентарь</h2><button class="small-action" id="refreshInventory">Обновить</button></div><div id="inventoryList" class="inventory-list"><p class="muted">Твои предметы появятся здесь.</p></div></section>
-    <section class="section slot-panel" id="slotPanel" data-screen="games">
+        <div class="game-catalog-wrap" data-screen="games">
+      <div class="section-heading"><h2>🎮 Выбери игру</h2><span class="live-tag">6 ИГР</span></div>
+      <p class="muted">Все доступные игры собраны здесь. Выбери карточку, чтобы открыть игровое поле.</p>
+      <div class="game-catalog" id="gameCatalog">
+        <button type="button" class="game-card" data-game="slots"><span class="game-card-icon">🎰</span><b>TOKYONIX SLOTS</b><small>Слоты · множители до x30</small><em>Открыть игру →</em></button>
+        <button type="button" class="game-card" data-game="roulette"><span class="game-card-icon">🎡</span><b>РУЛЕТКА</b><small>Числа, красное, чёрное и зеро</small><em>Открыть игру →</em></button>
+        <button type="button" class="game-card" data-game="blackjack"><span class="game-card-icon">🃏</span><b>BLACKJACK</b><small>Автоматическая раздача карт</small><em>Открыть игру →</em></button>
+        <button type="button" class="game-card" data-game="dice"><span class="game-card-icon">🎲</span><b>DICE</b><small>Выбери диапазон броска</small><em>Открыть игру →</em></button>
+        <button type="button" class="game-card" data-game="coin"><span class="game-card-icon">🪙</span><b>COIN FLIP</b><small>Орёл или решка</small><em>Открыть игру →</em></button>
+        <button type="button" class="game-card" data-game="crash"><span class="game-card-icon">📈</span><b>CRASH</b><small>Забери выигрыш до краша</small><em>Открыть игру →</em></button>
+      </div>
+    </div>
+    <section class="section slot-panel" id="slotPanel" data-screen="games" hidden>
       <div class="section-heading"><h2>🎰 TOKYONIX SLOTS</h2><span class="live-tag">ИГРА ДОСТУПНА</span></div>
       <p class="muted">Поймай три одинаковых символа и забери множитель ставки.</p>
       <div class="reels" id="reels"><div>🍒</div><div>🔔</div><div>💎</div></div>
@@ -84,14 +94,8 @@
       <button class="spin" id="spin" disabled>🎰 КРУТИТЬ</button>
       <div class="paytable"><b>ТАБЛИЦА ВЫПЛАТ</b><div>🍒🍒🍒 <strong>x3</strong></div><div>🍋🍋🍋 <strong>x4</strong></div><div>🍇🍇🍇 <strong>x5</strong></div><div>🔔🔔🔔 <strong>x8</strong></div><div>💎💎💎 <strong>x15</strong></div><div>7️⃣7️⃣7️⃣ <strong>x30</strong></div><small>Множитель включает возврат поставленной ставки.</small></div>
     </section>
-    <section class="section game-panel" data-screen="games">
-      <div class="section-heading"><h2>🎲 Другие игры</h2><span class="live-tag">5 ИГР</span></div>
-      <div class="game-tabs">
-        <button class="game-tab active" data-game="roulette">🎡 Рулетка</button>
-        <button class="game-tab" data-game="blackjack">🃏 Blackjack</button>
-        <button class="game-tab" data-game="dice">🎲 Dice</button>
-        <button class="game-tab" data-game="coin">🪙 Coin</button><button class="game-tab" data-game="crash">📈 Crash</button>
-      </div>
+    <section class="section game-panel" data-screen="games" hidden>
+      <div class="section-heading"><h2>🎮 Игровое поле</h2><span class="live-tag">ИГРА ВЫБРАНА</span></div>
       <h3 id="gameTitle">🎡 РУЛЕТКА</h3><p class="muted" id="gameHint"></p>
       <div class="game-bet-box" id="gameBetBox">
         <label class="bet-title" for="gameBetAmount">РАЗМЕР СТАВКИ · МИНИМУМ 10 GOLD</label>
@@ -142,8 +146,10 @@
       <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Покупай предметы за GOLD, открывай аукцион и обменивайся с игроками.</p></div>
       <div class="market-filter-row">
         <button class="market-filter active" data-market-filter="all">Все</button>
+        <button class="market-filter" data-market-filter="avatar">Аватары</button>
         <button class="market-filter" data-market-filter="decoration">Украшения</button>
         <button class="market-filter" data-market-filter="frame">Рамки</button>
+        <button class="market-filter" data-market-filter="collectible">Предметы</button>
         <button class="market-filter" data-market-filter="nickname_color">Цвет ника</button>
         <button class="market-filter" data-market-filter="nickname_font">Шрифты</button>
         <button class="market-filter" data-market-filter="nickname_effect">Эффекты</button>
@@ -160,24 +166,35 @@
     </section>
     <section class="section settings-screen" data-screen="settings">
       <div class="section-heading"><h2>⚙️ Настройки</h2><span class="live-tag">ПЕРСОНАЛИЗАЦИЯ</span></div>
-      <div class="setting-card"><b>Оформление сезона</b><p class="muted">Выбирай тему вручную — она не зависит от погоды и календаря.</p>
-        <div class="season-grid">
-          <button class="season-choice" data-theme="default">🎨<span>Обычная</span></button>
-          <button class="season-choice" data-theme="winter">❄️<span>Зима</span></button>
-          <button class="season-choice" data-theme="spring">🌸<span>Весна</span></button>
-          <button class="season-choice" data-theme="summer">☀️<span>Лето</span></button>
-          <button class="season-choice" data-theme="autumn">🍂<span>Осень</span></button>
-        </div>
+      <div class="settings-tabs">
+        <button type="button" class="settings-tab active" data-settings-tab="general">Основные</button>
+        <button type="button" class="settings-tab" data-settings-tab="audio">Звуки и музыка</button>
+        <button type="button" class="settings-tab" data-settings-tab="account">Аккаунт</button>
       </div>
-      <div class="setting-card"><b>Звуки интерфейса</b><p class="muted">Звуки нажатий, переключения вкладок, покупок и экипировки.</p><label class="sound-toggle"><input id="soundEnabled" type="checkbox" checked> Включить звуки</label><label class="sound-volume"><span>Громкость</span><input id="soundVolume" type="range" min="0" max="100" step="1" value="35"><output class="volume-value" id="soundVolumeValue">35%</output></label></div>
-      <div class="setting-card radio-setting-card"><b>📻 Музыкальное радио</b><p class="muted">Агрессивные электронные направления. Выбери жанр и запускай прямой эфир — музыка продолжит играть при переходе между экранами.</p><div class="radio-genres" id="radioGenres"><button type="button" class="radio-genre active" data-radio-genre="hardcore"><span>⚡💀</span><b>UPTEMPO/HARDCORE</b><small>Общий раздел: Uptempo, Hardcore, Gabber, Terror и Speedcore</small></button><button type="button" class="radio-genre" data-radio-genre="jumpstyle"><span>🔊</span><b>JUMPSTYLE / HARDSTYLE</b><small>Jumpstyle, Hardstyle и Frenchcore</small></button><button type="button" class="radio-genre" data-radio-genre="phonk"><span>🏁</span><b>PHONK</b><small>Разные направления Phonk: House, Aggressive, Hard и Drift</small></button></div><div class="radio-search"><input id="radioGenreSearch" type="search" maxlength="48" placeholder="Например: hard techno, trance, drum and bass" aria-label="Поиск радиостанций по жанру"><button type="button" id="radioGenreSearchBtn" class="small-action">Найти жанр</button></div><div class="radio-stations" id="radioStations"><p class="muted">Выбери жанр или введи свой в поиске.</p></div><div class="radio-player" id="radioPlayer" hidden><div class="radio-player-main"><div class="radio-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="radio-player-info"><small>СЕЙЧАС В ЭФИРЕ</small><b id="radioNowPlaying">Радиостанция</b><span id="radioStatus">Готово к воспроизведению</span><small class="radio-track-info" id="radioTrackInfo">Информация о треке появится, если станция её передаёт.</small></div><div class="radio-player-controls"><button type="button" id="radioPlay" aria-label="Воспроизвести">▶</button><button type="button" id="radioStop" aria-label="Остановить">■</button></div></div><label class="radio-volume"><span>Громкость радио</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="65"><output class="volume-value" id="radioVolumeValue">65%</output></label></div><audio id="radioAudio" preload="none"></audio><small class="radio-source-note">Потоки предоставляются сторонними интернет-радиостанциями через открытый каталог Radio Browser.</small></div>
-      <button type="button" class="setting-card setting-card-action" id="openActivityHistory"><b>📊 История активности</b><p class="muted">Покупки, списания, начисления, выигрыши, обмены и аукционы.</p><span class="setting-card-arrow">Открыть историю →</span></button>
-      <div class="setting-card"><b>Аватар профиля</b><p class="muted">Загрузи PNG, JPG или WEBP до 400 КБ.</p><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="small-action" id="uploadAvatar">Сохранить аватар</button><p class="muted" id="avatarStatus"></p></div>
-      <div class="setting-card"><b>Промокод</b><p class="muted">Введи код, чтобы получить награду GOLD.</p><div class="admin-search"><input id="promoCodeInput" maxlength="40" placeholder="ПРОМОКОД"><button class="small-action" id="redeemPromo">Активировать</button></div><p class="muted" id="promoStatus"></p></div>
-      <div class="setting-card danger-zone"><b>Удаление аккаунта</b><p class="muted">Профиль будет скрыт, но прогресс и баланс сохранятся. Восстановить аккаунт сможет только владелец.</p><button class="small-action danger" id="deleteAccount">Удалить аккаунт</button></div>
+      <div class="settings-panel" data-settings-panel="general">
+        <div class="setting-card"><b>Оформление сезона</b><p class="muted">Выбирай тему вручную — она не зависит от погоды и календаря.</p>
+          <div class="season-grid">
+            <button class="season-choice" data-theme="default">🎨<span>Обычная</span></button>
+            <button class="season-choice" data-theme="winter">❄️<span>Зима</span></button>
+            <button class="season-choice" data-theme="spring">🌸<span>Весна</span></button>
+            <button class="season-choice" data-theme="summer">☀️<span>Лето</span></button>
+            <button class="season-choice" data-theme="autumn">🍂<span>Осень</span></button>
+          </div>
+        </div>
+        <div class="setting-card"><b>Аватар профиля</b><p class="muted">Загрузи PNG, JPG или WEBP до 400 КБ. Можно также экипировать аватар из рынка.</p><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="small-action" id="uploadAvatar">Сохранить аватар</button><p class="muted" id="avatarStatus"></p></div>
+        <button type="button" class="setting-card setting-card-action" id="openActivityHistory"><b>📊 История активности</b><p class="muted">Покупки, списания, начисления, выигрыши, обмены и аукционы.</p><span class="setting-card-arrow">Открыть историю →</span></button>
+        <div class="setting-card motion-setting-card"><b>Плавность интерфейса</b><p class="muted">Отключи плавные переходы, движения фона и игровые анимации, если хочешь более быстрый и спокойный интерфейс.</p><label class="sound-toggle"><input id="reduceMotionEnabled" type="checkbox"> Отключить плавные анимации</label></div>
+      </div>
+      <div class="settings-panel" data-settings-panel="audio" hidden>
+        <div class="setting-card"><b>Звуки интерфейса</b><p class="muted">Звуки нажатий, переключения вкладок, покупок и экипировки.</p><label class="sound-toggle"><input id="soundEnabled" type="checkbox" checked> Включить звуки</label><label class="sound-volume"><span>Громкость</span><input id="soundVolume" type="range" min="0" max="100" step="1" value="35"><output class="volume-value" id="soundVolumeValue">35%</output></label></div>
+        <div class="setting-card radio-setting-card"><b>📻 Музыкальное радио</b><p class="muted">Выбери жанр и запускай прямой эфир — музыка продолжит играть при переходе между экранами.</p><div class="radio-genres" id="radioGenres"><button type="button" class="radio-genre active" data-radio-genre="hardcore"><span>⚡</span><b>UPTEMPO/HARDCORE</b><small>Общий раздел: Uptempo, Hardcore, Gabber, Terror и Speedcore</small></button><button type="button" class="radio-genre" data-radio-genre="jumpstyle"><span>🔊</span><b>JUMPSTYLE / HARDSTYLE</b><small>Jumpstyle, Hardstyle и Frenchcore</small></button><button type="button" class="radio-genre" data-radio-genre="phonk"><span>🏁</span><b>PHONK</b><small>Разные направления Phonk: House, Aggressive, Hard и Drift</small></button></div><div class="radio-search"><input id="radioGenreSearch" type="search" maxlength="48" placeholder="Например: hard techno, trance, drum and bass" aria-label="Поиск радиостанций по жанру"><button type="button" id="radioGenreSearchBtn" class="small-action">Найти жанр</button></div><div class="radio-stations" id="radioStations"><p class="muted">Выбери жанр или введи свой в поиске.</p></div><div class="radio-player" id="radioPlayer" hidden><div class="radio-player-main"><div class="radio-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="radio-player-info"><small>СЕЙЧАС В ЭФИРЕ</small><b id="radioNowPlaying">Радиостанция</b><span id="radioStatus">Готово к воспроизведению</span><small class="radio-track-info" id="radioTrackInfo">Информация о треке появится, если станция её передаёт.</small></div><div class="radio-player-controls"><button type="button" id="radioPlay" aria-label="Воспроизвести">▶</button><button type="button" id="radioStop" aria-label="Остановить">■</button></div></div><label class="radio-volume"><span>Громкость радио</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="65"><output class="volume-value" id="radioVolumeValue">65%</output></label></div><audio id="radioAudio" preload="none"></audio><small class="radio-source-note">Потоки предоставляются сторонними интернет-радиостанциями через открытый каталог Radio Browser.</small></div>
+      </div>
+      <div class="settings-panel" data-settings-panel="account" hidden>
+        <div class="setting-card"><b>Промокод</b><p class="muted">Введи код, чтобы получить награду GOLD.</p><div class="admin-search"><input id="promoCodeInput" maxlength="40" placeholder="ПРОМОКОД"><button class="small-action" id="redeemPromo">Активировать</button></div><p class="muted" id="promoStatus"></p></div>
+        <div class="setting-card danger-zone"><b>Удаление аккаунта</b><p class="muted">Профиль будет скрыт, но прогресс и баланс сохранятся. Восстановить аккаунт сможет только владелец.</p><button class="small-action danger" id="deleteAccount">Удалить аккаунт</button></div>
+      </div>
     </section>
 
-    
     <section class="section" data-screen="activity"><button type="button" class="small-action" id="activityBack">← Назад в настройки</button><div class="section-heading"><h2>📊 История активности</h2><span class="live-tag">ИСТОРИЯ</span></div><div class="market-filter-row" id="activityFilters"><button class="market-filter active" data-activity-filter="all">Всё</button><button class="market-filter" data-activity-filter="purchases">Покупки</button><button class="market-filter" data-activity-filter="spending">Траты</button><button class="market-filter" data-activity-filter="wins">Выигрыши</button><button class="market-filter" data-activity-filter="losses">Проигрыши</button><button class="market-filter" data-activity-filter="credits">Начисления</button><button class="market-filter" data-activity-filter="trades">Обмены</button><button class="market-filter" data-activity-filter="auction">Аукцион</button></div><div class="admin-form-grid"><label>С даты<input type="date" id="activityFrom"></label><label>По дату<input type="date" id="activityTo"></label></div><button class="small-action" id="refreshActivity">Применить фильтр</button><div id="activityList" class="history-list"><p class="muted">Здесь будет история операций.</p></div></section>
 
     <section class="section admin-screen" data-screen="admin">
@@ -255,13 +272,14 @@
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
-          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Старый тип: аватар</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="nickname_font">Шрифт ника</option><option value="nickname_effect">Эффект ника</option><option value="decoration">Украшение аватара</option><option value="prefix">Префикс (символ + значение)</option></select></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Кастомный аватар</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="nickname_font">Шрифт ника</option><option value="nickname_effect">Эффект ника</option><option value="decoration">Украшение аватара</option><option value="prefix">Префикс (символ + значение)</option></select></label>
           <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Шрифт: default/serif/rounded/mono/display; эффект: gold/fire/ice/neon/rainbow"></label>
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
-        <label class="admin-check"><input id="admItemAuctionable" type="checkbox"> Разрешить аукцион (ценные предметы)</label>
-        <label class="admin-check"><input id="admItemTradable" type="checkbox"> Разрешить обмены</label>
+        <label class="admin-check"><input id="admItemAuctionable" type="checkbox" checked> Разрешить аукцион</label>
+        <label class="admin-check"><input id="admItemTradable" type="checkbox" checked> Разрешить обмены</label>
+        <p class="muted">Для кастомного аватара добавь прямую ссылку на изображение. Предметы разрешены для обмена и аукциона по умолчанию — это можно отключить ниже.</p>
         <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
         <div id="admMarketList" class="history-list"><p class="muted">Загрузка рынка…</p></div>
       </div>
@@ -292,7 +310,7 @@
     <button class="nav-item" data-tab="players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3.5 5"/></svg><small>Игроки</small></button>
     <button class="nav-item" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><small>Чат</small></button>
     <button class="nav-item" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Профиль</small></button>
-    <button class="nav-item" data-tab="achievements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><small>Задания</small></button>
+    <button class="nav-item" data-tab="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M4 3h16v18H4z"/></svg><small>Задания</small></button>
     <button class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4a7 7 0 0 1 0 1.8Z"/></svg><small>Настройки</small></button>
   </nav><footer>TOKYONIX CASINO <span>•</span> PLAY. WIN. STYLE.</footer>
-</div><script src="/static/app.js?v=tokyonix-final-audit-20261213-1"></script></body></html>
+</div><script src="/static/app.js?v=tokyonix-market-tasks-20261213-1"></script></body></html>
