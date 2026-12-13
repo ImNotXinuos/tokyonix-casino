@@ -408,7 +408,7 @@
 .case-reel-window:before,.case-reel-window:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:38px;pointer-events:none}
 .case-reel-window:before{left:0;background:linear-gradient(90deg,#080a0c,transparent)}
 .case-reel-window:after{right:0;background:linear-gradient(270deg,#080a0c,transparent)}
-.case-reel-track{display:flex;align-items:center;gap:9px;width:max-content;height:100%;padding:0 12px;animation:case-reel-roll 4.8s cubic-bezier(.12,.72,.16,1) infinite;will-change:transform}
+.case-reel-track{display:flex;align-items:center;gap:9px;width:max-content;height:100%;padding:0 12px;animation:case-reel-roll 2.4s cubic-bezier(.08,.72,.18,1) forwards;will-change:transform}
 .case-reel-item{display:flex;flex:0 0 104px;height:108px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px;border:1px solid #ffffff20;border-radius:11px;background:linear-gradient(145deg,#23252a,#111316);text-align:center}
 .case-reel-item img{width:48px;height:48px;object-fit:contain}.case-reel-item>span{display:grid;place-items:center;width:48px;height:48px;border-radius:10px;background:#ffffff0b;color:#d9bd7a;font-size:22px}
 .case-reel-item b{display:-webkit-box;overflow:hidden;width:100%;color:#f4efdf;font-size:9px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -418,7 +418,7 @@
 .case-reel-pointer:before{top:0;border-top:8px solid #f4d98e}.case-reel-pointer:after{bottom:0;border-bottom:8px solid #f4d98e}
 .case-opening-status{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:#bda76e;font-size:8px;font-weight:900;letter-spacing:1.6px}
 .case-opening-status i{width:6px;height:6px;border-radius:50%;background:#e8c66f;box-shadow:0 0 10px #e8c66f;animation:case-status-pulse .8s ease-in-out infinite alternate}
-@keyframes case-reel-roll{0%{transform:translateX(0)}100%{transform:translateX(-33.333%)}}
+@keyframes case-reel-roll{0%{transform:translateX(0)}72%{transform:translateX(-28%)}88%{transform:translateX(-32.5%)}100%{transform:translateX(-33.333%)}}
 @keyframes case-status-pulse{to{opacity:.3;transform:scale(.7)}}
 .market-tabs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:17px 0}
 .market-maintenance{display:flex;flex-direction:column;align-items:center;gap:11px;margin:20px 0;padding:27px 22px;border:1px solid #c5a35b55;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#a37b3225,transparent 65%),linear-gradient(145deg,#1a1b1b,#101215);text-align:center;box-shadow:inset 0 1px #fff2,0 16px 38px #0005}
