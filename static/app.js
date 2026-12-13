@@ -873,9 +873,22 @@ function hideLaunchSplash(){
 }
 
 
+function showAppLockScreen(){
+  const lock=$("appLockScreen"),shell=document.querySelector(".app-shell");
+  if(lock)lock.hidden=false;
+  if(shell)shell.hidden=true;
+  $("launchSplash")?.remove();
+}
+async function checkAppLockStatus(){
+  if(!initData)return;
+  try{const state=await requestApiNetwork("/api/app-status",{});if(state.locked)showAppLockScreen();}
+  catch{}
+}
+
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
+  window.setInterval(checkAppLockStatus,12000);
   restoreAppCache();
   setBusy(true);
   try {
@@ -898,8 +911,11 @@ async function boot() {
     // Other sections fetch their data when the player opens them.
     await Promise.all([loadProfileFeatures(),loadDailyShowcase()]);
     saveAppCache();
-  } catch(e) { $("status").textContent=e.message; }
-  finally { hideLaunchSplash(); }
+  } catch(e) {
+    if(String(e.message||"").startsWith("APP_LOCKED:"))showAppLockScreen();
+    else $("status").textContent=e.message;
+  }
+  finally { if(!$("appLockScreen")?.hidden) $("launchSplash")?.remove(); else hideLaunchSplash(); }
 }
 const CRASH_GROWTH_RATE = 0.12;
 let crashAnchor = null;
@@ -1491,47 +1507,6 @@ $("gameBetAmount").addEventListener("change",()=>{$("gameBetAmount").value=Math.
 document.querySelectorAll("[data-game-bet]").forEach(button=>button.addEventListener("click",()=>{$("gameBetAmount").value=button.dataset.gameBet;updateGameOddsPreview();}));
 selectGame("roulette",false);boot();
 let activeScreen = "";
-// Reusable single-card echo: no repeated subtree cloning during scrolling.
-let marketGhostOverlay=null,marketGhostElement=null,marketGhostAnimation=null,marketGhostLastY=0,marketGhostLastTime=0,marketGhostLastTarget=null,marketGhostLastFrame=0;
-function clearMarketGhostTrail(){
-  if(marketGhostAnimation){marketGhostAnimation.cancel();marketGhostAnimation=null;}
-  marketGhostOverlay?.remove();marketGhostOverlay=null;marketGhostElement=null;marketGhostLastFrame=0;marketGhostLastTarget=null;
-}
-function getMarketGhostCard(host,viewportHeight){
-  const cards=host.querySelectorAll(".market-item");
-  for(let i=0;i<Math.min(cards.length,5);i++){const card=cards[i],rect=card.getBoundingClientRect();if(rect.bottom>0&&rect.top<viewportHeight&&rect.width>0&&rect.height>0)return {card,rect};}
-  return null;
-}
-function prepareMarketGhost(card){
-  if(marketGhostElement)return;
-  marketGhostOverlay=document.createElement("div");marketGhostOverlay.setAttribute("aria-hidden","true");
-  marketGhostOverlay.style.cssText="position:fixed;inset:0;z-index:10;overflow:hidden;pointer-events:none;contain:strict;";
-  marketGhostElement=card.cloneNode(true);marketGhostElement.removeAttribute("id");marketGhostElement.setAttribute("aria-hidden","true");
-  marketGhostElement.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
-  marketGhostElement.querySelectorAll("button,a,input,select,textarea,.market-preview-slot").forEach(node=>node.remove());
-  marketGhostElement.style.cssText="position:fixed!important;display:flex!important;visibility:visible!important;margin:0!important;pointer-events:none!important;opacity:0;z-index:1;box-shadow:none!important;will-change:transform,opacity;";
-  marketGhostOverlay.appendChild(marketGhostElement);document.body.appendChild(marketGhostOverlay);
-}
-function handleMarketGhostScroll(event){
-  if(activeScreen!=="market"||document.hidden||userReducedMotion)return;
-  const host=$("marketItems");if(!host)return;
-  const target=event.target===document?document.scrollingElement:event.target;
-  const isDocumentTarget=target===document.scrollingElement||target===document.documentElement||target===document.body;
-  if(!isDocumentTarget&&!(target instanceof Element&&(target.contains(host)||host.contains(target))))return;
-  const y=isDocumentTarget?window.scrollY:Number(target.scrollTop||0),now=performance.now();
-  if(target!==marketGhostLastTarget){marketGhostLastTarget=target;marketGhostLastY=y;marketGhostLastTime=now;return;}
-  const delta=y-marketGhostLastY;marketGhostLastY=y;marketGhostLastTime=now;if(!delta||now-marketGhostLastFrame<90)return;
-  marketGhostLastFrame=now;
-  const visible=getMarketGhostCard(host,window.innerHeight||document.documentElement.clientHeight);if(!visible)return;
-  prepareMarketGhost(visible.card);
-  const rect=visible.rect,direction=delta>0?1:-1;
-  marketGhostElement.style.left=rect.left+"px";marketGhostElement.style.top=rect.top+"px";marketGhostElement.style.width=rect.width+"px";marketGhostElement.style.height=rect.height+"px";
-  if(marketGhostAnimation)marketGhostAnimation.cancel();
-  const start=direction*5,end=direction*22;
-  marketGhostAnimation=marketGhostElement.animate([{transform:"translate3d(0,"+start+"px,0)",opacity:.13},{transform:"translate3d(0,"+end+"px,0)",opacity:0}],{duration:170,easing:"ease-out",fill:"forwards"});
-}
-document.addEventListener("scroll",handleMarketGhostScroll,{passive:true,capture:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMarketGhostTrail();else{marketGhostLastTarget=null;marketGhostLastY=window.scrollY;marketGhostLastTime=performance.now();}});
 let screenTransitionToken=0;
 let screenMotionDirection=1;
 const screenElements=[...document.querySelectorAll("[data-screen]")];
@@ -1601,8 +1576,6 @@ function setScreen(screen) {
   }
 
   activeScreen=screen;
-  if(screen!=="market")clearMarketGhostTrail();
-  marketGhostLastTarget=null;marketGhostLastY=window.scrollY;marketGhostLastTime=performance.now();
   document.body.classList.toggle("profile-scroll-mode",screen==="profile"||screen==="player-profile");
   if(!sameScreen)window.scrollTo({top:0,behavior:"instant"});
   if(screen==="profile"||screen==="home"){
@@ -1846,8 +1819,31 @@ async function loadAdminSettings(){
     const d=await api("/api/admin/settings");const s=d.settings;
     $("admDailyReward").value=s.daily_reward||1000;$("admMinBet").value=s.min_bet||10;
     $("admMaxBet").value=s.max_bet||1000000000;$("admStarsRate").value=s.stars_rate||10000;
+    renderAdminAppLock(String(s.app_locked||"false").toLowerCase()==="true");
   }catch(e){adminMessage(e.message,true);}
 }
+function renderAdminAppLock(enabled){
+  const button=$("admAppLockToggle"),status=$("admAppLockStatus");
+  if(!button||!status)return;
+  button.dataset.enabled=enabled?"1":"0";
+  button.textContent=enabled?"🔓 ВЫКЛЮЧИТЬ БЛОКИРОВКУ":"🔒 ВКЛЮЧИТЬ БЛОКИРОВКУ";
+  button.classList.toggle("danger",!enabled);button.classList.toggle("success",enabled);
+  status.textContent=enabled?"Приложение закрыто для всех игроков. Только владелец может открыть его снова.":"Приложение открыто. Игроки могут входить как обычно.";
+}
+async function toggleAdminAppLock(){
+  const button=$("admAppLockToggle"),enabled=button?.dataset.enabled==="1";
+  const next=!enabled;
+  const prompt=next?"Включить блокировку для всех игроков? Текущие игроки будут закрыты в течение 12 секунд.":"Выключить блокировку и снова открыть приложение всем игрокам?";
+  if(!confirm(prompt))return;
+  button.disabled=true;
+  try{
+    const result=await api("/api/admin/app-lock",{save:true,enabled:next});
+    renderAdminAppLock(!!result.enabled);
+    adminMessage(result.enabled?"Блокировка приложения включена.":"Блокировка приложения выключена.",false,true);
+  }catch(e){adminMessage(e.message,true);}
+  finally{button.disabled=false;}
+}
+
 async function saveAdminSettings(){
   const button=$("admSaveSettings"),original=button.textContent;
   button.disabled=true;button.textContent="СОХРАНЯЕМ…";
@@ -1998,6 +1994,7 @@ $("admResetAll").addEventListener("click",async()=>{
   }catch(e){adminMessage(e.message,true);}
 });
 $("admSaveSettings").addEventListener("click",saveAdminSettings);
+$("admAppLockToggle").addEventListener("click",toggleAdminAppLock);
 $("admSaveItem").addEventListener("click",saveAdminItem);
 $("admNewItem").addEventListener("click",resetAdminItem);
 $("admSendBroadcast").addEventListener("click",sendAdminBroadcast);
