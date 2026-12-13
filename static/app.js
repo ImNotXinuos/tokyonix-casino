@@ -1560,12 +1560,37 @@ function setScreen(screen) {
 
   activeScreen=screen;
   document.body.classList.toggle("profile-scroll-mode",screen==="profile"||screen==="player-profile");
+  document.body.classList.remove("profile-scroll-blur");
+
   if(!sameScreen)window.scrollTo({top:0,behavior:"instant"});
   if(screen==="profile"||screen==="home"){
     apiCacheRefreshBypass.add("/api/profile/stats");
     void loadProfileFeatures();
   }
 }
+
+// Low-cost profile scroll blur: one class toggle per animation frame, no per-frame style writes.
+(function initProfileScrollBlur(){
+  let frame=0, releaseTimer=0;
+  const clear=()=>{
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    if(releaseTimer){clearTimeout(releaseTimer);releaseTimer=0;}
+    document.body.classList.remove("profile-scroll-blur");
+  };
+  window.addEventListener("scroll",()=>{
+    if(!document.body.classList.contains("profile-scroll-mode")||userReducedMotion)return;
+    if(!frame)frame=requestAnimationFrame(()=>{
+      frame=0;
+      document.body.classList.add("profile-scroll-blur");
+      if(releaseTimer)clearTimeout(releaseTimer);
+      releaseTimer=window.setTimeout(()=>{
+        releaseTimer=0;
+        document.body.classList.remove("profile-scroll-blur");
+      },115);
+    });
+  },{passive:true});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clear();});
+})();
 document.addEventListener("tokyonix:api-cache-updated",event=>{
   const path=event.detail?.path;
   const refreshers={
