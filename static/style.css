@@ -2584,13 +2584,13 @@ html body[data-season] button:disabled{
   font-weight:850;letter-spacing:.15px;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease!important;
   background-image:none!important;
 }
-.season-grid>.season-choice[data-theme="default"]{background:linear-gradient(145deg,#454052,#171522)!important;border-color:#9387a8!important;color:#f5efff!important}
-.season-grid>.season-choice[data-theme="winter"]{background:linear-gradient(145deg,#bcecff,#367da8 58%,#15334c)!important;border-color:#a9eaff!important;color:#082338!important}
-.season-grid>.season-choice[data-theme="spring"]{background:linear-gradient(145deg,#ffe1ed,#e9b5cf 52%,#a7c99a)!important;border-color:#f6c6df!important;color:#55364b!important}
-.season-grid>.season-choice[data-theme="summer"]{background:linear-gradient(145deg,#fff0a8,#f2b94d 48%,#20aeb0)!important;border-color:#ffe08a!important;color:#174044!important}
-.season-grid>.season-choice[data-theme="autumn"]{background:linear-gradient(145deg,#e9c18a,#a96b43 55%,#526448)!important;border-color:#d9a875!important;color:#fff4df!important}
-.season-grid>.season-choice.selected{outline:2px solid #fff!important;outline-offset:2px;filter:brightness(1.12) saturate(1.08)!important;box-shadow:0 0 0 3px #ffffff22,0 7px 18px #0007!important;transform:translateY(-1px)}
-.season-grid>.season-choice:active{transform:scale(.98)!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="default"]{background:linear-gradient(145deg,#454052,#171522)!important;border-color:#9387a8!important;color:#f5efff!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="winter"]{background:linear-gradient(145deg,#bcecff,#367da8 58%,#15334c)!important;border-color:#a9eaff!important;color:#082338!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="spring"]{background:linear-gradient(145deg,#ffe1ed,#e9b5cf 52%,#a7c99a)!important;border-color:#f6c6df!important;color:#55364b!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="summer"]{background:linear-gradient(145deg,#fff0a8,#f2b94d 48%,#20aeb0)!important;border-color:#ffe08a!important;color:#174044!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="autumn"]{background:linear-gradient(145deg,#e9c18a,#a96b43 55%,#526448)!important;border-color:#d9a875!important;color:#fff4df!important}
+html body[data-season] .season-grid > button.season-choice.selected{outline:2px solid #fff!important;outline-offset:2px;filter:brightness(1.12) saturate(1.08)!important;box-shadow:0 0 0 3px #ffffff22,0 7px 18px #0007!important;transform:translateY(-1px)}
+html body[data-season] .season-grid > button.season-choice:active{transform:scale(.98)!important}
 @media(max-width:360px){.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
 /* AUTUMN REDESIGN — warm woodland palette, sage accents and clean contrast. */
