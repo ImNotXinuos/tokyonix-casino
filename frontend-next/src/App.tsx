@@ -5,8 +5,9 @@ import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
 const screens = ['Главная', 'Игры', 'Задания', 'Профиль', 'Рынок'] as const;
-type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
+type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка' | 'Настройки';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
+type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
@@ -19,6 +20,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
   const [blur, setBlur] = useState(true);
   const [particles, setParticles] = useState(true);
+  const [theme, setTheme] = useState<ThemeKey>(() => { try { return (localStorage.getItem('tokyonix-next-theme') as ThemeKey) || 'default'; } catch { return 'default'; } });
   const [fps, setFps] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
@@ -116,6 +118,7 @@ export default function App() {
     finally { setMarketBusy(false); }
   }, []);
   useEffect(() => { void loadAccount(); }, [loadAccount]);
+  useEffect(() => { try { localStorage.setItem('tokyonix-next-theme', theme); } catch { /* storage may be unavailable in Telegram WebView */ } }, [theme]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') void refreshMarket(); }, [screen, loadState, refreshMarket]);
   const refreshProgress = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
@@ -329,7 +332,7 @@ export default function App() {
   const stats = profile?.stats;
   const recent = transactions.slice(0, 6);
 
-  return <main className="app-shell">
+  return <main className={'app-shell theme-' + theme}>
     <ScrollMotionBlur enabled={blur} />
     <MotionStage enabled={blur && particles} />
     <header className="topbar">
@@ -353,6 +356,10 @@ export default function App() {
             <button className="quick-card" onClick={() => setScreen('Профиль')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
             <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
             <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
+          </div>
+          <div className="section-title"><span>Настройки</span><small>PERSONALIZATION</small></div>
+          <div className="quick-grid">
+            <button className="quick-card" onClick={()=>setScreen('Настройки')}><span>⚙</span><b>Настройки</b><small>Темы и эффекты</small></button>
           </div>
           <div className="section-title"><span>Сообщество</span><small>PLAYERS & CHAT</small></div>
           <div className="quick-grid">
@@ -426,6 +433,17 @@ export default function App() {
             <div className="admin-checks"><label><input type="checkbox" checked={!!adminEdit.vip} onChange={e=>setAdminEdit(v=>({...v,vip:e.target.checked}))}/> VIP</label><label><input type="checkbox" checked={!!adminEdit.banned} onChange={e=>setAdminEdit(v=>({...v,banned:e.target.checked}))}/> Заблокирован</label></div>
             <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPlayer()}>Сохранить изменения</button>
           </div>}
+        </>}
+        {screen === 'Настройки' && <>
+          <p className="lead">Выбирай сезон оформления и настраивай визуальные эффекты NEXT. Выбор сохраняется на этом устройстве.</p>
+          <div className="section-title"><span>Сезон оформления</span><small>MANUAL THEME</small></div>
+          <div className="theme-grid">
+            {([['default','Классическая','Тёмная базовая тема','◈'],['winter','Зима','Холодные ледяные оттенки','❄'],['spring','Весна','Свежие зелёные акценты','❀'],['summer','Лето','Тёплые яркие цвета','☀'],['autumn','Осень','Тёплые медные оттенки','🍂']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
+          </div>
+          <div className="section-title"><span>Производительность и эффекты</span><small>DEVICE SETTINGS</small></div>
+          <div className="setting-row"><div><b>Motion Blur</b><small>Лёгкий направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
+          <div className="setting-row"><div><b>GPU-сцена</b><small>Фоновая Pixi-анимация</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
+          <div className="notice"><b>Совет для слабых телефонов:</b> отключи GPU-сцену и Motion Blur, если хочешь снизить нагрузку. Игровая логика и серверные данные от этих настроек не зависят.</div>
         </>}
         {screen === 'Профиль' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
