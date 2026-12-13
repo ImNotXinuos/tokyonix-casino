@@ -303,7 +303,7 @@ async def init_db():
             SELECT au.telegram_id,mi.id FROM admin_users au CROSS JOIN market_items mi
             WHERE mi.name='Префикс · Администратор' ON CONFLICT DO NOTHING""")
         await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1)
-            WHERE telegram_id IN (SELECT telegram_id FROM admin_users) AND profile_prefix_item_id IS NULL""")
+            WHERE telegram_id IN (SELECT telegram_id FROM admin_users)""")
         await db.execute("UPDATE market_items SET enabled=FALSE WHERE item_type IN ('avatar','decoration')")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
@@ -1158,6 +1158,13 @@ async def profile_stats(request: Request):
             if developer_prefix_id:
                 await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,developer_prefix_id)
                 await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",developer_prefix_id,telegram_id)
+        else:
+            is_admin_role = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",telegram_id)
+            if is_admin_role:
+                admin_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
+                if admin_prefix_id:
+                    await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,admin_prefix_id)
+                    await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",admin_prefix_id,telegram_id)
         player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at, mi.effect_value AS prefix_value,mi.description AS prefix_description, deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id) WHERE p.telegram_id=$1""", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
@@ -1907,6 +1914,14 @@ async def inventory_equip(request: Request):
             await db.execute("UPDATE players SET nickname_color=$1,profile_nickname_effect='' WHERE telegram_id=$2",item["effect_value"],telegram_id)
             return {"success":True,"message":"Цвет ника установлен"}
         if item["item_type"]=="prefix":
+            if str(telegram_id) == OWNER_TELEGRAM_ID:
+                required_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1")
+                if required_prefix_id and item_id != int(required_prefix_id):
+                    raise HTTPException(403,"Префикс разработчика является постоянным")
+            elif await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",telegram_id):
+                required_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
+                if required_prefix_id and item_id != int(required_prefix_id):
+                    raise HTTPException(403,"Префикс администратора закреплён за ролью")
             await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",item_id,telegram_id)
             return {"success":True,"message":"Префикс установлен рядом с ником"}
         column=columns.get(item["item_type"])
