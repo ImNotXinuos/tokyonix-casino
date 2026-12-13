@@ -2159,7 +2159,7 @@ async def cases_list(request: Request):
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"],"art_key":value["art_key"],
-        "image_url":"/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
+        "image_url":"/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
         "items_count":len(case_contents[key]),"contents":case_contents[key]} for key,value in definitions.items()],
@@ -2179,6 +2179,11 @@ async def case_open(request: Request):
         raise HTTPException(400,"Не указан идентификатор открытия")
     async with pool.acquire() as db:
         async with db.transaction():
+            previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
+            if previous:
+                if int(previous["telegram_id"]) != int(telegram_id):
+                    raise HTTPException(409,"Идентификатор открытия уже использован")
+                return jsonb_object(previous["result_json"])
             definitions = await load_case_definitions(db)
             definition = definitions.get(case_id)
             if not definition or not definition.get("enabled") or int(definition.get("price",0)) <= 0:
@@ -2187,7 +2192,6 @@ async def case_open(request: Request):
                 raise HTTPException(503,"Некорректный шанс выпадения ножей.")
             if sum(int(v) for v in definition.get("odds",{}).values()) + int(definition.get("knife_weight",0)) != 10000:
                 raise HTTPException(503,"Шансы кейса ещё не настроены на 100%.")
-            previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
             if previous:
                 if int(previous["telegram_id"]) != int(telegram_id):
                     raise HTTPException(409,"Идентификатор открытия уже использован")
