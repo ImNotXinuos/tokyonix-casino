@@ -1493,7 +1493,6 @@ selectGame("roulette",false);boot();
 let activeScreen = "";
 // Experimental directional scroll blur, restricted to the market catalogue.
 const marketMotionKernel=$("marketMotionKernel");
-const marketMotionGaussian=$("marketMotionGaussian");
 let marketBlurLastY=0;
 let marketBlurLastTime=0;
 let marketBlurLastTarget=null;
@@ -1512,7 +1511,7 @@ function clearMarketMotionBlur(){
 function animateMarketMotionBlur(){
   marketBlurFrame=0;
   const host=$("marketItems");
-  if(activeScreen!=="market"||document.hidden||userReducedMotion||!host||!marketMotionKernel||!marketMotionGaussian){
+  if(activeScreen!=="market"||document.hidden||userReducedMotion||!host||!marketMotionKernel){
     clearMarketMotionBlur();
     return;
   }
@@ -1520,20 +1519,20 @@ function animateMarketMotionBlur(){
   if(marketBlurTarget<.045)marketBlurTarget=0;
   marketBlurCurrent+=(marketBlurTarget-marketBlurCurrent)*.42;
   if(marketBlurCurrent>.06){
-    const strength=Math.min(4.5,marketBlurCurrent);
-    const radius=Math.min(4.8,1.8+strength*1.05);
-    const shift=marketBlurDirection*Math.min(2.2,.35+strength*.42);
+    const strength=Math.min(5,marketBlurCurrent);
+    const shift=marketBlurDirection*Math.min(3.1,.8+strength*.46);
+    const sigma=.72+strength*.12;
     const weights=[];
     let total=0;
     for(let i=-5;i<=5;i++){
-      const weight=Math.max(0,radius+.8-Math.abs(i-shift));
+      const distance=(i-shift)/sigma;
+      const weight=Math.exp(-.5*distance*distance);
       weights.push(weight);
       total+=weight;
     }
-    marketMotionKernel.setAttribute("kernelMatrix",weights.map(value=>(value/total).toFixed(5)).join(" "));
-    marketMotionGaussian.setAttribute("stdDeviation","0 "+Math.min(2.6,.65+strength*.38).toFixed(2));
-    const softness=Math.min(1.65,.85+strength*.18);
-    host.style.filter="blur("+softness.toFixed(2)+"px) url(#marketMotionBlur)";
+    marketMotionKernel.setAttribute("kernelMatrix",weights.map(value=>(value/total).toFixed(6)).join(" "));
+    // One-dimensional 11-tap convolution: vertical directional smear only.
+    host.style.filter="url(#marketMotionBlur)";
   }else{
     host.style.removeProperty("filter");
   }
@@ -1565,7 +1564,7 @@ function handleMarketScroll(event){
   if(!delta)return;
   marketBlurDirection=delta>0?1:-1;
   const speed=Math.abs(delta)/elapsed;
-  marketBlurTarget=Math.max(marketBlurTarget,Math.min(4.5,Math.max(1.2,speed*2.4)));
+  marketBlurTarget=Math.max(marketBlurTarget,Math.min(5,Math.max(1.4,speed*2.8)));
   if(!marketBlurFrame)marketBlurFrame=requestAnimationFrame(animateMarketMotionBlur);
 }
 document.addEventListener("scroll",handleMarketScroll,{passive:true,capture:true});
