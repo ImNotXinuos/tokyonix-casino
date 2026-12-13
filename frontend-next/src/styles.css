@@ -459,3 +459,146 @@
 @media(max-width:360px){.collection-grid{grid-template-columns:1fr}.collection-art{min-height:130px}}
 
 .admin-catalog-hint{margin:8px 0 14px;color:#a6a2b9;font-size:11px;line-height:1.6}
+
+
+/* Desktop experience: spacious layout, readable panels and a stable navigation dock. */
+@media (min-width: 900px) {
+  html, body, #root { min-height: 100%; }
+  body { overflow-x: clip; }
+  .app-shell {
+    min-height: 100vh;
+    overflow-x: clip;
+    overflow-y: visible;
+    padding: 30px clamp(28px, 5vw, 84px) 150px;
+  }
+  .topbar, footer { width: 100%; max-width: 1280px; }
+  .topbar { margin: 0 auto 54px; }
+  .screen-content { width: 100%; max-width: 1280px; }
+  .screen-content > .eyebrow { margin-bottom: 14px; }
+  h1 { margin: 18px 0 20px; font-size: clamp(52px, 5vw, 76px); }
+  .lead { max-width: 760px; font-size: 15px; line-height: 1.75; }
+  .balance-card { min-height: 178px; margin: 34px 0 34px; padding: 30px 34px; }
+  .balance-card strong { font-size: 46px; }
+  .balance-orb { width: 76px; height: 76px; font-size: 31px; }
+  .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .quick-card { min-height: 142px; padding: 19px; }
+  .quick-card b { font-size: 14px; }
+  .quick-card small { font-size: 11px; line-height: 1.55; }
+  .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .stats-grid > div { padding: 17px; }
+  .stats-grid b { font-size: 20px; }
+  .profile-card { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 18px; padding: 24px; }
+  .profile-avatar { width: 72px; height: 72px; }
+  .profile-identity b { font-size: 18px; }
+  .profile-balance strong { font-size: 30px; }
+  .case-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .case-card { min-height: 260px; gap: 12px; padding: 20px 16px; }
+  .case-card-art { height: 142px; }
+  .case-card-art .case-box { transform: scale(1.05) rotate(-7deg); }
+  .case-card-name { font-size: 15px; }
+  .case-card-count { font-size: 11px; }
+  .case-card > strong { font-size: 16px; }
+  .case-hero { grid-template-columns: minmax(0, 1fr) 210px; min-height: 230px; padding: 30px 38px; }
+  .case-hero-art { transform: scale(1.2); }
+  .case-detail { padding: 26px; }
+  .case-item-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .case-item { min-height: 148px; padding: 12px; }
+  .case-item img, .case-item-placeholder { width: 68px; height: 68px; }
+  .case-item > b { font-size: 11px; }
+  .case-item > small { font-size: 9px; }
+  .case-reel-window { height: 156px; }
+  .case-reel-item { flex-basis: 124px; height: 128px; }
+  .case-reel-item img, .case-reel-item > span { width: 58px; height: 58px; }
+  .collection-summary { padding: 20px 24px; }
+  .collection-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .collection-item { padding: 15px; }
+  .collection-art { min-height: 170px; }
+  .collection-art img { height: 170px; }
+  .collection-copy small { font-size: 10px; }
+  .collection-copy b { font-size: 14px; }
+  .collection-copy em { font-size: 11px; }
+  .collection-detail { width: min(100%, 760px); margin: 24px auto 0; padding: 28px; }
+  .collection-detail > img { width: min(100%, 380px); height: 280px; }
+  .market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .market-item-art { height: 176px; }
+  .market-item-info { padding: 16px; gap: 8px; }
+  .market-item-info b { font-size: 14px; }
+  .market-item-info p { font-size: 11px; }
+  .market-action { min-height: 44px; margin: 0 14px 14px; font-size: 12px; }
+  .admin-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .admin-overview > div { padding: 18px; }
+  .admin-overview small { font-size: 11px; }
+  .admin-overview b { font-size: 23px; }
+  .admin-section-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .admin-section-card { min-height: 154px; padding: 20px; }
+  .admin-section-card b { font-size: 14px; }
+  .admin-section-card small { font-size: 11px; line-height: 1.55; }
+  .admin-edit-card { padding: 22px; }
+  .admin-player-list, .leader-list, .transaction-list, .case-history { gap: 10px; }
+  .admin-player, .leader-row, .transaction-row { padding: 16px 18px; }
+  .leader-row { min-height: 76px; }
+  .leader-name b, .transaction-row b { font-size: 13px; }
+  .leader-name small, .transaction-row small { font-size: 10px; }
+  .leader-tabs { gap: 8px; }
+  .leader-tabs button { min-height: 44px; font-size: 12px; }
+  .chat-panel { display: flex; flex-direction: column; min-height: 480px; }
+  .chat-messages { flex: 1; max-height: 62vh; min-height: 320px; padding: 18px; }
+  .chat-message { padding: 14px 16px; }
+  .chat-message p { font-size: 13px; }
+  .chat-compose { padding: 14px; }
+  .chat-compose textarea { min-height: 48px; font-size: 13px; }
+  .chat-compose button { min-width: 110px; font-size: 12px; }
+  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .theme-choice { min-height: 130px; padding: 18px; }
+  .theme-choice b { font-size: 14px; }
+  .theme-choice small { font-size: 11px; }
+  .setting-row { padding: 18px 4px; }
+  .setting-row b { font-size: 14px; }
+  .setting-row small { font-size: 11px; }
+  .settings-tabs, .market-tabs, .market-tabs-two { max-width: 760px; }
+  .bottom-nav {
+    position: fixed;
+    z-index: 80;
+    left: 50%;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 7px;
+    width: min(1180px, calc(100vw - 64px));
+    margin: 0;
+    padding: 9px;
+    transform: translateX(-50%);
+    border: 1px solid #ffffff26;
+    border-radius: 20px;
+    background: #10121feF;
+    box-shadow: 0 16px 50px #000b, inset 0 1px #ffffff12;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+  }
+  .bottom-nav button { display: flex; min-width: 0; min-height: 48px; flex-direction: row; align-items: center; justify-content: center; gap: 9px; padding: 10px 12px; font-size: 12px; white-space: nowrap; }
+  .bottom-nav button .nav-icon { font-size: 17px; }
+  .bottom-nav button small { font-size: 11px; }
+  .radio-dock { bottom: 94px; left: auto; right: 34px; width: min(440px, calc(100vw - 68px)); transform: none; }
+  footer { margin: 54px auto 0; padding-bottom: 8px; }
+  .section-title { margin: 34px 0 17px; font-size: 15px; }
+  .section-title small { font-size: 10px; }
+  .notice { padding: 17px 20px; font-size: 12px; }
+  .state-card, .empty-card { padding: 30px; }
+}
+
+/* Extra-wide monitors use more columns without making text lines excessively long. */
+@media (min-width: 1440px) {
+  .screen-content, .topbar, footer { max-width: 1360px; }
+  .collection-grid, .market-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .admin-section-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .quick-grid { gap: 16px; }
+}
+
+/* Keep navigation usable on compact laptops and narrow desktop windows. */
+@media (min-width: 900px) and (max-width: 1100px) {
+  .app-shell { padding-right: 28px; padding-left: 28px; }
+  .bottom-nav { width: calc(100vw - 32px); gap: 4px; }
+  .bottom-nav button { gap: 5px; padding-right: 5px; padding-left: 5px; }
+  .bottom-nav button small { font-size: 10px; }
+  .collection-grid, .market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
