@@ -7,6 +7,7 @@ import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse,
 const screens = ['Главная', 'Игры', 'Профиль', 'Рынок'] as const;
 type Screen = typeof screens[number];
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
+type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
 const formatDate = (value: string) => {
@@ -23,6 +24,12 @@ export default function App() {
   const [error, setError] = useState('');
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [game, setGame] = useState<GameKey>('slots');
+  const [bet, setBet] = useState('100');
+  const [choice, setChoice] = useState('red');
+  const [gameBusy, setGameBusy] = useState(false);
+  const [gameError, setGameError] = useState('');
+  const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -75,6 +82,23 @@ export default function App() {
   }, [screen, loadState]);
 
   const player = profile?.player;
+  const playGame = async () => {
+    const initData = getTelegramInitData();
+    const amount = Number(bet);
+    if (!initData || !Number.isSafeInteger(amount) || amount <= 0) { setGameError('Укажи корректную ставку в GOLD.'); return; }
+    setGameBusy(true); setGameError(''); setGameResult(null);
+    try {
+      const requestId = 'next-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+      const result = game === 'slots'
+        ? await postApi<Record<string, any>>('/api/slots/play', initData, { bet: amount, requestId })
+        : await postApi<Record<string, any>>('/api/games/play', initData, { game, bet: amount, choice: game === 'blackjack' ? 'play' : choice, requestId });
+      setGameResult(result);
+      if (profile?.player) setProfile({ ...profile, player: { ...profile.player, gold: String(result.balance), xp: result.xp ?? profile.player.xp, level: result.level ?? profile.player.level } });
+      const [freshProfile, history] = await Promise.all([postApi<ProfileResponse>('/api/profile/stats', initData), postApi<{transactions:Transaction[]}>('/api/transactions', initData)]);
+      setProfile(freshProfile); setTransactions(history.transactions || []);
+    } catch (err) { setGameError(err instanceof Error ? err.message : 'Не удалось сыграть.'); }
+    finally { setGameBusy(false); }
+  };
   const stats = profile?.stats;
   const recent = transactions.slice(0, 6);
 
@@ -134,7 +158,35 @@ export default function App() {
           {recent.length ? <div className="transaction-list">{recent.map((item, index) => <article className="transaction-row" key={item.created_at + index}><div><b>{item.description || item.kind}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount) >= 0 ? 'positive' : 'negative'}>{Number(item.amount) > 0 ? '+' : ''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">Операций пока нет.</div>}
         </>}
 
-        {screen === 'Игры' && <div className="state-card"><b>Игровой раздел переносится</b><p>Следующий этап — подключение игр к существующим игровым API и серверному расчёту ставок. Никаких тестовых списаний здесь не будет.</p></div>}
+        {screen === 'Игры' && <>
+          <p className="lead">Игры подключены к действующему серверу. Ставки, результаты и начисления рассчитываются backend-ом TOKYONIX.</p>
+          <div className="game-picker">
+            {([{id:'slots',name:'Слоты',icon:'🎰',hint:'Три символа'}, {id:'roulette',name:'Рулетка',icon:'🎯',hint:'Цвет или число'}, {id:'dice',name:'Кости',icon:'🎲',hint:'1–3 или 4–6'}, {id:'coin',name:'Монетка',icon:'🪙',hint:'Орёл или решка'}, {id:'blackjack',name:'Blackjack',icon:'🂡',hint:'Карты против дилера'}] as const).map(item =>
+              <button key={item.id} className={game===item.id?'game-choice active':'game-choice'} onClick={()=>{setGame(item.id);setGameResult(null);setGameError('');setChoice(item.id==='dice'?'low':item.id==='coin'?'heads':'red');}}>
+                <span>{item.icon}</span><b>{item.name}</b><small>{item.hint}</small>
+              </button>)}
+          </div>
+          <div className="game-panel">
+            <div className="section-title"><span>{({slots:'Слоты',roulette:'Рулетка',dice:'Кости',coin:'Монетка',blackjack:'Blackjack'} as Record<GameKey,string>)[game]}</span><small>SERVER GAME</small></div>
+            <label className="game-label">Размер ставки · GOLD</label>
+            <input className="game-input" inputMode="numeric" type="number" min="1" value={bet} onChange={e=>setBet(e.target.value)} placeholder="Сумма ставки"/>
+            {game==='roulette' && <><label className="game-label">Выбор</label><div className="choice-row">{[['red','Красное'],['black','Чёрное'],['green','Зелёное']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div><div className="number-choice"><label className="game-label">Или точное число 0–36</label><input className="game-input" type="number" min="0" max="36" placeholder="Номер" onChange={e=>{if(e.target.value!=='' && Number(e.target.value)>=0 && Number(e.target.value)<=36)setChoice(e.target.value);}}/></div></>}
+            {game==='dice' && <div className="choice-row">{[['low','1–3'],['high','4–6']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div>}
+            {game==='coin' && <div className="choice-row">{[['heads','Орёл'],['tails','Решка']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div>}
+            {game==='blackjack' && <p className="game-hint">Карты игрока и дилера раздаются автоматически на сервере. Натуральный Blackjack учитывается сервером.</p>}
+            {game==='slots' && <p className="game-hint">Три одинаковых символа дают выигрыш по коэффициенту символа. Выпадение определяется сервером.</p>}
+            <button className="primary-action game-play" disabled={gameBusy} onClick={()=>void playGame()}>{gameBusy?'Обрабатываем ставку…':'Играть · '+formatGold(bet||0)+' GOLD'}</button>
+            {gameError && <p className="game-error">{gameError}</p>}
+            {gameResult && <div className="game-result">
+              <small>{gameResult.duplicate?'Повтор запроса · результат восстановлен':'РЕЗУЛЬТАТ РАУНДА'}</small>
+              {game==='slots' ? <><div className="slot-symbols">{(gameResult.symbols||[]).map((s:string,i:number)=><span key={i}>{s}</span>)}</div><b>{gameResult.multiplier>0?'Выигрыш · x'+gameResult.multiplier:'Не повезло в этот раз'}</b></> :
+                <><div className="result-label">{gameResult.result?.label || gameResult.result?.outcome || 'Раунд завершён'}</div><b>{gameResult.result?.win || gameResult.result?.outcome==='win'?'Победа':gameResult.result?.outcome==='push'?'Ничья':'Результат рассчитан'}</b></>}
+              <strong className={Number(gameResult.net)>=0?'positive':'negative'}>{Number(gameResult.net)>0?'+':''}{formatGold(gameResult.net||0)} GOLD</strong>
+              <span>Баланс: {formatGold(gameResult.balance)} GOLD</span>
+            </div>}
+          </div>
+          <div className="notice"><b>Важно:</b> результат определяет сервер. При ошибке интерфейс не подменяет исход и не списывает ставку повторно с новым идентификатором автоматически.</div>
+        </>}
         {screen === 'Рынок' && <div className="state-card"><b>Рынок переносится</b><p>Подключим реальные предметы, инвентарь, цены и покупки из действующей базы. Пока покупки в NEXT отключены.</p></div>}
 
         <div className="section-title"><span>Разделы TOKYONIX</span><small>НАВИГАЦИЯ</small></div>
