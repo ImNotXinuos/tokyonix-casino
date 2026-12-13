@@ -767,6 +767,18 @@ function setBusy(value) { busy=value; $("spin").disabled=value || !initData; $("
 function requestId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`; }
 
 async function loadHistory(){return loadActivity();}
+const launchSplashStarted=performance.now();
+function hideLaunchSplash(){
+  const splash=$("launchSplash");
+  if(!splash||splash.dataset.closing==="1")return;
+  splash.dataset.closing="1";
+  const wait=Math.max(0,1050-(performance.now()-launchSplashStarted));
+  window.setTimeout(()=>{
+    splash.classList.add("is-leaving");
+    window.setTimeout(()=>splash.remove(),850);
+  },wait);
+}
+
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
@@ -792,6 +804,7 @@ async function boot() {
     await Promise.all([loadProfileFeatures(),loadLeaders(),loadProgress(),loadMarket(),loadInventory(),loadDailyShowcase(),loadActivity(),loadChat()]);
     saveAppCache();
   } catch(e) { $("status").textContent=e.message; }
+  finally { hideLaunchSplash(); }
 }
 const CRASH_GROWTH_RATE = 0.12;
 let crashAnchor = null;
@@ -1360,24 +1373,18 @@ document.querySelectorAll("[data-game-bet]").forEach(button=>button.addEventList
 selectGame("roulette",false);boot();
 let activeScreen = "";
 let screenTransitionToken=0;
+let screenMotionDirection=1;
 function setScreen(screen) {
-  if (!screen) return;
+  if(!screen)return;
   const all=[...document.querySelectorAll("[data-screen]")];
   const target=all.filter(el=>el.dataset.screen===screen);
   if(!target.length)return;
   const token=++screenTransitionToken;
-  const reduced=userReducedMotion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+  const reduced=userReducedMotion;
+  const outgoing=all.filter(el=>!el.hidden&&!target.includes(el));
+  const direction=screenMotionDirection;
+  screenMotionDirection=1;
 
-  // Keep exactly the requested screen visible. Cancel any previous Web Animations
-  // before changing visibility so interrupted transitions cannot hide the new screen.
-  all.forEach(el=>{
-    el.getAnimations?.().forEach(animation=>animation.cancel());
-    el.hidden=!target.includes(el);
-    if(el.hidden){
-      el.style.removeProperty("opacity");
-      el.style.removeProperty("transform");
-    }
-  });
   if(screen==="games"){
     const slotPanel=$("slotPanel"),gamePanel=document.querySelector(".game-panel");
     if(!gamePanelOpen){slotPanel.hidden=true;gamePanel.hidden=true;}
@@ -1390,17 +1397,30 @@ function setScreen(screen) {
     el.classList.toggle("active",el.dataset.tab===navScreen)
   );
 
-  if(!reduced){
+  if(reduced){
+    all.forEach(el=>{el.getAnimations?.().forEach(a=>a.cancel());el.hidden=!target.includes(el);el.style.removeProperty("opacity");el.style.removeProperty("filter");el.style.removeProperty("transform");});
+  }else{
+    // Keep the previous screen visible briefly while the new screen arrives.
+    target.forEach(el=>{el.hidden=false;el.getAnimations?.().forEach(a=>a.cancel());});
+    outgoing.forEach(el=>{
+      el.getAnimations?.().forEach(a=>a.cancel());
+      const animation=el.animate(
+        [{opacity:1,filter:"blur(0px)",transform:"translate3d(0,0,0) scale(1)"},
+         {opacity:0,filter:"blur(10px)",transform:`translate3d(${-direction*24}px,0,0) scale(.985)`}],
+        {duration:185,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"}
+      );
+      animation.finished.catch(()=>{}).then(()=>{
+        if(token===screenTransitionToken){el.hidden=true;el.style.removeProperty("opacity");el.style.removeProperty("filter");el.style.removeProperty("transform");}
+      });
+    });
     const season=document.body.dataset.season||"default";
-    const motion={
-      winter:[{opacity:0,transform:"translate3d(0,13px,0) scale(.985)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}],
-      spring:[{opacity:0,transform:"translate3d(0,12px,0) scale(.975) rotate(-.35deg)"},{opacity:1,transform:"translate3d(0,0,0) scale(1) rotate(0)"}],
-      summer:[{opacity:0,transform:"translate3d(0,18px,0) scale(.98)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}],
-      autumn:[{opacity:0,transform:"translate3d(13px,0,0) scale(.985)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}],
-      default:[{opacity:0,transform:"translate3d(0,10px,0) scale(.99)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}]
-    };
-    target.filter(el=>!el.hidden).forEach((el,index)=>{
-      el.animate?.(motion[season]||motion.default,{duration:season==="winter"?330:season==="spring"?360:season==="summer"?300:340,delay:Math.min(index*24,72),easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
+    const duration={winter:460,spring:490,summer:420,autumn:450,default:450}[season]||450;
+    target.forEach((el,index)=>{
+      el.animate(
+        [{opacity:0,filter:"blur(13px)",transform:`translate3d(${direction*42}px,0,0) scale(.975)`},
+         {opacity:1,filter:"blur(0px)",transform:"translate3d(0,0,0) scale(1)"}],
+        {duration,delay:Math.min(index*26,104),easing:"cubic-bezier(.16,1,.3,1)",fill:"both"}
+      );
     });
   }
 
@@ -1411,6 +1431,7 @@ function setScreen(screen) {
     void loadProfileFeatures();
   }
 }
+
 document.addEventListener("tokyonix:api-cache-updated",event=>{
   const path=event.detail?.path;
   const refreshers={
@@ -1426,6 +1447,32 @@ document.addEventListener("tokyonix:api-cache-updated",event=>{
   refreshers[path]();
 });
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="tasks")loadProgress();if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="players"){loadLeaders();loadDailyShowcase();}if(button.dataset.tab==="chat"){loadChat();}if(button.dataset.tab==="settings"){setSettingsTab("general");loadInventory();loadActivity();}}));
+
+// Horizontal swipe navigation. Vertical scrolling and form controls remain untouched.
+(function initSwipeNavigation(){
+  const main=document.querySelector(".app-shell main");
+  if(!main)return;
+  const tabs=[...document.querySelectorAll(".nav-item")].map(b=>b.dataset.tab);
+  let start=null;
+  main.addEventListener("touchstart",event=>{
+    if(event.touches.length!==1)return;
+    const target=event.target;
+    if(target.closest("input,textarea,select,button,a,[contenteditable=true],.market-filter-row,.game-tabs,.admin-tabs,.radio-genres,.history-list,.chat-messages")){start=null;return;}
+    const t=event.touches[0];start={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  main.addEventListener("touchend",event=>{
+    if(!start||!event.changedTouches.length)return;
+    const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;
+    if(Math.abs(dx)<72||Math.abs(dx)<Math.abs(dy)*1.35)return;
+    const current=activeScreen==="player-profile"?"players":activeScreen;
+    const index=tabs.indexOf(current);if(index<0)return;
+    const nextIndex=Math.max(0,Math.min(tabs.length-1,index+(dx<0?1:-1)));
+    if(nextIndex===index)return;
+    screenMotionDirection=dx<0?1:-1;
+    document.querySelector('.nav-item[data-tab="'+tabs[nextIndex]+'"]')?.click();
+  },{passive:true});
+})();
+
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
