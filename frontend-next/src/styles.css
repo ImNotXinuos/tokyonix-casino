@@ -250,3 +250,10 @@
 .motion-stage{position:absolute;inset:0;z-index:0;display:block;opacity:.78;pointer-events:none;overflow:hidden}
 .motion-stage canvas{display:block;width:100%;height:100%}
 .motion-stage-default{color:#b79aff}.motion-stage-winter{color:#9fe7ff}.motion-stage-spring{color:#91e7a5}.motion-stage-summer{color:#ffe27c}.motion-stage-autumn{color:#e8a06a}
+
+
+/* PixiJS game renderer: canvas owns game visuals; CSS only defines its responsive viewport. */
+.pixi-game-stage{position:relative;display:block;width:100%;height:252px;min-height:252px;margin:12px 0 17px;overflow:hidden;border:1px solid #ffffff20;border-radius:20px;background:#090d18;isolation:isolate;contain:layout paint size;touch-action:pan-y}
+.pixi-game-stage canvas{display:block;width:100%;height:100%;max-width:100%;outline:none}
+@media(max-width:390px){.pixi-game-stage{height:238px;min-height:238px}}
+@media(prefers-reduced-motion:reduce){.pixi-game-stage *{animation:none!important;transition:none!important}}
