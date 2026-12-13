@@ -146,7 +146,7 @@ export default function App() {
       }catch(err){lastError=err instanceof Error?err.message:'Ошибка каталога';}
     }
     const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
-    const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\\s+/).filter(Boolean);
+    const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
     const phraseMatch=(source:string,phrase:string)=>{
       const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');
       return !!needle&&(' '+hay+' ').includes(' '+needle+' ');
