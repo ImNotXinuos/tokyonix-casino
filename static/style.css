@@ -3171,3 +3171,6 @@ body:not([data-season]) .brand-mark::before{
 .bottom-nav .nav-item[data-tab="updates"] small{font-size:clamp(5px,1.35vw,7px);letter-spacing:-.45px}
 .updates-footnote{opacity:.58;font-weight:500;}
 @media(max-width:390px){.bottom-nav .nav-item[data-tab="updates"] small{font-size:6px;letter-spacing:-.55px}}
+
+.update-release-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.update-release-date{font-size:11px;font-weight:600;letter-spacing:.15px;color:var(--muted);opacity:.82;font-variant-numeric:tabular-nums}
