@@ -21,3 +21,8 @@
 
 ## Производительность
 Стенд показывает FPS браузерного кадра и позволяет отдельно включать/выключать motion blur и GPU-сцену. FPS сам по себе не доказывает отсутствие лагов: дополнительно нужно измерить GPU/CPU, память, нагрев и работу в Telegram WebView на реальном телефоне.
+## Telegram preview
+
+After the PR is merged and Render successfully deploys the new build, send `/next` to the bot. It returns a separate Telegram Web App button that opens `/static/next-engine/index.html`. The normal `/start` button continues to open the existing casino.
+
+The preview is visual-only and uses a fake balance; it does not call production account or economy APIs.
