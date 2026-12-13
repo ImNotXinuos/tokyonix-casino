@@ -2414,3 +2414,31 @@ html.reduce-motion .crash-stage *::after{
 .admin-moderation-tools{margin:0 0 16px;padding:13px;border:1px solid var(--season-line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--season-a) 12%,var(--season-c)),#100d19)}
 .admin-moderation-tools h4{margin:0 0 10px;color:var(--season-a);font-size:13px}
 .admin-moderation-tools[hidden],#admOwnerPlayerTools[hidden]{display:none!important}
+
+
+/* Unified seasonal material for all four theme selector buttons.
+   The active season changes the palette, never which tile receives the texture. */
+html body[data-season] .season-grid > button.season-choice{
+  position:relative;
+  isolation:isolate;
+  color:var(--season-ink,#f7f2ff)!important;
+  border:1px solid var(--season-line,#70469a)!important;
+  background-color:color-mix(in srgb,var(--season-c,#21142f) 78%,#100c19)!important;
+  background-image:
+    repeating-linear-gradient(8deg,color-mix(in srgb,var(--season-a,#a65cff) 15%,transparent) 0 1px,transparent 1px 5px),
+    repeating-linear-gradient(92deg,color-mix(in srgb,var(--season-b,#54247c) 16%,transparent) 0 1px,transparent 1px 7px),
+    radial-gradient(ellipse at 18% 18%,color-mix(in srgb,var(--season-a,#a65cff) 28%,transparent),transparent 42%),
+    radial-gradient(ellipse at 82% 86%,color-mix(in srgb,var(--season-b,#54247c) 24%,transparent),transparent 48%),
+    linear-gradient(145deg,color-mix(in srgb,var(--season-a,#a65cff) 22%,var(--season-c,#21142f)),var(--season-c,#21142f) 72%)!important;
+  background-blend-mode:soft-light,overlay,normal,normal,normal!important;
+  box-shadow:inset 0 1px 0 #ffffff25,inset 0 -4px 9px #0005,0 3px 12px #0004!important;
+  text-shadow:0 1px 2px #0005;
+}
+html body[data-season] .season-grid > button.season-choice.selected{
+  border-color:var(--season-a,#a65cff)!important;
+  box-shadow:inset 0 1px 0 #ffffff45,inset 0 -4px 9px #0005,0 0 0 1px color-mix(in srgb,var(--season-a,#a65cff) 45%,transparent),0 0 18px var(--season-glow,#a65cff55)!important;
+  filter:brightness(1.08);
+}
+html body[data-season] .season-grid > button.season-choice:not(.selected){
+  filter:saturate(.88);
+}
