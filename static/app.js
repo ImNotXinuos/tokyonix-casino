@@ -1360,7 +1360,7 @@ async function openAdminPanel(){
   try{
     const access=await api("/api/admin/check");
     isOwnerAdmin=!!access.owner;
-    const roleRow=$("admAdminRoleRow");if(roleRow)roleRow.hidden=!isOwnerAdmin;
+    const roleRow=$("admAdminRoleRow");if(roleRow)roleRow.hidden=!isOwnerAdmin;const resetPlayerButton=$("admResetPlayer");if(resetPlayerButton)resetPlayerButton.hidden=!isOwnerAdmin;const resetAllZone=$("admResetAllZone");if(resetAllZone)resetAllZone.hidden=!isOwnerAdmin;
     adminMessage("Доступ подтверждён. Загружаем данные панели…");
     const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
     const failed=results.filter(x=>x.status==="rejected").length;
@@ -1542,6 +1542,41 @@ $("admSaveAdminRole").addEventListener("click",async()=>{
     if(adminPlayersCache[String(id)])adminPlayersCache[String(id)].is_admin=enabled;
     adminMessage(enabled?"Права администратора выданы.":"Права администратора сняты.",false,true);
     await loadAdminPlayers();
+  }catch(e){adminMessage(e.message,true);}
+});
+$("admResetPlayer").addEventListener("click",async()=>{
+  if(!isOwnerAdmin){adminMessage("Сброс аккаунтов доступен только владельцу.",true);return;}
+  const id=$("admTargetId").value;
+  if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  const player=adminPlayersCache[String(id)];
+  const label=player?(player.first_name||player.username||("Игрок #"+player.player_id)):"Игрок";
+  if(!confirm("Полностью обнулить аккаунт "+label+"? Будут удалены его игровой прогресс, GOLD, предметы и история. Это необратимо."))return;
+  const phrase=prompt("Для подтверждения введи точно: ОБНУЛИТЬ АККАУНТ "+id);
+  if(phrase!=="ОБНУЛИТЬ АККАУНТ "+id){adminMessage("Подтверждение не совпало. Ничего не изменено.",true);return;}
+  try{
+    const result=await api("/api/admin/account/reset",{scope:"player",target_id:Number(id),confirmation:phrase});
+    adminMessage(result.message,false,true);
+    await Promise.all([loadAdminPlayers(),loadAdminOverview()]);
+    selectAdminPlayer(id);
+    if(String(id)===currentPlayerId){const fresh=await api("/api/profile/stats");applyPlayerData(fresh.player);}
+  }catch(e){adminMessage(e.message,true);}
+});
+$("admResetAll").addEventListener("click",async()=>{
+  if(!isOwnerAdmin){adminMessage("Массовый сброс доступен только владельцу.",true);return;}
+  const phrase=$("admResetAllConfirm").value.trim();
+  if(phrase!=="ОБНУЛИТЬ ВСЕ АККАУНТЫ"){adminMessage("Введи фразу подтверждения без изменений.",true);return;}
+  if(!confirm("ВНИМАНИЕ! Обнулить ВСЕ аккаунты? Это удалит весь игровой прогресс каждого игрока и не может быть отменено."))return;
+  try{
+    const result=await api("/api/admin/account/reset",{scope:"all",confirmation:phrase});
+    $("admResetAllConfirm").value="";
+    adminPlayersCache={};
+    $("admTargetId").value="";
+    $("admSelectedPlayer").textContent="Аккаунты обнулены. Выбери игрока из списка.";
+    $("admPlayerInventory").innerHTML="";
+    $("admPlayerTxList").innerHTML="";
+    await Promise.all([loadAdminPlayers(),loadAdminOverview(),loadAdminDeleted()]);
+    adminMessage(result.message+" Затронуто аккаунтов: "+fmt(result.accounts)+".",false,true);
+    if(currentPlayerId){const fresh=await api("/api/profile/stats");applyPlayerData(fresh.player);}
   }catch(e){adminMessage(e.message,true);}
 });
 $("admSaveSettings").addEventListener("click",saveAdminSettings);

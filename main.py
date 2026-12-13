@@ -1869,6 +1869,99 @@ async def admin_restore_account(request: Request):
     return {"success":True,"message":"Аккаунт восстановлен. Прогресс и баланс сохранены."}
 
 
+@app.post("/api/admin/account/reset")
+async def admin_reset_account(request: Request):
+    body, admin_id = await require_owner(request)
+    scope = str(body.get("scope", "")).strip().lower()
+    confirmation = str(body.get("confirmation", "")).strip()
+    if scope == "player":
+        try:
+            target_id = int(body.get("target_id", 0))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Некорректный Telegram ID")
+        if target_id <= 0:
+            raise HTTPException(400, "Некорректный Telegram ID")
+        if confirmation != "ОБНУЛИТЬ АККАУНТ " + str(target_id):
+            raise HTTPException(400, "Подтверждение не совпадает. Аккаунт не изменён.")
+    elif scope == "all":
+        target_id = None
+        if confirmation != "ОБНУЛИТЬ ВСЕ АККАУНТЫ":
+            raise HTTPException(400, "Подтверждение не совпадает. Аккаунты не изменены.")
+    else:
+        raise HTTPException(400, "Неизвестный режим сброса")
+
+    async with pool.acquire() as db:
+        async with db.transaction():
+            if scope == "player":
+                player = await db.fetchrow(
+                    "SELECT telegram_id FROM players WHERE telegram_id=$1 FOR UPDATE", target_id
+                )
+                if not player:
+                    raise HTTPException(404, "Игрок не найден")
+                target_ids = [target_id]
+                # Cancel marketplace activity involving this player without creating refunds.
+                await db.execute("""UPDATE trade_offers SET status='cancelled',updated_at=NOW()
+                    WHERE status='pending' AND (from_user=$1 OR to_user=$1)""", target_id)
+                await db.execute("""UPDATE auction_listings
+                    SET status=CASE WHEN seller_id=$1 THEN 'cancelled' ELSE status END,
+                        highest_bidder=CASE WHEN highest_bidder=$1 THEN NULL ELSE highest_bidder END,
+                        current_bid=CASE WHEN highest_bidder=$1 THEN '0' ELSE current_bid END
+                    WHERE status='active' AND (seller_id=$1 OR highest_bidder=$1)""", target_id)
+            else:
+                target_ids = [int(row["telegram_id"]) for row in await db.fetch(
+                    "SELECT telegram_id FROM players ORDER BY telegram_id FOR UPDATE"
+                )]
+                await db.execute("UPDATE trade_offers SET status='cancelled',updated_at=NOW() WHERE status='pending'")
+                await db.execute("""UPDATE auction_listings SET status='cancelled',
+                    highest_bidder=NULL,current_bid='0' WHERE status='active'""")
+
+            # Remove all player-owned history and progress. Shared catalog/settings remain untouched.
+            player_tables = (
+                "slot_games", "casino_games", "crash_bets", "transactions",
+                "daily_claims", "progress_claims", "player_task_titles",
+                "player_inventory", "promo_code_claims", "global_chat_messages",
+            )
+            for table in player_tables:
+                if scope == "all":
+                    await db.execute(f"DELETE FROM {table}")
+                else:
+                    await db.execute(f"DELETE FROM {table} WHERE telegram_id=$1", target_id)
+
+            if scope == "all":
+                await db.execute("""UPDATE players SET gold='G0',xp=0,level=1,
+                    is_banned=FALSE,is_deleted=FALSE,deleted_at=NULL,ban_reason='',ban_until=NULL,
+                    warning_count=0,is_vip=FALSE,avatar='',profile_frame='',nickname_color='',
+                    profile_prefix_item_id=NULL,profile_nickname_font='default',
+                    profile_nickname_effect='',profile_decoration_item_id=NULL""")
+                await db.execute("""UPDATE player_records SET gold_balance=0,games_played=0,wins=0,
+                    biggest_win=0,updated_at=NOW()""")
+                await db.execute("UPDATE promo_codes SET used_count=0")
+                await db.execute("""INSERT INTO admin_actions(admin_id,action,details)
+                    VALUES($1,'accounts_reset_all',$2::jsonb)""",
+                    admin_id, json.dumps({"accounts": len(target_ids), "preserved": ["telegram_id", "player_id", "admin_users", "identity"]}))
+            else:
+                await db.execute("""UPDATE players SET gold='G0',xp=0,level=1,
+                    is_banned=FALSE,is_deleted=FALSE,deleted_at=NULL,ban_reason='',ban_until=NULL,
+                    warning_count=0,is_vip=FALSE,avatar='',profile_frame='',nickname_color='',
+                    profile_prefix_item_id=NULL,profile_nickname_font='default',
+                    profile_nickname_effect='',profile_decoration_item_id=NULL
+                    WHERE telegram_id=$1""", target_id)
+                await db.execute("""UPDATE player_records SET gold_balance=0,games_played=0,wins=0,
+                    biggest_win=0,updated_at=NOW() WHERE telegram_id=$1""", target_id)
+                await db.execute("""UPDATE promo_codes SET used_count=(
+                    SELECT COUNT(*) FROM promo_code_claims WHERE code_id=promo_codes.id)""")
+                await db.execute("""INSERT INTO account_events(telegram_id,event,details)
+                    VALUES($1,'account_reset',$2::jsonb)""",
+                    target_id, json.dumps({"admin_id": admin_id}))
+                await db.execute("""INSERT INTO admin_actions(admin_id,action,target_id,details)
+                    VALUES($1,'account_reset',$2,$3::jsonb)""",
+                    admin_id, target_id, json.dumps({"scope": "player"}))
+
+    return {"success": True, "scope": scope, "accounts": len(target_ids),
+        "message": ("Все аккаунты обнулены." if scope == "all" else "Аккаунт игрока обнулён.") +
+        " Telegram-привязки и постоянные ID сохранены."}
+
+
 @app.post("/api/activity")
 async def activity_history(request: Request):
     body, telegram_id = await authenticated_user(request)

@@ -243,7 +243,7 @@
           <div id="admAdminRoleRow" hidden><label class="admin-check"><input id="admAdminInput" type="checkbox"> Права администратора</label><button class="small-action" id="admSaveAdminRole">СОХРАНИТЬ ПРАВА АДМИНИСТРАТОРА</button></div>
           <button class="small-action" id="admViewInventory">🎒 Просмотреть инвентарь игрока</button>
           <div id="admPlayerInventory" class="history-list"></div>
-          <button class="small-action" id="admAddWarning">Выдать предупреждение</button><button class="small-action" id="admPlayerTransactions">История операций игрока</button>
+          <button class="small-action" id="admAddWarning">Выдать предупреждение</button><button class="small-action" id="admPlayerTransactions">История операций игрока</button><button class="small-action admin-danger-button" id="admResetPlayer" hidden>♻️ ОБНУЛИТЬ АККАУНТ ИГРОКА</button>
           <div id="admPlayerTxList" class="history-list"></div>
           <button class="spin" id="admSavePlayer">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
         </div>
@@ -288,7 +288,18 @@
         <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
         <div id="admMarketList" class="history-list"><p class="muted">Загрузка рынка…</p></div>
       </div>
-      <div class="admin-section" data-admin-section="accounts" hidden><h3>Удалённые аккаунты</h3><button class="small-action" id="admLoadDeleted">Обновить список</button><div id="admDeletedList" class="history-list"></div></div>
+      <div class="admin-section" data-admin-section="accounts" hidden>
+        <h3>Удалённые аккаунты</h3><button class="small-action" id="admLoadDeleted">Обновить список</button><div id="admDeletedList" class="history-list"></div>
+        <div class="admin-danger-zone" id="admResetAllZone" hidden>
+          <h3>⚠️ Полный сброс всех аккаунтов</h3>
+          <p>Будут обнулены GOLD, XP, уровни, VIP, инвентари, предметы, титулы, достижения, задания, статистика, история игр, операции, промокоды и другой игровой прогресс всех игроков. Действие необратимо.</p>
+          <p>Каталог рынка, настройки казино, Telegram-привязки, постоянные ID и права администраторов сохранятся.</p>
+          <label>Для подтверждения введи фразу: <b>ОБНУЛИТЬ ВСЕ АККАУНТЫ</b>
+            <input id="admResetAllConfirm" maxlength="40" autocomplete="off" placeholder="ОБНУЛИТЬ ВСЕ АККАУНТЫ">
+          </label>
+          <button class="small-action admin-danger-button" id="admResetAll">♻️ ОБНУЛИТЬ ВСЕ АККАУНТЫ</button>
+        </div>
+      </div>
       <div class="admin-section" data-admin-section="promos" hidden><h3>Управление промокодами</h3><input id="admPromoId" type="hidden"><input id="admPromoEnabled" type="hidden" value="true"><label>Код<input id="admPromoCode" maxlength="40" placeholder="WELCOME"></label><div class="admin-form-grid"><label>Награда GOLD<input id="admPromoReward" type="number" min="1"></label><label>Лимит активаций (0 — без лимита)<input id="admPromoLimit" type="number" min="0"></label><label>Срок действия<input id="admPromoExpiry" type="datetime-local"></label></div><button class="spin" id="admSavePromo">СОЗДАТЬ ПРОМОКОД</button><div id="admPromoList" class="history-list"></div></div>
       <div class="admin-section" data-admin-section="games" hidden>
         <h3>Доступность игр</h3>
