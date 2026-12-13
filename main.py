@@ -36,6 +36,7 @@ WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DB_PATH = os.getenv("DB_PATH", "/var/data/tokyonix.db")
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
+OWNER_TELEGRAM_ID = "9050682855"
 MIN_BET = 10
 MAX_BET = 1_000_000_000
 
@@ -191,6 +192,9 @@ async def init_db():
             id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, action TEXT NOT NULL,
             target_id BIGINT, details JSONB NOT NULL DEFAULT '{}'::jsonb,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS admin_users (
+            telegram_id BIGINT PRIMARY KEY, granted_by BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS market_items (
             id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
             price_gold TEXT NOT NULL DEFAULT '0', price_stars INTEGER NOT NULL DEFAULT 0,
@@ -263,6 +267,27 @@ async def init_db():
                 ('Рубиновый ник','Яркий рубиновый цвет ника.','12000',0,'Необычный','nickname_color','#ff6688')
             ) AS v(name,description,price_gold,price_stars,rarity,item_type,effect_value)
             WHERE NOT EXISTS (SELECT 1 FROM market_items)""")
+        await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
+            SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
+            FROM (VALUES
+                ('Префикс · Новичок','Стартовый статус.','500000','Обычный','prefix','[NEW]'),
+                ('Префикс · Игрок','Для тех, кто уже освоился.','2000000','Необычный','prefix','[PLAYER]'),
+                ('Префикс · Ветеран','Знак большого игрового опыта.','10000000','Редкий','prefix','[VETERAN]'),
+                ('Префикс · Элитный','Статус для серьёзных игроков.','50000000','Эпический','prefix','[ELITE]'),
+                ('Префикс · Легенда','Редкий статус легендарного игрока.','250000000','Легендарный','prefix','[LEGEND]'),
+                ('Префикс · Титан','Для крупных победителей.','1000000000','Легендарный','prefix','[TITAN]'),
+                ('Префикс · Император','Высший статус рынка.','10000000000','Мифический','prefix','[EMPEROR]'),
+                ('Префикс · Повелитель','Статус почти недостижимого уровня.','100000000000','Мифический','prefix','[OVERLORD]'),
+                ('Префикс · Абсолют','Префикс для самых состоятельных.','1000000000000','Эксклюзивный','prefix','[ABSOLUTE]'),
+                ('Префикс · Трансцендент','Эксклюзивный статус.','10000000000000','Эксклюзивный','prefix','[TRANSCENDENT]'),
+                ('Префикс · Вечность','Максимальный уровень статуса.','100000000000000','Уникальный','prefix','[ETERNAL]'),
+                ('Обсидиановая рамка','Тёмная рамка с обсидиановым оттенком.','85000','Эпический','frame','#55446f'),
+                ('Аура победителя','Золотой эффект ника.','125000','Эпический','nickname_effect','gold'),
+                ('Пламенный ник','Огненный эффект ника.','175000','Легендарный','nickname_effect','fire'),
+                ('Кристалл удачи','Коллекционный символ удачи.','65000','Редкий','collectible','💠'),
+                ('Золотой жетон','Коллекционный жетон TOKYONIX.','250000','Эпический','collectible','🪙')
+            ) AS v(name,description,price_gold,rarity,item_type,effect_value)
+            WHERE NOT EXISTS (SELECT 1 FROM market_items m WHERE m.name=v.name)""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -349,7 +374,7 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
     if not user:
         raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
     telegram_id = int(user["id"])
-    if pool and (not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID):
+    if pool and str(telegram_id) not in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}:
         state = await pool.fetchrow("SELECT is_banned,is_deleted,ban_reason,ban_until FROM players WHERE telegram_id=$1", telegram_id)
         now_utc=datetime.now(timezone.utc)
         if state and state["is_banned"] and state["ban_until"] and state["ban_until"] <= now_utc:
@@ -363,11 +388,18 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
 
 
 async def require_admin(request: Request):
-    if not ADMIN_TELEGRAM_ID or not ADMIN_TELEGRAM_ID.isdigit():
-        raise HTTPException(503, "Администратор не настроен: добавьте ADMIN_TELEGRAM_ID в Render Environment")
     body, telegram_id = await authenticated_user(request)
-    if str(telegram_id) != ADMIN_TELEGRAM_ID:
-        raise HTTPException(403, "Недостаточно прав")
+    if str(telegram_id) == OWNER_TELEGRAM_ID or (ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID):
+        return body, telegram_id
+    if pool and await pool.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)", telegram_id):
+        return body, telegram_id
+    raise HTTPException(403, "Недостаточно прав")
+
+
+async def require_owner(request: Request):
+    body, telegram_id = await authenticated_user(request)
+    if str(telegram_id) != OWNER_TELEGRAM_ID:
+        raise HTTPException(403, "Управлять правами администраторов может только владелец")
     return body, telegram_id
 
 
@@ -1043,6 +1075,9 @@ async def claim_daily_reward(request: Request):
             if existing:
                 return {"claimed": False, "amount": gold_to_int(existing["amount"]), "balance": str(gold_to_int(player["gold"])), "message": "Ежедневная награда уже получена сегодня"}
             amount = int(await runtime_setting("daily_reward", str(DAILY_REWARD)))
+            is_vip = bool(await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id))
+            if is_vip:
+                amount *= 2
             base_balance = gold_to_int(player["gold"]) + amount
             await db.execute("INSERT INTO daily_claims (telegram_id,claim_date,amount) VALUES ($1,$2,$3)", telegram_id, today, str(amount))
             await db.execute("""INSERT INTO transactions
@@ -1071,7 +1106,12 @@ async def profile_stats(request: Request):
                   SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
         task_titles = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",telegram_id)
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":[r["title"] for r in task_titles],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    title_list = [r["title"] for r in task_titles]
+    if telegram_id == int(OWNER_TELEGRAM_ID) and "Разработчик" not in title_list:
+        title_list.insert(0, "Разработчик")
+    if player["is_vip"] and "VIP" not in title_list:
+        title_list.append("VIP")
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":title_list,"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 
 @app.post("/api/player/profile")
@@ -1107,6 +1147,11 @@ async def public_player_profile(request: Request):
             COUNT(*) FILTER (WHERE net < 0) AS losses, COALESCE(SUM(bet),0) AS wagered,
             COALESCE(SUM(net),0) AS net, COALESCE(MAX(net),0) AS biggest_win FROM all_games""", public_id)
     games, wins = int(totals["games"]), int(totals["wins"])
+    public_titles=[]
+    if int(target_telegram_id) == int(OWNER_TELEGRAM_ID):
+        public_titles.append("Разработчик")
+    if player["is_vip"]:
+        public_titles.append("VIP")
     return {"can_trade":viewer_id != target_telegram_id,
         "player":{"id":int(player["player_id"]),"username":player["username"],
         "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
@@ -1114,7 +1159,7 @@ async def public_player_profile(request: Request):
         "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],
         "decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "",
         "prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "",
-        "created_at":player["created_at"].isoformat()},
+        "task_titles":public_titles,"created_at":player["created_at"].isoformat()},
         "tradable_items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],"type":r["item_type"],
             "effect_value":r["effect_value"],"image_url":r["image_url"]} for r in tradable_rows],
         "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
@@ -1317,7 +1362,7 @@ async def claim_progress_reward(request: Request):
 @app.post("/api/admin/check")
 async def admin_check(request: Request):
     _, admin_id = await require_admin(request)
-    return {"authorized": True, "admin_id": admin_id}
+    return {"authorized": True, "admin_id": admin_id, "owner": str(admin_id) == OWNER_TELEGRAM_ID}
 
 
 @app.post("/api/admin/overview")
@@ -1350,17 +1395,19 @@ async def admin_players(request: Request):
     limit=50
     async with pool.acquire() as db:
         if query:
-            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
+            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen,
+                EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id) AS is_admin
                 FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR COALESCE(first_name,'') ILIKE $1
                 ORDER BY last_seen DESC LIMIT $2 OFFSET $3""", "%"+query+"%", limit+1, offset)
         else:
-            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen
+            rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen,
+                EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id) AS is_admin
                 FROM players ORDER BY last_seen DESC LIMIT $1 OFFSET $2""", limit+1, offset)
     has_more=len(rows)>limit
     rows=rows[:limit]
     return {"players":[{"id":r["telegram_id"],"player_id":r["player_id"],"username":r["username"],"first_name":r["first_name"],
         "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],"warning_count":r["warning_count"],"ban_reason":r["ban_reason"],"ban_until":r["ban_until"].isoformat() if r["ban_until"] else None,
-        "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat()} for r in rows],"has_more":has_more,"next_offset":offset+len(rows)}
+        "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat(),"is_admin":bool(r["is_admin"])} for r in rows],"has_more":has_more,"next_offset":offset+len(rows)}
 
 
 @app.post("/api/admin/player/update")
@@ -1409,6 +1456,60 @@ async def admin_update_player(request: Request):
     return {"success":True,"player":{"id":updated["telegram_id"],"username":updated["username"],"first_name":updated["first_name"],"gold":str(gold_to_int(updated["gold"])),"xp":updated["xp"],"level":updated["level"],"banned":updated["is_banned"],"vip":updated["is_vip"]}}
 
 
+
+
+@app.post("/api/admin/player/inventory")
+async def admin_player_inventory(request: Request):
+    body, admin_id = await require_admin(request)
+    try:
+        target_id = int(body.get("target_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный Telegram ID")
+    if target_id <= 0:
+        raise HTTPException(400, "Некорректный Telegram ID")
+    async with pool.acquire() as db:
+        player = await db.fetchrow("SELECT telegram_id,player_id,username,first_name FROM players WHERE telegram_id=$1", target_id)
+        if not player:
+            raise HTTPException(404, "Игрок не найден")
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,
+            i.acquired_at,
+            CASE WHEN m.item_type='prefix' THEN p.profile_prefix_item_id=m.id
+                 WHEN m.item_type='decoration' THEN p.profile_decoration_item_id=m.id
+                 WHEN m.item_type='avatar' THEN p.avatar=m.image_url OR p.avatar=m.effect_value
+                 WHEN m.item_type='frame' THEN p.profile_frame=m.effect_value
+                 WHEN m.item_type='nickname_color' THEN p.nickname_color=m.effect_value
+                 WHEN m.item_type='nickname_font' THEN p.profile_nickname_font=m.effect_value
+                 WHEN m.item_type='nickname_effect' THEN p.profile_nickname_effect=m.effect_value
+                 ELSE FALSE END AS equipped
+            FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+            JOIN players p ON p.telegram_id=i.telegram_id
+            WHERE i.telegram_id=$1 ORDER BY i.acquired_at DESC""", target_id)
+    return {"player":{"id":player["telegram_id"],"player_id":player["player_id"],"name":player["first_name"] or player["username"] or "Игрок"},
+        "items":[{"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],"type":r["item_type"],
+            "effect_value":r["effect_value"],"image_url":r["image_url"],"equipped":bool(r["equipped"]),"acquired_at":r["acquired_at"].isoformat()} for r in rows]}
+
+
+@app.post("/api/admin/player/admin-role")
+async def admin_player_admin_role(request: Request):
+    body, owner_id = await require_owner(request)
+    try:
+        target_id = int(body.get("target_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный Telegram ID")
+    enabled = bool(body.get("enabled", False))
+    if target_id <= 0 or target_id == owner_id:
+        raise HTTPException(400, "Нельзя менять права владельца")
+    async with pool.acquire() as db:
+        exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
+        if not exists:
+            raise HTTPException(404, "Игрок не найден")
+        if enabled:
+            await db.execute("INSERT INTO admin_users(telegram_id,granted_by) VALUES($1,$2) ON CONFLICT(telegram_id) DO NOTHING", target_id, owner_id)
+        else:
+            await db.execute("DELETE FROM admin_users WHERE telegram_id=$1", target_id)
+        await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,$2,$3,$4::jsonb)",
+            owner_id, "admin_role_change", target_id, json.dumps({"enabled":enabled}))
+    return {"success":True,"enabled":enabled}
 
 
 @app.post("/api/admin/player/warning")
@@ -1497,7 +1598,7 @@ async def market_list(request: Request):
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.item_type<>'nickname_font' ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -1517,10 +1618,13 @@ async def market_buy(request: Request):
         raise HTTPException(400,"Некорректный предмет")
     async with pool.acquire() as db:
         async with db.transaction():
-            item=await db.fetchrow("SELECT id,name,price_gold,price_stars FROM market_items WHERE id=$1 AND enabled=TRUE FOR UPDATE",item_id)
+            item=await db.fetchrow("SELECT id,name,price_gold,price_stars FROM market_items WHERE id=$1 AND enabled=TRUE AND item_type<>'nickname_font' FOR UPDATE",item_id)
             if not item:
                 raise HTTPException(404,"Предмет больше недоступен")
             price=gold_to_int(item["price_gold"])
+            is_vip=bool(await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1",telegram_id))
+            if is_vip:
+                price=max(1,price//2)
             if price<=0:
                 raise HTTPException(400,"Для этого предмета не настроена цена в GOLD")
             owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",telegram_id,item_id)
@@ -1538,7 +1642,7 @@ async def market_buy(request: Request):
             await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES($1,'market',$2,$3,$4,$5)""",telegram_id,str(-price),"G"+str(new_balance),
                 "Покупка: "+item["name"],"market:"+str(telegram_id)+":"+str(item_id)+":"+secrets.token_hex(8))
-    return {"success":True,"balance":str(new_balance),"message":"Покупка успешна. Предмет добавлен в инвентарь."}
+    return {"success":True,"balance":str(new_balance),"paid":str(price),"vip_discount":is_vip,"message":"Покупка успешна. Предмет добавлен в инвентарь."}
 
 
 @app.post("/api/inventory")

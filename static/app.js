@@ -9,6 +9,8 @@ let crashPolling = false;
 let crashActionBusy = false;
 let crashCurrentState = null;
 let currentPlayerId = null;
+let currentPlayerVip = false;
+let isOwnerAdmin = false;
 let currentTradeTargetPlayerId = null;
 let userReducedMotion = false;
 try { userReducedMotion = localStorage.getItem("tokyonix-reduce-motion")==="1"; } catch {}
@@ -458,7 +460,10 @@ function applyPlayerData(player) {
   if (player.level != null) $("level").textContent = fmt(player.level);
   renderLevelProgress(player.xp ?? 0, player.level ?? 1);
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
-  if ($("profileVip")) $("profileVip").textContent = player.vip ? "АКТИВЕН" : "НЕТ";
+  currentPlayerVip=!!player.vip;
+  if ($("profileVip")) $("profileVip").textContent = player.vip ? "АКТИВЕН · ×2 НАГРАДА · −50% РЫНОК" : "НЕТ";
+  if($("dailyClaim"))$("dailyClaim").textContent=player.vip?"💎 VIP · ПОЛУЧИТЬ ×2 ЕЖЕДНЕВНУЮ НАГРАДУ":"🎁 ПОЛУЧИТЬ ЕЖЕДНЕВНЫЕ 1 000 GOLD";
+  if($("dailyStatus"))$("dailyStatus").textContent=player.vip?"VIP удваивает ежедневную награду и даёт скидку 50% на рынок.":"Каждый день доступна награда +1 000 GOLD и +5 XP.";
   saveAppCache();
 }
 async function loadProfileFeatures() {
@@ -558,7 +563,7 @@ async function openPlayerProfile(playerId) {
     const tradeMessage=!ownInventoryLoaded?"Не удалось загрузить твой инвентарь. Попробуй позже.":!requestedItems.length?"У игрока пока нет предметов, доступных для обмена.":"У тебя пока нет предметов, доступных для обмена.";
     const tradePanel=data.can_trade?'<div class="profile-trade-panel"><button type="button" class="spin" id="openProfileTrade" '+(canStartTrade?'':'disabled')+'>🤝 Предложить обмен</button>'+(canStartTrade?'<div id="profileTradeForm" hidden><p class="muted">Выбери предмет, который отдаёшь, и предмет игрока, который хочешь получить.</p><label>Твой предмет<select id="profileTradeOffered"><option value="">Выбери свой предмет</option>'+ownOptions+'</select></label><label>Предмет игрока<select id="profileTradeRequested"><option value="">Выбери предмет игрока</option>'+requestedOptions+'</select></label><button type="button" class="small-action" id="sendProfileTrade">Отправить предложение</button></div>':'<p class="muted">'+tradeMessage+'</p>')+'</div>':'';
     $("publicPlayerProfile").dataset.playerId=String(p.id);
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div><p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div>'+(Array.isArray(p.task_titles)&&p.task_titles.length?'<div class="profile-titles">'+p.task_titles.map(t=>'<span class="profile-task-title">'+esc(t)+'</span>').join("")+'</div>':'')+'<p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -571,10 +576,13 @@ function renderMarketItems(){
     const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
     const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
     const effectPreview=itemEffectPreview(item,"Пример эффекта после покупки");
-    const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(item.price_gold)+' G</button>';
+    const basePrice=BigInt(String(item.price_gold||0));
+    const shownPrice=currentPlayerVip&&basePrice>0n?(basePrice/2n>0n?basePrice/2n:1n):basePrice;
+    const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
+    const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
     const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",nickname_font:"Шрифт ника",nickname_effect:"Эффект ника",prefix:"Префикс",decoration:"Украшение",collectible:"Предмет"};
     const artwork=item.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(item)+'</div>';
-    return '<article class="market-item">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'')+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+    return '<article class="market-item">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
@@ -1311,7 +1319,7 @@ document.querySelectorAll("[data-activity-filter]").forEach(b=>b.addEventListene
 // Settings navigation is handled by the shared [data-tab] navigation above.
 
 $("openActivityHistory").addEventListener("click",()=>{setScreen("activity");loadActivity();});
-$("activityBack").addEventListener("click",()=>{setScreen("settings");setSettingsTab("general");});
+$("activityBack").addEventListener("click",()=>{setScreen("settings");setSettingsTab("account");});
 function setSettingsTab(name){
   document.querySelectorAll("[data-settings-tab]").forEach(b=>b.classList.toggle("active",b.dataset.settingsTab===name));
   document.querySelectorAll("[data-settings-panel]").forEach(panel=>panel.hidden=panel.dataset.settingsPanel!==name);
@@ -1336,7 +1344,9 @@ async function openAdminPanel(){
   adminTab("overview");
   adminMessage("Проверяем права владельца на сервере…");
   try{
-    await api("/api/admin/check");
+    const access=await api("/api/admin/check");
+    isOwnerAdmin=!!access.owner;
+    const roleRow=$("admAdminRoleRow");if(roleRow)roleRow.hidden=!isOwnerAdmin;
     adminMessage("Доступ подтверждён. Загружаем данные панели…");
     const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
     const failed=results.filter(x=>x.status==="rejected").length;
@@ -1370,7 +1380,7 @@ async function loadAdminPlayers(reset=true){
     const rows=d.players.map(p=>{
       adminPlayersCache[String(p.id)]=p;
       adminPlayersCache[String(p.player_id)]=p;
-      return '<button type="button" class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
+      return '<button type="button" class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+(p.is_admin?' · 🛡️ АДМИН':'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
     }).join("");
     if(reset)$("admPlayerList").innerHTML=rows||'<p class="muted">Игроки не найдены.</p>';
     else $("admPlayerList").insertAdjacentHTML("beforeend",rows);
@@ -1391,6 +1401,8 @@ function selectAdminPlayer(id){
   $("admBanReason").value=p.ban_reason||"";
   $("admBanHours").value=p.ban_until?Math.max(1,Math.ceil((new Date(p.ban_until)-Date.now())/3600000)):0;
   $("admWarningCount").value=p.warning_count||0;
+  if($("admAdminInput"))$("admAdminInput").checked=!!p.is_admin;
+  $("admPlayerInventory").innerHTML="";
   $("admPlayerTxList").innerHTML="";
 }
 async function saveAdminPlayer(){
@@ -1498,6 +1510,26 @@ $("admPlayerList").addEventListener("click",event=>{
 });
 $("admSavePlayer").addEventListener("click",saveAdminPlayer);
 $("admPlayerTransactions").addEventListener("click",loadAdminPlayerTransactions);
+$("admViewInventory").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  const host=$("admPlayerInventory");host.innerHTML='<p class="muted">Загружаем инвентарь…</p>';
+  try{
+    const d=await api("/api/admin/player/inventory",{target_id:Number(id)});
+    host.innerHTML='<h4>Инвентарь · '+esc(d.player.name)+' · Игрок #'+d.player.player_id+'</h4>'+d.items.map(item=>'<div class="history-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(item.type)+' · '+new Date(item.acquired_at).toLocaleString("ru-RU")+'</small></div><strong>'+(item.equipped?'НАДЕТО':'В ИНВЕНТАРЕ')+'</strong></div>').join("")||'<p class="muted">Инвентарь пуст.</p>';
+  }catch(e){host.innerHTML='<p class="admin-message error">'+esc(e.message)+'</p>';}
+});
+$("admSaveAdminRole").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  if(!isOwnerAdmin){adminMessage("Выдавать права может только владелец.",true);return;}
+  const enabled=$("admAdminInput").checked;
+  if(!confirm((enabled?"Выдать":"Снять")+" права администратора этому игроку?"))return;
+  try{
+    await api("/api/admin/player/admin-role",{target_id:Number(id),enabled});
+    if(adminPlayersCache[String(id)])adminPlayersCache[String(id)].is_admin=enabled;
+    adminMessage(enabled?"Права администратора выданы.":"Права администратора сняты.",false,true);
+    await loadAdminPlayers();
+  }catch(e){adminMessage(e.message,true);}
+});
 $("admSaveSettings").addEventListener("click",saveAdminSettings);
 $("admSaveItem").addEventListener("click",saveAdminItem);
 $("admNewItem").addEventListener("click",resetAdminItem);
