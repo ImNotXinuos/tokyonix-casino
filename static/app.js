@@ -432,7 +432,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
   const animatedLists=new Set([
     "#marketItems","#inventoryList","#leaderList","#activityList","#transactionList",
     "#auctionItems","#tradeOffers","#dailyTaskList","#globalChatMessages",
-    "#admRecent","#admPlayerList","#admDeletedList","#admAuditList","#admMarketList",
+    "#admPlayerList","#admDeletedList","#admMarketList",
     "#admPromoList","#admGameList","#admPlayerTxList"
   ]);
   if(!("MutationObserver" in window)||reduced())return;
@@ -1414,7 +1414,7 @@ async function openAdminPanel(){
     }else{
       adminTab("overview");
       adminMessage("Доступ владельца подтверждён. Загружаем панель…");
-      const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
+      const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminDeleted(),loadAdminPromos()]);
       const failed=results.filter(x=>x.status==="rejected").length;
       adminMessage(failed?"Панель открыта, но часть разделов не загрузилась. Попробуй обновить их позже.":"Панель владельца активна.",failed>0);
     }
@@ -1436,7 +1436,6 @@ async function loadAdminOverview(){
     $("admPlayers").textContent=fmt(d.players);$("admActive").textContent=fmt(d.active);
     $("admGames").textContent=fmt(d.games);$("admGold").textContent=fmt(d.gold);
     $("admWagered").textContent=fmt(d.wagered);$("admPayouts").textContent=fmt(d.payouts);
-    $("admRecent").innerHTML=d.recent.map(x=>'<div class="history-row"><div><b>'+esc(x.action)+'</b><small>'+esc(x.target_id||"Система")+' · '+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong>ЖУРНАЛ</strong></div>').join("")||'<p class="muted">Действий пока нет.</p>';
   }catch(e){adminMessage(e.message,true);}
 }
 async function loadAdminPlayers(reset=true){
@@ -1553,12 +1552,6 @@ async function saveAdminItem(){
     resetAdminItem();await loadAdminMarket();adminMessage("Предмет сохранён.");
   }catch(e){adminMessage(e.message,true);}
 }
-async function loadAdminAudit(){
-  try{
-    const d=await api("/api/admin/audit");
-    $("admAuditList").innerHTML=d.actions.map(x=>'<div class="history-row"><div><b>'+esc(x.action)+'</b><small>'+esc(x.target_id||"—")+' · '+new Date(x.created_at).toLocaleString("ru-RU")+'</small></div><strong>LOG</strong></div>').join("")||'<p class="muted">Журнал пуст.</p>';
-  }catch(e){$("admAuditList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
-}
 async function sendAdminBroadcast(){
   const message=$("admBroadcastMessage").value.trim();if(!message){$("admBroadcastResult").textContent="Напиши текст объявления.";return;}
   if(!confirm("Отправить это сообщение всем игрокам из базы?"))return;
@@ -1566,7 +1559,7 @@ async function sendAdminBroadcast(){
   try{
     const d=await api("/api/admin/broadcast",{message});
     $("admBroadcastResult").textContent='Отправлено: '+d.sent+' · Ошибок: '+d.failed+' · Всего: '+d.total;
-    $("admBroadcastMessage").value="";await loadAdminAudit();
+    $("admBroadcastMessage").value="";
   }catch(e){$("admBroadcastResult").textContent=e.message;}
   finally{$("admSendBroadcast").disabled=false;}
 }
@@ -1656,7 +1649,6 @@ $("admResetAll").addEventListener("click",async()=>{
 $("admSaveSettings").addEventListener("click",saveAdminSettings);
 $("admSaveItem").addEventListener("click",saveAdminItem);
 $("admNewItem").addEventListener("click",resetAdminItem);
-$("admRefreshAudit").addEventListener("click",loadAdminAudit);
 $("admSendBroadcast").addEventListener("click",sendAdminBroadcast);
 
 
