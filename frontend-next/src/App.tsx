@@ -69,6 +69,7 @@ export default function App() {
     }catch{}
   };
   const [fps, setFps] = useState(0);
+  const profileSyncInFlight = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [appActive, setAppActive] = useState<boolean>(() => typeof document === 'undefined' || document.visibilityState === 'visible');
   const [error, setError] = useState('');
@@ -143,11 +144,9 @@ export default function App() {
       return;
     }
     try {
-      const [status, login] = await Promise.all([
-        postApi<{ locked: boolean }>('/api/app-status', initData),
-        postApi<LoginResponse>('/api/login', initData)
-      ]);
+      const status = await postApi<{ locked: boolean }>('/api/app-status', initData);
       if (status.locked) { setLoadState('locked'); return; }
+      const login = await postApi<LoginResponse>('/api/login', initData);
       if (login.account_deleted) throw new Error('Этот аккаунт удалён. Для восстановления обратись к владельцу проекта.');
       if (login.banned) throw new Error(login.ban_reason || 'Доступ к аккаунту ограничен администрацией.');
       setLoadState('ready');
@@ -168,8 +167,11 @@ export default function App() {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    const initData=getTelegramInitData(); if(!initData)return;
-    try { const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData); setProfile(fresh); } catch { /* retain cached snapshot */ }
+    const initData=getTelegramInitData(); if(!initData || profileSyncInFlight.current)return;
+    profileSyncInFlight.current=true;
+    try { const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData); setProfile(fresh); }
+    catch { /* retain cached snapshot */ }
+    finally { profileSyncInFlight.current=false; }
   }, []);
 
   useEffect(() => {
@@ -199,6 +201,7 @@ export default function App() {
   useEffect(() => { if(leaderboard.length) writeCache('leaderboard', leaderboard); }, [leaderboard]);
   useEffect(() => {
     if(loadState !== 'ready' || !appActive) return;
+    void refreshProfile();
     const timer=window.setInterval(()=>void refreshProfile(), 10000);
     return ()=>window.clearInterval(timer);
   }, [loadState, appActive, refreshProfile]);
@@ -647,8 +650,8 @@ export default function App() {
   const stats = profile?.stats;
 
   return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
-    <ScrollMotionBlur enabled={blur} />
-    <MotionStage enabled={particles} />
+    <ScrollMotionBlur enabled={blur && appActive} />
+    <MotionStage enabled={particles && appActive} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="fps"><i />{fps} FPS</div>
