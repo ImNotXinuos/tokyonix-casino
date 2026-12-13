@@ -6,7 +6,7 @@ import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
-const screens = ['Главная', 'Кейсы', 'Коллекция', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
+const screens = ['Главная', 'Кейсы', 'Коллекция', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [{ version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'games' | 'promos' | 'players' | 'cases';
@@ -1070,7 +1070,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Кейсы':'▣','Коллекция':'▤','Игры':'♧','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen===item?'active':''} onClick={() => setScreen(item)}><span className="nav-icon">{({ 'Главная':'⌂','Кейсы':'▣','Коллекция':'▤','Рынок':'◇','Игроки':'♙','Чат':'▤','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
