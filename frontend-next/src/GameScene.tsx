@@ -1,178 +1,190 @@
 import { useEffect, useRef } from 'react';
-import { Application, BlurFilter, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text } from 'pixi.js';
 import { gsap } from 'gsap';
 
 type Game='slots'|'roulette'|'dice'|'coin'|'blackjack'|'crash';
 type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<string,any>|null};
-const C={gold:0xe9c77d,gold2:0xb8873f,ink:0x080d12,panel:0x111a20,green:0x07533f,green2:0x0b7455,ivory:0xf5eddb,red:0x9d2945,muted:0x91a19a};
-const symbols=['7','◆','★','●','✦','♛'];
-function text(value:string,size:number,color= C.ivory,weight:'400'|'500'|'600'|'700'|'800'|'900'='700'){
- const t=new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',dropShadow:{color:0x000000,alpha:.35,blur:3,distance:2}}});
+
+const K={bg:0x080d0c,deep:0x101715,panel:0x171f1b,edge:0x80602f,gold:0xd9b66f,bright:0xf4dfa0,cream:0xf4efdf,green:0x07513b,green2:0x0b684b,red:0x9b263c,black:0x111719,muted:0x9aa99e};
+const SYMBOLS=['7','◆','♛','●','★','✦'];
+
+function label(value:string,size:number,color=K.cream,weight:'400'|'500'|'600'|'700'|'800'|'900'='700'){
+ const t=new Text({text:value,style:{fontFamily:'Georgia, Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',letterSpacing:size>20?1:0,dropShadow:{color:0x000000,alpha:.5,blur:3,distance:2}}});
  t.anchor.set(.5);return t;
 }
-function rounded(g:Graphics,x:number,y:number,w:number,h:number,r:number,fill:number,stroke?:number,width=1){
- g.roundRect(x,y,w,h,r).fill(fill);
- if(stroke!==undefined)g.roundRect(x,y,w,h,r).stroke({color:stroke,width,alpha:.9});
+function rect(g:Graphics,x:number,y:number,w:number,h:number,r:number,fill:number,stroke?:number,sw=1){
+ g.roundRect(x,y,w,h,r).fill(fill);if(stroke!==undefined)g.roundRect(x,y,w,h,r).stroke({color:stroke,width:sw,alpha:.95});
 }
-function line(g:Graphics,points:number[],color:number,width=2,alpha=1){
- g.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);g.stroke({color,width,alpha,cap:'round',join:'round'});
+function txt(parent:Container,value:string,x:number,y:number,size:number,color=K.cream,weight:'400'|'500'|'600'|'700'|'800'|'900'='700'){
+ const t=label(value,size,color,weight);t.position.set(x,y);parent.addChild(t);return t;
 }
-function addLabel(parent:Container,value:string,x:number,y:number,size:number,color=C.ivory){
- const t=text(value,size,color);t.position.set(x,y);parent.addChild(t);return t;
+function line(g:Graphics,pts:number[],color:number,width=1,alpha=1){
+ g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.stroke({color,width,alpha,cap:'round',join:'round'});
 }
-function makeTable(root:Container){
- const glow=new Graphics().ellipse(0,36,385,210).fill({color:0x17a06f,alpha:.08});glow.filters=[new BlurFilter({strength:24,quality:2})];root.addChild(glow);
+function panel(root:Container,x:number,y:number,w:number,h:number,r=18){
+ const sh=new Graphics();sh.roundRect(x+4,y+7,w,h,r).fill({color:0x000000,alpha:.48});root.addChild(sh);
+ const p=new Graphics();rect(p,x,y,w,h,r,K.panel,K.edge,2);p.roundRect(x+5,y+5,w-10,h-10,Math.max(8,r-5)).stroke({color:K.bright,width:1,alpha:.15});root.addChild(p);return p;
+}
+function chip(root:Container,x:number,y:number,color:number,value:string,scale=1){
+ const c=new Container();c.position.set(x,y);c.scale.set(scale);
+ const s=new Graphics();s.ellipse(2,7,30,12).fill({color:0x000000,alpha:.35});
+ s.circle(0,0,29).fill({color:0x101514}).stroke({color:K.bright,width:2});
+ s.circle(0,0,24).fill(color).stroke({color:0xf8e8bd,width:2});
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;s.moveTo(Math.cos(a)*20,Math.sin(a)*20).lineTo(Math.cos(a)*26,Math.sin(a)*26).stroke({color:K.cream,width:4});}
+ s.circle(0,0,15).fill({color,alpha:.85}).stroke({color:K.cream,width:1,alpha:.75});c.addChild(s);
+ const t=label(value,10,K.cream,'900');c.addChild(t);root.addChild(c);return c;
+}
+function table(root:Container){
+ const halo=new Graphics().ellipse(0,32,390,205).fill({color:0x1b8c5c,alpha:.09});root.addChild(halo);
  const g=new Graphics();
- g.ellipse(0,36,360,190).fill({color:0x07100f}).stroke({color:C.gold2,width:5});
- g.ellipse(0,36,348,179).fill({color:C.green}).stroke({color:0x4c9a72,width:1.5,alpha:.8});
- g.ellipse(0,36,325,157).stroke({color:0xc9a45d,width:1,alpha:.26});
- g.ellipse(0,36,305,140).stroke({color:0xffffff,width:1,alpha:.07});
+ g.ellipse(0,35,366,192).fill({color:0x090d0c}).stroke({color:K.edge,width:9});
+ g.ellipse(0,35,352,180).fill({color:0x06452f}).stroke({color:K.gold,width:2});
+ g.ellipse(0,35,330,160).stroke({color:0xd7b56e,width:1.5,alpha:.48});
+ g.ellipse(0,35,315,146).stroke({color:0xffffff,width:1,alpha:.11});
+ for(let i=0;i<36;i++){const a=i*Math.PI/18;const x=Math.cos(a)*341,y=35+Math.sin(a)*169;g.circle(x,y,1.8).fill({color:K.bright,alpha:.55});}
  root.addChild(g);
+ const plaque=new Graphics();rect(plaque,-102,177,204,27,10,0x111916,K.edge,1);txt(plaque,'TOKYONIX  •  CASINO',0,190,10,K.bright,'800');root.addChild(plaque);
 }
-function makeCard(root:Container,value:string,suit:string,x:number,y:number,rotation=0){
- const card=new Container();card.position.set(x,y);card.rotation=rotation;
- const shadow=new Graphics().roundRect(-38,-54,76,108,8).fill({color:0x000000,alpha:.42});shadow.position.set(3,5);card.addChild(shadow);
- const face=new Graphics();rounded(face,-38,-54,76,108,8,0xf5efdf,0xd3c5a6,1.4);card.addChild(face);
- const red=suit==='♥'||suit==='♦';const ink=red?C.red:0x17232a;
- const a=addLabel(card,value,-23,-34,19,ink);a.anchor.set(.5);
- addLabel(card,suit,0,1,37,ink);
- const b=addLabel(card,value,23,35,18,ink);b.rotation=Math.PI;
- root.addChild(card);return card;
+function card(root:Container,value:string,suit:string,x:number,y:number,rotation=0,faceDown=false){
+ const c=new Container();c.position.set(x,y);c.rotation=rotation;
+ const shadow=new Graphics().roundRect(-39,-56,78,112,8).fill({color:0x000000,alpha:.48});shadow.position.set(3,5);c.addChild(shadow);
+ const f=new Graphics();rect(f,-39,-56,78,112,8,faceDown?0x172b27:0xf6f0df,faceDown?K.gold:0xc9b98f,1.5);
+ if(faceDown){
+  f.roundRect(-33,-50,66,100,5).stroke({color:K.gold,width:1.5});
+  for(let i=-5;i<=5;i++){line(f,[i*7,-47,i*7+47,0,i*7,47],K.gold,1,.28);line(f,[i*7,47,i*7-47,0,i*7,-47],K.gold,1,.28);}
+ }else{
+  c.addChild(f);const ink=suit==='♥'||suit==='♦'?K.red:0x18231f;
+  txt(c,value,-24,-35,17,ink,'900');txt(c,suit,0,1,39,ink,'700');
+  const bot=txt(c,value,24,36,16,ink,'900');bot.rotation=Math.PI;
+ }
+ if(faceDown)c.addChild(f);
+ root.addChild(c);return c;
 }
-function makeDiceFace(root:Container,value:number,x:number,y:number,rotation=0){
- const die=new Container();die.position.set(x,y);die.rotation=rotation;
- const g=new Graphics();rounded(g,-57,-57,114,114,22,0xf4ead8,0xbda77f,3);
- g.roundRect(-50,-50,100,100,17).stroke({color:0xffffff,width:1.2,alpha:.7});die.addChild(g);
- const spots:Record<number,number[][]>={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
- for(const [px,py] of spots[value]||spots[1]){const p=new Graphics().circle(px*27,py*27,8).fill(C.red);die.addChild(p);}
- root.addChild(die);return die;
+function die(root:Container,value:number,x:number,y:number,rotation=0){
+ const d=new Container();d.position.set(x,y);d.rotation=rotation;
+ const g=new Graphics();rect(g,-52,-52,104,104,20,0xe9e0cd,0xb7a57f,3);g.roundRect(-45,-45,90,90,15).stroke({color:0xffffff,width:1.2,alpha:.8});d.addChild(g);
+ const pips:Record<number,number[][]>={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+ for(const [a,b] of pips[value]||pips[1]){const dot=new Graphics().circle(a*24,b*24,7.5).fill(K.red);d.addChild(dot);}
+ root.addChild(d);return d;
 }
-function buildScene(game:Game,root:Container){
- const items:Record<string,any>={};
+function wheel(root:Container){
+ const w=new Container();w.position.set(0,30);
+ const rim=new Graphics().circle(0,0,148).fill({color:0x090d0b}).stroke({color:K.bright,width:7});
+ rim.circle(0,0,137).fill({color:0x9b713b}).stroke({color:0xead18f,width:2});
+ rim.circle(0,0,127).fill({color:0x101715}).stroke({color:K.gold,width:1});w.addChild(rim);
+ for(let i=0;i<37;i++){
+  const a=i/37*Math.PI*2-Math.PI/2,b=(i+1)/37*Math.PI*2-Math.PI/2;
+  const col=i===0?0x08714c:i%2?0xa3263e:0x171d1a;
+  const wedge=new Graphics().moveTo(0,0).arc(0,0,124,a,b).lineTo(0,0).fill(col);w.addChild(wedge);
+  const mid=(a+b)/2,n=label(String(i===0?0:i),10,0xf5e4bd,'700');n.position.set(Math.cos(mid)*106,Math.sin(mid)*106);n.rotation=mid+Math.PI/2;w.addChild(n);
+  const separator=new Graphics();line(separator,[Math.cos(a)*43,Math.sin(a)*43,Math.cos(a)*124,Math.sin(a)*124],0xf1d99f,1,.35);w.addChild(separator);
+ }
+ const inner=new Graphics().circle(0,0,48).fill({color:0x141b18}).stroke({color:K.bright,width:4});inner.circle(0,0,34).fill({color:0x9d743e}).stroke({color:0xf3d998,width:2});inner.circle(0,0,22).fill({color:0x1c2420}).stroke({color:K.gold,width:1});w.addChild(inner);
+ const ball=new Graphics().circle(0,-115,7).fill(0xffffff).stroke({color:0xd9caa4,width:2});w.addChild(ball);root.addChild(w);return {wheel:w,ball};
+}
+function build(game:Game,root:Container){
+ const it:Record<string,any>={};
  if(game==='slots'){
-  const aura=new Graphics().roundRect(-210,-185,420,360,42).fill({color:0x9b6b27,alpha:.08});aura.filters=[new BlurFilter({strength:22,quality:2})];root.addChild(aura);
-  const cabinet=new Graphics();rounded(cabinet,-194,-174,388,330,28,0x151b20,0x8e6a32,5);rounded(cabinet,-181,-160,362,302,22,0x222a2e,0xd8b66d,1.5);
-  cabinet.roundRect(-160,-143,320,38,12).fill({color:0x10171b});root.addChild(cabinet);
-  addLabel(root,'TOKYONIX  •  ROYAL REELS',0,-124,17,C.gold);
-  const screen=new Graphics();rounded(screen,-158,-88,316,155,15,0x070b0d,0xc39a4e,2);root.addChild(screen);
+  panel(root,-208,-196,416,390,27);
+  const crown=new Graphics();crown.moveTo(-145,-180).lineTo(-116,-211).lineTo(-72,-189).lineTo(-36,-215).lineTo(0,-189).lineTo(36,-215).lineTo(72,-189).lineTo(116,-211).lineTo(145,-180).closePath().fill({color:0x8c642d}).stroke({color:K.bright,width:2});root.addChild(crown);
+  txt(root,'TOKYONIX',0,-169,27,K.bright,'900');txt(root,'ROYAL  •  JACKPOT',0,-142,10,0xd4b777,'800');
+  const screen=new Graphics();rect(screen,-171,-119,342,183,16,0x050a08,K.gold,3);screen.roundRect(-164,-112,328,169,12).stroke({color:0xf4dfa0,width:1,alpha:.3});root.addChild(screen);
   const reels:Container[]=[];
   for(let i=0;i<3;i++){
-   const x=-103+i*103,window=new Container();window.position.set(x,0);
-   const mask=new Graphics().roundRect(-43,-69,86,138,10).fill(0xffffff);window.addChild(mask);
-   const strip=new Container();window.addChild(strip);strip.mask=mask;
-   for(let j=0;j<12;j++){const sym=text(symbols[(j+i*2)%symbols.length],43,(j%2?C.gold:C.ivory));sym.position.set(0,j*68-110);strip.addChild(sym);}
-   root.addChild(window);reels.push(strip);
-   const bezel=new Graphics();bezel.roundRect(x-43,-69,86,138,10).stroke({color:C.gold,width:2,alpha:.85});root.addChild(bezel);
+   const x=-111+i*111,win=new Container();win.position.set(x,-27);
+   const mask=new Graphics().roundRect(-48,-79,96,158,9).fill(0xffffff);win.addChild(mask);
+   const strip=new Container();win.addChild(strip);strip.mask=mask;
+   for(let j=0;j<18;j++){const v=label(SYMBOLS[(j+i*2)%SYMBOLS.length],44,j%3===0?K.bright:j%3===1?0xf0e6d0:0xc99b4c,'900');v.position.set(0,j*65-300);strip.addChild(v);}
+   root.addChild(win);reels.push(strip);
+   const bezel=new Graphics();rect(bezel,x-48,-106,96,158,9,0x000000,0x8e6d39,2);bezel.roundRect(x-43,-101,86,148,6).stroke({color:0xf2d999,width:1,alpha:.2});root.addChild(bezel);
+   const shine=new Graphics();line(shine,[x-34,-96,x+28,-96],0xffffff,1,.17);root.addChild(shine);
   }
-  const foot=new Graphics();rounded(foot,-140,83,280,48,13,0x10171b,0x9b783e,2);root.addChild(foot);
-  addLabel(root,'BET  •  SPIN  •  WIN',0,107,14,0xd7bd85);
-  const lever=new Container();lever.position.set(178,-22);const rod=new Graphics().roundRect(-5,-52,10,75,5).fill(C.gold);const knob=new Graphics().circle(0,-56,15).fill(C.red).stroke({color:0xf0c977,width:3});lever.addChild(rod,knob);root.addChild(lever);
-  items.reels=reels;items.lever=lever;
+  const foot=new Graphics();rect(foot,-154,80,308,49,12,0x111916,K.edge,2);root.addChild(foot);
+  txt(root,'SPIN TO WIN',0,104,15,K.bright,'900');
+  const lever=new Container();lever.position.set(183,-14);const rod=new Graphics().roundRect(-5,-52,10,76,5).fill(K.gold);rod.roundRect(-2,-49,3,68,2).fill({color:0xffffff,alpha:.3});const knob=new Graphics().circle(0,-58,17).fill(K.red).stroke({color:K.bright,width:3});knob.circle(-5,-63,4).fill({color:0xffffff,alpha:.35});lever.addChild(rod,knob);root.addChild(lever);
+  chip(root,-145,157,0x9b263c,'7',.65);chip(root,0,157,0x1d6a4e,'★',.65);chip(root,145,157,0x274b86,'T',.65);
+  it.reels=reels;it.lever=lever;
  }
  if(game==='roulette'){
-  makeTable(root);
-  const wheel=new Container();wheel.position.set(0,30);
-  const outer=new Graphics().circle(0,0,145).fill({color:0x090d10}).stroke({color:C.gold,width:8});
-  outer.circle(0,0,133).fill({color:0x9b7135}).stroke({color:0xe6c47b,width:2});
-  wheel.addChild(outer);
-  const count=37;
-  for(let i=0;i<count;i++){
-   const a=(i/count)*Math.PI*2-Math.PI/2,b=((i+1)/count)*Math.PI*2-Math.PI/2;
-   const wedge=new Graphics().moveTo(0,0).arc(0,0,125,a,b).lineTo(0,0).fill(i===0?0x08754f:i%2?0x9e263e:0x11191e);
-   wheel.addChild(wedge);
-   const mid=(a+b)/2,tx=Math.cos(mid)*108,ty=Math.sin(mid)*108;
-   const num=text(String(i===0?0:i),10,0xf4dfad);num.position.set(tx,ty);num.rotation=mid+Math.PI/2;wheel.addChild(num);
-  }
-  const hub=new Graphics().circle(0,0,45).fill({color:0x171c20}).stroke({color:C.gold,width:4});hub.circle(0,0,29).fill({color:0x98703a}).stroke({color:0xf0d58f,width:2});wheel.addChild(hub);
-  const ball=new Graphics().circle(0,-116,8).fill(0xffffff).stroke({color:0xe8d6a5,width:2});wheel.addChild(ball);
-  root.addChild(wheel);items.wheel=wheel;items.ball=ball;
+  table(root);const v=wheel(root);it.wheel=v.wheel;it.ball=v.ball;
+  chip(root,-255,-95,0x9b263c,'10',.65);chip(root,255,-95,0x1d6a4e,'25',.65);
+  txt(root,'EUROPEAN ROULETTE',0,-166,13,K.bright,'800');
  }
  if(game==='dice'){
-  makeTable(root);
-  const dice=[makeDiceFace(root,2,-105,10,-.12),makeDiceFace(root,5,45,-8,.14)];
-  addLabel(root,'LUCKY DICE',0,-145,16,C.gold);items.dice=dice;
+  table(root);txt(root,'DICE  •  HIGH ROLLER',0,-159,14,K.bright,'800');
+  it.dice=[die(root,2,-91,28,-.12),die(root,5,76,8,.14)];
+  chip(root,-242,120,0x9b263c,'10',.65);chip(root,242,120,0x1d6a4e,'25',.65);
  }
  if(game==='coin'){
-  makeTable(root);
-  const coin=new Container();coin.position.set(0,6);
-  const shadow=new Graphics().ellipse(0,69,105,24).fill({color:0x000000,alpha:.38});coin.addChild(shadow);
-  const rim=new Graphics().circle(0,0,94).fill({color:0x9b692b}).stroke({color:0xf4d58c,width:5});rim.circle(0,0,82).fill({color:0xd9a94c}).stroke({color:0xffe6a1,width:2});rim.circle(0,0,68).fill({color:0xb78332}).stroke({color:0x80521e,width:2});
-  coin.addChild(rim);addLabel(coin,'T',0,-2,76,0x70451d);addLabel(coin,'TOKYONIX',0,51,12,0xffe4a0);
-  root.addChild(coin);items.coin=coin;
+  table(root);txt(root,'DOUBLE OR NOTHING',0,-160,14,K.bright,'800');
+  const coin=new Container();coin.position.set(0,8);
+  const shadow=new Graphics().ellipse(0,79,100,23).fill({color:0x000000,alpha:.45});coin.addChild(shadow);
+  const edge=new Graphics().circle(0,0,91).fill({color:0x8c5c25}).stroke({color:0xffe6a1,width:5});edge.circle(0,0,83).fill({color:0xd7a849}).stroke({color:0x7b4e1d,width:3});edge.circle(0,0,70).fill({color:0xb17b2e}).stroke({color:0xffe6a1,width:2});edge.circle(0,0,61).stroke({color:0x74491c,width:2});coin.addChild(edge);
+  txt(coin,'T',0,-5,75,0x70451d,'900');txt(coin,'TOKYONIX',0,47,10,0xffe6a1,'900');root.addChild(coin);it.coin=coin;
+  chip(root,-238,125,0x9b263c,'HEADS',.75);chip(root,238,125,0x274b86,'TAILS',.75);
  }
  if(game==='blackjack'){
-  makeTable(root);
-  addLabel(root,'BLACKJACK',0,-144,17,C.gold);
-  const cards=[makeCard(root,'A','♠',-115,8,-.12),makeCard(root,'K','♥',-25,-3,.03),makeCard(root,'?','♣',80,-12,.12)];
-  items.cards=cards;
-  addLabel(root,'PLAYER',-116,112,12,0xd7bd85);addLabel(root,'DEALER',110,112,12,0xd7bd85);
+  table(root);txt(root,'BLACKJACK',0,-164,17,K.bright,'900');
+  const cards=[card(root,'A','♠',-112,10,-.1),card(root,'K','♥',-25,-2,.02),card(root,'?','♣',80,-12,.12,true)];
+  it.cards=cards;txt(root,'PLAYER',-112,115,11,0xe5d1a0,'800');txt(root,'DEALER',100,115,11,0xe5d1a0,'800');
+  chip(root,-245,143,0x9b263c,'25',.65);chip(root,245,143,0x1d6a4e,'50',.65);
  }
  if(game==='crash'){
-  const bg=new Graphics();rounded(bg,-390,-190,780,380,25,0x09131a,0x29434b,1);root.addChild(bg);
-  for(let i=0;i<6;i++){const y=-130+i*48;line(bg,[-340,y,340,y],0x34535a,1,.35);}
-  for(let i=0;i<9;i++){const x=-320+i*80;line(bg,[x,-145,x,145],0x34535a,1,.25);}
-  const area=new Graphics();area.moveTo(-330,130).lineTo(-330,130).lineTo(330,-130).lineTo(330,130).closePath().fill({color:0x16b78b,alpha:.08});root.addChild(area);
-  const path=new Graphics();line(path,[-330,130,-260,112,-190,92,-120,65,-50,26,20,-28,90,-88,160,-140],0x4ce0b1,4,.95);root.addChild(path);
-  const glow=new Graphics().circle(160,-140,13).fill({color:0x4ce0b1,alpha:.22});glow.filters=[new BlurFilter({strength:14,quality:2})];root.addChild(glow);
-  const rocket=addLabel(root,'✦',160,-140,31,0xc7ffe9);items.path=path;items.rocket=rocket;items.area=area;
-  addLabel(root,'LIVE MULTIPLIER',-265,-153,12,0x8aa9a5);
-  const mult=addLabel(root,'1.00×',245,-150,22,C.gold);items.mult=mult;
+  panel(root,-390,-190,780,380,22);
+  txt(root,'TOKYONIX  •  CRASH',0,-160,14,K.bright,'900');
+  const grid=new Graphics();for(let i=0;i<6;i++)line(grid,[-345,-115+i*47,345,-115+i*47],0x52665b,1,.24);for(let i=0;i<10;i++)line(grid,[-340+i*75,-130,-340+i*75,137],0x52665b,1,.2);root.addChild(grid);
+  const area=new Graphics();area.moveTo(-335,126).lineTo(-335,126).lineTo(-255,112).lineTo(-180,91).lineTo(-100,55).lineTo(-28,12).lineTo(44,-39).lineTo(112,-96).lineTo(176,-133).lineTo(176,126).closePath().fill({color:0x1a9c6c,alpha:.15});root.addChild(area);
+  const path=new Graphics();line(path,[-335,126,-255,112,-180,91,-100,55,-28,12,44,-39,112,-96,176,-133],0x6ce2ad,4,.95);root.addChild(path);
+  const endpoint=new Graphics().circle(176,-133,7).fill(0xd6ffe8).stroke({color:0x52d5a0,width:3});root.addChild(endpoint);
+  const glow=new Graphics().circle(176,-133,17).fill({color:0x4ce0b1,alpha:.13});root.addChild(glow);
+  const plane=txt(root,'✦',176,-133,25,0xe0fff0,'900');it.path=path;it.plane=plane;it.area=area;
+  txt(root,'LIVE MULTIPLIER',-255,-129,11,0xa7c3b4,'800');it.mult=txt(root,'1.00×',267,-130,24,K.bright,'900');
  }
- return items;
+ return it;
 }
+
 export default function GameScene({game,busy,result,crash}:Props){
- const host=useRef<HTMLDivElement>(null),state=useRef({busy,result,crash});
- state.current={busy,result,crash};
+ const host=useRef<HTMLDivElement>(null),state=useRef({busy,result,crash});state.current={busy,result,crash};
  useEffect(()=>{
   const element=host.current;if(!element)return;
-  let disposed=false,app:Application|undefined,root:Container|undefined,items:Record<string,any>={},lastBusy=false;
+  let disposed=false,app:Application|undefined,root:Container|undefined,items:Record<string,any>={},lastBusy=false,observer:ResizeObserver|undefined;
   const tweens:gsap.core.Tween[]=[];
   const init=async()=>{
    const instance=new Application();app=instance;
    await instance.init({resizeTo:element,backgroundAlpha:0,antialias:true,autoDensity:true,resolution:Math.min(window.devicePixelRatio||1,1.5),preference:'webgl',powerPreference:'high-performance'});
    if(disposed){instance.destroy({removeView:true},{children:true,texture:true});return;}
    element.appendChild(instance.canvas);
-   const backdrop=new Graphics();backdrop.roundRect(0,0,900,520,30).fill({color:0x0a1015});instance.stage.addChild(backdrop);
-   const topGlow=new Graphics().ellipse(450,165,360,200).fill({color:0x1d624b,alpha:.1});topGlow.filters=[new BlurFilter({strength:45,quality:2})];instance.stage.addChild(topGlow);
+   const backdrop=new Graphics();instance.stage.addChild(backdrop);
+   const top=new Graphics();instance.stage.addChild(top);
    root=new Container();root.position.set(450,260);instance.stage.addChild(root);
-   items=buildScene(game,root);
-   const resize=()=>{
-    if(!app||!root)return;const w=app.screen.width,h=app.screen.height;
-    const scale=Math.min(w/900,h/520);root.scale.set(scale);root.position.set(w/2,h/2);
-    backdrop.clear().roundRect(0,0,w,h,22).fill({color:0x0a1015});
-    topGlow.position.set(w/2,h*.33);topGlow.scale.set(w/900,h/520);
-   };
-   resize();const observer=new ResizeObserver(resize);observer.observe(element);
+   items=build(game,root);
+   const resize=()=>{if(!app||!root)return;const w=app.screen.width,h=app.screen.height,s=Math.min(w/900,h/520);root.scale.set(s);root.position.set(w/2,h/2);backdrop.clear().roundRect(0,0,w,h,20).fill(K.bg);top.clear().ellipse(w/2,h*.2,w*.42,h*.34).fill({color:0x94713a,alpha:.045});};
+   resize();observer=new ResizeObserver(resize);observer.observe(element);
    const tick=()=>{
     if(disposed)return;const s=state.current,active=!!s.busy;
     if(active&&!lastBusy){
-     if(game==='slots'){items.reels?.forEach((strip:Container,i:number)=>{tweens.push(gsap.to(strip,{y:-900,duration:1.1+i*.16,repeat:-1,ease:'none'}));});}
-     if(game==='roulette'){tweens.push(gsap.to(items.wheel,{rotation:Math.PI*14,duration:6,ease:'power1.out'}));tweens.push(gsap.to(items.ball,{rotation:Math.PI*16,duration:5,ease:'power2.out'}));}
-     if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>tweens.push(gsap.to(d,{rotation:d.rotation+(i?9:-11),duration:1.4,repeat:-1,yoyo:true,ease:'sine.inOut'})));}
-     if(game==='coin'){tweens.push(gsap.to(items.coin.scale,{x:.05,duration:.22,repeat:7,yoyo:true,ease:'sine.inOut'}));}
-     if(game==='blackjack'){items.cards?.forEach((c:Container,i:number)=>tweens.push(gsap.to(c,{y:c.y-18,duration:.2,repeat:3,yoyo:true,delay:i*.08}))); }
-     if(game==='crash'){tweens.push(gsap.to(items.rocket,{x:245,y:-185,duration:7,ease:'power1.in'}));}
+     if(game==='slots'){items.reels?.forEach((strip:Container,i:number)=>{tweens.push(gsap.to(strip,{y:strip.y-780,duration:1.0+i*.13,repeat:-1,ease:'none'}));});tweens.push(gsap.to(items.lever,{rotation:-.45,duration:.16,yoyo:true,repeat:1,ease:'power2.in'}));}
+     if(game==='roulette'){tweens.push(gsap.to(items.wheel,{rotation:items.wheel.rotation+Math.PI*18,duration:6,ease:'power2.out'}));tweens.push(gsap.to(items.ball,{rotation:Math.PI*22,duration:5,ease:'power2.out'}));}
+     if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>tweens.push(gsap.to(d,{rotation:d.rotation+(i?9:-11),duration:.65,repeat:-1,yoyo:true,ease:'sine.inOut'})));}
+     if(game==='coin'){tweens.push(gsap.to(items.coin.scale,{x:.06,duration:.2,repeat:9,yoyo:true,ease:'sine.inOut'}));tweens.push(gsap.to(items.coin,{rotation:Math.PI*8,duration:1.8,ease:'power2.out'}));}
+     if(game==='blackjack'){items.cards?.forEach((c:Container,i:number)=>tweens.push(gsap.to(c,{y:c.y-18,duration:.22,repeat:3,yoyo:true,delay:i*.08}))); }
+     if(game==='crash'){tweens.push(gsap.to(items.plane,{x:270,y:-176,duration:7,ease:'power1.in'}));}
     }
     if(!active&&lastBusy){
      tweens.splice(0).forEach(t=>t.kill());
-     if(game==='slots'){
-      const values=Array.isArray(s.result?.symbols)?s.result.symbols:[];
-      items.reels?.forEach((strip:Container,i:number)=>{strip.y=0;const symbolsText=strip.children.filter((v:any)=>v instanceof Text) as Text[];const wanted=String(values[i]??symbols[i]);symbolsText.forEach((v:Text,j:number)=>v.text=j===1?wanted:symbols[(i+j)%symbols.length]);const target=-(68*(Math.max(0,symbols.indexOf(wanted))+1));gsap.fromTo(strip,{y:-600},{y:target,duration:.8+i*.18,ease:'back.out(1.2)'});});
-     }
-     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);gsap.to(items.wheel,{rotation:Math.PI*14+(n/37)*Math.PI*2,duration:2.4,ease:'power4.out'});}
+     if(game==='slots'){const values=Array.isArray(s.result?.symbols)?s.result.symbols:[];items.reels?.forEach((strip:Container,i:number)=>{strip.y=0;const labels=strip.children.filter((v:any)=>v instanceof Text) as Text[];const wanted=String(values[i]??SYMBOLS[i]);labels.forEach((v:Text,j:number)=>v.text=j===4?wanted:SYMBOLS[(i+j)%SYMBOLS.length]);gsap.fromTo(strip,{y:-360},{y:-260,duration:.75+i*.17,ease:'back.out(1.3)'});});}
+     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);gsap.to(items.wheel,{rotation:items.wheel.rotation+Math.PI*8+(n/37)*Math.PI*2,duration:2.8,ease:'power4.out'});}
      if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>gsap.to(d,{rotation:(i?1:-1)*.08,duration:.45,ease:'back.out(2)'}));}
-     if(game==='coin'){const side=String(s.result?.result?.side??s.result?.side??'heads').toLowerCase();gsap.to(items.coin.scale,{x:1,y:1,duration:.25,ease:'back.out(2)'});items.coin.rotation=Math.PI*(side==='tails'?1:0);}
-     if(game==='blackjack'){const cards=items.cards||[];const val=String(s.result?.hand?.[0]?.rank??s.result?.result?.card??'A');if(cards[2]){cards[2].children.forEach((child:any)=>{if(child instanceof Text&&child.text==='?')child.text=val;});gsap.fromTo(cards[2],{y:-100,alpha:0},{y:-12,alpha:1,duration:.65,ease:'back.out(1.5)'});}}
+     if(game==='coin'){const side=String(s.result?.result?.side??s.result?.side??'heads').toLowerCase();gsap.to(items.coin.scale,{x:1,y:1,duration:.3,ease:'back.out(2)'});gsap.to(items.coin,{rotation:side==='tails'?Math.PI:0,duration:.25,ease:'power2.out'});}
+     if(game==='blackjack'){const cards=items.cards||[];const val=String(s.result?.hand?.[0]?.rank??s.result?.result?.card??'A');if(cards[2]){cards[2].children.forEach((child:any)=>{if(child instanceof Text&&child.text==='?')child.text=val;});gsap.fromTo(cards[2],{y:-105,alpha:0},{y:-12,alpha:1,duration:.65,ease:'back.out(1.5)'});}}
     }
     if(game==='crash'){const m=Math.max(1,Number(s.crash?.multiplier||1));if(items.mult)items.mult.text=m.toFixed(2)+'×';}
     lastBusy=active;
    };
    instance.ticker.add(tick);
-   return ()=>observer.disconnect();
   };
-  let cleanupObserver:(()=>void)|undefined;
-  void init().then(fn=>{cleanupObserver=fn;});
-  return ()=>{disposed=true;cleanupObserver?.();tweens.forEach(t=>t.kill());if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
+  void init();
+  return ()=>{disposed=true;observer?.disconnect();tweens.forEach(t=>t.kill());if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
  },[game]);
  return <div className="pixi-game-stage" ref={host} role="img" aria-label={'Казино-сцена игры: '+game}/>;
 }
