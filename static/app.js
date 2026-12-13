@@ -86,15 +86,29 @@ function prefixBadge(prefix,description){
   const info=cleanItemText(description,"Особое обозначение игрока");
   const tag=cleanItemText(prefix,"✦");
   const palettes={
-    ADMIN:"linear-gradient(90deg,#ff7c91,#ff355d,#ffb1c0)",
-    DEVELOPER:"linear-gradient(90deg,#70f5ff,#a78bfa,#ff79c6)",
-    LEGEND:"linear-gradient(90deg,#fff1a6,#e8ad35,#fff6c9)",
-    ETERNAL:"linear-gradient(90deg,#b9f5ff,#9d8bff,#f7c5ff)",
-    PHOENIX:"linear-gradient(90deg,#ffe28b,#ff7043,#f43f5e)",
-    VETERAN:"linear-gradient(90deg,#9ce9ff,#5e9dff,#c7b5ff)"
+    ADMIN:"linear-gradient(100deg,#ff9aa8,#e11d48,#ff6b81)",
+    DEVELOPER:"linear-gradient(100deg,#67e8f9,#8b5cf6,#ec4899)",
+    NEW:"linear-gradient(100deg,#a7f3d0,#34d399,#059669)",
+    PLAYER:"linear-gradient(100deg,#93c5fd,#3b82f6,#1d4ed8)",
+    VETERAN:"linear-gradient(100deg,#bae6fd,#0ea5e9,#2563eb)",
+    ELITE:"linear-gradient(100deg,#f9a8d4,#db2777,#9d174d)",
+    LEGEND:"linear-gradient(100deg,#fff1a6,#e8ad35,#b7791f)",
+    TITAN:"linear-gradient(100deg,#cbd5e1,#64748b,#334155)",
+    EMPEROR:"linear-gradient(100deg,#fef08a,#d97706,#92400e)",
+    OVERLORD:"linear-gradient(100deg,#c4b5fd,#7c3aed,#3b0764)",
+    ABSOLUTE:"linear-gradient(100deg,#fda4af,#be123c,#4c0519)",
+    TRANSCENDENT:"linear-gradient(100deg,#a5f3fc,#818cf8,#f0abfc)",
+    ETERNAL:"linear-gradient(100deg,#b9f5ff,#9d8bff,#f7c5ff)",
+    PHOENIX:"linear-gradient(100deg,#ffe28b,#ff7043,#b91c1c)",
+    NOBLE:"linear-gradient(100deg,#f5d0fe,#a855f7,#6b21a8)",
+    STRATEGIST:"linear-gradient(100deg,#99f6e4,#0d9488,#134e4a)",
+    PREDATOR:"linear-gradient(100deg,#bef264,#65a30d,#365314)",
+    MASTER:"linear-gradient(100deg,#fecaca,#ef4444,#7f1d1d)"
   };
   const key=(tag.match(/[A-Z]+/i)||[""])[0].toUpperCase();
-  const gradient=palettes[key]||"linear-gradient(90deg,#8fe7ff,#b69aff,#f5c2ff)";
+  let hash=0;for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;
+  const hue=hash%360;
+  const gradient=palettes[key]||("linear-gradient(100deg,hsl("+hue+" 92% 82%),hsl("+((hue+28)%360)+" 78% 58%),hsl("+((hue+52)%360)+" 78% 38%))");
   return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(info)+'" style="--prefix-gradient:'+gradient+'">'+esc(tag)+'</button>';
 }
 function safeNicknameColor(value){
@@ -139,14 +153,14 @@ function itemArtwork(item){
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
   if(type==="nickname_color"){
-    if(["gold","fire","ice","neon","rainbow"].includes(effect))return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
+    if(["gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"].includes(effect))return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
     return nicknameColorPreview(effect,caption);
   }
   if(type==="nickname_font")return '<div class="daily-name-preview item-demo-preview"><span style="font-family:'+safeNicknameFont(effect)+'">TOKYONIX</span><small>'+esc(caption)+' · шрифт ника</small></div>';
   if(type==="nickname_effect")return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
   if(type==="decoration")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar decoration-demo">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👑"))+'</span><span>Игрок</span><small>'+esc(caption)+' · украшение аватара</small></div>';
   if(type==="prefix")return '<div class="daily-name-preview item-demo-preview">'+prefixBadge(effect||"👑",item.description)+'<span>Игрок</span><small>'+esc(caption)+'</small></div>';
-  if(type==="frame")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar" style="border-color:'+safeNicknameColor(effect)+'">T</span><span>Игрок</span><small>'+esc(caption)+' · рамка профиля</small></div>';
+  if(type==="frame")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar frame-demo" style="--frame-color:'+safeNicknameColor(effect)+'">T</span><span>Игрок</span><small>'+esc(caption)+' · рамка профиля</small></div>';
   if(type==="avatar")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👤"))+'</span><span>Игрок</span><small>'+esc(caption)+' · аватар профиля</small></div>';
   const image=safeImageUrl(item.image_url);
   const icon=image?'<span class="effect-avatar effect-item-image"><img src="'+image+'" alt=""></span>':'<span class="effect-avatar">🎁</span>';
@@ -157,7 +171,21 @@ function safeNicknameFont(value){
   return fonts[String(value||"default")]||fonts.default;
 }
 function nicknameColorStyle(value,font,effect){
-  const styles=[];const gradients={gold:"linear-gradient(90deg,#fff0ad,#d99a2b,#fff4c9)",fire:"linear-gradient(90deg,#ffe08a,#ff6b35,#b51f3b)",ice:"linear-gradient(90deg,#e7fbff,#6ed8ff,#b9a2ff)",neon:"linear-gradient(90deg,#72fff0,#b56cff,#ff75c8)",rainbow:"linear-gradient(90deg,#ff595e,#ffca3a,#8ac926,#1982c4,#6a4c93,#ff595e)"};
+  const styles=[];const gradients={
+    gold:"linear-gradient(90deg,#fff0ad,#d99a2b,#fff4c9)",
+    fire:"linear-gradient(90deg,#ffe08a,#ff6b35,#b51f3b)",
+    ice:"linear-gradient(90deg,#e7fbff,#6ed8ff,#b9a2ff)",
+    neon:"linear-gradient(90deg,#72fff0,#b56cff,#ff75c8)",
+    rainbow:"linear-gradient(90deg,#ff595e,#ffca3a,#8ac926,#1982c4,#6a4c93,#ff595e)",
+    emerald:"linear-gradient(90deg,#c7f9cc,#38b000,#006400)",
+    violet:"linear-gradient(90deg,#f0abfc,#a855f7,#581c87)",
+    crimson:"linear-gradient(90deg,#fecdd3,#e11d48,#881337)",
+    ocean:"linear-gradient(90deg,#a5f3fc,#0891b2,#1e3a8a)",
+    aurora:"linear-gradient(90deg,#86efac,#22d3ee,#a78bfa,#f0abfc)",
+    silver:"linear-gradient(90deg,#ffffff,#94a3b8,#e2e8f0)",
+    toxic:"linear-gradient(90deg,#d9f99d,#84cc16,#166534)",
+    sunset:"linear-gradient(90deg,#fde68a,#fb7185,#7c3aed)"
+  };
   if(effect&&gradients[effect]){styles.push("background-image:"+gradients[effect],"background-clip:text","-webkit-background-clip:text","color:transparent");if(effect==="rainbow")styles.push("background-size:200% 100%","animation:nickname-rainbow 3s linear infinite");}
   else if(value)styles.push("color:"+safeNicknameColor(value));
   if(font)styles.push("font-family:"+safeNicknameFont(font));
