@@ -727,12 +727,25 @@ function startCrashAnimation(){
   if(crashAnimationFrame===null)crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
 }
 function renderCrashState(data) {
+  const now=performance.now();
+  const sameRound=crashCurrentState&&String(crashCurrentState.round_id)===String(data.round_id)&&crashCurrentState.status===data.status;
+  if(sameRound&&crashAnchor){
+    // Poll responses arrive every 500 ms; never rewind the live graph to an older server sample.
+    const shownElapsed=crashAnchor.elapsed+(now-crashAnchor.receivedAt)/1000;
+    const shownBetting=crashAnchor.bettingRemaining-(now-crashAnchor.receivedAt)/1000;
+    crashAnchor={
+      receivedAt:now,
+      elapsed:data.status==="running"?Math.max(shownElapsed,Number(data.elapsed||0)):Number(data.elapsed||0),
+      bettingRemaining:data.status==="betting"?Math.min(shownBetting,Number(data.betting_remaining||0)):Number(data.betting_remaining||0)
+    };
+  }else{
+    crashAnchor={
+      receivedAt:now,
+      elapsed:Number(data.elapsed||0),
+      bettingRemaining:Number(data.betting_remaining||0)
+    };
+  }
   crashCurrentState=data;
-  crashAnchor={
-    receivedAt:performance.now(),
-    elapsed:Number(data.elapsed||0),
-    bettingRemaining:Number(data.betting_remaining||0)
-  };
   showBalance(data.balance);
   const stage=$("crashStage");
   const crashed=data.status==="crashed";
