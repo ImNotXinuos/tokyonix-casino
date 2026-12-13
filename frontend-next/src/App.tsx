@@ -17,9 +17,9 @@ const formatDate = (value: string) => {
 };
 
 const RADIO_GENRES = [
-  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno']},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore']},
-  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk']}
+  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
+  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
 ] as const;
 
 export default function App() {
@@ -146,13 +146,42 @@ export default function App() {
       }catch(err){lastError=err instanceof Error?err.message:'Ошибка каталога';}
     }
     const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
+    const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\\s+/).filter(Boolean);
+    const phraseMatch=(source:string,phrase:string)=>{
+      const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');
+      return !!needle&&(' '+hay+' ').includes(' '+needle+' ');
+    };
+    const genreScore=(station:Record<string,any>)=>{
+      const tagList=String(station.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+      const tagText=tagList.join(' '),name=String(station.name||'');
+      const direct=(config.match||[]).reduce((best:number,tag:string)=>{
+        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,150);
+        if(phraseMatch(tagText,tag))return Math.max(best,115);
+        if(phraseMatch(name,tag))return Math.max(best,100);
+        return best;
+      },0);
+      const related=(config.related||[]).reduce((best:number,tag:string)=>{
+        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,65);
+        if(phraseMatch(tagText,tag))return Math.max(best,55);
+        if(phraseMatch(name,tag))return Math.max(best,45);
+        return best;
+      },0);
+      const chillOnly=/(^|,| )(chill|chillout|lofi|lo-fi|ambient)(,| |$)/i.test(tagText);
+      if(chillOnly&&direct<100)return 0;
+      return Math.max(direct,related);
+    };
     const playable=unique.filter(st=>{
       if(!st.url_resolved || !String(st.url_resolved).startsWith('https://') || Number(st.lastcheckok)!==1)return false;
       if(Number(st.bitrate)>0 && Number(st.bitrate)<32)return false;
-      const text=(String(st.name||'')+' '+String(st.tags||'')).toLowerCase();
-      if(query)return query.split(/\s+/).filter(Boolean).every(word=>text.includes(word));
-      return config.match.some(tag=>text.includes(tag));
-    }).sort((a,b)=>Number(b.clickcount||0)-Number(a.clickcount||0)).slice(0,6);
+      if(query){
+        const combined=normalizeWords(String(st.name||'')+' '+String(st.tags||'')).join(' ');
+        return normalizeWords(query).every(word=>(' '+combined+' ').includes(' '+word+' '));
+      }
+      return genreScore(st)>0;
+    }).sort((a,b)=>{
+      if(query)return Number(b.clickcount||0)-Number(a.clickcount||0);
+      return genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0);
+    }).slice(0,6);
     setRadioStations(playable);
     if(!playable.length)setRadioError(query?'Точных совпадений не найдено. Попробуй другое название.':'Не удалось найти проверенные HTTPS-станции для этой категории.');
     else if(lastError)setRadioError('Некоторые источники каталога недоступны; показаны найденные станции.');
