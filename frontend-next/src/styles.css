@@ -57,3 +57,23 @@
 .brand b{background:transparent!important;box-shadow:none!important;outline:0!important}
 .brand{position:relative}
 @media(max-width:390px){.settings-tabs,.account-tabs{gap:4px;padding:5px}.settings-tabs button,.account-tabs button{min-height:40px;padding:7px 3px;font-size:9px}}
+
+
+/* NEXT: fixed, compact bottom navigation and persistent radio dock */
+.app-shell{overflow-x:clip;overflow-y:visible;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.bottom-nav{position:fixed;left:50%;right:auto;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:min(760px,calc(100vw - 24px));padding:6px;border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(145deg,#17192af2,#0d101cf2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 38px #0009,inset 0 1px #ffffff10}
+.bottom-nav button{display:flex;min-width:0;min-height:53px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 1px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aaa7bd;white-space:normal}
+.bottom-nav button .nav-icon{font-size:17px;line-height:1}
+.bottom-nav button small{display:block;max-width:100%;overflow:hidden;font-size:9px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.bottom-nav button.active{border-color:#a58aff35;background:linear-gradient(145deg,#8065d955,#5144a455);color:#fff;box-shadow:inset 0 1px #ffffff14}
+.radio-dock{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));z-index:59;display:flex;align-items:center;gap:7px;width:min(720px,calc(100vw - 24px));min-height:58px;padding:8px 10px;transform:translateX(-50%);border:1px solid #a58aff55;border-radius:15px;background:linear-gradient(110deg,#211b39f5,#111421f5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px #0008}
+.radio-dock-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.radio-dock-copy small{color:#a995ff;font-size:8px;font-weight:800;letter-spacing:.13em}
+.radio-dock-copy b{overflow:hidden;color:#f5f1ff;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.radio-dock-copy span{overflow:hidden;color:#9693aa;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.radio-dock>button{flex:0 0 34px;width:34px;height:34px;border:1px solid #a58aff40;border-radius:10px;background:#8065d933;color:#e6ddff;font-size:13px;font-weight:800}
+.radio-dock>button.radio-dock-change{flex:0 0 auto;width:auto;padding:0 9px;font-size:9px}
+.admin-open{display:flex;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:50px;align-items:center;justify-content:center;margin-top:16px;padding:12px 14px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;line-height:1.25;font-size:clamp(10px,2.8vw,12px);letter-spacing:.025em}
+.sound-setting-actions{display:flex;align-items:center;gap:7px}
+.sound-preview{min-height:34px;padding:0 10px;border:1px solid #a58aff55;border-radius:10px;background:#8065d922;color:#d8ceff;font-size:10px;font-weight:700}
+@media(max-width:390px){.bottom-nav{gap:2px;padding:5px}.bottom-nav button{min-height:51px}.bottom-nav button .nav-icon{font-size:16px}.bottom-nav button small{font-size:8px}.radio-dock{gap:5px;padding:7px}.radio-dock>button{flex-basis:31px;width:31px;height:31px}.radio-dock>button.radio-dock-change{padding:0 7px;font-size:8px}.admin-open{font-size:10px;padding:12px 9px}}
