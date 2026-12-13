@@ -145,7 +145,7 @@ function cleanEffectValue(value,fallback=""){
 }
 function itemArtwork(item){
   const image=safeImageUrl(item.image_url);
-  return image?'<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">':"";
+  return image?'<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'" loading="lazy" decoding="async" fetchpriority="low">':"";
 }
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
@@ -430,7 +430,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 (function initGlobalMotion(){
   const reduced=()=>userReducedMotion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
   const animatedLists=new Set([
-    "#marketItems","#inventoryList","#leaderList","#activityList","#transactionList",
+    "#inventoryList","#leaderList","#activityList","#transactionList",
     "#auctionItems","#tradeOffers","#dailyTaskList","#globalChatMessages",
     "#admPlayerList","#admDeletedList","#admMarketList",
     "#admPromoList","#admGameList","#admPlayerTxList"
@@ -462,7 +462,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=7;
+const APP_CACHE_VERSION=8;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileGold","profileLevel","profileTaskTitles","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCacheNow(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
@@ -720,21 +720,39 @@ async function openPlayerProfile(playerId) {
 
 let marketItemsCache=[];
 let marketFilter="all";
+const MARKET_BATCH_SIZE=10;
+let marketRenderedCount=0;
+let marketFilteredItems=[];
+function marketItemMarkup(item){
+  const owned=item.owned;
+  const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
+  const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
+  const effectPreview=itemEffectPreview(item,"Пример эффекта после покупки");
+  const basePrice=BigInt(String(item.price_gold||0));
+  const shownPrice=currentPlayerVip&&basePrice>0n?(basePrice/2n>0n?basePrice/2n:1n):basePrice;
+  const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
+  const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
+  const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
+  const artwork=safeImageUrl(item.image_url)?'<div class="market-item-preview">'+itemArtwork(item)+'</div>':"";
+  return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+}
+function appendMarketBatch(){
+  const host=$("marketItems");
+  if(!host)return;
+  if(marketRenderedCount===0)marketRenderedCount=host.querySelectorAll(".market-item").length;
+  host.querySelector("[data-market-more]")?.remove();
+  const next=marketFilteredItems.slice(marketRenderedCount,marketRenderedCount+MARKET_BATCH_SIZE);
+  if(next.length)host.insertAdjacentHTML("beforeend",next.map(marketItemMarkup).join(""));
+  marketRenderedCount+=next.length;
+  const remaining=marketFilteredItems.length-marketRenderedCount;
+  if(remaining>0)host.insertAdjacentHTML("beforeend",'<button type="button" class="small-action market-more" data-market-more>Показать ещё · '+remaining+'</button>');
+}
 function renderMarketItems(){
-  const items=marketItemsCache.filter(item=>marketFilter==="all"||item.type===marketFilter);
-  $("marketItems").innerHTML=items.map(item=>{
-    const owned=item.owned;
-    const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
-    const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
-    const effectPreview=itemEffectPreview(item,"Пример эффекта после покупки");
-    const basePrice=BigInt(String(item.price_gold||0));
-    const shownPrice=currentPlayerVip&&basePrice>0n?(basePrice/2n>0n?basePrice/2n:1n):basePrice;
-    const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
-    const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
-    const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
-    const artwork=safeImageUrl(item.image_url)?'<div class="market-item-preview">'+itemArtwork(item)+'</div>':"";
-    return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
-  }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
+  marketFilteredItems=marketItemsCache.filter(item=>marketFilter==="all"||item.type===marketFilter);
+  marketRenderedCount=0;
+  $("marketItems").innerHTML="";
+  if(!marketFilteredItems.length){$("marketItems").innerHTML='<p class="muted">В этой категории пока нет предметов.</p>';return;}
+  appendMarketBatch();
 }
 async function loadMarket(){
   try{const d=await api("/api/market");marketItemsCache=d.items||[];renderMarketItems();saveAppCache();}
@@ -1564,7 +1582,7 @@ document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("
   },{passive:true});
 })();
 
-$("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
+$("marketItems").addEventListener("click",event=>{const more=event.target.closest("[data-market-more]");if(more){appendMarketBatch();return;}const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
 $("refreshInventory").addEventListener("click",loadInventory);
 document.querySelectorAll("[data-market-filter]").forEach(b=>b.addEventListener("click",()=>{marketFilter=b.dataset.marketFilter;document.querySelectorAll("[data-market-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMarketItems();}));

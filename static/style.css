@@ -2954,3 +2954,21 @@ body[data-season="autumn"] .prefix-badge[data-prefix-tag="ADMIN"]{
 }
 .launch-logo{position:relative;isolation:isolate}
 .launch-logo::before{inset:0;animation:launch-logo-breathe 1.8s ease-in-out infinite alternate}
+
+/* Mobile market rendering: defer off-screen card painting without changing visuals. */
+.market-item{content-visibility:auto;contain-intrinsic-size:auto 230px}
+.market-more{grid-column:1/-1;width:100%;min-height:44px;margin:6px 0 14px}
+body[data-season="spring"] .brand-mark,
+body[data-season="autumn"] .brand-mark{
+  background:linear-gradient(145deg,#24162b,#3a1c35)!important;
+  border:1px solid color-mix(in srgb,var(--season-a) 72%,white)!important;
+  box-shadow:0 0 0 2px #ffffff18,0 5px 16px #0005,0 0 20px color-mix(in srgb,var(--season-a) 42%,transparent)!important;
+}
+body[data-season="spring"] .brand-mark::before{
+  background:linear-gradient(135deg,#ffd5e8,#ff8fbd 58%,#e56ba5);
+  filter:drop-shadow(0 1px 2px #2b102a) drop-shadow(0 0 8px #ffacd8aa);
+}
+body[data-season="autumn"] .brand-mark::before{
+  background:linear-gradient(135deg,#ffe1a3,#ffb45c 55%,#e46d3c);
+  filter:drop-shadow(0 1px 2px #2b120b) drop-shadow(0 0 8px #f4a45caa);
+}
