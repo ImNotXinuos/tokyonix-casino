@@ -384,12 +384,10 @@ export default function App() {
   const refreshEconomy = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     try {
-      const [showcase,auctions,trades]=await Promise.all([
-        postApi<Record<string,any>>('/api/daily-showcase',initData),
+      const [auctions,trades]=await Promise.all([
         postApi<{auctions:Record<string,any>[]}>('/api/auction',initData),
         postApi<{offers:Record<string,any>[]}>('/api/trades',initData)
       ]);
-      setDailyShowcase(showcase.item||null);
       setAuctionListings(auctions.auctions||[]);
       setTradeOffers(trades.offers||[]);
     } catch(err) { setMarketError(err instanceof Error?err.message:'Не удалось загрузить экономику.'); }
