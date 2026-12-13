@@ -451,6 +451,10 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
     if not user:
         raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
     telegram_id = int(user["id"])
+    if pool and str(telegram_id) != OWNER_TELEGRAM_ID:
+        app_locked = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'")
+        if str(app_locked or "false").lower() == "true":
+            raise HTTPException(503, "APP_LOCKED: TOKYONIX PROJECT временно закрыт администрацией. Попробуй зайти позже.")
     is_privileged = str(telegram_id) in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}
     if pool and not is_privileged:
         is_privileged = bool(await pool.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)", telegram_id))
@@ -668,6 +672,23 @@ async def home():
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
     return {"status": "ok", "app": "TOKYONIX PROJECT", "database": "postgresql" if pool else "disconnected"}
+
+@app.post("/api/app-status")
+async def app_status(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Некорректный запрос")
+    user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
+    if not user:
+        raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
+    locked = False
+    if pool and str(int(user["id"])) != OWNER_TELEGRAM_ID:
+        value = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'")
+        locked = str(value or "false").lower() == "true"
+    return {"locked": locked}
+
+
 
 
 
@@ -1950,6 +1971,19 @@ async def admin_settings(request: Request):
     async with pool.acquire() as db:
         rows=await db.fetch("SELECT key,value FROM runtime_settings")
     return {"settings":{r["key"]:r["value"] for r in rows}}
+
+
+@app.post("/api/admin/app-lock")
+async def admin_app_lock(request: Request):
+    body, admin_id = await require_owner(request)
+    if body.get("save"):
+        enabled = bool(body.get("enabled"))
+        async with pool.acquire() as db:
+            await db.execute("""INSERT INTO runtime_settings(key,value) VALUES('app_locked',$1)
+                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""", "true" if enabled else "false")
+            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'app_lock_toggle',$2::jsonb)", admin_id, json.dumps({"enabled": enabled}))
+    enabled = (await runtime_setting("app_locked", "false")).lower() == "true"
+    return {"enabled": enabled}
 
 
 @app.post("/api/admin/games")
