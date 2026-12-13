@@ -659,7 +659,9 @@ export default function App() {
           {communityError && <p className="game-error">{communityError}</p>}
           {chatMuted && <div className="notice">Тебе временно запрещено отправлять сообщения. Ограничение действует до {formatDate(chatMuted)}.</div>}
           <div className="chat-panel"><div className="chat-messages">{chatMessages.map(msg=><article className="chat-message" key={msg.id}><div className="chat-message-head"><b>{msg.name}</b>{msg.prefix && <span>{msg.prefix}</span>}<small>{formatDate(msg.created_at)}</small></div><p>{msg.message}</p><button onClick={()=>{setScreen('Игроки');void openPublicProfile(Number(msg.player_id));}}>Профиль · ID {msg.player_id}</button></article>)}</div>
-          <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy        {screen === 'Админка' && isOwner && <>
+          <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy || !chatText.trim() || !!chatMuted} onClick={()=>void sendChatMessage()}>{chatBusy?'…':'Отправить'}</button></div></div>
+        </>}
+        {screen === 'Админка' && isOwner && <>
           <div className="admin-heading">
             {adminSection !== 'home' && <button className="back-link" onClick={()=>setAdminSection('home')}>← Все разделы админки</button>}
             <p className="lead">Управление TOKYONIX PROJECT. Все изменения применяются через защищённые серверные методы владельца.</p>
@@ -707,9 +709,6 @@ export default function App() {
             <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPlayer()}>Сохранить изменения</button>
           </div>}
           </>}
-        </>}
-"primary-action" disabled={adminBusy} onClick={()=>void saveAdminPlayer()}>Сохранить изменения</button>
-          </div>}
         </>}
         {screen === 'Настройки' && <>
           <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Внешний вид</button><button className={settingsTab==='audio'?'active':''} onClick={()=>setSettingsTab('audio')}>Звуки и музыка</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
