@@ -1,15 +1,12 @@
 name: Import TOKYONIX case artwork
 on:
-  push:
-    branches:
-      - feature/case-system-20
-    paths:
-      - .github/workflows/import-case-artwork.yml
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
 permissions:
   contents: write
 jobs:
   import-artwork:
-    if: contains(github.event.head_commit.message, '[case-artwork-import]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
