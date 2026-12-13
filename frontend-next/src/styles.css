@@ -241,6 +241,6 @@
 .app-shell.theme-autumn{background:radial-gradient(ellipse at 75% 4%,#b65b282f,transparent 45%),radial-gradient(ellipse at 12% 32%,#e2a04b16,transparent 44%),#0c090a}
 .app-shell.theme-winter{background:radial-gradient(ellipse at 75% 4%,#4bb8e32a,transparent 45%),radial-gradient(ellipse at 12% 32%,#9bc8ff17,transparent 44%),#080d17}
 .app-shell.theme-spring{background:radial-gradient(ellipse at 75% 4%,#44b87526,transparent 45%),radial-gradient(ellipse at 12% 32%,#9cdb7a18,transparent 44%),#080f0c}
-.app-shell>.topbar,.app-shell>.screen-content,.app-shell>.bottom-nav,.app-shell>footer,.app-shell>.radio-dock{position:relative;z-index:1}
+.app-shell>.topbar,.app-shell>.screen-content,.app-shell>footer,.app-shell>.radio-dock{position:relative;z-index:1}
 .app-shell>.bottom-nav{z-index:60}
 @media(prefers-reduced-motion:reduce){.app-shell:before,.app-shell:after,.game-scene.is-busy *{animation:none!important;transition:none!important}}
