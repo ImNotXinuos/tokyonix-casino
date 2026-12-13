@@ -2089,9 +2089,9 @@ async def admin_games(request: Request):
 
 CASE_DEFINITIONS = {
     # knife_weight is measured in basis points: 100 = 1.00%, 150 = 1.50%, 180 = 1.80%.
-    "starter": {"name":"Первый шаг","price":2500,"knife_weight":100,"odds":{"Обычный":7000,"Редкий":2300,"Эпический":650,"Легендарный":50}},
-    "premium": {"name":"Премиум","price":12000,"knife_weight":150,"odds":{"Обычный":4200,"Редкий":3600,"Эпический":1800,"Легендарный":400}},
-    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Обычный":1800,"Редкий":3900,"Эпический":3100,"Легендарный":1100,"Мифический":100}},
+    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5300,"Epic":3000,"Legendary":1500,"Arcane":200}},
+    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5300,"Epic":3000,"Legendary":1500,"Arcane":200}},
+    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5300,"Epic":3000,"Legendary":1500,"Arcane":200}},
 }
 CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
 
@@ -2170,9 +2170,32 @@ async def case_open(request: Request):
                     if rarity_roll < cursor:
                         selected_rarity = rarity
                         break
-                reward_pool = [r for r in non_knife_rows if str(r["rarity"]) == selected_rarity]
+                rarity_aliases = {
+                    "rare": {"rare", "редкий", "редкая", "редкое"},
+                    "epic": {"epic", "эпический", "эпическая", "эпическое"},
+                    "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
+                    "arcane": {"arcane", "тайный", "тайная", "тайное"},
+                }
+                wanted = rarity_aliases.get(str(selected_rarity).casefold(), {str(selected_rarity).casefold()})
+                reward_pool = [r for r in non_knife_rows if str(r["rarity"]).casefold() in wanted]
                 if not reward_pool:
-                    raise HTTPException(503,"В пуле кейса нет предмета выбранной редкости. Открытие не списано.")
+                    available = {}
+                    for row in non_knife_rows:
+                        key = next((name for name, aliases in rarity_aliases.items() if str(row["rarity"]).casefold() in aliases), None)
+                        if key and key in definition["odds"]:
+                            available.setdefault(key, []).append(row)
+                    if not available:
+                        raise HTTPException(503,"В пуле кейса не настроены предметы с проверенной редкостью.")
+                    selected_pool = {key: int(definition["odds"][key.title()]) for key in available}
+                    fallback_roll = secrets.randbelow(sum(selected_pool.values()))
+                    fallback_cursor = 0
+                    selected_key = next(iter(available))
+                    for key, weight in selected_pool.items():
+                        fallback_cursor += weight
+                        if fallback_roll < fallback_cursor:
+                            selected_key = key
+                            break
+                    reward_pool = available[selected_key]
             total_weight = sum(max(1,int(r["drop_weight"] or 1)) for r in reward_pool)
             item_roll = secrets.randbelow(total_weight)
             reward = reward_pool[-1]
