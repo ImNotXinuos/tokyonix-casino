@@ -2373,3 +2373,9 @@ html.reduce-motion .tokyonix-moving-bg i{animation:none!important;transform:none
   .game-card small{font-size:8px}
   .settings-tab{font-size:9px}
 }
+
+.profile-titles{margin:0 0 14px;padding:12px;border:1px solid var(--season-line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--season-b) 12%,var(--season-c)),#100d19)}
+.profile-titles>small{display:block;margin-bottom:8px;color:var(--season-muted);font-size:9px;font-weight:900;letter-spacing:1px}
+#profileTaskTitles{display:flex;flex-wrap:wrap;gap:7px}
+.profile-task-title{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid color-mix(in srgb,var(--season-a) 50%,transparent);border-radius:999px;background:color-mix(in srgb,var(--season-a) 14%,transparent);color:var(--season-a);font-size:10px;font-weight:850}
+.inventory-item>.inventory-artwork{flex:0 0 44px}
