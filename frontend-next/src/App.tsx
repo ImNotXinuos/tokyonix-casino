@@ -590,7 +590,6 @@ export default function App() {
           <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
           </>}
-          </>}
           {settingsTab==='account' && player && <>
           <p className="lead">Управление аккаунтом: история активности и действия с учётной записью.</p>
           <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
