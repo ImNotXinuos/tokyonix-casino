@@ -21,7 +21,6 @@ export default function App() {
   const [fps, setFps] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
-  const [account, setAccount] = useState<LoginResponse | null>(null);
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
@@ -43,7 +42,6 @@ export default function App() {
       const login = await postApi<LoginResponse>('/api/login', initData);
       if (login.account_deleted) throw new Error('Этот аккаунт удалён. Для восстановления обратись к владельцу проекта.');
       if (login.banned) throw new Error(login.ban_reason || 'Доступ к аккаунту ограничен администрацией.');
-      setAccount(login);
       const [profileData, historyData] = await Promise.all([
         postApi<ProfileResponse>('/api/profile/stats', initData),
         postApi<{ transactions: Transaction[] }>('/api/transactions', initData)
@@ -76,7 +74,7 @@ export default function App() {
     gsap.fromTo('.screen-content', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' });
   }, [screen, loadState]);
 
-  const player = profile?.player || account?.player;
+  const player = profile?.player;
   const stats = profile?.stats;
   const recent = transactions.slice(0, 6);
 
