@@ -3068,7 +3068,7 @@ body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::before{
 }
 body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::after{
   opacity:var(--motion-trail-opacity-secondary,0);
-  transform:translate3d(0,calc(var(--motion-trail-shift,18px) * -0.55),0) scaleY(1.06);
+  transform:translate3d(0,var(--motion-trail-shift-secondary,-10px),0) scaleY(1.06);
 }
 body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::before{
   opacity:var(--motion-trail-opacity,0);
@@ -3076,7 +3076,7 @@ body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::before{
 }
 body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::after{
   opacity:var(--motion-trail-opacity-secondary,0);
-  transform:translate3d(0,calc(var(--motion-trail-shift,-18px) * -0.55),0) scaleY(1.06);
+  transform:translate3d(0,var(--motion-trail-shift-secondary,10px),0) scaleY(1.06);
 }
 @media(max-width:700px){
   .scroll-soft-overlay{inset:-8% 0}
