@@ -2110,6 +2110,7 @@ CASE_DEFINITIONS = {
     "reactor": {"name":"Reactor","art_key":"reactor","price":0,"knife_weight":0,"odds":{},"enabled":False},
     "venom": {"name":"Venom","art_key":"venom","price":0,"knife_weight":0,"odds":{},"enabled":False},
 }
+CASE_DISPLAY_ORDER = ("abyss", "frost", "phantom", "blaze", "starter", "blood", "blizzard", "relic", "apex", "ronin", "pharaoh", "cosmic", "carbon", "premium", "shadow", "leviathan", "cyber", "reactor", "venom", "elite")
 CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
 CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
 CASE_RARITY_FACTORS = {
@@ -2155,8 +2156,10 @@ async def cases_list(request: Request):
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
         definitions = await load_case_definitions(db)
-        if not is_next_engine:
-            definitions = {key: value for key, value in definitions.items() if key in {"starter", "premium", "elite"}}
+        if is_next_engine:
+            definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
+        else:
+            definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
         rows = await db.fetch("""WITH ranked AS (
                 SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight,
                     ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
@@ -2519,7 +2522,7 @@ async def admin_cases(request: Request):
                 json.dumps(definitions, ensure_ascii=False))
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'case_config_save',$2::jsonb)",
                 admin_id, json.dumps({"case_id": case_id, "enabled": enabled, "price": price}, ensure_ascii=False))
-        return {"cases": [{"id": key, **value} for key, value in definitions.items()]}
+        return {"cases": [{"id": key, **definitions[key]} for key in CASE_DISPLAY_ORDER if key in definitions]}
 
 
 @app.post("/api/admin/market")
