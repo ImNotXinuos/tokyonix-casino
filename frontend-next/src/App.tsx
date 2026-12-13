@@ -23,7 +23,13 @@ export default function App() {
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);\n  const [game, setGame] = useState<GameKey>('slots');\n  const [bet, setBet] = useState('100');\n  const [choice, setChoice] = useState('red');\n  const [gameBusy, setGameBusy] = useState(false);\n  const [gameError, setGameError] = useState('');\n  const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [game, setGame] = useState<GameKey>('slots');
+  const [bet, setBet] = useState('100');
+  const [choice, setChoice] = useState('red');
+  const [gameBusy, setGameBusy] = useState(false);
+  const [gameError, setGameError] = useState('');
+  const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -75,7 +81,24 @@ export default function App() {
     gsap.fromTo('.screen-content', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' });
   }, [screen, loadState]);
 
-  const player = profile?.player;\n  const playGame = async () => {\n    const initData = getTelegramInitData();\n    const amount = Number(bet);\n    if (!initData || !Number.isSafeInteger(amount) || amount <= 0) { setGameError('Укажи корректную ставку в GOLD.'); return; }\n    setGameBusy(true); setGameError(''); setGameResult(null);\n    try {\n      const requestId = 'next-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);\n      const result = game === 'slots'\n        ? await postApi<Record<string, any>>('/api/slots/play', initData, { bet: amount, requestId })\n        : await postApi<Record<string, any>>('/api/games/play', initData, { game, bet: amount, choice: game === 'blackjack' ? 'play' : choice, requestId });\n      setGameResult(result);\n      if (profile?.player) setProfile({ ...profile, player: { ...profile.player, gold: String(result.balance), xp: result.xp ?? profile.player.xp, level: result.level ?? profile.player.level } });\n      const [freshProfile, history] = await Promise.all([postApi<ProfileResponse>('/api/profile/stats', initData), postApi<{transactions:Transaction[]}>('/api/transactions', initData)]);\n      setProfile(freshProfile); setTransactions(history.transactions || []);\n    } catch (err) { setGameError(err instanceof Error ? err.message : 'Не удалось сыграть.'); }\n    finally { setGameBusy(false); }\n  };
+  const player = profile?.player;
+  const playGame = async () => {
+    const initData = getTelegramInitData();
+    const amount = Number(bet);
+    if (!initData || !Number.isSafeInteger(amount) || amount <= 0) { setGameError('Укажи корректную ставку в GOLD.'); return; }
+    setGameBusy(true); setGameError(''); setGameResult(null);
+    try {
+      const requestId = 'next-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+      const result = game === 'slots'
+        ? await postApi<Record<string, any>>('/api/slots/play', initData, { bet: amount, requestId })
+        : await postApi<Record<string, any>>('/api/games/play', initData, { game, bet: amount, choice: game === 'blackjack' ? 'play' : choice, requestId });
+      setGameResult(result);
+      if (profile?.player) setProfile({ ...profile, player: { ...profile.player, gold: String(result.balance), xp: result.xp ?? profile.player.xp, level: result.level ?? profile.player.level } });
+      const [freshProfile, history] = await Promise.all([postApi<ProfileResponse>('/api/profile/stats', initData), postApi<{transactions:Transaction[]}>('/api/transactions', initData)]);
+      setProfile(freshProfile); setTransactions(history.transactions || []);
+    } catch (err) { setGameError(err instanceof Error ? err.message : 'Не удалось сыграть.'); }
+    finally { setGameBusy(false); }
+  };
   const stats = profile?.stats;
   const recent = transactions.slice(0, 6);
 
