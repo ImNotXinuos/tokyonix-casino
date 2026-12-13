@@ -1529,8 +1529,23 @@ $("admViewInventory").addEventListener("click",async()=>{
   const host=$("admPlayerInventory");host.innerHTML='<p class="muted">Загружаем инвентарь…</p>';
   try{
     const d=await api("/api/admin/player/inventory",{target_id:Number(id)});
-    host.innerHTML='<h4>Инвентарь · '+esc(d.player.name)+' · Игрок #'+d.player.player_id+'</h4>'+d.items.map(item=>'<div class="history-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(item.type)+' · '+new Date(item.acquired_at).toLocaleString("ru-RU")+'</small></div><strong>'+(item.equipped?'НАДЕТО':'В ИНВЕНТАРЕ')+'</strong></div>').join("")||'<p class="muted">Инвентарь пуст.</p>';
+    host.innerHTML='<h4>Инвентарь · '+esc(d.player.name)+' · Игрок #'+d.player.player_id+'</h4>'+d.items.map(item=>'<div class="history-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.rarity)+' · '+esc(item.type)+' · '+new Date(item.acquired_at).toLocaleString("ru-RU")+'</small></div><span><strong>'+(item.equipped?'НАДЕТО':'В ИНВЕНТАРЕ')+'</strong> <button class="small-action danger" data-admin-remove-item="'+item.id+'">Забрать</button></span></div>').join("")||'<p class="muted">Инвентарь пуст.</p>';
   }catch(e){host.innerHTML='<p class="admin-message error">'+esc(e.message)+'</p>';}
+});
+$("admPlayerInventory").addEventListener("click",async event=>{
+  const button=event.target.closest("[data-admin-remove-item]");if(!button)return;
+  const id=$("admTargetId").value;if(!id)return;
+  if(!confirm("Забрать этот предмет у игрока?"))return;
+  try{await api("/api/admin/player/inventory/manage",{action:"remove",target_id:Number(id),item_id:Number(button.dataset.adminRemoveItem)});adminMessage("Предмет забран.",false,true);$("admViewInventory").click();}
+  catch(e){adminMessage(e.message,true);}
+});
+$("admClearInventory").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  if(!confirm("Полностью очистить инвентарь игрока? Все предметы будут удалены, а оформление профиля сброшено. Баланс и игровой прогресс останутся."))return;
+  const phrase=prompt("Для подтверждения введи точно: ОЧИСТИТЬ ИНВЕНТАРЬ "+id);
+  if(phrase!=="ОЧИСТИТЬ ИНВЕНТАРЬ "+id){adminMessage("Подтверждение не совпало. Ничего не изменено.",true);return;}
+  try{const result=await api("/api/admin/player/inventory/manage",{action:"clear",target_id:Number(id),confirmation:phrase});$("admPlayerInventory").innerHTML="<p class='muted'>Инвентарь пуст.</p>";adminMessage(result.message,false,true);}
+  catch(e){adminMessage(e.message,true);}
 });
 $("admSaveAdminRole").addEventListener("click",async()=>{
   const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
