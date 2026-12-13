@@ -7,6 +7,7 @@ type Props = { game:Game; busy:boolean; result:Record<string,any>|null; crash:Re
 const symbols=['🍒','🍋','🍇','🔔','💎','7️⃣'];
 const redNumbers=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const dicePose:Record<number,string>={1:'rotateX(0deg) rotateY(0deg)',2:'rotateX(0deg) rotateY(-90deg)',3:'rotateX(0deg) rotateY(180deg)',4:'rotateX(0deg) rotateY(90deg)',5:'rotateX(-90deg) rotateY(0deg)',6:'rotateX(90deg) rotateY(0deg)'};
+const pipPositions:Record<number,number[][]>={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[1,3],[3,1],[3,3]],5:[[1,1],[1,3],[2,2],[3,1],[3,3]],6:[[1,1],[2,1],[3,1],[1,3],[2,3],[3,3]]};
 
 export default function GameScene({game,busy,result,crash}:Props){
   const [rouletteAngle,setRouletteAngle]=useState(0);
@@ -33,7 +34,7 @@ export default function GameScene({game,busy,result,crash}:Props){
     <div className="scene-caption">{busy?'Колесо набирает скорость…':result?`Выпало ${round.number} · ${round.color||''}`:'Ставка определяется сервером'}</div>
   </div>;
   if(game==='dice')return <div className={'game-scene dice-scene '+(busy?'is-busy':'')} aria-label="Трёхмерный кубик">
-    <div className="scene-kicker">DICE · SIX SIDES</div><div className="dice-stage-3d"><div className="dice-cube-3d" style={diceStyle}>{[1,2,3,4,5,6].map(n=><div className={`dice-face-3d face-${n}`} key={n}><span>{Array.from({length:n},(_,i)=><i key={i}/>)}</span></div>)}</div></div>
+    <div className="scene-kicker">DICE · SIX SIDES</div><div className="dice-stage-3d"><div className="dice-cube-3d" style={diceStyle}>{[1,2,3,4,5,6].map(n=><div className={`dice-face-3d face-${n}`} key={n}><span>{(pipPositions[n]||[]).map(([row,col],i)=><i key={i} style={{gridRow:row,gridColumn:col}}/>)}</span></div>)}</div></div>
     <div className="scene-caption">{busy?'Кубик вращается…':result?`Выпало ${round.roll}`:'Бросок шестигранного кубика'}</div>
   </div>;
   if(game==='coin')return <div className={'game-scene coin-scene '+(busy?'is-busy':'')} aria-label="Монета">
