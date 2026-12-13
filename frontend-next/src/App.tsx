@@ -5,7 +5,7 @@ import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
 const screens = ['Главная', 'Игры', 'Задания', 'Профиль', 'Рынок'] as const;
-type Screen = typeof screens[number] | 'Игроки' | 'Чат';
+type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
@@ -50,6 +50,17 @@ export default function App() {
   const [chatText, setChatText] = useState('');
   const [chatMuted, setChatMuted] = useState<string|null>(null);
   const [chatBusy, setChatBusy] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [adminOverview, setAdminOverview] = useState<Record<string,any>|null>(null);
+  const [adminPlayers, setAdminPlayers] = useState<Record<string,any>[]>([]);
+  const [adminQuery, setAdminQuery] = useState('');
+  const [adminSelected, setAdminSelected] = useState<Record<string,any>|null>(null);
+  const [adminEdit, setAdminEdit] = useState<Record<string,any>>({});
+  const [adminLocked, setAdminLocked] = useState(false);
+  const [adminGames, setAdminGames] = useState<Record<string,boolean>>({});
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminError, setAdminError] = useState('');
+  const [adminMessage, setAdminMessage] = useState('');
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -67,6 +78,10 @@ export default function App() {
         return;
       }
       const login = await postApi<LoginResponse>('/api/login', initData);
+      try {
+        const access=await postApi<{owner:boolean}>('/api/admin/check',initData);
+        setIsOwner(!!access.owner);
+      } catch { setIsOwner(false); }
       if (login.account_deleted) throw new Error('Этот аккаунт удалён. Для восстановления обратись к владельцу проекта.');
       if (login.banned) throw new Error(login.ban_reason || 'Доступ к аккаунту ограничен администрацией.');
       const [profileData, historyData] = await Promise.all([
@@ -110,6 +125,57 @@ export default function App() {
     finally { setTaskBusy(false); }
   }, []);
   useEffect(() => { if(screen==='Задания' && loadState==='ready') void refreshProgress(); },[screen,loadState,refreshProgress]);
+  const refreshAdmin = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData || !isOwner)return;
+    setAdminBusy(true);setAdminError('');
+    try {
+      const [overview,players,lock,games]=await Promise.all([
+        postApi<Record<string,any>>('/api/admin/overview',initData),
+        postApi<{players:Record<string,any>[]}>('/api/admin/players',initData),
+        postApi<{enabled:boolean}>('/api/admin/app-lock',initData),
+        postApi<{games:Record<string,boolean>}>('/api/admin/games',initData)
+      ]);
+      setAdminOverview(overview);setAdminPlayers(players.players||[]);setAdminLocked(lock.enabled);setAdminGames(games.games||{});
+    } catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить админ-панель.');}
+    finally{setAdminBusy(false);}
+  },[isOwner]);
+  useEffect(()=>{if(screen==='Админка' && loadState==='ready' && isOwner)void refreshAdmin();},[screen,loadState,isOwner,refreshAdmin]);
+  const searchAdminPlayers = async () => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{players:Record<string,any>[]}>('/api/admin/players',initData,{query:adminQuery});setAdminPlayers(data.players||[]);setAdminSelected(null);}
+    catch(err){setAdminError(err instanceof Error?err.message:'Поиск игроков не выполнен.');}
+    finally{setAdminBusy(false);}
+  };
+  const saveAdminPlayer = async () => {
+    const initData=getTelegramInitData();if(!initData || !adminSelected)return;
+    setAdminBusy(true);setAdminError('');setAdminMessage('');
+    try{
+      const data=await postApi<Record<string,any>>('/api/admin/player/update',initData,{
+        target_id:adminSelected.id,gold:adminEdit.gold,xp:adminEdit.xp,level:adminEdit.level,
+        vip:!!adminEdit.vip,banned:!!adminEdit.banned,ban_reason:adminEdit.ban_reason||'',
+        ban_hours:Number(adminEdit.ban_hours||0),warning_count:Number(adminEdit.warning_count||0)
+      });
+      setAdminMessage('Данные игрока сохранены.');
+      setAdminSelected({...adminSelected,...data.player,gold:data.player.gold,id:adminSelected.id});
+      await refreshAdmin();
+    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить игрока.');}
+    finally{setAdminBusy(false);}
+  };
+  const toggleAppLock = async () => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{enabled:boolean}>('/api/admin/app-lock',initData,{save:true,enabled:!adminLocked});setAdminLocked(data.enabled);setAdminMessage(data.enabled?'Блокировка приложения включена.':'Блокировка приложения выключена.');}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить блокировку.');}
+    finally{setAdminBusy(false);}
+  };
+  const toggleAdminGame = async (key:string) => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{games:Record<string,boolean>}>('/api/admin/games',initData,{save:true,game:key,enabled:!adminGames[key]});setAdminGames(data.games);setAdminMessage('Настройки игр обновлены.');}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить игру.');}
+    finally{setAdminBusy(false);}
+  };
   const refreshLeaderboard = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setCommunityError('');
@@ -340,6 +406,27 @@ export default function App() {
           <div className="chat-panel"><div className="chat-messages">{chatMessages.map(msg=><article className="chat-message" key={msg.id}><div className="chat-message-head"><b>{msg.name}</b>{msg.prefix && <span>{msg.prefix}</span>}<small>{formatDate(msg.created_at)}</small></div><p>{msg.message}</p><button onClick={()=>{setScreen('Игроки');void openPublicProfile(Number(msg.player_id));}}>Профиль · ID {msg.player_id}</button></article>)}</div>
           <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy || !chatText.trim() || !!chatMuted} onClick={()=>void sendChatMessage()}>{chatBusy?'…':'Отправить'}</button></div></div>
         </>}
+        {screen === 'Админка' && isOwner && <>
+          <p className="lead">Управление TOKYONIX PROJECT. Все изменения применяются через защищённые серверные методы владельца.</p>
+          {adminError && <p className="game-error">{adminError}</p>}{adminMessage && <p className="task-success">{adminMessage}</p>}
+          <div className="admin-overview"><div><small>Игроков</small><b>{formatGold(adminOverview?.players||0)}</b></div><div><small>Активны 15 мин</small><b>{formatGold(adminOverview?.active||0)}</b></div><div><small>Игр сыграно</small><b>{formatGold(adminOverview?.games||0)}</b></div><div><small>Оборот GOLD</small><b>{formatGold(adminOverview?.wagered||0)}</b></div></div>
+          <div className="admin-control-card"><div><b>Блокировка приложения</b><small>{adminLocked?'Включена — пользователи не могут войти':'Выключена — вход доступен'}</small></div><button disabled={adminBusy} className={adminLocked?'admin-danger':'admin-action'} onClick={()=>void toggleAppLock()}>{adminLocked?'Отключить':'Включить'}</button></div>
+          <div className="section-title"><span>Доступность игр</span><small>SERVER SETTINGS</small></div>
+          <div className="admin-game-list">{(['slots','roulette','blackjack','dice','coin','crash'] as const).map(key=><div key={key}><span>{({slots:'Слоты',roulette:'Рулетка',blackjack:'Blackjack',dice:'Кости',coin:'Монетка',crash:'Crash'} as Record<string,string>)[key]}</span><button disabled={adminBusy} className={adminGames[key]?'admin-action':'admin-danger'} onClick={()=>void toggleAdminGame(key)}>{adminGames[key]?'Включена':'Отключена'}</button></div>)}</div>
+          <div className="section-title"><span>Управление игроками</span><small>OWNER ONLY</small></div>
+          <div className="admin-search"><input value={adminQuery} onChange={e=>setAdminQuery(e.target.value)} placeholder="Имя, username, ID игрока или Telegram ID"/><button disabled={adminBusy} onClick={()=>void searchAdminPlayers()}>Найти</button></div>
+          <div className="admin-player-list">{adminPlayers.map(p=><button key={p.id} className={adminSelected?.id===p.id?'admin-player selected':'admin-player'} onClick={()=>{setAdminSelected(p);setAdminEdit({gold:p.gold||'0',xp:p.xp||0,level:p.level||1,vip:!!p.vip,banned:!!p.banned,ban_reason:p.ban_reason||'',ban_hours:0,warning_count:p.warning_count||0});}}><span><b>{p.first_name||p.username||'Игрок'}</b><small>ID {p.player_id} · {p.username?'@'+p.username:'без username'}</small></span><strong>{p.banned?'Заблокирован':p.vip?'VIP':'Игрок'}</strong></button>)}</div>
+          {adminSelected && <div className="admin-edit-card"><b>Редактирование игрока · {adminSelected.first_name||adminSelected.username||adminSelected.id}</b>
+            <label>Баланс GOLD<input type="number" value={adminEdit.gold??''} onChange={e=>setAdminEdit(v=>({...v,gold:e.target.value}))}/></label>
+            <label>Опыт XP<input type="number" value={adminEdit.xp??0} onChange={e=>setAdminEdit(v=>({...v,xp:e.target.value}))}/></label>
+            <label>Уровень (1–250)<input type="number" min="1" max="250" value={adminEdit.level??1} onChange={e=>setAdminEdit(v=>({...v,level:e.target.value}))}/></label>
+            <label>Причина блокировки<input value={adminEdit.ban_reason??''} onChange={e=>setAdminEdit(v=>({...v,ban_reason:e.target.value}))}/></label>
+            <label>Срок блокировки, часы (0 = навсегда)<input type="number" min="0" value={adminEdit.ban_hours??0} onChange={e=>setAdminEdit(v=>({...v,ban_hours:e.target.value}))}/></label>
+            <label>Предупреждения<input type="number" min="0" value={adminEdit.warning_count??0} onChange={e=>setAdminEdit(v=>({...v,warning_count:e.target.value}))}/></label>
+            <div className="admin-checks"><label><input type="checkbox" checked={!!adminEdit.vip} onChange={e=>setAdminEdit(v=>({...v,vip:e.target.checked}))}/> VIP</label><label><input type="checkbox" checked={!!adminEdit.banned} onChange={e=>setAdminEdit(v=>({...v,banned:e.target.checked}))}/> Заблокирован</label></div>
+            <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPlayer()}>Сохранить изменения</button>
+          </div>}
+        </>}
         {screen === 'Профиль' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
@@ -350,6 +437,7 @@ export default function App() {
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
+          {isOwner && <button className="primary-action admin-open" onClick={()=>setScreen('Админка')}>Открыть панель владельца</button>}
           </div>
           <div className="section-title"><span>Игровая статистика</span><small>ALL TIME</small></div>
           <div className="stats-grid">
