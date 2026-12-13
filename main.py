@@ -2059,12 +2059,14 @@ async def market_list(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
-            m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
+            m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
+            (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
+            EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
             FROM market_items m WHERE m.enabled=TRUE AND m.item_type NOT IN ('nickname_font','avatar') AND NOT (m.item_type='decoration' AND m.name IN ('Золотая корона','Джекпот')) ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
-        "owned":bool(r["owned"])} for r in rows]}
+        "purchase_count":int(r["purchase_count"] or 0),"owned":bool(r["owned"])} for r in rows]}
 
 
 @app.post("/api/market/buy")

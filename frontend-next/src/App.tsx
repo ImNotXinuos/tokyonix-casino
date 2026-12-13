@@ -3,8 +3,10 @@ import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
+import { readCache, readCacheSync, writeCache } from './dataCache';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
+const releaseHistory = [{ version: 'v1.0.0', date: '13.12.2026' }];
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'games' | 'promos' | 'players';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
@@ -67,10 +69,12 @@ export default function App() {
     }catch{}
   };
   const [fps, setFps] = useState(0);
+  const profileSyncInFlight = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [appActive, setAppActive] = useState<boolean>(() => typeof document === 'undefined' || document.visibilityState === 'visible');
   const [error, setError] = useState('');
-  const [profile, setProfile] = useState<ProfileResponse | null>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [profile, setProfile] = useState<ProfileResponse | null>(() => readCacheSync('profile', null));
+  const [transactions, setTransactions] = useState<Transaction[]>(() => readCacheSync('transactions', []));
   const [game, setGame] = useState<GameKey>('slots');
   const [bet, setBet] = useState('100');
   const [choice, setChoice] = useState('red');
@@ -79,8 +83,13 @@ export default function App() {
   const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
   const [crashState, setCrashState] = useState<Record<string,any>|null>(null);
   const crashAnchor = useRef(0);
-  const [marketItems, setMarketItems] = useState<Record<string, any>[]>([]);
-  const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>([]);
+  const [marketItems, setMarketItems] = useState<Record<string, any>[]>(() => readCacheSync('market', []));
+  const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
+  const [marketSearch, setMarketSearch] = useState('');
+  const [marketCategory, setMarketCategory] = useState('all');
+  const [marketMinPrice, setMarketMinPrice] = useState('');
+  const [marketMaxPrice, setMarketMaxPrice] = useState('');
+  const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
   const [marketSection,setMarketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
@@ -100,7 +109,7 @@ export default function App() {
   const [taskError, setTaskError] = useState('');
   const [dailyMessage, setDailyMessage] = useState('');
   const [leaderboardType, setLeaderboardType] = useState<'gold'|'biggest_win'|'wins'|'games'>('gold');
-  const [leaderboard, setLeaderboard] = useState<Record<string,any>[]>([]);
+  const [leaderboard, setLeaderboard] = useState<Record<string,any>[]>(() => readCacheSync('leaderboard', []));
   const [publicProfile, setPublicProfile] = useState<Record<string,any>|null>(null);
   const [communityError, setCommunityError] = useState('');
   const [chatMessages, setChatMessages] = useState<Record<string,any>[]>([]);
@@ -127,7 +136,6 @@ export default function App() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const loadAccount = useCallback(async () => {
-    setLoadState('loading');
     setError('');
     const initData = getTelegramInitData();
     if (!initData) {
@@ -137,33 +145,66 @@ export default function App() {
     }
     try {
       const status = await postApi<{ locked: boolean }>('/api/app-status', initData);
-      if (status.locked) {
-        setLoadState('locked');
-        return;
-      }
+      if (status.locked) { setLoadState('locked'); return; }
       const login = await postApi<LoginResponse>('/api/login', initData);
-      try {
-        const access=await postApi<{owner:boolean}>('/api/admin/check',initData);
-        setIsOwner(!!access.owner);
-      } catch { setIsOwner(false); }
       if (login.account_deleted) throw new Error('Этот аккаунт удалён. Для восстановления обратись к владельцу проекта.');
       if (login.banned) throw new Error(login.ban_reason || 'Доступ к аккаунту ограничен администрацией.');
-      const [profileData, historyData] = await Promise.all([
+      setLoadState('ready');
+      void postApi<{owner:boolean}>('/api/admin/check',initData).then(access=>setIsOwner(!!access.owner)).catch(()=>setIsOwner(false));
+      void Promise.all([
         postApi<ProfileResponse>('/api/profile/stats', initData),
         postApi<{ transactions: Transaction[] }>('/api/transactions', initData)
-      ]);
-      setProfile(profileData);
-      setTransactions(historyData.transactions || []);
-      setLoadState('ready');
+      ]).then(([profileData, historyData]) => {
+        setProfile(profileData); setTransactions(historyData.transactions || []);
+      }).catch(err => {
+        if (!readCacheSync('profile', null)) setError(err instanceof Error ? err.message : 'Не удалось загрузить профиль.');
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Не удалось загрузить аккаунт.';
       if (message.includes('APP_LOCKED')) setLoadState('locked');
-      else {
-        setError(message);
-        setLoadState('error');
-      }
+      else { setError(message); setLoadState('error'); }
     }
   }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData || profileSyncInFlight.current)return;
+    profileSyncInFlight.current=true;
+    try { const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData); setProfile(fresh); }
+    catch { /* retain cached snapshot */ }
+    finally { profileSyncInFlight.current=false; }
+  }, []);
+
+  useEffect(() => {
+    const syncVisibility = () => setAppActive(document.visibilityState === 'visible');
+    const pauseOnHide = () => setAppActive(false);
+    document.addEventListener('visibilitychange', syncVisibility);
+    window.addEventListener('pageshow', syncVisibility);
+    window.addEventListener('pagehide', pauseOnHide);
+    return () => { document.removeEventListener('visibilitychange', syncVisibility); window.removeEventListener('pageshow', syncVisibility); window.removeEventListener('pagehide', pauseOnHide); };
+  }, []);
+  useEffect(() => {
+    let cancelled=false;
+    void Promise.all([readCache<ProfileResponse|null>('profile',null),readCache<Transaction[]>('transactions',[]),readCache<Record<string,any>[]>('market',[]),readCache<Record<string,any>[]>('inventory',[]),readCache<Record<string,any>[]>('leaderboard',[])]).then(([cachedProfile,cachedTransactions,cachedMarket,cachedInventory,cachedLeaders])=>{
+      if(cancelled)return;
+      if(cachedProfile)setProfile(current=>current||cachedProfile);
+      if(cachedTransactions.length)setTransactions(current=>current.length?current:cachedTransactions);
+      if(cachedMarket.length)setMarketItems(current=>current.length?current:cachedMarket);
+      if(cachedInventory.length)setInventoryItems(current=>current.length?current:cachedInventory);
+      if(cachedLeaders.length)setLeaderboard(current=>current.length?current:cachedLeaders);
+    });
+    return ()=>{cancelled=true;};
+  }, []);
+  useEffect(() => { if(profile) writeCache('profile', profile); }, [profile]);
+  useEffect(() => { writeCache('transactions', transactions); }, [transactions]);
+  useEffect(() => { if(marketItems.length) writeCache('market', marketItems); }, [marketItems]);
+  useEffect(() => { if(inventoryItems.length) writeCache('inventory', inventoryItems); }, [inventoryItems]);
+  useEffect(() => { if(leaderboard.length) writeCache('leaderboard', leaderboard); }, [leaderboard]);
+  useEffect(() => {
+    if(loadState !== 'ready' || !appActive) return;
+    void refreshProfile();
+    const timer=window.setInterval(()=>void refreshProfile(), 10000);
+    return ()=>window.clearInterval(timer);
+  }, [loadState, appActive, refreshProfile]);
 
   const loadRadioStations = useCallback(async (customQuery='') => {
     const query=customQuery.trim().toLowerCase();
@@ -372,7 +413,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-blur', blur ? '1' : '0'); } catch {} }, [blur]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
-  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, refreshMarket, refreshEconomy]);
+  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
   const refreshProgress = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setTaskBusy(true); setTaskError('');
@@ -441,7 +482,12 @@ export default function App() {
       setLeaderboard(data.players||[]);
     } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось загрузить игроков.'); }
   },[leaderboardType]);
-  useEffect(()=>{ if(screen==='Игроки' && loadState==='ready') void refreshLeaderboard(); },[screen,loadState,refreshLeaderboard]);
+  useEffect(()=>{
+    if(screen!=='Игроки' || loadState!=='ready' || !appActive)return;
+    void refreshLeaderboard();
+    const timer=window.setInterval(()=>void refreshLeaderboard(),45000);
+    return ()=>window.clearInterval(timer);
+  },[screen,loadState,appActive,refreshLeaderboard]);
   const openPublicProfile = async (id:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
     setCommunityError(''); setPublicProfile(null);
@@ -461,11 +507,11 @@ export default function App() {
     } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось загрузить чат.'); }
   },[]);
   useEffect(()=>{
-    if(screen!=='Чат' || loadState!=='ready')return;
+    if(screen!=='Чат' || loadState!=='ready' || !appActive)return;
     void refreshChat();
     const timer=window.setInterval(()=>void refreshChat(),5000);
     return ()=>window.clearInterval(timer);
-  },[screen,loadState,refreshChat]);
+  },[screen,loadState,appActive,refreshChat]);
   const sendChatMessage = async () => {
     const initData=getTelegramInitData(), message=chatText.trim();
     if(!initData || !message || chatBusy)return;
@@ -517,6 +563,7 @@ export default function App() {
     } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось применить предмет.'); setMarketBusy(false); }
   };
   useEffect(() => {
+    if(!appActive)return;
     let frames = 0, last = performance.now(), raf = 0;
     const tick = (now: number) => {
       frames++;
@@ -525,12 +572,24 @@ export default function App() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [appActive]);
   useEffect(() => {
     gsap.fromTo('.screen-content', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' });
   }, [screen, loadState]);
 
   const player = profile?.player;
+  const marketCategories = [...new Set(marketItems.map(item=>String(item.type||'other')))].sort();
+  const filteredMarketItems = marketItems.filter(item => {
+    const name=String(item.name||'').toLocaleLowerCase('ru'); const price=Number(item.price_gold||0);
+    return (!marketSearch.trim() || name.includes(marketSearch.trim().toLocaleLowerCase('ru'))) && (marketCategory==='all' || String(item.type||'other')===marketCategory) && (marketMinPrice==='' || price>=Number(marketMinPrice)) && (marketMaxPrice==='' || price<=Number(marketMaxPrice));
+  }).sort((a,b)=>{
+    if(marketSort==='cheap')return Number(a.price_gold||0)-Number(b.price_gold||0);
+    if(marketSort==='expensive')return Number(b.price_gold||0)-Number(a.price_gold||0);
+    if(marketSort==='az')return String(a.name||'').localeCompare(String(b.name||''),'ru');
+    if(marketSort==='za')return String(b.name||'').localeCompare(String(a.name||''),'ru');
+    if(marketSort==='new')return Number(b.id||0)-Number(a.id||0);
+    return Number(b.purchase_count||0)-Number(a.purchase_count||0) || Number(b.id||0)-Number(a.id||0);
+  });
   const refreshCrash = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     try {
@@ -540,11 +599,11 @@ export default function App() {
     } catch(err) { setGameError(err instanceof Error ? err.message : 'Не удалось получить состояние Crash.'); }
   },[]);
   useEffect(()=>{
-    if(screen!=='Игры' || game!=='crash' || loadState!=='ready')return;
+    if(screen!=='Игры' || game!=='crash' || loadState!=='ready' || !appActive)return;
     void refreshCrash();
     const timer=window.setInterval(()=>void refreshCrash(),1000);
     return ()=>window.clearInterval(timer);
-  },[screen,game,loadState,refreshCrash]);
+  },[screen,game,loadState,appActive,refreshCrash]);
   const placeCrashBet = async () => {
     const initData=getTelegramInitData(), amount=Number(bet);
     if(!initData || !Number.isSafeInteger(amount) || amount<=0){setGameError('Укажи корректную ставку в GOLD.');return;}
@@ -591,8 +650,8 @@ export default function App() {
   const stats = profile?.stats;
 
   return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
-    <ScrollMotionBlur enabled={blur} />
-    <MotionStage enabled={particles} />
+    <ScrollMotionBlur enabled={blur && appActive} />
+    <MotionStage enabled={particles && appActive} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="fps"><i />{fps} FPS</div>
@@ -710,6 +769,11 @@ export default function App() {
           </div>}
           </>}
         </>}
+        {screen === 'Обновления' && <>
+          <p className="lead">История версий TOKYONIX PROJECT.</p>
+          <div className="release-list">{releaseHistory.map(release=><article className="release-row" key={release.version}><b>{release.version}</b><time>{release.date}</time></article>)}</div>
+        </>}
+
         {screen === 'Настройки' && <>
           <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Внешний вид</button><button className={settingsTab==='audio'?'active':''} onClick={()=>setSettingsTab('audio')}>Звуки и музыка</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
           {settingsTab==='general' && <>
@@ -829,11 +893,17 @@ export default function App() {
           <div className="market-tabs market-tabs-four"><button className={marketSection==='market'?'active':''} onClick={()=>setMarketSection('market')}>Рынок <span>{marketItems.length}</span></button><button className={marketSection==='inventory'?'active':''} onClick={()=>setMarketSection('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button><button className={marketSection==='auction'?'active':''} onClick={()=>setMarketSection('auction')}>Аукцион <span>{auctionListings.length}</span></button><button className={marketSection==='trades'?'active':''} onClick={()=>setMarketSection('trades')}>Обмены <span>{tradeOffers.length}</span></button></div>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
-          {marketSection==='market' && <div className="market-grid">{marketItems.map(item=><article className="market-item" key={item.id}>
+          {marketSection==='market' && <>
+            <div className="market-filter-panel">
+              <input className="market-search" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск предметов…" aria-label="Поиск предметов"/>
+              <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select><select value={marketCategory} onChange={e=>setMarketCategory(e.target.value)} aria-label="Категория"><option value="all">Все категории</option>{marketCategories.map(type=><option key={type} value={type}>{({prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}</select></div>
+              <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div><small>Найдено предметов: {filteredMarketItems.length}</small>
+            </div>
+            <div className="market-grid">{filteredMarketItems.map(item=><article className="market-item" key={item.id}>
             <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} GOLD</strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
-          </article>)}</div>}
+          </article>)}</div>{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
           {marketSection==='inventory' && <div className="market-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="market-item" key={item.id}>
             <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет из твоего инвентаря'}</p><strong>{item.equipped?'Уже используется':'В коллекции'}</strong></div>
@@ -855,7 +925,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
