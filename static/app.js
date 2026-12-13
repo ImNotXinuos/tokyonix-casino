@@ -145,19 +145,7 @@ function cleanEffectValue(value,fallback=""){
 }
 function itemArtwork(item){
   const image=safeImageUrl(item.image_url);
-  if(image)return '<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">';
-  if(item.type==="nickname_color")return "";
-  const drawings={
-    avatar:'<circle cx="32" cy="22" r="10"/><path d="M12 55c2-12 9-18 20-18s18 6 20 18"/>',
-    frame:'<rect x="12" y="9" width="40" height="46" rx="10"/><path d="M20 17h24v30H20z" opacity=".35"/>',
-    nickname_font:'<path d="M12 50 27 14h10l15 36M19 36h26"/><path d="M15 55h34"/>',
-    nickname_effect:'<path d="m32 7 6 17 18 2-14 11 4 18-14-10-14 10 4-18L8 26l18-2z"/>',
-    prefix:'<path d="M32 8 38 22l15 2-11 10 3 16-13-8-13 8 3-16L9 24l15-2z"/>',
-    decoration:'<path d="M32 8c5 8 13 10 20 11-2 14-8 24-20 31C20 43 14 33 12 19 19 18 27 16 32 8Z"/><path d="M23 31h18M32 22v18"/>',
-    collectible:'<path d="M14 19 32 9l18 10v27L32 56 14 46z"/><path d="m14 19 18 11 18-11M32 30v26"/>'
-  };
-  const drawing=drawings[item.type]||drawings.collectible;
-  return '<svg class="item-svg-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g>'+drawing+'</g></svg>';
+  return image?'<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">':"";
 }
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
@@ -634,7 +622,7 @@ function renderMarketItems(){
     const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
     const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
-    const artwork=item.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(item)+'</div>';
+    const artwork=safeImageUrl(item.image_url)?'<div class="market-item-preview">'+itemArtwork(item)+'</div>':"";
     return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
@@ -684,7 +672,7 @@ async function loadDailyShowcase(){
       const p=d.item, owned=!!p.owned;
       const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
       const demo=itemEffectPreview(p,"Пример эффекта после покупки");
-      $("dailyItem").innerHTML='<article class="market-item">'+(p.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(p)+'</div>')+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(p.rarity,"Обычный"))+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(cleanItemText(p.description,""))+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
+      $("dailyItem").innerHTML='<article class="market-item">'+(safeImageUrl(p.image_url)?'<div class="market-item-preview">'+itemArtwork(p)+'</div>':"")+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(p.rarity,"Обычный"))+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(cleanItemText(p.description,""))+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
     $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
