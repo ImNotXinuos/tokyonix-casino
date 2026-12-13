@@ -1420,7 +1420,7 @@ async function loadAdminPlayers(reset=true){
     const rows=d.players.map(p=>{
       adminPlayersCache[String(p.id)]=p;
       adminPlayersCache[String(p.player_id)]=p;
-      return '<button type="button" class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+(p.is_admin?' · 🛡️ АДМИН':'')+'</small></span><strong>'+fmt(p.gold)+' G</strong></button>';
+      return '<button type="button" class="admin-player-row" data-admin-player="'+p.id+'"><span><b>'+esc(p.first_name||p.username||"Игрок")+'</b><small>Игрок #'+p.player_id+(p.username?' · @'+esc(p.username):'')+(p.is_admin?' · 🛡️ АДМИН':'')+(p.banned?' · 🚫 БАН':'')+'</small></span><strong>'+(isOwnerAdmin?fmt(p.gold)+' G':'МОДЕРАЦИЯ')+'</strong></button>';
     }).join("");
     if(reset)$("admPlayerList").innerHTML=rows||'<p class="muted">Игроки не найдены.</p>';
     else $("admPlayerList").insertAdjacentHTML("beforeend",rows);
@@ -1436,12 +1436,16 @@ function selectAdminPlayer(id){
   adminTab("players");
   $("admTargetId").value=p.id;
   $("admSelectedPlayer").textContent=(p.first_name||p.username||"Игрок")+" · Игрок #"+p.player_id+(p.username?" · @"+p.username:"");
-  $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
-  $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
-  $("admBanReason").value=p.ban_reason||"";
-  $("admBanHours").value=p.ban_until?Math.max(1,Math.ceil((new Date(p.ban_until)-Date.now())/3600000)):0;
-  $("admWarningCount").value=p.warning_count||0;
-  if($("admAdminInput"))$("admAdminInput").checked=!!p.is_admin;
+  if(isOwnerAdmin){
+    $("admGoldInput").value=p.gold;$("admXpInput").value=p.xp;$("admLevelInput").value=p.level;
+    $("admBannedInput").checked=p.banned;$("admVipInput").checked=!!p.vip;
+    $("admBanReason").value=p.ban_reason||"";
+    $("admBanHours").value=p.ban_until?Math.max(1,Math.ceil((new Date(p.ban_until)-Date.now())/3600000)):0;
+    $("admWarningCount").value=p.warning_count||0;
+    if($("admAdminInput"))$("admAdminInput").checked=!!p.is_admin;
+  }else{
+    $("admSelectedPlayer").textContent+=" · Предупреждений: "+Number(p.warning_count||0);
+  }
   if($("admOwnerPlayerTools"))$("admOwnerPlayerTools").hidden=!isOwnerAdmin;
   if($("admModeratorTools"))$("admModeratorTools").hidden=false;
   $("admPlayerInventory").innerHTML="";
