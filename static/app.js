@@ -84,7 +84,18 @@ document.addEventListener("click", event => {
 function prefixBadge(prefix,description){
   if(!prefix)return "";
   const info=cleanItemText(description,"Особое обозначение игрока");
-  return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(info)+'">'+esc(cleanItemText(prefix,"✦"))+'</button>';
+  const tag=cleanItemText(prefix,"✦");
+  const palettes={
+    ADMIN:"linear-gradient(90deg,#ff7c91,#ff355d,#ffb1c0)",
+    DEVELOPER:"linear-gradient(90deg,#70f5ff,#a78bfa,#ff79c6)",
+    LEGEND:"linear-gradient(90deg,#fff1a6,#e8ad35,#fff6c9)",
+    ETERNAL:"linear-gradient(90deg,#b9f5ff,#9d8bff,#f7c5ff)",
+    PHOENIX:"linear-gradient(90deg,#ffe28b,#ff7043,#f43f5e)",
+    VETERAN:"linear-gradient(90deg,#9ce9ff,#5e9dff,#c7b5ff)"
+  };
+  const key=(tag.match(/[A-Z]+/i)||[""])[0].toUpperCase();
+  const gradient=palettes[key]||"linear-gradient(90deg,#8fe7ff,#b69aff,#f5c2ff)";
+  return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(info)+'" style="--prefix-gradient:'+gradient+'">'+esc(tag)+'</button>';
 }
 function safeNicknameColor(value){
   const color=String(value||"").trim();
@@ -127,7 +138,10 @@ function itemArtwork(item){
 }
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
-  if(type==="nickname_color")return nicknameColorPreview(effect,caption);
+  if(type==="nickname_color"){
+    if(["gold","fire","ice","neon","rainbow"].includes(effect))return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
+    return nicknameColorPreview(effect,caption);
+  }
   if(type==="nickname_font")return '<div class="daily-name-preview item-demo-preview"><span style="font-family:'+safeNicknameFont(effect)+'">TOKYONIX</span><small>'+esc(caption)+' · шрифт ника</small></div>';
   if(type==="nickname_effect")return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
   if(type==="decoration")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar decoration-demo">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👑"))+'</span><span>Игрок</span><small>'+esc(caption)+' · украшение аватара</small></div>';
@@ -580,7 +594,7 @@ function renderMarketItems(){
     const shownPrice=currentPlayerVip&&basePrice>0n?(basePrice/2n>0n?basePrice/2n:1n):basePrice;
     const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",nickname_font:"Шрифт ника",nickname_effect:"Эффект ника",prefix:"Префикс",decoration:"Украшение",collectible:"Предмет"};
+    const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
     const artwork=item.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(item)+'</div>';
     return '<article class="market-item">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
@@ -592,7 +606,7 @@ async function loadMarket(){
 async function loadInventory(){
   try{
     const d=await api("/api/inventory");
-    const kinds={avatar:"Аватар",frame:"Рамка",nickname_color:"Цвет ника",nickname_font:"Шрифт ника",nickname_effect:"Эффект ника",prefix:"Префикс",decoration:"Украшение",collectible:"Предмет"};
+    const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
     const auctionSelect=$("auctionItemSelect");
     const auctionItems=d.items.filter(x=>x.auction_available);
     auctionSelect.innerHTML='<option value="">'+(auctionItems.length?'Выбери предмет из инвентаря':'Нет доступных предметов для аукциона')+'</option>'+auctionItems.map(x=>'<option value="'+x.id+'">'+esc(cleanItemText(x.name,"Предмет"))+' · '+esc(x.rarity)+'</option>').join("");
@@ -1360,11 +1374,23 @@ async function openAdminPanel(){
   try{
     const access=await api("/api/admin/check");
     isOwnerAdmin=!!access.owner;
-    const roleRow=$("admAdminRoleRow");if(roleRow)roleRow.hidden=!isOwnerAdmin;const resetPlayerButton=$("admResetPlayer");if(resetPlayerButton)resetPlayerButton.hidden=!isOwnerAdmin;const resetAllZone=$("admResetAllZone");if(resetAllZone)resetAllZone.hidden=!isOwnerAdmin;
-    adminMessage("Доступ подтверждён. Загружаем данные панели…");
-    const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
-    const failed=results.filter(x=>x.status==="rejected").length;
-    adminMessage(failed?"Панель открыта, но часть разделов не загрузилась. Попробуй обновить их позже.":"Доступ подтверждён сервером. Панель владельца активна.",failed>0);
+    const roleRow=$("admAdminRoleRow");if(roleRow)roleRow.hidden=!isOwnerAdmin;
+    const resetPlayerButton=$("admResetPlayer");if(resetPlayerButton)resetPlayerButton.hidden=!isOwnerAdmin;
+    const resetAllZone=$("admResetAllZone");if(resetAllZone)resetAllZone.hidden=!isOwnerAdmin;
+    const ownerTools=$("admOwnerPlayerTools");if(ownerTools)ownerTools.hidden=!isOwnerAdmin;
+    document.querySelectorAll("[data-owner-only]").forEach(el=>{el.hidden=!isOwnerAdmin;});
+    if(!isOwnerAdmin){
+      document.querySelectorAll('[data-admin-section]').forEach(el=>{el.hidden=!["players","player-list"].includes(el.dataset.adminSection);});
+      adminTab("player-list");
+      adminMessage("Доступ модератора подтверждён. Доступно только управление участниками.",false,true);
+      await loadAdminPlayers();
+    }else{
+      adminTab("overview");
+      adminMessage("Доступ владельца подтверждён. Загружаем панель…");
+      const results=await Promise.allSettled([loadAdminOverview(),loadAdminPlayers(),loadAdminSettings(),loadAdminGames(),loadAdminMarket(),loadAdminAudit(),loadAdminDeleted(),loadAdminPromos()]);
+      const failed=results.filter(x=>x.status==="rejected").length;
+      adminMessage(failed?"Панель открыта, но часть разделов не загрузилась. Попробуй обновить их позже.":"Панель владельца активна.",failed>0);
+    }
   }catch(e){
     let message=e.message||"Не удалось проверить доступ.";
     if(message.includes("ADMIN_TELEGRAM_ID"))message="Render не настроен: добавь в Environment переменную ADMIN_TELEGRAM_ID со своим числовым Telegram ID и перезапусти сервис.";
@@ -1416,6 +1442,8 @@ function selectAdminPlayer(id){
   $("admBanHours").value=p.ban_until?Math.max(1,Math.ceil((new Date(p.ban_until)-Date.now())/3600000)):0;
   $("admWarningCount").value=p.warning_count||0;
   if($("admAdminInput"))$("admAdminInput").checked=!!p.is_admin;
+  if($("admOwnerPlayerTools"))$("admOwnerPlayerTools").hidden=!isOwnerAdmin;
+  if($("admModeratorTools"))$("admModeratorTools").hidden=false;
   $("admPlayerInventory").innerHTML="";
   $("admPlayerTxList").innerHTML="";
 }
@@ -1618,6 +1646,24 @@ $("admDeletedList").addEventListener("click",async event=>{const b=event.target.
 $("admSavePromo").addEventListener("click",async()=>{try{await api("/api/admin/promos",{action:"save",id:Number($("admPromoId").value||0),code:$("admPromoCode").value,reward_gold:$("admPromoReward").value,max_uses:$("admPromoLimit").value,enabled:$("admPromoEnabled").value==="true",expires_at:$("admPromoExpiry").value?new Date($("admPromoExpiry").value).toISOString():""});$("admPromoId").value="";$("admPromoEnabled").value="true";$("admPromoCode").value="";$("admPromoReward").value="";$("admPromoLimit").value="";$("admPromoExpiry").value="";$("admSavePromo").textContent="СОЗДАТЬ ПРОМОКОД";await loadAdminPromos();adminMessage("Промокод сохранён.");}catch(e){adminMessage(e.message,true);}});
 $("admPromoList").addEventListener("click",async event=>{const b=event.target.closest("[data-promo-toggle]");if(!b)return;try{await api("/api/admin/promos",{action:"toggle",id:Number(b.dataset.promoToggle)});await loadAdminPromos();}catch(e){adminMessage(e.message,true);}});
 
+$("admModerationBan").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  const hours=Number($("admModerationBanHours").value||0);
+  if(!confirm("Заблокировать этого игрока?"))return;
+  try{const d=await api("/api/admin/player/moderation-ban",{target_id:Number(id),hours,reason:$("admModerationReason").value});adminMessage(d.message,false,true);await loadAdminPlayers();selectAdminPlayer(id);}
+  catch(e){adminMessage(e.message,true);}
+});
+$("admModerationMute").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  const minutes=Number($("admModerationMuteMinutes").value||0);
+  try{const d=await api("/api/admin/player/mute",{target_id:Number(id),minutes,reason:$("admModerationReason").value});adminMessage(d.message,false,true);}
+  catch(e){adminMessage(e.message,true);}
+});
+$("admModerationUnmute").addEventListener("click",async()=>{
+  const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
+  try{const d=await api("/api/admin/player/mute",{action:"unmute",target_id:Number(id),minutes:0});adminMessage(d.message,false,true);}
+  catch(e){adminMessage(e.message,true);}
+});
 $("admAddWarning").addEventListener("click",async()=>{
   const id=$("admTargetId").value;if(!id){adminMessage("Сначала выбери игрока.",true);return;}
   if(!confirm("Выдать игроку предупреждение? На третьем предупреждении аккаунт будет автоматически заблокирован."))return;
