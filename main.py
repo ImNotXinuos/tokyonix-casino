@@ -141,6 +141,8 @@ async def init_db():
             telegram_id BIGINT NOT NULL, reward_key TEXT NOT NULL, claim_date DATE NOT NULL,
             amount TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY (telegram_id, reward_key, claim_date))""")
+        await db.execute("ALTER TABLE progress_claims ADD COLUMN IF NOT EXISTS reward_xp BIGINT NOT NULL DEFAULT 0")
+        await db.execute("ALTER TABLE progress_claims ADD COLUMN IF NOT EXISTS special_reward TEXT NOT NULL DEFAULT ''")
         # The gold type migration must temporarily remove this trigger; it is recreated below.
         await db.execute("DROP TRIGGER IF EXISTS players_gold_record_sync ON players")
         # Safe upgrades for databases created by earlier versions.
@@ -194,6 +196,14 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("""DO $
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM runtime_settings WHERE key='market_trade_auction_defaults_v1') THEN
+                UPDATE market_items SET auctionable=TRUE,tradable=TRUE;
+                INSERT INTO runtime_settings(key,value) VALUES('market_trade_auction_defaults_v1','done')
+                ON CONFLICT(key) DO NOTHING;
+            END IF;
+        END $""")
         await db.execute("""CREATE TABLE IF NOT EXISTS auction_listings (
             id BIGSERIAL PRIMARY KEY, seller_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id),
             starting_price TEXT NOT NULL, current_bid TEXT NOT NULL DEFAULT '0', highest_bidder BIGINT,
@@ -1184,35 +1194,45 @@ async def progress_status(request: Request):
         return int(await pool.fetchval(sql, telegram_id, period_start, period_end))
 
     definitions = {
-        "first_game": ("permanent","achievement","Первый шаг","Сыграй первую игру","games",1,100),
-        "games_10": ("permanent","achievement","Игрок","Сыграй 10 игр","games",10,300),
-        "wins_5": ("permanent","achievement","Везунчик","Одержи 5 побед","wins",5,500),
-        "wagered_10000": ("permanent","achievement","Большая игра","Поставь суммарно 10 000 GOLD","wagered",10000,700),
-        "level_5": ("permanent","achievement","Опытный игрок","Достигни 5 уровня","level",5,1000),
-        "w_a_games_20": ("weekly","achievement","Неделя в игре","Сыграй 20 игр за неделю","games",20,500),
-        "w_a_wins_5": ("weekly","achievement","Неделя побед","Одержи 5 побед за неделю","wins",5,700),
-        "w_a_wager_5000": ("weekly","achievement","Большой оборот","Поставь 5 000 GOLD за неделю","wagered",5000,900),
-        "d_t_play_3": ("daily","task","Три раунда","Сделай 3 ставки сегодня","games",3,150),
-        "d_t_win_1": ("daily","task","Поймай выигрыш","Получи хотя бы один выигрыш сегодня","wins",1,200),
-        "d_t_wager_1000": ("daily","task","Активный день","Поставь 1 000 GOLD сегодня","wagered",1000,250),
-        "d_t_daily_reward": ("daily","task","Забери подарок","Получи ежедневную награду","daily_reward",1,100),
-        "w_t_play_10": ("weekly","task","Игровая неделя","Сыграй 10 раз за неделю","games",10,350),
-        "w_t_win_3": ("weekly","task","Три победы","Одержи 3 победы за неделю","wins",3,450),
-        "w_t_wager_3000": ("weekly","task","Недельный оборот","Поставь 3 000 GOLD за неделю","wagered",3000,550),
-        "p_t_play_50": ("permanent","task","Постоянный игрок","Сыграй 50 игр за всё время","games",50,800),
-        "p_t_win_25": ("permanent","task","Серия побед","Одержи 25 побед за всё время","wins",25,1200),
-        "p_t_wager_50000": ("permanent","task","Крупный игрок","Поставь 50 000 GOLD за всё время","wagered",50000,1500),
+        "first_game":("permanent","Первый запуск","Сыграй первую игру","games",1,0,25,""),
+        "games_10":("permanent","Игрок","Сыграй 10 игр","games",10,0,50,""),
+        "wins_5":("permanent","Везунчик","Одержи 5 побед","wins",5,0,75,""),
+        "wagered_10000":("permanent","Большая игра","Поставь суммарно 10 000 GOLD","wagered",10000,0,100,""),
+        "level_5":("permanent","Опытный игрок","Достигни 5 уровня","level",5,0,100,""),
+        "w_a_games_20":("weekly","Неделя в игре","Сыграй 20 игр за неделю","games",20,500,0,""),
+        "w_a_wins_5":("weekly","Неделя побед","Одержи 5 побед за неделю","wins",5,700,0,""),
+        "w_a_wager_5000":("weekly","Большой оборот","Поставь 5 000 GOLD за неделю","wagered",5000,900,0,""),
+        "d_t_play_3":("daily","Три раунда","Сделай 3 ставки сегодня","games",3,150,0,""),
+        "d_t_win_1":("daily","Поймай выигрыш","Получи хотя бы один выигрыш сегодня","wins",1,200,0,""),
+        "d_t_wager_1000":("daily","Активный день","Поставь 1 000 GOLD сегодня","wagered",1000,250,0,""),
+        "d_t_daily_reward":("daily","Забери подарок","Получи ежедневную награду","daily_reward",1,100,0,""),
+        "w_t_play_10":("weekly","Игровая неделя","Сыграй 10 раз за неделю","games",10,350,0,""),
+        "w_t_win_3":("weekly","Три победы","Одержи 3 победы за неделю","wins",3,450,0,""),
+        "w_t_wager_3000":("weekly","Недельный оборот","Поставь 3 000 GOLD за неделю","wagered",3000,550,0,""),
+        "p_t_play_50":("permanent","Постоянный игрок","Сыграй 50 игр за всё время","games",50,0,150,""),
+        "p_t_win_25":("permanent","Серия побед","Одержи 25 побед за всё время","wins",25,0,200,""),
+        "p_t_wager_50000":("permanent","Крупный игрок","Поставь 50 000 GOLD за всё время","wagered",50000,0,250,""),
+        "p_t_games_100":("permanent","Сотня раундов","Сыграй 100 игр за всё время","games",100,2000,300,"Титул «Активный игрок»"),
+        "p_t_wins_50":("permanent","Пятьдесят побед","Одержи 50 побед за всё время","wins",50,3000,400,"Титул «Везунчик»"),
+        "p_t_wager_250000":("permanent","Большой оборот","Поставь суммарно 250 000 GOLD","wagered",250000,0,600,""),
+        "p_t_level_25":("permanent","Ветеран казино","Достигни 25 уровня","level",25,5000,500,"Титул «Ветеран»"),
+        "p_t_games_500":("permanent","Пятьсот игр","Сыграй 500 игр за всё время","games",500,0,750,""),
+        "p_t_wager_1000000":("permanent","Миллионный оборот","Поставь суммарно 1 000 000 GOLD","wagered",1000000,0,1200,""),
+        "p_t_wins_250":("permanent","Легендарная серия","Одержи 250 побед за всё время","wins",250,10000,1000,"Титул «Легенда»"),
+        "p_t_level_50":("permanent","Элита TOKYONIX","Достигни 50 уровня","level",50,15000,1200,"Титул «Элита»"),
+        "p_t_level_100":("permanent","Мастер TOKYONIX","Достигни 100 уровня","level",100,25000,1500,"Титул «Мастер TOKYONIX»"),
     }
-    groups = {"weekly_achievements":[],"permanent_achievements":[],"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
+    groups = {"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
     scope_dates = {"daily":str(today),"weekly":str(week_start),"permanent":"2000-01-01"}
-    for key,(scope,kind,title,description,metric,target,reward) in definitions.items():
+    for key,(scope,title,description,metric,target,reward_gold,reward_xp,special_reward) in definitions.items():
         value = await metric_value(metric,scope)
         date_key = scope_dates[scope]
         legacy_key = {"d_t_play_3":"play_3","d_t_win_1":"win_1","d_t_wager_1000":"wager_1000","d_t_daily_reward":"daily_reward"}.get(key)
         was_claimed = (key,date_key) in claimed or bool(legacy_key and (legacy_key,date_key) in claimed)
-        item = {"id":key,"title":title,"description":description,"progress":min(value,target),"target":target,"reward":reward,"completed":value>=target,"claimed":was_claimed}
-        group = ("daily_" if scope=="daily" else "weekly_" if scope=="weekly" else "permanent_") + ("achievements" if kind=="achievement" else "tasks")
-        groups[group].append(item)
+        item = {"id":key,"title":title,"description":description,"progress":min(value,target),"target":target,
+            "reward_gold":reward_gold,"reward_xp":reward_xp,"special_reward":special_reward,
+            "completed":value>=target,"claimed":was_claimed}
+        groups[scope+"_tasks"].append(item)
     return {**groups,"date":str(today),"week_start":str(week_start)}
 
 
@@ -1223,20 +1243,29 @@ async def claim_progress_reward(request: Request):
     body, telegram_id = await authenticated_user(request)
     reward_key = str(body.get("id", ""))
     definitions = {
-        "first_game":("permanent","games",1,100),"games_10":("permanent","games",10,300),
-        "wins_5":("permanent","wins",5,500),"wagered_10000":("permanent","wagered",10000,700),
-        "level_5":("permanent","level",5,1000),
-        "w_a_games_20":("weekly","games",20,500),"w_a_wins_5":("weekly","wins",5,700),"w_a_wager_5000":("weekly","wagered",5000,900),
-        "d_t_play_3":("daily","games",3,150),"d_t_win_1":("daily","wins",1,200),"d_t_wager_1000":("daily","wagered",1000,250),"d_t_daily_reward":("daily","daily_reward",1,100),
-        "w_t_play_10":("weekly","games",10,350),"w_t_win_3":("weekly","wins",3,450),"w_t_wager_3000":("weekly","wagered",3000,550),
-        "p_t_play_50":("permanent","games",50,800),"p_t_win_25":("permanent","wins",25,1200),"p_t_wager_50000":("permanent","wagered",50000,1500)
+        "first_game":("permanent","games",1,0,25,""),"games_10":("permanent","games",10,0,50,""),
+        "wins_5":("permanent","wins",5,0,75,""),"wagered_10000":("permanent","wagered",10000,0,100,""),
+        "level_5":("permanent","level",5,0,100,""),
+        "w_a_games_20":("weekly","games",20,500,0,""),"w_a_wins_5":("weekly","wins",5,700,0,""),"w_a_wager_5000":("weekly","wagered",5000,900,0,""),
+        "d_t_play_3":("daily","games",3,150,0,""),"d_t_win_1":("daily","wins",1,200,0,""),"d_t_wager_1000":("daily","wagered",1000,250,0,""),"d_t_daily_reward":("daily","daily_reward",1,100,0,""),
+        "w_t_play_10":("weekly","games",10,350,0,""),"w_t_win_3":("weekly","wins",3,450,0,""),"w_t_wager_3000":("weekly","wagered",3000,550,0,""),
+        "p_t_play_50":("permanent","games",50,0,150,""),"p_t_win_25":("permanent","wins",25,0,200,""),"p_t_wager_50000":("permanent","wagered",50000,0,250,""),
+        "p_t_games_100":("permanent","games",100,2000,300,"Титул «Активный игрок»"),
+        "p_t_wins_50":("permanent","wins",50,3000,400,"Титул «Везунчик»"),
+        "p_t_wager_250000":("permanent","wagered",250000,0,600,""),
+        "p_t_level_25":("permanent","level",25,5000,500,"Титул «Ветеран»"),
+        "p_t_games_500":("permanent","games",500,0,750,""),
+        "p_t_wager_1000000":("permanent","wagered",1000000,0,1200,""),
+        "p_t_wins_250":("permanent","wins",250,10000,1000,"Титул «Легенда»"),
+        "p_t_level_50":("permanent","level",50,15000,1200,"Титул «Элита»"),
+        "p_t_level_100":("permanent","level",100,25000,1500,"Титул «Мастер TOKYONIX»"),
     }
     if reward_key not in definitions:
         raise HTTPException(400, "Неизвестная награда")
-    scope,metric,target,reward = definitions[reward_key]
+    scope,metric,target,reward_gold,reward_xp,special_reward = definitions[reward_key]
     async with pool.acquire() as db:
         async with db.transaction():
-            player = await db.fetchrow("SELECT gold,level FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
             if not player:
                 raise HTTPException(404,"Профиль не найден")
             today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
@@ -1264,12 +1293,16 @@ async def claim_progress_reward(request: Request):
                 value = int(await db.fetchval(sql,telegram_id,claim_date,period_end))
             if value < target:
                 raise HTTPException(400,"Задание ещё не выполнено")
-            balance = gold_to_int(player["gold"]) + reward
-            await db.execute("INSERT INTO progress_claims (telegram_id,reward_key,claim_date,amount) VALUES ($1,$2,$3,$4)",telegram_id,reward_key,claim_date,str(reward))
+            progress = await apply_xp_progress(db,telegram_id,player,gold_to_int(player["gold"]),reward_xp)
+            balance = progress["balance"] + reward_gold
             await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
-            await db.execute("""INSERT INTO transactions (telegram_id,kind,amount,balance_after,description,reference_id)
-                VALUES ($1,'reward',$2,$3,$4,$5)""",telegram_id,str(reward),"G"+str(balance),"Награда: "+reward_key,"progress:"+str(telegram_id)+":"+reward_key+":"+str(claim_date))
-    return {"claimed":True,"amount":reward,"balance":str(balance),"message":"Награда начислена!"}
+            await db.execute("INSERT INTO progress_claims (telegram_id,reward_key,claim_date,amount,reward_xp,special_reward) VALUES ($1,$2,$3,$4,$5,$6)",
+                telegram_id,reward_key,claim_date,str(reward_gold),reward_xp,special_reward)
+            if reward_gold:
+                await db.execute("""INSERT INTO transactions (telegram_id,kind,amount,balance_after,description,reference_id)
+                    VALUES ($1,'reward',$2,$3,$4,$5)""",telegram_id,str(reward_gold),"G"+str(balance),"Награда за задание: "+reward_key,"progress:"+str(telegram_id)+":"+reward_key+":"+str(claim_date))
+    return {"claimed":True,"amount":reward_gold,"xp":reward_xp,"level":progress["level"],"level_rewards":progress["level_rewards"],
+        "special_reward":special_reward,"balance":str(balance),"message":"Награда за задание получена!"}
 
 
 # ------------------------- OWNER ADMIN PANEL -------------------------
@@ -1540,7 +1573,7 @@ async def inventory_equip(request: Request):
     except (TypeError,ValueError):
         raise HTTPException(400,"Некорректный предмет")
     async with pool.acquire() as db:
-        item=await db.fetchrow("""SELECT m.item_type,m.effect_value FROM market_items m
+        item=await db.fetchrow("""SELECT m.item_type,m.effect_value,m.image_url FROM market_items m
             JOIN player_inventory i ON i.item_id=m.id
             WHERE i.telegram_id=$1 AND m.id=$2""",telegram_id,item_id)
         if not item:
@@ -1563,9 +1596,10 @@ async def inventory_equip(request: Request):
         column=columns.get(item["item_type"])
         if not column:
             raise HTTPException(400,"Этот предмет нельзя экипировать")
-        if not item["effect_value"]:
+        appearance=item["image_url"] if item["item_type"]=="avatar" and item["image_url"] else item["effect_value"]
+        if not appearance:
             raise HTTPException(400,"У предмета не настроен внешний вид")
-        await db.execute(f"UPDATE players SET {column}=$1 WHERE telegram_id=$2",item["effect_value"],telegram_id)
+        await db.execute(f"UPDATE players SET {column}=$1 WHERE telegram_id=$2",appearance,telegram_id)
     return {"success":True,"message":"Предмет применён к профилю"}
 
 @app.post("/api/admin/market")
@@ -1592,9 +1626,10 @@ async def admin_market(request: Request):
             item_type=str(body.get("item_type","collectible")).strip()
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
-            auctionable=bool(body.get("auctionable",False)); tradable=bool(body.get("tradable",False))
+            auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
             if item_type not in {"avatar","frame","nickname_color","nickname_font","nickname_effect","prefix","decoration","collectible"}: raise HTTPException(400,"Неизвестный тип предмета")
+            if item_type=="avatar" and not image_url and not effect_value: raise HTTPException(400,"Для аватара укажи ссылку на изображение")
             if item_type=="nickname_font" and effect_value not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"Выбери один из доступных шрифтов ника")
             if item_type=="nickname_effect" and effect_value not in {"gold","fire","ice","neon","rainbow"}: raise HTTPException(400,"Выбери доступный эффект ника: gold, fire, ice, neon или rainbow")
             if item_type=="decoration" and not effect_value and not image_url: raise HTTPException(400,"Для украшения укажи символ или ссылку на изображение")
@@ -1926,8 +1961,12 @@ async def trades_api(request: Request):
             if not target or target==tid: raise HTTPException(404,"Игрок не найден")
             async with db.transaction():
                 valid=offered>0 and requested>0 and offered!=requested and await db.fetchval("SELECT COUNT(*)=2 AND COALESCE(BOOL_AND(tradable),FALSE) FROM market_items WHERE id=ANY($1::bigint[])",[offered,requested])
+                if not valid:
+                    raise HTTPException(400,"Один из выбранных предметов не разрешён для обмена")
                 locked_rows=await db.fetch("SELECT telegram_id,item_id FROM player_inventory WHERE (telegram_id=$1 AND item_id=$2) OR (telegram_id=$3 AND item_id=$4) FOR UPDATE",tid,offered,target,requested)
-                if not valid or len(locked_rows)!=2: raise HTTPException(400,"Предметы недоступны для обмена")
+                owned={(int(row["telegram_id"]),int(row["item_id"])) for row in locked_rows}
+                if (int(tid),offered) not in owned or (int(target),requested) not in owned:
+                    raise HTTPException(409,"Проверь: твой предмет и предмет игрока должны быть в их инвентарях")
                 locked=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE status='active' AND item_id=ANY($1::bigint[]))
                     OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""",[offered,requested])
                 if locked: raise HTTPException(409,"Один из предметов уже участвует в сделке")
