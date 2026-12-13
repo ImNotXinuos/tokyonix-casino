@@ -1084,7 +1084,8 @@ async def claim_daily_reward(request: Request):
                 (telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES ($1,'daily',$2,$3,'Ежедневная награда',$4)""",
                 telegram_id,str(amount),"G"+str(base_balance),"daily:"+str(telegram_id)+":"+str(today))
-            progress = await apply_xp_progress(db, telegram_id, player, base_balance, 5)
+            daily_xp = 10 if is_vip else 5
+            progress = await apply_xp_progress(db, telegram_id, player, base_balance, daily_xp)
             balance = progress["balance"]
     return {"claimed": True, "amount": amount, "balance": str(balance), "xp": progress["xp"],
         "level": progress["level"], "level_rewards": progress["level_rewards"], "message": "Ежедневная награда начислена"}
