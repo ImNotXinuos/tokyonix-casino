@@ -220,6 +220,7 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS game_model TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS skin_name TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS drop_weight INTEGER NOT NULL DEFAULT 100")
+        await db.execute("CREATE INDEX IF NOT EXISTS market_items_case_pool_idx ON market_items(case_id,enabled,item_type)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
@@ -2408,11 +2409,21 @@ async def admin_market(request: Request):
             description=str(body.get("description","")).strip()[:500]
             rarity=str(body.get("rarity","Обычный")).strip()[:40]
             item_type=str(body.get("item_type","collectible")).strip()
+            case_id=str(body.get("case_id","")).strip()[:30]
+            game_model=str(body.get("game_model","")).strip()[:100]
+            skin_name=str(body.get("skin_name","")).strip()[:120]
+            try: drop_weight=max(1,min(100000,int(body.get("drop_weight",100))))
+            except (TypeError,ValueError): raise HTTPException(400,"Вес выпадения должен быть числом")
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
-            if item_type not in {"frame","nickname_color","prefix","collectible"}: raise HTTPException(400,"Неизвестный тип предмет")
+            if item_type not in {"frame","nickname_color","prefix","collectible","weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Неизвестный тип предмет")
+            if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
+                if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
+                if not game_model or not skin_name or not image_url: raise HTTPException(400,"Для предмета Standoff 2 нужны модель, название скина и ссылка на изображение")
+            elif case_id or game_model or skin_name:
+                raise HTTPException(400,"Поля Standoff 2 доступны только для игровых скинов, брелоков и наклеек")
             if item_type=="avatar" and not image_url and not effect_value: raise HTTPException(400,"Для аватара укажи ссылку на изображение")
             if item_type=="nickname_font" and effect_value not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"Выбери один из доступных шрифтов ника")
             if item_type=="nickname_color" and effect_value not in {"gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"} and not re.match(r"^#[0-9a-fA-F]{3,8}$",effect_value): raise HTTPException(400,"Для цвета/эффекта ника укажи HEX-код или один из эффектов: gold, fire, ice, neon, rainbow, emerald, violet, crimson, ocean, aurora, silver, toxic, sunset")
@@ -2425,12 +2436,12 @@ async def admin_market(request: Request):
             enabled=bool(body.get("enabled",True))
             if not name or gold<0 or stars<0: raise HTTPException(400,"Проверь название и цены")
             if item_id:
-                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,auctionable=$10,tradable=$11,updated_at=NOW() WHERE id=$12""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,item_id)
+                await db.execute("""UPDATE market_items SET name=$1,description=$2,price_gold=$3,price_stars=$4,rarity=$5,enabled=$6,item_type=$7,effect_value=$8,image_url=$9,auctionable=$10,tradable=$11,case_id=$12,game_model=$13,skin_name=$14,drop_weight=$15,updated_at=NOW() WHERE id=$16""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight,item_id)
             else:
-                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable)
+                await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight)
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
-        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable FROM market_items ORDER BY id DESC")
-    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"]} for r in rows]}
+        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight FROM market_items ORDER BY id DESC")
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows]}
 
 
 @app.post("/api/admin/broadcast")
