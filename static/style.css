@@ -56,7 +56,7 @@ body:after{content:"";position:fixed;pointer-events:none;z-index:-1;width:380px;
 .app-shell{padding-bottom:112px;position:relative}
 .app-shell:before{content:"";position:absolute;pointer-events:none;z-index:-1;top:90px;right:-110px;width:230px;height:260px;opacity:.22;background:repeating-linear-gradient(90deg,transparent 0 18px,#9e72d822 19px 20px),linear-gradient(180deg,#40205e66,transparent);clip-path:polygon(10% 100%,10% 42%,22% 42%,22% 15%,37% 15%,37% 55%,51% 55%,51% 0,68% 0,68% 35%,83% 35%,83% 22%,96% 22%,96% 100%)}
 [data-screen][hidden]{display:none!important}
-.bottom-nav{position:fixed;z-index:20;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 16px));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:7px 5px;background:#110c1deF;border:1px solid #8e61b34d;border-radius:19px;box-shadow:0 12px 40px #000b,0 0 25px #783ab522;backdrop-filter:blur(18px)}
+.bottom-nav{position:fixed;z-index:20;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 16px));display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:7px 5px;background:#110c1deF;border:1px solid #8e61b34d;border-radius:19px;box-shadow:0 12px 40px #000b,0 0 25px #783ab522;backdrop-filter:blur(18px)}
 .nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:1px solid transparent;border-radius:13px;background:transparent;color:#9e91b3;padding:6px 2px}
 .nav-item span{font-size:19px;line-height:20px}.nav-item small{font-size:8px;font-weight:700;white-space:nowrap;letter-spacing:-.15px}
 .nav-item.active{color:#fff;background:linear-gradient(145deg,#8b4bc344,#54247c55);border-color:#b77aff55;box-shadow:inset 0 0 15px #a65cff18}
@@ -3127,3 +3127,42 @@ body:not([data-season]) .brand-mark::before{
   transform:translateY(-1px);
 }
 .season-grid>.season-choice:active{transform:scale(.98)!important}
+
+
+/* UPDATES CENTER — compact release history, styled by the active season. */
+.updates-intro{
+  display:flex;align-items:center;gap:13px;padding:16px;margin:12px 0 15px;
+  border:1px solid var(--season-line);border-radius:18px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--season-a) 18%,var(--season-c)),#100d19 88%);
+  box-shadow:inset 0 1px 0 #ffffff18,0 8px 22px #0004;
+}
+.updates-intro-mark{
+  flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;
+  border-radius:14px;color:var(--season-ink);font-size:24px;
+  background:linear-gradient(145deg,var(--season-a),var(--season-b));
+  box-shadow:0 0 18px var(--season-glow);
+}
+.updates-intro b{font-size:14px}.updates-intro p{margin:5px 0 0;line-height:1.45}
+.update-release{
+  position:relative;overflow:hidden;margin:0 0 13px;padding:16px;
+  border:1px solid var(--season-line);border-radius:18px;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--season-c) 82%,#20172a),#100d19 88%);
+  box-shadow:0 10px 26px #0004,inset 0 1px 0 #ffffff12;
+}
+.update-release-current{border-color:color-mix(in srgb,var(--season-a) 75%,white)}
+.update-release-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.update-version{padding:5px 9px;border-radius:8px;background:linear-gradient(120deg,var(--season-a),var(--season-b));color:var(--season-ink);font-size:11px;font-weight:900;letter-spacing:.4px}
+.update-date{font-size:10px;color:var(--muted)}
+.update-current{margin-left:auto;padding:4px 7px;border:1px solid var(--season-line);border-radius:7px;color:var(--season-a);font-size:8px;font-weight:900;letter-spacing:.7px}
+.update-release h3{margin:13px 0 14px;font-size:17px}
+.update-group{margin:12px 0 0;padding-top:11px;border-top:1px solid #ffffff12}
+.update-group>b{font-size:12px;color:var(--season-a)}
+.update-group ul{margin:8px 0 0;padding-left:19px;color:var(--text);font-size:12px;line-height:1.6}
+.update-group li{padding-left:2px;margin:4px 0}
+.updates-footnote{margin:16px 4px;color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
+@media(max-width:390px){
+  .bottom-nav{gap:1px;padding:6px 3px}
+  .nav-item{padding:6px 0;gap:3px}
+  .nav-item small{font-size:7px;letter-spacing:-.3px}
+  .nav-item svg{width:17px;height:17px}
+}
