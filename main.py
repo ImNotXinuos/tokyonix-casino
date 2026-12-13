@@ -288,6 +288,9 @@ async def init_db():
                 ('Золотой жетон','Коллекционный жетон TOKYONIX.','250000','Эпический','collectible','🪙')
             ) AS v(name,description,price_gold,rarity,item_type,effect_value)
             WHERE NOT EXISTS (SELECT 1 FROM market_items m WHERE m.name=v.name)""")
+        await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
+            SELECT 'Префикс · Администратор','Служебный префикс администратора TOKYONIX CASINO. Выдаётся только владельцем.',0,0,'Эксклюзивный',FALSE,'prefix','[ADMIN]',FALSE,FALSE
+            WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Администратор')""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -1490,6 +1493,64 @@ async def admin_player_inventory(request: Request):
             "effect_value":r["effect_value"],"image_url":r["image_url"],"equipped":bool(r["equipped"]),"acquired_at":r["acquired_at"].isoformat()} for r in rows]}
 
 
+@app.post("/api/admin/player/inventory/manage")
+async def admin_manage_player_inventory(request: Request):
+    body, admin_id = await require_admin(request)
+    try:
+        target_id=int(body.get("target_id",0))
+        item_id=int(body.get("item_id",0) or 0)
+    except (TypeError,ValueError):
+        raise HTTPException(400,"Некорректный ID игрока или предмета")
+    action=str(body.get("action","")).strip().lower()
+    if target_id<=0 or action not in {"remove","clear"}:
+        raise HTTPException(400,"Некорректное действие")
+    if action=="clear" and body.get("confirmation")!="ОЧИСТИТЬ ИНВЕНТАРЬ "+str(target_id):
+        raise HTTPException(400,"Не подтверждено полное удаление инвентаря")
+    if target_id==int(OWNER_TELEGRAM_ID):
+        raise HTTPException(403,"Нельзя изменять инвентарь владельца проекта")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            player=await db.fetchrow("SELECT telegram_id FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
+            if not player:
+                raise HTTPException(404,"Игрок не найден")
+            busy=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE seller_id=$1 AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (from_user=$1 OR to_user=$1))""",target_id)
+            if busy:
+                raise HTTPException(409,"Сначала заверши или отмени активные аукционы и обмены игрока.")
+            if action=="clear":
+                count=await db.fetchval("SELECT COUNT(*) FROM player_inventory WHERE telegram_id=$1",target_id)
+                await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1",target_id)
+                await db.execute("""UPDATE players SET avatar='',profile_frame='',nickname_color='',profile_prefix_item_id=NULL,
+                    profile_nickname_font='default',profile_nickname_effect='',profile_decoration_item_id=NULL WHERE telegram_id=$1""",target_id)
+                details={"action":"clear","items_removed":int(count)}
+            else:
+                if item_id<=0:
+                    raise HTTPException(400,"Не выбран предмет")
+                item=await db.fetchrow("""SELECT m.id,m.item_type,m.effect_value,m.image_url FROM player_inventory i
+                    JOIN market_items m ON m.id=i.item_id WHERE i.telegram_id=$1 AND i.item_id=$2 FOR UPDATE""",target_id,item_id)
+                if not item:
+                    raise HTTPException(404,"Предмет не найден в инвентаре игрока")
+                kind=item["item_type"]
+                if kind=="prefix":
+                    await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1 AND profile_prefix_item_id=$2",target_id,item_id)
+                elif kind=="decoration":
+                    await db.execute("UPDATE players SET profile_decoration_item_id=NULL WHERE telegram_id=$1 AND profile_decoration_item_id=$2",target_id,item_id)
+                elif kind=="avatar":
+                    await db.execute("UPDATE players SET avatar='' WHERE telegram_id=$1 AND (avatar=$2 OR avatar=$3)",target_id,item["image_url"],item["effect_value"])
+                elif kind=="frame":
+                    await db.execute("UPDATE players SET profile_frame='' WHERE telegram_id=$1 AND profile_frame=$2",target_id,item["effect_value"])
+                elif kind=="nickname_color":
+                    await db.execute("UPDATE players SET nickname_color='' WHERE telegram_id=$1 AND nickname_color=$2",target_id,item["effect_value"])
+                elif kind=="nickname_font":
+                    await db.execute("UPDATE players SET profile_nickname_font='default' WHERE telegram_id=$1 AND profile_nickname_font=$2",target_id,item["effect_value"])
+                elif kind=="nickname_effect":
+                    await db.execute("UPDATE players SET profile_nickname_effect='' WHERE telegram_id=$1 AND profile_nickname_effect=$2",target_id,item["effect_value"])
+                await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2",target_id,item_id)
+                details={"action":"remove","item_id":item_id,"item_type":kind}
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'inventory_manage',$2,$3::jsonb)",admin_id,target_id,json.dumps(details))
+    return {"success":True,"removed":details.get("items_removed",1),"message":"Инвентарь полностью очищен." if action=="clear" else "Предмет удалён из инвентаря."}
+
+
 @app.post("/api/admin/player/admin-role")
 async def admin_player_admin_role(request: Request):
     body, owner_id = await require_owner(request)
@@ -1504,12 +1565,21 @@ async def admin_player_admin_role(request: Request):
         exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
         if not exists:
             raise HTTPException(404, "Игрок не найден")
-        if enabled:
-            await db.execute("INSERT INTO admin_users(telegram_id,granted_by) VALUES($1,$2) ON CONFLICT(telegram_id) DO NOTHING", target_id, owner_id)
-        else:
-            await db.execute("DELETE FROM admin_users WHERE telegram_id=$1", target_id)
-        await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,$2,$3,$4::jsonb)",
-            owner_id, "admin_role_change", target_id, json.dumps({"enabled":enabled}))
+        async with db.transaction():
+            if enabled:
+                await db.execute("INSERT INTO admin_users(telegram_id,granted_by) VALUES($1,$2) ON CONFLICT(telegram_id) DO NOTHING", target_id, owner_id)
+                admin_prefix_id=await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
+                if admin_prefix_id:
+                    await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",target_id,admin_prefix_id)
+                    await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",admin_prefix_id,target_id)
+            else:
+                await db.execute("DELETE FROM admin_users WHERE telegram_id=$1", target_id)
+                admin_prefix_id=await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
+                if admin_prefix_id:
+                    await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2",target_id,admin_prefix_id)
+                    await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT i.item_id FROM player_inventory i JOIN market_items m ON m.id=i.item_id WHERE i.telegram_id=$1 AND m.item_type='prefix' ORDER BY i.acquired_at DESC LIMIT 1) WHERE telegram_id=$1 AND profile_prefix_item_id=$2""",target_id,admin_prefix_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,$2,$3,$4::jsonb)",
+                owner_id, "admin_role_change", target_id, json.dumps({"enabled":enabled}))
     return {"success":True,"enabled":enabled}
 
 
@@ -1599,7 +1669,7 @@ async def market_list(request: Request):
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE AND m.item_type<>'nickname_font' ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.item_type NOT IN ('nickname_font','avatar') AND NOT (m.item_type='decoration' AND m.name IN ('Золотая корона','Джекпот')) ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -1619,7 +1689,7 @@ async def market_buy(request: Request):
         raise HTTPException(400,"Некорректный предмет")
     async with pool.acquire() as db:
         async with db.transaction():
-            item=await db.fetchrow("SELECT id,name,price_gold,price_stars FROM market_items WHERE id=$1 AND enabled=TRUE AND item_type<>'nickname_font' FOR UPDATE",item_id)
+            item=await db.fetchrow("SELECT id,name,price_gold,price_stars FROM market_items WHERE id=$1 AND enabled=TRUE AND item_type NOT IN ('nickname_font','avatar') AND NOT (item_type='decoration' AND name IN ('Золотая корона','Джекпот')) FOR UPDATE",item_id)
             if not item:
                 raise HTTPException(404,"Предмет больше недоступен")
             price=gold_to_int(item["price_gold"])
