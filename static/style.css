@@ -3052,12 +3052,14 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
 .scroll-soft-overlay::before{top:22%}
 .scroll-soft-overlay::after{top:54%;background:linear-gradient(180deg,transparent 0%,rgba(180,205,230,.018) 34%,rgba(180,205,230,.09) 51%,transparent 100%)}
 body.scroll-motion-active .scroll-soft-overlay{opacity:1}
+body.scroll-motion-moving .scroll-soft-overlay::before,
+body.scroll-motion-moving .scroll-soft-overlay::after{transition:none}
 body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::before{
   opacity:var(--motion-trail-opacity,0);
   transform:translate3d(0,var(--motion-trail-shift,10px),0) scaleY(1.18);
 }
 body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::after{
-  opacity:calc(var(--motion-trail-opacity,0)*.62);
+  opacity:var(--motion-trail-opacity-secondary,0);
   transform:translate3d(0,calc(var(--motion-trail-shift,10px)*.65),0) scaleY(1.08);
 }
 body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::before{
