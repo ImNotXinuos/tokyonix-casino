@@ -40,16 +40,24 @@ const addMotion = (target:Container|Graphics) => {
 
 export default function GameScene({game,busy,result,crash}:Props){
   const host=useRef<HTMLDivElement>(null);
+  const appRef=useRef<Application|null>(null);
+  const appPromiseRef=useRef<Promise<Application>|null>(null);
+  useEffect(()=>()=>{const app=appRef.current;if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});appRef.current=null;appPromiseRef.current=null;}},[]);
   useEffect(()=>{
     let app:Application|undefined, timeline:gsap.core.Timeline|undefined, disposed=false;
     let observer:ResizeObserver|undefined;
     const init=async()=>{
       const element=host.current;if(!element)return;
-      const instance=new Application();app=instance;
-      await instance.init({resizeTo:element,backgroundAlpha:0,antialias:true,autoDensity:true,
-        resolution:Math.min(window.devicePixelRatio||1,1.5),powerPreference:'high-performance',preference:'webgl'});
-      if(disposed||!host.current){instance.destroy({removeView:true},{children:true,texture:true});return;}
-      element.appendChild(instance.canvas);
+      if(!appPromiseRef.current){
+        const instance=new Application();appRef.current=instance;
+        appPromiseRef.current=instance.init({resizeTo:element,backgroundAlpha:0,antialias:true,autoDensity:true,
+          resolution:Math.min(window.devicePixelRatio||1,1.5),powerPreference:'high-performance',preference:'webgl'}).then(()=>instance);
+      }
+      const instance=await appPromiseRef.current;
+      if(disposed||!host.current)return;
+      app=instance;
+      if(instance.canvas.parentElement!==element)element.appendChild(instance.canvas);
+      for(const child of instance.stage.removeChildren())child.destroy({children:true});
       const w=instance.screen.width,h=instance.screen.height;
       const root=new Container();instance.stage.addChild(root);addOrnament(root,w,h);
       addText(root,'TOKYONIX  /  '+({slots:'LUCKY REELS',roulette:'EUROPEAN ROULETTE',dice:'DICE ARENA',coin:'COIN FLIP',blackjack:'BLACKJACK TABLE',crash:'CRASH FLIGHT'} as Record<Game,string>)[game],w/2,30,9,0xc8b7f4,'800');
@@ -171,7 +179,7 @@ export default function GameScene({game,busy,result,crash}:Props){
       observer=new ResizeObserver(resize);observer.observe(element);
     };
     void init();
-    return ()=>{disposed=true;observer?.disconnect();timeline?.kill();if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
+    return ()=>{disposed=true;observer?.disconnect();timeline?.kill();};
   },[game,busy,result,crash]);
   return <div className="pixi-game-stage" ref={host} role="img" aria-label={'Анимированная сцена: '+game}/>;
 }
