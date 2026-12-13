@@ -2087,13 +2087,51 @@ async def admin_games(request: Request):
 
 
 
+# knife_weight is stored in basis points: 100 = 1.00%; total knife chance is always below 2%.
 CASE_DEFINITIONS = {
-    # knife_weight is measured in basis points: 100 = 1.00%, 150 = 1.50%, 180 = 1.80%.
-    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1}},
-    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1}},
-    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1}},
+    "starter": {"name":"Nebula","art_key":"nebula","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
+    "premium": {"name":"Anubis","art_key":"anubis","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1},"enabled":True},
+    "elite": {"name":"Golden","art_key":"golden","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "abyss": {"name":"Abyss","art_key":"abyss","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "frost": {"name":"Frost","art_key":"frost","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "phantom": {"name":"Phantom","art_key":"phantom","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "blaze": {"name":"Blaze","art_key":"blaze","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "blood": {"name":"Blood","art_key":"blood","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "blizzard": {"name":"Blizzard","art_key":"blizzard","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "relic": {"name":"Relic","art_key":"relic","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "apex": {"name":"Apex","art_key":"apex","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "ronin": {"name":"Ronin","art_key":"ronin","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "pharaoh": {"name":"Pharaoh","art_key":"pharaoh","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "cosmic": {"name":"Cosmic","art_key":"cosmic","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "carbon": {"name":"Carbon","art_key":"carbon","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "shadow": {"name":"Shadow","art_key":"shadow","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "leviathan": {"name":"Leviathan","art_key":"leviathan","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "cyber": {"name":"Cyber","art_key":"cyber","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "reactor": {"name":"Reactor","art_key":"reactor","price":0,"knife_weight":0,"odds":{},"enabled":False},
+    "venom": {"name":"Venom","art_key":"venom","price":0,"knife_weight":0,"odds":{},"enabled":False},
 }
+CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
 CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
+
+
+async def load_case_definitions(db):
+    row = await db.fetchrow("SELECT value FROM runtime_settings WHERE key='case_definitions_v1'")
+    if not row:
+        defaults = json.loads(json.dumps(CASE_DEFINITIONS))
+        await db.execute("INSERT INTO runtime_settings(key,value) VALUES('case_definitions_v1',$1) ON CONFLICT(key) DO NOTHING",
+                         json.dumps(defaults, ensure_ascii=False))
+        return defaults
+    try:
+        stored = json.loads(row["value"])
+        if not isinstance(stored, dict):
+            raise ValueError("invalid case settings")
+    except (TypeError, ValueError):
+        stored = {}
+    merged = json.loads(json.dumps(CASE_DEFINITIONS))
+    for case_id, value in stored.items():
+        if case_id in merged and isinstance(value, dict):
+            merged[case_id].update(value)
+    return merged
 
 
 @app.post("/api/cases")
@@ -2102,6 +2140,7 @@ async def cases_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
+        definitions = await load_case_definitions(db)
         rows = await db.fetch("""WITH ranked AS (
                 SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,
                     ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
@@ -2111,17 +2150,19 @@ async def cases_list(request: Request):
             )
             SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id
             FROM ranked WHERE pool_rank<=13 ORDER BY case_id,id""",
-            list(CASE_DEFINITIONS.keys()), list(CASE_ITEM_TYPES))
-        case_contents = {key: [] for key in CASE_DEFINITIONS}
+            list(definitions.keys()), list(CASE_ITEM_TYPES))
+        case_contents = {key: [] for key in definitions}
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
                 "type":r["item_type"],"image_url":r["image_url"]})
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
-    return {"cases":[{"id":key,"name":value["name"],"price_gold":str(value["price"]),
-        "odds":value["odds"],"knife_chance":value["knife_weight"]/100,
-        "items_count":len(case_contents[key]),"contents":case_contents[key]} for key,value in CASE_DEFINITIONS.items()],
+    return {"cases":[{"id":key,"name":value["name"],"art_key":value["art_key"],
+        "image_url":"/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
+        "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
+        "knife_chance":int(value.get("knife_weight",0))/100,
+        "items_count":len(case_contents[key]),"contents":case_contents[key]} for key,value in definitions.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
 
@@ -2136,9 +2177,16 @@ async def case_open(request: Request):
         raise HTTPException(400,"Неизвестный кейс")
     if not request_id:
         raise HTTPException(400,"Не указан идентификатор открытия")
-    definition = CASE_DEFINITIONS[case_id]
     async with pool.acquire() as db:
         async with db.transaction():
+            definitions = await load_case_definitions(db)
+            definition = definitions.get(case_id)
+            if not definition or not definition.get("enabled") or int(definition.get("price",0)) <= 0:
+                raise HTTPException(400,"Этот кейс пока не настроен владельцем.")
+            if int(definition.get("knife_weight",0)) < 0 or int(definition.get("knife_weight",0)) >= 200:
+                raise HTTPException(503,"Некорректный шанс выпадения ножей.")
+            if sum(int(v) for v in definition.get("odds",{}).values()) + int(definition.get("knife_weight",0)) != 10000:
+                raise HTTPException(503,"Шансы кейса ещё не настроены на 100%.")
             previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
             if previous:
                 if int(previous["telegram_id"]) != int(telegram_id):
@@ -2429,6 +2477,36 @@ async def inventory_equip(request: Request):
             raise HTTPException(400,"У предмета не настроен внешний вид")
         await db.execute(f"UPDATE players SET {column}=$1 WHERE telegram_id=$2",appearance,telegram_id)
     return {"success":True,"message":"Предмет применён к профилю"}
+
+@app.post("/api/admin/cases")
+async def admin_cases(request: Request):
+    body, admin_id = await require_owner(request)
+    action = str(body.get("action", "list"))
+    async with pool.acquire() as db:
+        definitions = await load_case_definitions(db)
+        if action == "save":
+            case_id = str(body.get("case_id", ""))
+            if case_id not in definitions:
+                raise HTTPException(400, "Неизвестный кейс")
+            try:
+                price = int(body.get("price_gold", 0))
+                knife_weight = int(body.get("knife_weight", 0))
+                odds_raw = body.get("odds", {})
+                odds = {rarity: int(odds_raw.get(rarity, 0)) for rarity in CASE_RARITIES}
+            except (TypeError, ValueError, AttributeError):
+                raise HTTPException(400, "Цена и веса выпадения должны быть целыми числами")
+            enabled = bool(body.get("enabled", False))
+            if price < 0 or knife_weight < 0 or knife_weight >= 200 or any(v < 0 for v in odds.values()):
+                raise HTTPException(400, "Цена и шансы должны быть неотрицательными; шанс ножей должен быть меньше 2%.")
+            if enabled and (price <= 0 or sum(odds.values()) + knife_weight != 10000):
+                raise HTTPException(400, "Для включения кейса задай цену и сумму весов ровно 10000 (включая шанс ножей).")
+            definitions[case_id].update({"price": price, "knife_weight": knife_weight, "odds": odds, "enabled": enabled})
+            await db.execute("UPDATE runtime_settings SET value=$1,updated_at=NOW() WHERE key='case_definitions_v1'",
+                json.dumps(definitions, ensure_ascii=False))
+            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'case_config_save',$2::jsonb)",
+                admin_id, json.dumps({"case_id": case_id, "enabled": enabled, "price": price}, ensure_ascii=False))
+        return {"cases": [{"id": key, **value} for key, value in definitions.items()]}
+
 
 @app.post("/api/admin/market")
 async def admin_market(request: Request):
