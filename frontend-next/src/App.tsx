@@ -6,6 +6,7 @@ import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse,
 
 const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
+type AdminSection = 'home' | 'games' | 'promos' | 'players';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
@@ -24,6 +25,7 @@ const RADIO_GENRES = [
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
+  const [adminSection, setAdminSection] = useState<AdminSection>('home');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
   const [accountSection, setAccountSection] = useState<'transactions'|'activity'|'management'>('transactions');
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
@@ -657,15 +659,27 @@ export default function App() {
           {communityError && <p className="game-error">{communityError}</p>}
           {chatMuted && <div className="notice">Тебе временно запрещено отправлять сообщения. Ограничение действует до {formatDate(chatMuted)}.</div>}
           <div className="chat-panel"><div className="chat-messages">{chatMessages.map(msg=><article className="chat-message" key={msg.id}><div className="chat-message-head"><b>{msg.name}</b>{msg.prefix && <span>{msg.prefix}</span>}<small>{formatDate(msg.created_at)}</small></div><p>{msg.message}</p><button onClick={()=>{setScreen('Игроки');void openPublicProfile(Number(msg.player_id));}}>Профиль · ID {msg.player_id}</button></article>)}</div>
-          <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy || !chatText.trim() || !!chatMuted} onClick={()=>void sendChatMessage()}>{chatBusy?'…':'Отправить'}</button></div></div>
-        </>}
-        {screen === 'Админка' && isOwner && <>
-          <p className="lead">Управление TOKYONIX PROJECT. Все изменения применяются через защищённые серверные методы владельца.</p>
-          {adminError && <p className="game-error">{adminError}</p>}{adminMessage && <p className="task-success">{adminMessage}</p>}
-          <div className="admin-overview"><div><small>Игроков</small><b>{formatGold(adminOverview?.players||0)}</b></div><div><small>Активны 15 мин</small><b>{formatGold(adminOverview?.active||0)}</b></div><div><small>Игр сыграно</small><b>{formatGold(adminOverview?.games||0)}</b></div><div><small>Оборот GOLD</small><b>{formatGold(adminOverview?.wagered||0)}</b></div></div>
-          <div className="admin-control-card"><div><b>Блокировка приложения</b><small>{adminLocked?'Включена — пользователи не могут войти':'Выключена — вход доступен'}</small></div><button disabled={adminBusy} className={adminLocked?'admin-danger':'admin-action'} onClick={()=>void toggleAppLock()}>{adminLocked?'Отключить':'Включить'}</button></div>
-          <div className="section-title"><span>Доступность игр</span><small>SERVER SETTINGS</small></div>
-          <div className="admin-game-list">{(['slots','roulette','blackjack','dice','coin','crash'] as const).map(key=><div key={key}><span>{({slots:'Слоты',roulette:'Рулетка',blackjack:'Blackjack',dice:'Кости',coin:'Монетка',crash:'Crash'} as Record<string,string>)[key]}</span><button disabled={adminBusy} className={adminGames[key]?'admin-action':'admin-danger'} onClick={()=>void toggleAdminGame(key)}>{adminGames[key]?'Включена':'Отключена'}</button></div>)}</div>
+          <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy        {screen === 'Админка' && isOwner && <>
+          <div className="admin-heading">
+            {adminSection !== 'home' && <button className="back-link" onClick={()=>setAdminSection('home')}>← Все разделы админки</button>}
+            <p className="lead">Управление TOKYONIX PROJECT. Все изменения применяются через защищённые серверные методы владельца.</p>
+            {adminError && <p className="game-error">{adminError}</p>}{adminMessage && <p className="task-success">{adminMessage}</p>}
+          </div>
+          {adminSection === 'home' && <>
+            <div className="admin-overview"><div><small>Игроков</small><b>{formatGold(adminOverview?.players||0)}</b></div><div><small>Активны 15 мин</small><b>{formatGold(adminOverview?.active||0)}</b></div><div><small>Игр сыграно</small><b>{formatGold(adminOverview?.games||0)}</b></div><div><small>Оборот GOLD</small><b>{formatGold(adminOverview?.wagered||0)}</b></div></div>
+            <div className="admin-control-card"><div><b>Блокировка приложения</b><small>{adminLocked?'Включена — пользователи не могут войти':'Выключена — вход доступен'}</small></div><button disabled={adminBusy} className={adminLocked?'admin-danger':'admin-action'} onClick={()=>void toggleAppLock()}>{adminLocked?'Отключить':'Включить'}</button></div>
+            <div className="section-title"><span>Разделы управления</span><small>OWNER PANEL</small></div>
+            <div className="admin-section-grid">
+              <button className="admin-section-card" onClick={()=>setAdminSection('games')}><span>🎮</span><b>Игры и настройки</b><small>Доступность игровых режимов</small><em>Открыть →</em></button>
+              <button className="admin-section-card" onClick={()=>setAdminSection('promos')}><span>🎟️</span><b>Промокоды</b><small>Создание, редактирование и активация</small><em>Открыть →</em></button>
+              <button className="admin-section-card" onClick={()=>setAdminSection('players')}><span>👥</span><b>Игроки</b><small>Поиск, баланс, уровни и ограничения</small><em>Открыть →</em></button>
+            </div>
+          </>}
+          {adminSection === 'games' && <>
+            <div className="section-title"><span>Доступность игр</span><small>SERVER SETTINGS</small></div>
+            <div className="admin-game-list">{(['slots','roulette','blackjack','dice','coin','crash'] as const).map(key=><div key={key}><span>{({slots:'Слоты',roulette:'Рулетка',blackjack:'Blackjack',dice:'Кости',coin:'Монетка',crash:'Crash'} as Record<string,string>)[key]}</span><button disabled={adminBusy} className={adminGames[key]?'admin-action':'admin-danger'} onClick={()=>void toggleAdminGame(key)}>{adminGames[key]?'Включена':'Отключена'}</button></div>)}</div>
+          </>}
+          {adminSection === 'promos' && <>
           <div className="section-title"><span>Промокоды</span><small>OWNER ONLY</small></div>
           <div className="admin-edit-card">
             <b>{promoDraft.id?'Редактирование промокода':'Создать промокод'}</b>
@@ -677,6 +691,8 @@ export default function App() {
             {promoDraft.id>0 && <button className="small-action" onClick={()=>setPromoDraft({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true})}>Отменить редактирование</button>}
           </div>
           <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} GOLD · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button></div></article>)}</div>
+          </>}
+          {adminSection === 'players' && <>
           <div className="section-title"><span>Управление игроками</span><small>OWNER ONLY</small></div>
           <div className="admin-search"><input value={adminQuery} onChange={e=>setAdminQuery(e.target.value)} placeholder="Имя, username, ID игрока или Telegram ID"/><button disabled={adminBusy} onClick={()=>void searchAdminPlayers()}>Найти</button></div>
           <div className="admin-player-list">{adminPlayers.map(p=><button key={p.id} className={adminSelected?.id===p.id?'admin-player selected':'admin-player'} onClick={()=>{setAdminSelected(p);setAdminEdit({gold:p.gold||'0',xp:p.xp||0,level:p.level||1,vip:!!p.vip,banned:!!p.banned,ban_reason:p.ban_reason||'',ban_hours:0,warning_count:p.warning_count||0});}}><span><b>{p.first_name||p.username||'Игрок'}</b><small>ID {p.player_id} · {p.username?'@'+p.username:'без username'}</small></span><strong>{p.banned?'Заблокирован':p.vip?'VIP':'Игрок'}</strong></button>)}</div>
@@ -689,6 +705,10 @@ export default function App() {
             <label>Предупреждения<input type="number" min="0" value={adminEdit.warning_count??0} onChange={e=>setAdminEdit(v=>({...v,warning_count:e.target.value}))}/></label>
             <div className="admin-checks"><label><input type="checkbox" checked={!!adminEdit.vip} onChange={e=>setAdminEdit(v=>({...v,vip:e.target.checked}))}/> VIP</label><label><input type="checkbox" checked={!!adminEdit.banned} onChange={e=>setAdminEdit(v=>({...v,banned:e.target.checked}))}/> Заблокирован</label></div>
             <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPlayer()}>Сохранить изменения</button>
+          </div>}
+          </>}
+        </>}
+"primary-action" disabled={adminBusy} onClick={()=>void saveAdminPlayer()}>Сохранить изменения</button>
           </div>}
         </>}
         {screen === 'Настройки' && <>
@@ -759,7 +779,7 @@ export default function App() {
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
-          {isOwner && <button className="primary-action admin-open" onClick={()=>setScreen('Админка')}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
+          {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
           </div>
           <div className="section-title"><span>Игровая статистика</span><small>ALL TIME</small></div>
           <div className="stats-grid">
