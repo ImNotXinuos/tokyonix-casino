@@ -95,6 +95,7 @@ export default function App() {
   const [caseRolling,setCaseRolling]=useState(false);
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
+  const [caseReveal,setCaseReveal]=useState(false);
   const [selectedCase,setSelectedCase]=useState('starter');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
   const [marketSearch, setMarketSearch] = useState('');
@@ -357,7 +358,7 @@ export default function App() {
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy)return;
-    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReelItems([]);
+    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{case_id:selectedCase,requestId});
@@ -374,11 +375,12 @@ export default function App() {
         const trackStyle=window.getComputedStyle(track);
         const gap=parseFloat(trackStyle.columnGap||trackStyle.gap||'12')||12;
         const viewport=track.parentElement?.getBoundingClientRect().width||window.innerWidth;
-        const targetX=-(27*(cardWidth+gap)+cardWidth/2-viewport/2);
+        const paddingLeft=parseFloat(trackStyle.paddingLeft||'12')||12;
+        const targetX=-(27*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
         gsap.set(track,{x:0});
         await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:5.2,ease:'power4.out',overwrite:true,onComplete:resolve}));
       }
-      setCaseRolling(false);
+      setCaseRolling(false);setCaseReveal(true);
       const balance=String(result.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
       await refreshCases();
@@ -975,7 +977,7 @@ export default function App() {
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСА</small></div>
           <div className="case-grid">
-            {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReelItems([]);}}>
+            {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{index===0?'STARTER':index===1?'PREMIUM':'ELITE'}</span>
               <div className="case-card-art"><div className="case-box case-model">
                 <div className="case-case-lid"></div><div className="case-case-body"></div>
@@ -1015,7 +1017,7 @@ export default function App() {
               <div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>
             </div>}
             {caseError&&<p className="case-error">{caseError}</p>}
-            {caseResult&&<div className="case-win">
+            {caseResult&&caseReveal&&<div className="case-win">
               <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
               {caseResult.item?.image_url?<img src={caseResult.item.image_url} alt="" />:<div className="case-win-art">✦</div>}
               <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
