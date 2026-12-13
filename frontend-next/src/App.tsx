@@ -26,6 +26,21 @@ const RADIO_GENRES = [
   {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
 ] as const;
 
+function NavIcon({name}:{name:string}) {
+  const paths:Record<string,string> = {
+    'Главная':'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9 21v-7h6v7',
+    'Кейсы':'M4 5h16v15H4zM4 9h16M8 5v4m8-4v4M8 13h3m2 0h3',
+    'Коллекция':'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+    'Рынок':'M3 8h18l-2 12H5L3 8Zm3 0 2-5h8l2 5M9 12v4m6-4v4',
+    'Игроки':'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 7m2 4a4 4 0 0 1 3 4v1',
+    'Чат':'M4 5h16v12H9l-5 4V5Zm4 4h8m-8 4h5',
+    'Профиль':'M20 21v-2a7 7 0 0 0-14 0v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+    'Настройки':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64',
+    'Обновления':'M20 11a8 8 0 1 0 2 5m-2-5V5m0 6h-6m-2-5v6l4 2'
+  };
+  return <svg className="nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]||paths['Главная']}/></svg>;
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
@@ -164,14 +179,14 @@ export default function App() {
       if (login.banned) throw new Error(login.ban_reason || 'Доступ к аккаунту ограничен администрацией.');
       setLoadState('ready');
       void postApi<{owner:boolean}>('/api/admin/check',initData).then(access=>setIsOwner(!!access.owner)).catch(()=>setIsOwner(false));
-      void Promise.all([
-        postApi<ProfileResponse>('/api/profile/stats', initData),
-        postApi<{ transactions: Transaction[] }>('/api/transactions', initData)
-      ]).then(([profileData, historyData]) => {
-        setProfile(profileData); setTransactions(historyData.transactions || []);
+      void postApi<ProfileResponse>('/api/profile/stats', initData).then(profileData => {
+        setProfile(profileData);
       }).catch(err => {
         if (!readCacheSync('profile', null)) setError(err instanceof Error ? err.message : 'Не удалось загрузить профиль.');
       });
+      void postApi<{ transactions: Transaction[] }>('/api/transactions', initData)
+        .then(historyData => setTransactions(historyData.transactions || []))
+        .catch(() => { /* History must not block profile and balance loading. */ });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Не удалось загрузить аккаунт.';
       if (message.includes('APP_LOCKED')) setLoadState('locked');
@@ -183,8 +198,8 @@ export default function App() {
     const initData=getTelegramInitData(); if(!initData || profileSyncInFlight.current)return;
     profileSyncInFlight.current=true;
     try {
-      const fresh=await postApi<{balance:string}>('/api/balance',initData);
-      setProfile(current=>current?({...current,player:{...current.player,gold:fresh.balance}}):current);
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
+      setProfile(fresh);
     } catch { /* retain cached snapshot */ }
     finally { profileSyncInFlight.current=false; }
   }, []);
@@ -733,10 +748,6 @@ export default function App() {
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <button type="button" className="desktop-account-balance" onClick={() => setScreen('Профиль')} aria-label="Открыть профиль и баланс">
-        <span><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong></span>
-        <b>ПРОФИЛЬ ↗</b>
-      </button>
       <div className="fps"><i />{fps} FPS</div>
     </header>
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
@@ -949,7 +960,7 @@ export default function App() {
           </>}
         </>}
 
-        {screen === 'Профиль' && player && <>
+        {screen === 'Профиль' && (player ? <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
@@ -970,7 +981,7 @@ export default function App() {
             <div><small>Всего поставлено</small><b>{formatGold(stats?.wagered || 0)} G</b></div>
             <div><small>Крупнейший выигрыш</small><b>{formatGold(stats?.biggest_win || 0)} G</b></div>
           </div>
-        </>}
+        </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
 
 
         {screen === 'Кейсы' && <>
@@ -1100,7 +1111,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen===item?'active':''} onClick={() => setScreen(item)}><span className="nav-icon">{({ 'Главная':'⌂','Кейсы':'▣','Коллекция':'▤','Рынок':'◇','Игроки':'♙','Чат':'▤','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen===item?'active':''} onClick={() => setScreen(item)}><span className="nav-icon"><NavIcon name={item}/></span><small>{item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
