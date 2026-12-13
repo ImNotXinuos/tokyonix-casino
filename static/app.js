@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let initData = "";
 let busy = false;
 let selectedGame = "roulette";
+let gamePanelOpen = false;
 let crashPollTimer = null;
 let crashPolling = false;
 let crashActionBusy = false;
@@ -390,7 +391,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
   const reduced=()=>userReducedMotion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
   const animatedLists=new Set([
     "#marketItems","#inventoryList","#leaderList","#activityList","#transactionList",
-    "#auctionItems","#tradeOffers","#taskList","#achievementList","#globalChatMessages",
+    "#auctionItems","#tradeOffers","#dailyTaskList","#globalChatMessages",
     "#admRecent","#admPlayerList","#admDeletedList","#admAuditList","#admMarketList",
     "#admPromoList","#admGameList","#admPlayerTxList"
   ]);
@@ -797,11 +798,11 @@ function selectGame(game,open=true) {
   document.querySelectorAll(".game-card").forEach(b=>b.classList.toggle("active",b.dataset.game===game));
   const slotPanel=$("slotPanel"),gamePanel=document.querySelector(".game-panel");
   if(game==="slots"){
-    selectedGame="slots";
+    selectedGame="slots";gamePanelOpen=open;
     slotPanel.hidden=!open;gamePanel.hidden=true;
     return;
   }
-  selectedGame=game;
+  selectedGame=game;gamePanelOpen=open;
   slotPanel.hidden=true;gamePanel.hidden=!open;
   $("gameTitle").textContent=({roulette:"🎡 РУЛЕТКА",blackjack:"🃏 BLACKJACK",dice:"🎲 DICE",coin:"🪙 COIN FLIP",crash:"📈 CRASH"})[game];
   $("choice").innerHTML=({
@@ -1229,6 +1230,12 @@ function setScreen(screen) {
       el.style.removeProperty("transform");
     }
   });
+  if(screen==="games"){
+    const slotPanel=$("slotPanel"),gamePanel=document.querySelector(".game-panel");
+    if(!gamePanelOpen){slotPanel.hidden=true;gamePanel.hidden=true;}
+    else if(selectedGame==="slots"){slotPanel.hidden=false;gamePanel.hidden=true;}
+    else{slotPanel.hidden=true;gamePanel.hidden=false;}
+  }
 
   const navScreen=screen==="player-profile"?"players":screen;
   document.querySelectorAll(".nav-item").forEach(el=>
@@ -1236,7 +1243,7 @@ function setScreen(screen) {
   );
 
   if(!reduced){
-    target.forEach(el=>{
+    target.filter(el=>!el.hidden).forEach(el=>{
       el.animate?.(
         [
           {opacity:0,transform:"translate3d(0,8px,0)"},
@@ -1430,7 +1437,7 @@ async function loadAdminGames(){
 }
 function resetAdminItem(){
   $("admItemId").value="";$("admItemName").value="";$("admItemDescription").value="";
-  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemImage").value="";$("admItemAuctionable").checked=false;$("admItemTradable").checked=false;$("admItemEnabled").checked=true;
+  $("admItemGold").value="0";$("admItemStars").value="0";$("admItemRarity").value="Обычный";$("admItemType").value="collectible";$("admItemEffect").value="";$("admItemImage").value="";$("admItemAuctionable").checked=true;$("admItemTradable").checked=true;$("admItemEnabled").checked=true;
 }
 function editAdminItem(id){
   const p=adminItemsCache[String(id)];if(!p)return;
