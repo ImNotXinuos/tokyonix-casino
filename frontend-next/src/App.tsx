@@ -980,12 +980,12 @@ export default function App() {
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
           <div className="case-grid">
-            {caseList.map(item=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.enabled?'':' case-disabled')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
-              <span className="case-card-tag">{item.enabled?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
+            {caseList.map(item=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+              <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
               <span className="case-card-count">{item.items_count||0} / 12 предметов</span>
-              <strong>{item.enabled?formatGold(item.price_gold)+' GOLD':'СКОРО'}</strong>
+              <strong>{item.ready?formatGold(item.price_gold)+' GOLD':'СКОРО'}</strong>
             </button>)}
           </div>
           <div className="case-detail">
@@ -1001,7 +1001,7 @@ export default function App() {
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={caseBusy||!caseList.find(x=>x.id===selectedCase)?.enabled||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.enabled?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.length!==12?'НУЖНО РОВНО 12 ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.length!==12?'НУЖНО РОВНО 12 ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {caseRolling&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
