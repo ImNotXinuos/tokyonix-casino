@@ -2574,3 +2574,92 @@ html body[data-season] button:disabled{
   object-fit:cover;object-position:center;border-radius:inherit;
 }
 .public-player-avatar>.avatar-decoration{z-index:3}
+
+
+/* TOKYONIX season selector repair: each tile keeps its own season identity. */
+.season-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
+.season-grid>.season-choice{
+  min-width:0;min-height:82px;padding:12px 5px!important;border-radius:14px!important;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  font-weight:850;letter-spacing:.15px;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease!important;
+  background-image:none!important;
+}
+html body[data-season] .season-grid > button.season-choice[data-theme="default"]{background:linear-gradient(145deg,#454052,#171522)!important;border-color:#9387a8!important;color:#f5efff!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="winter"]{background:linear-gradient(145deg,#bcecff,#367da8 58%,#15334c)!important;border-color:#a9eaff!important;color:#082338!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="spring"]{background:linear-gradient(145deg,#ffe1ed,#e9b5cf 52%,#a7c99a)!important;border-color:#f6c6df!important;color:#55364b!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="summer"]{background:linear-gradient(145deg,#fff0a8,#f2b94d 48%,#20aeb0)!important;border-color:#ffe08a!important;color:#174044!important}
+html body[data-season] .season-grid > button.season-choice[data-theme="autumn"]{background:linear-gradient(145deg,#e9c18a,#a96b43 55%,#526448)!important;border-color:#d9a875!important;color:#fff4df!important}
+html body[data-season] .season-grid > button.season-choice.selected{outline:2px solid #fff!important;outline-offset:2px;filter:brightness(1.12) saturate(1.08)!important;box-shadow:0 0 0 3px #ffffff22,0 7px 18px #0007!important;transform:translateY(-1px)}
+html body[data-season] .season-grid > button.season-choice:active{transform:scale(.98)!important}
+@media(max-width:360px){.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* AUTUMN REDESIGN — warm woodland palette, sage accents and clean contrast. */
+body[data-season="autumn"]{
+  --season-a:#e8b66f;--season-b:#81916a;--season-c:#20271e;
+  --season-line:#8d7653;--season-glow:#d6a45a44;--season-ink:#fff5e5;
+  --season-muted:#c4b69e;
+  background-color:#171d17!important;
+  background-image:
+    radial-gradient(ellipse at 12% 8%,#b77b3b38,transparent 36%),
+    radial-gradient(ellipse at 88% 24%,#687e5730,transparent 34%),
+    linear-gradient(155deg,#293326 0%,#1b241c 48%,#111713 100%)!important;
+}
+body[data-season="autumn"] .season-effects:before{
+  inset:-12% -6% 0!important;opacity:.34!important;background-size:310px 330px!important;
+  filter:drop-shadow(0 3px 4px #0b100b88);
+  animation:autumnLeaves 24s linear infinite!important;
+}
+body[data-season="autumn"] .season-effects:after{
+  content:""!important;position:absolute;inset:0;pointer-events:none;opacity:.3;
+  background:radial-gradient(circle at 18% 22%,#e6c58a66 0 1px,transparent 2px),radial-gradient(circle at 76% 65%,#a9b78a55 0 1px,transparent 2px);
+  background-size:150px 170px;animation:autumnGlow 18s ease-in-out infinite alternate;
+}
+@keyframes autumnGlow{from{transform:translate3d(0,-1%,0);opacity:.2}to{transform:translate3d(1%,2%,0);opacity:.55}}
+body[data-season="autumn"] .top,
+body[data-season="autumn"] .balance-card,
+body[data-season="autumn"] .slot-panel,
+body[data-season="autumn"] .game-panel,
+body[data-season="autumn"] .profile-tools,
+body[data-season="autumn"] .setting-card,
+body[data-season="autumn"] .admin-editor,
+body[data-season="autumn"] .market-item{
+  background:linear-gradient(145deg,#354333f2,#1b241cf5 78%)!important;
+  border-color:#75826788!important;box-shadow:0 12px 28px #080d0980,inset 0 1px 0 #e7d4a622!important;
+}
+body[data-season="autumn"] .welcome h1,
+body[data-season="autumn"] .section-heading h2{color:#f5dfb8;text-shadow:0 2px 18px #d39b4a30}
+body[data-season="autumn"] .spin,
+body[data-season="autumn"] .game-tab.active,
+body[data-season="autumn"] .settings-tab.active{
+  background-image:linear-gradient(110deg,#e8bd78,#9b7046)!important;
+  border:1px solid #f0cd91!important;color:#241d14!important;
+  box-shadow:inset 0 1px 0 #fff1d688,0 5px 14px #070d0866!important;
+}
+body[data-season="autumn"] .small-action,
+body[data-season="autumn"] .season-grid>.season-choice:not([data-theme]){
+  background-image:linear-gradient(145deg,#465840,#263628)!important;border-color:#8b9b75!important;color:#f5f0df!important;
+}
+body[data-season="autumn"] .bottom-nav{
+  background:rgba(25,34,25,.97)!important;border:1px solid #718064!important;
+  box-shadow:0 10px 28px #080d09cc!important;
+}
+body[data-season="autumn"] .bottom-nav .nav-item.active{background:linear-gradient(135deg,#d9aa62,#667c57)!important;color:#182016!important}
+body[data-season="autumn"] .market-item-preview{background:radial-gradient(circle at 50% 30%,#d4a65b38,transparent 70%),linear-gradient(145deg,#263329,#141b16)!important}
+body[data-season="autumn"] .reels div{background:linear-gradient(145deg,#485a40,#253326)!important;border-color:#b08a54!important}
+body[data-season="autumn"] .prefix-badge{background:var(--prefix-gradient,linear-gradient(100deg,#67e8f9,#8b5cf6,#ec4899))!important;color:#160f22!important;-webkit-text-fill-color:#160f22!important}
+body[data-season="autumn"] .prefix-badge[data-prefix-tag="DEVELOPER"]{
+  --prefix-gradient:linear-gradient(100deg,#67e8f9,#8b5cf6,#ec4899)!important;
+  background:linear-gradient(100deg,#67e8f9,#8b5cf6,#ec4899)!important;
+  border:1px solid #ffffff99!important;color:#160f22!important;-webkit-text-fill-color:#160f22!important;
+}
+body[data-season="autumn"] .prefix-badge[data-prefix-tag="ADMIN"]{
+  --prefix-gradient:linear-gradient(100deg,#ff9aa8,#e11d48,#ff6b81)!important;
+  background:linear-gradient(100deg,#ff9aa8,#e11d48,#ff6b81)!important;
+  border:1px solid #ffffff99!important;color:#240b12!important;-webkit-text-fill-color:#240b12!important;
+}
+
+/* Fast interaction feedback; visual response is immediate while server work continues. */
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:not(:disabled){transition:transform .08s ease,filter .08s ease,background-color .12s ease!important}
+button:not(:disabled):active{transform:translateY(1px) scale(.99);filter:brightness(1.12)}
+button:disabled{cursor:wait}
