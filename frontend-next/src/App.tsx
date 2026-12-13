@@ -90,7 +90,6 @@ export default function App() {
   const [auctionStart,setAuctionStart]=useState('10000');
   const [auctionHours,setAuctionHours]=useState('24');
   const [tradeOffers,setTradeOffers]=useState<Record<string,any>[]>([]);
-  const [tradeTarget,setTradeTarget]=useState('');
   const [tradeOfferedItem,setTradeOfferedItem]=useState('');
   const [tradeRequestedItem,setTradeRequestedItem]=useState('');
   const [taskTab, setTaskTab] = useState<'daily' | 'weekly' | 'permanent'>('daily');
