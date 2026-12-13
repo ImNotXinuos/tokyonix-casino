@@ -138,6 +138,8 @@ export default function App() {
   const [adminPromos,setAdminPromos]=useState<Record<string,any>[]>([]);
   const [caseCatalogItems,setCaseCatalogItems]=useState<Record<string,any>[]>([]);
   const [caseCatalogDraft,setCaseCatalogDraft]=useState({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'});
+  const [caseConfigList,setCaseConfigList]=useState<Record<string,any>[]>([]);
+  const [caseConfigDraft,setCaseConfigDraft]=useState<Record<string,any>|null>(null);
   const [promoDraft,setPromoDraft]=useState({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true});
   const [activityItems, setActivityItems] = useState<Record<string,any>[]>([]);
   const [activityCategory, setActivityCategory] = useState('all');
@@ -481,6 +483,29 @@ export default function App() {
     catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить каталог кейсов.');}
     finally{setAdminBusy(false);}
   },[isOwner]);
+  const refreshCaseConfig=useCallback(async()=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    try{
+      const data=await postApi<{cases:Record<string,any>[]>('/api/admin/cases',initData,{action:'list'});
+      const cases=data.cases||[];setCaseConfigList(cases);
+      setCaseConfigDraft(current=>current||(()=>{const first=cases[0];return first?{case_id:first.id,price_gold:String(first.price||0),knife_weight:String(first.knife_weight||0),enabled:!!first.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(first.odds?.[k]??'')]))}:null})());
+    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить настройки кейсов.');}
+  },[isOwner]);
+  const selectCaseConfig=(caseId:string)=>{
+    const item=caseConfigList.find(x=>x.id===caseId);if(!item)return;
+    setCaseConfigDraft({case_id:item.id,price_gold:String(item.price||0),knife_weight:String(item.knife_weight||0),enabled:!!item.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(item.odds?.[k]??'')]))});
+  };
+  const saveCaseConfig=async()=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner||!caseConfigDraft)return;
+    setAdminBusy(true);setAdminError('');setAdminMessage('');
+    try{
+      const payload={action:'save',case_id:caseConfigDraft.case_id,price_gold:Number(caseConfigDraft.price_gold||0),knife_weight:Number(caseConfigDraft.knife_weight||0),enabled:!!caseConfigDraft.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,Number(caseConfigDraft.odds?.[k]||0)]))};
+      const data=await postApi<{cases:Record<string,any>[]>('/api/admin/cases',initData,payload);
+      setCaseConfigList(data.cases||[]);setAdminMessage('Настройки кейса сохранены.');void refreshCases();
+      const saved=(data.cases||[]).find(x=>x.id===caseConfigDraft.case_id);if(saved)selectCaseConfig(saved.id);
+    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить настройки кейса.');}
+    finally{setAdminBusy(false);}
+  };
   const saveCaseCatalogItem=async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     if(!caseCatalogDraft.name.trim()||!caseCatalogDraft.game_model.trim()||!caseCatalogDraft.skin_name.trim()||!caseCatalogDraft.image_url.trim()){setAdminError('Заполни название, модель, название скина и ссылку на изображение.');return;}
@@ -493,7 +518,7 @@ export default function App() {
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить предмет каталога.');}
     finally{setAdminBusy(false);}
   };
-  useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner)void refreshCaseCatalog();},[screen,adminSection,loadState,isOwner,refreshCaseCatalog]);
+  useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner){void refreshCaseCatalog();void refreshCaseConfig();}},[screen,adminSection,loadState,isOwner,refreshCaseCatalog,refreshCaseConfig]);
   const refreshAdmin = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData || !isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -793,6 +818,20 @@ export default function App() {
             </div>
           </>}
           {adminSection === 'cases' && <>
+            <div className="section-title"><span>Настройка 20 кейсов</span><small>OWNER ONLY · DROP RATES</small></div>
+            <div className="admin-edit-card">
+              <b>Параметры выбранного кейса</b>
+              <label>Кейс<select value={caseConfigDraft?.case_id||''} onChange={e=>selectCaseConfig(e.target.value)}>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              {caseConfigDraft && <>
+                <div className="admin-checks"><label><input type="checkbox" checked={!!caseConfigDraft.enabled} onChange={e=>setCaseConfigDraft(v=>v?({...v,enabled:e.target.checked}):v)}/> Включить кейс для игроков</label></div>
+                <label>Цена открытия · GOLD<input type="number" min="1" value={caseConfigDraft.price_gold} onChange={e=>setCaseConfigDraft(v=>v?({...v,price_gold:e.target.value}):v)}/></label>
+                <label>Общий шанс ножей · базисные пункты (1 = 0,01%; максимум 199)<input type="number" min="0" max="199" value={caseConfigDraft.knife_weight} onChange={e=>setCaseConfigDraft(v=>v?({...v,knife_weight:e.target.value}):v)}/></label>
+                <div className="section-title"><span>Веса редкостей</span><small>Сумма + ножи = 10000</small></div>
+                {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(key=><label key={key}>{key} · вес<input type="number" min="0" value={caseConfigDraft.odds?.[key]??''} onChange={e=>setCaseConfigDraft(v=>v?({...v,odds:{...v.odds,[key]:e.target.value}}):v)}/></label>)}
+                <p className="admin-catalog-hint">1 базисный пункт = 0,01%. Шанс ножей ограничен значением ниже 2%. Чтобы включить кейс, сумма весов пяти редкостей и ножей должна быть ровно 10000.</p>
+                <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseConfig()}>Сохранить параметры кейса</button>
+              </>}
+            </div>
             <div className="section-title"><span>Каталог Standoff 2</span><small>OWNER ONLY · 12 ITEMS PER CASE</small></div>
             <div className="admin-edit-card">
               <b>{caseCatalogDraft.id?'Редактирование предмета':'Добавить предмет в кейс'}</b>
@@ -801,7 +840,7 @@ export default function App() {
               <label>Модель оружия / ножа / предмета<input value={caseCatalogDraft.game_model} onChange={e=>setCaseCatalogDraft(v=>({...v,game_model:e.target.value}))} placeholder="AKR, Karambit, Charm…"/></label>
               <label>Название скина<input value={caseCatalogDraft.skin_name} onChange={e=>setCaseCatalogDraft(v=>({...v,skin_name:e.target.value}))} placeholder="Mirage Menace"/></label>
               <label>Категория<select value={caseCatalogDraft.item_type} onChange={e=>setCaseCatalogDraft(v=>({...v,item_type:e.target.value}))}><option value="weapon_skin">Скин оружия</option><option value="knife_skin">Скин ножа</option><option value="charm">Брелок</option><option value="sticker">Наклейка</option></select></label>
-              <label>Кейс<select value={caseCatalogDraft.case_id} onChange={e=>setCaseCatalogDraft(v=>({...v,case_id:e.target.value}))}><option value="starter">Первый шаг</option><option value="premium">Премиум</option><option value="elite">Элитный</option></select></label>
+              <label>Кейс<select value={caseCatalogDraft.case_id} onChange={e=>setCaseCatalogDraft(v=>({...v,case_id:e.target.value}))}>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label>Официальная редкость<select value={caseCatalogDraft.rarity} onChange={e=>setCaseCatalogDraft(v=>({...v,rarity:e.target.value}))}><option value="Rare">Rare</option><option value="Epic">Epic</option><option value="Legendary">Legendary</option><option value="Arcane">Arcane</option><option value="Nameless">Nameless</option></select></label>
               <label>Ссылка на прозрачное изображение<input value={caseCatalogDraft.image_url} onChange={e=>setCaseCatalogDraft(v=>({...v,image_url:e.target.value}))} placeholder="https://…/skin.webp"/></label>
               <label>Вес внутри редкости<input type="number" min="1" max="100000" value={caseCatalogDraft.drop_weight} onChange={e=>setCaseCatalogDraft(v=>({...v,drop_weight:e.target.value}))}/></label>
@@ -936,35 +975,21 @@ export default function App() {
         {screen === 'Кейсы' && <>
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
           <div className="case-hero">
-            <div className="case-hero-copy"><small>TOKYONIX CASES</small><b>Охота за редкостью</b><span>Три уровня кейсов. Один шанс получить особенный предмет.</span></div>
-            <div className="case-hero-art"><div className="case-glow"></div><div className="case-box case-model">
-                <div className="case-case-lid"></div><div className="case-case-body"></div>
-                <div className="case-case-front"><span className="case-case-emblem">✦</span></div>
-                <i className="case-case-lock"></i><b className="case-case-brand">TOKYONIX</b>
-                <small className="case-case-mark">TX</small>
-                <span className="case-case-bolt bolt-a"></span><span className="case-case-bolt bolt-b"></span>
-                <span className="case-case-bolt bolt-c"></span><span className="case-case-bolt bolt-d"></span>
-              </div></div>
+            <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
+            <div className="case-hero-art"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||'/cases/nebula.webp'} alt="" loading="eager" decoding="async"/></div>
           </div>
-          <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСА</small></div>
+          <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
           <div className="case-grid">
-            {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
-              <span className="case-card-tag">{index===0?'STARTER':index===1?'PREMIUM':'ELITE'}</span>
-              <div className="case-card-art"><div className="case-box case-model">
-                <div className="case-case-lid"></div><div className="case-case-body"></div>
-                <div className="case-case-front"><span className="case-case-emblem">{index===0?'✦':index===1?'◆':'♛'}</span></div>
-                <i className="case-case-lock"></i><b className="case-case-brand">TOKYONIX</b>
-                <small className="case-case-mark">TX</small>
-                <span className="case-case-bolt bolt-a"></span><span className="case-case-bolt bolt-b"></span>
-                <span className="case-case-bolt bolt-c"></span><span className="case-case-bolt bolt-d"></span>
-              </div></div>
+            {caseList.map(item=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.enabled?'':' case-disabled')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+              <span className="case-card-tag">{item.enabled?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
+              <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
-              <span className="case-card-count">{item.items_count||0} / 12 предметов в пуле</span>
-              <strong>{formatGold(item.price_gold)} <em>GOLD</em></strong>
+              <span className="case-card-count">{item.items_count||0} / 12 предметов</span>
+              <strong>{item.enabled?formatGold(item.price_gold)+' GOLD':'СКОРО'}</strong>
             </button>)}
           </div>
           <div className="case-detail">
-            <div className="section-title"><span>Шансы выпадения</span><small>DROP RATES</small></div>
+            <div className="section-title"><span>Шансы выпадения</span><small>DROP RATES · 100%</small></div>
             <div className="case-odds">
               {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
             </div>
@@ -976,7 +1001,7 @@ export default function App() {
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={caseBusy||!caseList.length||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':caseContents.length!==12?'КЕЙС НАСТРАИВАЕТСЯ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={caseBusy||!caseList.find(x=>x.id===selectedCase)?.enabled||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.enabled?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.length!==12?'НУЖНО РОВНО 12 ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {caseRolling&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
