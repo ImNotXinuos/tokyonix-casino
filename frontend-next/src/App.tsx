@@ -601,7 +601,7 @@ export default function App() {
           </>}
         </>}
 
-        {screen === 'Профиль' && <>
+        {screen === 'Профиль' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
