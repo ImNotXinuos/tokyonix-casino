@@ -1504,6 +1504,8 @@ async def admin_manage_player_inventory(request: Request):
     action=str(body.get("action","")).strip().lower()
     if target_id<=0 or action not in {"remove","clear"}:
         raise HTTPException(400,"Некорректное действие")
+    if action=="clear" and body.get("confirmation")!="ОЧИСТИТЬ ИНВЕНТАРЬ "+str(target_id):
+        raise HTTPException(400,"Не подтверждено полное удаление инвентаря")
     if target_id==int(OWNER_TELEGRAM_ID):
         raise HTTPException(403,"Нельзя изменять инвентарь владельца проекта")
     async with pool.acquire() as db:
