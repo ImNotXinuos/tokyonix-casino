@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react';
 type Props={enabled:boolean};
 
 /**
- * Velocity-driven directional motion trail for the DOM scroll surface.
- * The SVG filter is updated only during active scrolling and quickly settles.
+ * Directional scroll smear: the ghost trails opposite the scroll offset,
+ * matching the direction the page content travels on the screen.
  */
 export default function ScrollMotionBlur({enabled}:Props){
   const blurRef=useRef<SVGFEGaussianBlurElement|null>(null);
@@ -12,13 +12,17 @@ export default function ScrollMotionBlur({enabled}:Props){
   const fadeRef=useRef<SVGFEFuncAElement|null>(null);
 
   useEffect(()=>{
-    if(!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const reset=()=>{
       blurRef.current?.setAttribute('stdDeviation','0 0');
       offsetRef.current?.setAttribute('dy','0');
       fadeRef.current?.setAttribute('slope','0');
+    };
+    if(!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      reset();
       return;
     }
-    let previousY=window.scrollY;
+
+    let previousY=document.scrollingElement?.scrollTop ?? window.scrollY;
     let previousTime=performance.now();
     let velocity=0;
     let raf=0;
@@ -26,45 +30,50 @@ export default function ScrollMotionBlur({enabled}:Props){
 
     const frame=()=>{
       if(disposed)return;
-      velocity*=0.80;
+      velocity*=0.88;
       const speed=Math.abs(velocity);
-      const sigma=Math.min(2.6,speed*1.15);
-      const trail=Math.sign(velocity)*Math.min(7,speed*2.8);
+      // A clearly visible vertical smear, scaled by the actual scroll speed.
+      const sigma=Math.min(4.5,speed*1.65);
+      // Page content moves opposite to scrollTop, so the trail follows that motion.
+      const trail=-Math.sign(velocity)*Math.min(15,speed*5.2);
       blurRef.current?.setAttribute('stdDeviation',`0 ${sigma.toFixed(2)}`);
       offsetRef.current?.setAttribute('dy',trail.toFixed(2));
-      fadeRef.current?.setAttribute('slope',(Math.min(.24,speed*.12)).toFixed(3));
-      if(speed>.025)raf=requestAnimationFrame(frame);
+      fadeRef.current?.setAttribute('slope',(Math.min(.46,speed*.19)).toFixed(3));
+      if(speed>.018)raf=requestAnimationFrame(frame);
       else{
-        blurRef.current?.setAttribute('stdDeviation','0 0');
-        offsetRef.current?.setAttribute('dy','0');
-        fadeRef.current?.setAttribute('slope','0');
+        reset();
         raf=0;
       }
     };
+
     const onScroll=()=>{
       const now=performance.now();
-      const y=window.scrollY;
+      const y=document.scrollingElement?.scrollTop ?? window.scrollY;
       const elapsed=Math.max(8,now-previousTime);
       const delta=y-previousY;
       previousY=y;
       previousTime=now;
-      if(Math.abs(delta)>0)velocity=Math.max(-4,Math.min(4,delta/elapsed));
-      if(!raf)raf=requestAnimationFrame(frame);
+      if(Math.abs(delta)>0.1){
+        velocity=Math.max(-5,Math.min(5,delta/elapsed));
+        if(!raf)raf=requestAnimationFrame(frame);
+      }
     };
+
+    // Capture also catches scroll events from a nested scroll container/WebView.
+    document.addEventListener('scroll',onScroll,{passive:true,capture:true});
     window.addEventListener('scroll',onScroll,{passive:true});
     return ()=>{
       disposed=true;
+      document.removeEventListener('scroll',onScroll,true);
       window.removeEventListener('scroll',onScroll);
       if(raf)cancelAnimationFrame(raf);
-      blurRef.current?.setAttribute('stdDeviation','0 0');
-      offsetRef.current?.setAttribute('dy','0');
-      fadeRef.current?.setAttribute('slope','0');
+      reset();
     };
   },[enabled]);
 
   return <svg className="scroll-blur-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-      <filter id="tokyonix-scroll-motion-blur" x="-10%" y="-15%" width="120%" height="130%" colorInterpolationFilters="sRGB">
+      <filter id="tokyonix-scroll-motion-blur" x="-18%" y="-25%" width="136%" height="150%" colorInterpolationFilters="sRGB">
         <feGaussianBlur ref={blurRef} in="SourceGraphic" stdDeviation="0 0" result="scroll-soft"/>
         <feOffset ref={offsetRef} in="scroll-soft" dx="0" dy="0" result="scroll-trail"/>
         <feComponentTransfer in="scroll-trail" result="scroll-fade">
