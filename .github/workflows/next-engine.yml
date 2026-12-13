@@ -1,0 +1,26 @@
+name: TOKYONIX NEXT engine build
+on:
+  pull_request:
+    paths:
+      - "frontend-next/**"
+      - ".github/workflows/next-engine.yml"
+  push:
+    branches: [main]
+    paths:
+      - "frontend-next/**"
+      - ".github/workflows/next-engine.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-next
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-next/package-lock.json
+      - run: npm install
+      - run: npm run build
