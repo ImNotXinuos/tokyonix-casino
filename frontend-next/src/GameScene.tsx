@@ -90,7 +90,6 @@ export default function GameScene({game,busy,result,crash}:Props){
       if(game==='roulette'){
         const wheel=new Container();wheel.x=centerX;wheel.y=centerY;root.addChild(wheel);
         const radius=Math.min(w*.34,94);
-        new Graphics().circle(0,0,radius+15).fill({color:0x241a19}).stroke({color:palette.gold,width:5}).circle(0,0,radius+8).stroke({color:0xffe9b5,alpha:.55,width:2});
         const rim=new Graphics().circle(0,0,radius+13).fill({color:0x35231b}).stroke({color:palette.gold,width:4});wheel.addChild(rim);
         const sectors=new Graphics();
         for(let i=0;i<37;i++){
@@ -115,7 +114,6 @@ export default function GameScene({game,busy,result,crash}:Props){
         face.filters=[new BlurFilter({strength:busy?1.2:0,quality:2})];die.addChild(face);
         const value=Math.max(1,Math.min(6,Number(result?.result?.roll??result?.roll??4)||4));
         const positions:Record<number,number[][]>={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
-        for(const [x,y] of positions[value])new Graphics().circle(x*size*.27,y*size*.27,size*.065).fill(0x9e2440).parent===die;
         for(const [x,y] of positions[value]){const pip=new Graphics().circle(x*size*.27,y*size*.27,size*.065).fill(0x9e2440);die.addChild(pip);}
         const blur=addMotion(die);
         if(busy){timeline=gsap.timeline({repeat:-1});timeline.to(die,{rotation:Math.PI*4,duration:.65,ease:'none',repeat:-1,onUpdate:()=>{blur.velocity={x:Math.sin(die.rotation)*8,y:Math.cos(die.rotation)*8};}});}
@@ -128,7 +126,6 @@ export default function GameScene({game,busy,result,crash}:Props){
         const radius=Math.min(w*.24,67);
         const edge=new Graphics().ellipse(0,8,radius,radius*.83).fill({color:0x8e571d}).stroke({color:palette.gold,width:7});coin.addChild(edge);
         const face=new Graphics().circle(0,0,radius).fill({color:0xd9a94f}).stroke({color:0xffe6a1,width:5});coin.addChild(face);
-        new Graphics().circle(0,0,radius-10).stroke({color:0x80521d,width:2}).parent===coin;
         const ring=new Graphics().circle(0,0,radius-10).stroke({color:0x80521d,width:2});coin.addChild(ring);
         addText(coin,'T',0,-5,radius*.9,0x593713,'900');addText(coin,'TOKYONIX',0,radius*.43,7,0x593713,'900');
         const blur=addMotion(coin);
@@ -160,7 +157,7 @@ export default function GameScene({game,busy,result,crash}:Props){
       if(game==='crash'){
         const graph=new Container();root.addChild(graph);
         const left=34,top=75,gw=w-68,gh=h-120;
-        for(let i=0;i<5;i++)new Graphics().moveTo(left,top+i*gh/4).lineTo(left+gw,top+i*gh/4).stroke({color:0x9c9bb8,alpha:.12,width:1}).parent===graph;
+        for(let i=0;i<5;i++){const horizontal=new Graphics().moveTo(left,top+i*gh/4).lineTo(left+gw,top+i*gh/4).stroke({color:0x9c9bb8,alpha:.12,width:1});graph.addChild(horizontal);}
         for(let i=0;i<5;i++){const grid=new Graphics().moveTo(left+i*gw/4,top).lineTo(left+i*gw/4,top+gh).stroke({color:0x9c9bb8,alpha:.1,width:1});graph.addChild(grid);}
         const running=crash?.status==='running', crashed=crash?.status==='crashed';
         const multiplier=Math.max(1,Number(crash?.multiplier||1));
