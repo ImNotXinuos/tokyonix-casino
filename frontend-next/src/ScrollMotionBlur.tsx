@@ -3,12 +3,11 @@ import { useEffect, useRef } from 'react';
 type Props={enabled:boolean};
 
 /**
- * A lightweight SVG motion-trail filter for the DOM scroll surface.
- * It only runs while the page is moving; the blur and directional ghost
- * are driven by measured scroll velocity and decay back to zero.
+ * Velocity-driven directional motion trail for the DOM scroll surface.
+ * The SVG filter is updated only during active scrolling and quickly settles.
  */
 export default function ScrollMotionBlur({enabled}:Props){
-  const blurRef=useRef<SVGFEDisplacementMapElement|SVGGaussianBlurElement|null>(null);
+  const blurRef=useRef<SVGFEGaussianBlurElement|null>(null);
   const offsetRef=useRef<SVGFEOffsetElement|null>(null);
   const fadeRef=useRef<SVGFEFuncAElement|null>(null);
 
@@ -16,7 +15,7 @@ export default function ScrollMotionBlur({enabled}:Props){
     if(!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       blurRef.current?.setAttribute('stdDeviation','0 0');
       offsetRef.current?.setAttribute('dy','0');
-      if(fadeRef.current)fadeRef.current.setAttribute('slope','0');
+      fadeRef.current?.setAttribute('slope','0');
       return;
     }
     let previousY=window.scrollY;
@@ -33,12 +32,12 @@ export default function ScrollMotionBlur({enabled}:Props){
       const trail=Math.sign(velocity)*Math.min(7,speed*2.8);
       blurRef.current?.setAttribute('stdDeviation',`0 ${sigma.toFixed(2)}`);
       offsetRef.current?.setAttribute('dy',trail.toFixed(2));
-      if(fadeRef.current)fadeRef.current.setAttribute('slope',(Math.min(.24,speed*.12)).toFixed(3));
+      fadeRef.current?.setAttribute('slope',(Math.min(.24,speed*.12)).toFixed(3));
       if(speed>.025)raf=requestAnimationFrame(frame);
       else{
         blurRef.current?.setAttribute('stdDeviation','0 0');
         offsetRef.current?.setAttribute('dy','0');
-        if(fadeRef.current)fadeRef.current.setAttribute('slope','0');
+        fadeRef.current?.setAttribute('slope','0');
         raf=0;
       }
     };
@@ -59,7 +58,7 @@ export default function ScrollMotionBlur({enabled}:Props){
       if(raf)cancelAnimationFrame(raf);
       blurRef.current?.setAttribute('stdDeviation','0 0');
       offsetRef.current?.setAttribute('dy','0');
-      if(fadeRef.current)fadeRef.current.setAttribute('slope','0');
+      fadeRef.current?.setAttribute('slope','0');
     };
   },[enabled]);
 
