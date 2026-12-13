@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
+import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
-const releaseHistory = [{ version: 'v1.0.0', date: '13.12.2026' }];
+const releaseHistory = [{ version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }];
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'games' | 'promos' | 'players';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
@@ -111,6 +112,7 @@ export default function App() {
   const [leaderboardType, setLeaderboardType] = useState<'gold'|'biggest_win'|'wins'|'games'>('gold');
   const [leaderboard, setLeaderboard] = useState<Record<string,any>[]>(() => readCacheSync('leaderboard', []));
   const [publicProfile, setPublicProfile] = useState<Record<string,any>|null>(null);
+  const [publicProfileLoading, setPublicProfileLoading] = useState(false);
   const [communityError, setCommunityError] = useState('');
   const [chatMessages, setChatMessages] = useState<Record<string,any>[]>([]);
   const [chatText, setChatText] = useState('');
@@ -492,14 +494,13 @@ export default function App() {
   },[screen,loadState,appActive,refreshLeaderboard]);
   const openPublicProfile = async (id:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
-    setCommunityError(''); setPublicProfile(null);
+    setCommunityError(''); setPublicProfile(null); setPublicProfileLoading(true);
     try {
-      const [data]=await Promise.all([
-        postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id}),
-        refreshMarket()
-      ]);
+      const data=await postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id});
       setPublicProfile(data);
+      void refreshMarket();
     } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
+    finally { setPublicProfileLoading(false); }
   };
   const refreshChat = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
@@ -643,9 +644,11 @@ export default function App() {
         ? await postApi<Record<string, any>>('/api/slots/play', initData, { bet: amount, requestId })
         : await postApi<Record<string, any>>('/api/games/play', initData, { game, bet: amount, choice: game === 'blackjack' ? 'play' : choice, requestId });
       setGameResult(result);
-      if (profile?.player) setProfile({ ...profile, player: { ...profile.player, gold: String(result.balance), xp: result.xp ?? profile.player.xp, level: result.level ?? profile.player.level } });
-      const [freshProfile, history] = await Promise.all([postApi<ProfileResponse>('/api/profile/stats', initData), postApi<{transactions:Transaction[]}>('/api/transactions', initData)]);
-      setProfile(freshProfile); setTransactions(history.transactions || []);
+      setGameBusy(false);
+      setProfile(current => current?.player ? ({ ...current, player: { ...current.player, gold: String(result.balance), xp: result.xp ?? current.player.xp, level: result.level ?? current.player.level } }) : current);
+      void Promise.all([postApi<ProfileResponse>('/api/profile/stats', initData), postApi<{transactions:Transaction[]}>('/api/transactions', initData)])
+        .then(([freshProfile, history]) => { setProfile(freshProfile); setTransactions(history.transactions || []); })
+        .catch(() => { /* Keep server-confirmed result and local balance visible. */ });
     } catch (err) { setGameError(err instanceof Error ? err.message : 'Не удалось сыграть.'); }
     finally { setGameBusy(false); }
   };
@@ -677,6 +680,7 @@ export default function App() {
         {screen === 'Главная' && <>
           <p className="lead">Добро пожаловать в TOKYONIX PROJECT. Всё необходимое теперь находится в нижней панели навигации.</p>
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
+          <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button className="release-more" onClick={()=>setScreen('Обновления')}>Вся история версий →</button></article>
         </>}
 
         {screen === 'Задания' && <>
@@ -706,13 +710,14 @@ export default function App() {
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
           {communityError && <p className="game-error">{communityError}</p>}
-          {publicProfile ? <div className="public-profile-card">
+          {publicProfileLoading && <div className="profile-loading-card"><span className="loader-orb">✦</span><b>Открываем профиль…</b></div>}
+          {publicProfile ? <div className="public-profile-backdrop" onClick={()=>setPublicProfile(null)}><div className="public-profile-card" role="dialog" aria-modal="true" aria-label="Профиль игрока" onClick={e=>e.stopPropagation()}>
             <button className="back-link" onClick={()=>setPublicProfile(null)}>← К рейтингу</button>
             <div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID игрока: {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Игрок')}</span></div>
             <div className="public-profile-stats"><span>Уровень <b>{publicProfile.player?.level}</b></span><span>Игр <b>{formatGold(publicProfile.stats?.games||0)}</b></span><span>Побед <b>{formatGold(publicProfile.stats?.wins||0)}</b></span><span>Win rate <b>{publicProfile.stats?.win_rate||0}%</b></span></div>
             {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
             {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Предложить обмен</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет игрока<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет игрока</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Отправить предложение</button></div>}
-          </div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
+          </div></div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
         </>}
         {screen === 'Чат' && <>
           <div className="community-tabs"><button onClick={()=>setScreen('Игроки')}>Игроки</button><button className="active" onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
@@ -772,8 +777,8 @@ export default function App() {
           </>}
         </>}
         {screen === 'Обновления' && <>
-          <p className="lead">История версий TOKYONIX PROJECT.</p>
-          <div className="release-list">{releaseHistory.map(release=><article className="release-row" key={release.version}><b>{release.version}</b><time>{release.date}</time></article>)}</div>
+          <p className="lead">Полная история версий TOKYONIX PROJECT: дата публикации и список изменений каждого выпуска.</p>
+          <div className="release-list">{releaseHistory.map(release=><article className="release-detail-card" key={release.version}><div className="release-row"><b>{release.version}</b><time>{release.date}</time></div><ul>{release.changes.map((change,i)=><li key={i}>{change}</li>)}</ul></article>)}</div>
         </>}
 
         {screen === 'Настройки' && <>
@@ -829,7 +834,7 @@ export default function App() {
           </>}
           {accountSection==='management' && <>
             <div className="section-title"><span>Управление аккаунтом</span><small>ACCOUNT</small></div>
-            {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
+            <div className="account-management-card"><div><b>Удаление аккаунта</b><p>{isOwner?'Удаление аккаунта владельца отключено серверной защитой.':'Аккаунт будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.'}</p></div><button className="danger-action" disabled={deleteBusy||isOwner} onClick={()=>void deleteAccount()}>{isOwner?'Недоступно владельцу':deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>
           </>}
           </>}
         </>}
@@ -867,6 +872,7 @@ export default function App() {
           </div>
           <div className="game-panel">
             <div className="section-title"><span>{({slots:'Слоты',roulette:'Рулетка',dice:'Кости',coin:'Монетка',blackjack:'Blackjack',crash:'Crash'} as Record<GameKey,string>)[game]}</span><small>SERVER GAME</small></div>
+            <GameScene game={game} busy={gameBusy} result={gameResult} crash={crashState}/>
             <label className="game-label">Размер ставки · GOLD</label>
             <input className="game-input" inputMode="numeric" type="number" min="1" value={bet} onChange={e=>setBet(e.target.value)} placeholder="Сумма ставки"/>
             {game==='roulette' && <><label className="game-label">Выбор</label><div className="choice-row">{[['red','Красное'],['black','Чёрное'],['green','Зелёное']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div><div className="number-choice"><label className="game-label">Или точное число 0–36</label><input className="game-input" type="number" min="0" max="36" placeholder="Номер" onChange={e=>{if(e.target.value!=='' && Number(e.target.value)>=0 && Number(e.target.value)<=36)setChoice(e.target.value);}}/></div></>}
