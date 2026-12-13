@@ -62,8 +62,6 @@ export default function GameScene({game,busy,result,crash}:Props){
    addFrame(3.25,2.8,.65);
    const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);fallbackParts.push(trim);
    const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);fallbackParts.push(screen);
-   const loader=new GLTFLoader();
-   loader.load('https://mint.gg/examples/library-imports/arcade-slot-machine.glb',g=>{if(disposed||game!=='slots')return;const model=g.scene;model.scale.setScalar(1.05);model.position.set(0,-1.2,-.25);model.rotation.y=Math.PI;group.add(model);fallbackParts.forEach(part=>part.visible=false);},undefined,()=>{});
    for(let i=0;i<3;i++){const reel=makeReel();reel.group.position.set((i-1)*.86,.34,.62);group.add(reel.group);reels.push(reel);}
    const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);fallbackParts.push(top);
    const lever=new THREE.Group();lever.position.set(1.53,.1,.25);group.add(lever);
@@ -85,7 +83,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    const t=new THREE.Mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({map:labelTexture('T','#70451a'),transparent:true}));t.position.z=.1;coin.add(t);
    const fallbackCoin=coin;
    const loader=new GLTFLoader();
-   loader.load('https://cdn.3dassets.dev/assets/19853/v1/model.glb',g=>{
+   loader.load('./models/coin.glb',g=>{
     if(disposed||game!=='coin')return;
     coinAsset=new THREE.Group();coinAsset.add(g.scene);coinAsset.scale.setScalar(3.2);group.add(coinAsset);fallbackCoin.visible=false;
     coinMixer=new THREE.AnimationMixer(g.scene);
@@ -93,7 +91,7 @@ export default function GameScene({game,busy,result,crash}:Props){
     const bob=g.animations.find(a=>a.name.toLowerCase().includes('bob'));
     if(spin)coinSpin=coinMixer.clipAction(spin);
     if(bob)coinBob=coinMixer.clipAction(bob);
-    if(!props.current.busy)coinBob?.play();
+    if(props.current.busy)coinSpin?.play();else coinBob?.play();
    },undefined,()=>{});
   }
   if(game==='roulette'){
@@ -129,7 +127,7 @@ export default function GameScene({game,busy,result,crash}:Props){
     else if(lastBusy&&!stopped){stopped=true;const values=Array.isArray(state.result?.symbols)?state.result.symbols:[];reels.forEach((r,i)=>{const symbolIndex=Math.max(0,symbols.indexOf(String(values[i]??symbols[i])));const target=((symbolIndex/6)*Math.PI*2)+Math.PI*2*(8+i*2);gsap.to(r.group.rotation,{x:target,duration:1.1+i*.48,delay:i*.22,ease:'power4.out'});});}
    }
    if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
-   if(game==='coin'&&coin&&isBusy){if(coinAsset){coinSpin?.play();coinBob?.stop();coinAsset.rotation.y+=.35;}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
+   if(game==='coin'&&coin&&isBusy){if(coinAsset){coinBob?.stop();coinSpin?.play();}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
    if(game==='roulette'&&wheel&&isBusy)wheel.rotation.y+=.13;
    if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;}
    coinMixer?.update(delta);lastBusy=isBusy;renderer.render(scene,camera);
