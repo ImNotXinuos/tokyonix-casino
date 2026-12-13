@@ -553,14 +553,27 @@ function showLevelRewards(rewards) {
   el.textContent="🎉 Новый уровень: "+levels+" · получено +"+fmt(total)+" GOLD";
   el.classList.add("visible");
 }
+let lastAppliedPlayerLevel=null;
 function applyPlayerData(player) {
   if (!player) return;
   if (player.telegram_id != null) currentPlayerId = String(player.telegram_id); else if (player.id != null) currentPlayerId = String(player.id);
   if (player.gold != null) showBalance(player.gold);
+  const nextLevel=Math.min(250,Math.max(1,Number(player.level??1)||1));
+  const levelChanged=lastAppliedPlayerLevel!==null&&lastAppliedPlayerLevel!==nextLevel;
+  lastAppliedPlayerLevel=nextLevel;
   if($("profileGold"))$("profileGold").textContent=fmt(player.gold??0);
-  if($("profileLevel"))$("profileLevel").textContent=fmt(player.level??1);
-  if (player.level != null) $("level").textContent = fmt(player.level);
-  renderLevelProgress(player.xp ?? 0, player.level ?? 1);
+  if($("profileLevel"))$("profileLevel").textContent=fmt(nextLevel);
+  if ($("level")) $("level").textContent = fmt(nextLevel);
+  renderLevelProgress(player.xp ?? 0, nextLevel);
+  if(levelChanged){
+    ["level","profileLevel","levelProgressFill"].forEach(id=>{
+      const el=$(id);if(!el)return;
+      el.classList.remove("level-admin-updated");
+      void el.offsetWidth;
+      el.classList.add("level-admin-updated");
+      window.setTimeout(()=>el.classList.remove("level-admin-updated"),950);
+    });
+  }
   if ($("profileXp")) $("profileXp").textContent = fmt(player.xp ?? 0);
   currentPlayerVip=!!player.vip;
   if ($("profileVip")) $("profileVip").textContent = player.vip ? "АКТИВЕН · ×2 НАГРАДА · −50% РЫНОК" : "НЕТ";
@@ -1393,11 +1406,15 @@ function setScreen(screen) {
 
   activeScreen=screen;
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+  if(screen==="profile"||screen==="home"){
+    apiCacheRefreshBypass.add("/api/profile/stats");
+    void loadProfileFeatures();
+  }
 }
 document.addEventListener("tokyonix:api-cache-updated",event=>{
   const path=event.detail?.path;
   const refreshers={
-    "/api/profile/stats":()=>{if(activeScreen==="profile"||activeScreen==="home")loadProfileFeatures();},
+    "/api/profile/stats":()=>{if(activeScreen==="profile"||activeScreen==="home"){apiCacheRefreshBypass.add("/api/profile/stats");loadProfileFeatures();}},
     "/api/activity":()=>{if(activeScreen==="activity"||activeScreen==="settings")loadActivity();},
     "/api/inventory":()=>{if(activeScreen==="profile"||activeScreen==="settings"||activeScreen==="market")loadInventory();},
     "/api/progress":()=>{if(activeScreen==="tasks")loadProgress();},
