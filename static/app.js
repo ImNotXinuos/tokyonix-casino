@@ -418,7 +418,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 
 
 const APP_CACHE_VERSION=6;
-const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileGold","profileLevel","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
+const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileGold","profileLevel","profileTaskTitles","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
 function restoreAppCache(){const key=appCacheKey();if(!key)return false;try{const s=JSON.parse(localStorage.getItem(key)||"null");if(!s||s.version!==APP_CACHE_VERSION||!s.elements||Date.now()-Number(s.savedAt||0)>7*24*60*60*1000)return false;for(const [id,v] of Object.entries(s.elements)){const el=$(id);if(!el||!v)continue;if(typeof v.html==="string")el.innerHTML=v.html;if(typeof v.className==="string")el.className=v.className;if(v.style===null)el.removeAttribute("style");else if(typeof v.style==="string")el.setAttribute("style",v.style);}if(Array.isArray(s.marketItemsCache))marketItemsCache=s.marketItemsCache;if(typeof s.recordType==="string")recordType=s.recordType;if(typeof s.activityCategory==="string")activityCategory=s.activityCategory;$("status").textContent="Показываю сохранённые данные · обновляю…";return true;}catch{return false;}}
@@ -469,6 +469,10 @@ async function loadProfileFeatures() {
     $("statGames").textContent=fmt(data.stats.games);
     if($("profileDisplayName"))$("profileDisplayName").innerHTML=prefixBadge(data.player.prefix,data.player.prefix_description)+'<span>'+esc(data.player.first_name||data.player.username||"Игрок")+'</span>';
     if($("profilePublicId"))$("profilePublicId").textContent="Игрок #"+data.player.id;
+    if($("profileTaskTitles")){
+      const titles=data.player.task_titles||[];
+      $("profileTaskTitles").innerHTML=titles.map(title=>'<span class="profile-task-title">'+esc(title)+'</span>').join("")||'<span class="muted">Пока нет особых титулов.</span>';
+    }
     if($("profileAvatar")){
       const avatarUrl=safeImageUrl(data.player.avatar);
       if(avatarUrl)$("profileAvatar").innerHTML='<img src="'+avatarUrl+'" alt="Аватар">';else $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
