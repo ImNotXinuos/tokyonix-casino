@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Профиль', 'Рынок'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Профиль', 'Рынок'] as const;
 type Screen = typeof screens[number];
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack';
@@ -35,6 +35,11 @@ export default function App() {
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>([]);
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
+  const [taskTab, setTaskTab] = useState<'daily' | 'weekly' | 'permanent'>('daily');
+  const [progressData, setProgressData] = useState<Record<string, any> | null>(null);
+  const [taskBusy, setTaskBusy] = useState(false);
+  const [taskError, setTaskError] = useState('');
+  const [dailyMessage, setDailyMessage] = useState('');
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -87,6 +92,34 @@ export default function App() {
   }, []);
   useEffect(() => { void loadAccount(); }, [loadAccount]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') void refreshMarket(); }, [screen, loadState, refreshMarket]);
+  const refreshProgress = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setTaskBusy(true); setTaskError('');
+    try { setProgressData(await postApi<Record<string,any>>('/api/progress',initData)); }
+    catch(err) { setTaskError(err instanceof Error ? err.message : 'Не удалось загрузить задания.'); }
+    finally { setTaskBusy(false); }
+  }, []);
+  useEffect(() => { if(screen==='Задания' && loadState==='ready') void refreshProgress(); },[screen,loadState,refreshProgress]);
+  const claimDailyReward = async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setTaskBusy(true); setTaskError(''); setDailyMessage('');
+    try {
+      const result=await postApi<Record<string,any>>('/api/daily/claim',initData);
+      setDailyMessage(result.message + (result.claimed ? ' · +' + formatGold(result.amount) + ' GOLD' : ''));
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData); setProfile(fresh);
+      await refreshProgress();
+    } catch(err) { setTaskError(err instanceof Error ? err.message : 'Не удалось получить награду.'); setTaskBusy(false); }
+  };
+  const claimTask = async (id:string) => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setTaskBusy(true); setTaskError('');
+    try {
+      const result=await postApi<Record<string,any>>('/api/progress/claim',initData,{id});
+      setDailyMessage(result.message);
+      const [fresh]=await Promise.all([postApi<ProfileResponse>('/api/profile/stats',initData)]);
+      setProfile(fresh); await refreshProgress();
+    } catch(err) { setTaskError(err instanceof Error ? err.message : 'Не удалось получить награду.'); setTaskBusy(false); }
+  };
   const buyMarketItem = async (itemId:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
     setMarketBusy(true); setMarketError('');
@@ -172,6 +205,28 @@ export default function App() {
             <button className={blur ? 'lab-card selected' : 'lab-card'} onClick={() => setBlur(v => !v)}><span className="lab-icon">◈</span><b>Motion Blur</b><small>{blur ? 'Включено' : 'Выключено'}</small></button>
             <button className={particles ? 'lab-card selected' : 'lab-card'} onClick={() => setParticles(v => !v)}><span className="lab-icon">✧</span><b>GPU-сцена</b><small>{particles ? 'Анимация включена' : 'Анимация выключена'}</small></button>
           </div>
+        </>}
+
+        {screen === 'Задания' && <>
+          <p className="lead">Ежедневные, недельные и постоянные задания. Прогресс рассчитывается по твоей реальной игровой статистике.</p>
+          <div className="daily-reward-card"><div><small>ЕЖЕДНЕВНАЯ НАГРАДА</small><b>+{formatGold(player?.vip ? 2000 : 1000)} GOLD</b><span>{player?.vip ? 'VIP: награда x2' : 'Забирай каждый день'}</span></div><button disabled={taskBusy} onClick={()=>void claimDailyReward()}>Забрать</button></div>
+          {dailyMessage && <p className="task-success">{dailyMessage}</p>}
+          {taskError && <p className="game-error">{taskError}</p>}
+          <div className="task-tabs">
+            {([['daily','Ежедневные'],['weekly','Недельные'],['permanent','Постоянные']] as const).map(([id,label])=><button key={id} className={taskTab===id?'active':''} onClick={()=>setTaskTab(id)}>{label}</button>)}
+          </div>
+          {taskBusy && <div className="market-loading">Обновляем прогресс…</div>}
+          <div className="task-list">{(progressData?.[taskTab+'_tasks'] || []).map((task:Record<string,any>)=>{
+            const percent=Math.min(100,Math.round((Number(task.progress||0)/Math.max(1,Number(task.target||1)))*100));
+            return <article className="task-card" key={task.id}>
+              <div className="task-card-head"><div><b>{task.title}</b><small>{task.description}</small></div><span>{formatGold(task.progress)} / {formatGold(task.target)}</span></div>
+              <div className="task-progress"><i style={{width:percent+'%'}}/></div>
+              <div className="task-card-foot"><small>{task.reward_gold?formatGold(task.reward_gold)+' GOLD':''}{task.reward_gold && task.reward_xp?' · ':''}{task.reward_xp?formatGold(task.reward_xp)+' XP':''}{task.special_reward?' · '+task.special_reward:''}</small>
+                <button disabled={taskBusy || !task.completed || task.claimed} onClick={()=>void claimTask(task.id)}>{task.claimed?'Получено':task.completed?'Забрать':'В процессе'}</button>
+              </div>
+            </article>;
+          })}</div>
+          {!taskBusy && progressData && (progressData[taskTab+'_tasks']||[]).length===0 && <div className="empty-card">Заданий пока нет.</div>}
         </>}
 
         {screen === 'Профиль' && player && <>
