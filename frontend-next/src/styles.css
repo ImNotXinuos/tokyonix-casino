@@ -81,3 +81,46 @@
 .community-tabs button{min-height:38px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aaa7bd;font-size:10px;font-weight:700}
 .community-tabs button.active{border-color:#a58aff55;background:linear-gradient(120deg,#8065d9dd,#5144a4dd);color:#fff}
 @media(max-width:390px){.bottom-nav{gap:2px}.bottom-nav button{padding-left:0;padding-right:0}.bottom-nav button small{font-size:7px}.bottom-nav button .nav-icon{font-size:15px}}
+
+
+/* NEXT economy transfer: daily showcase, promo, auctions and trades */
+.daily-showcase-card,.promo-redeem-card,.economy-form{margin:14px 0;padding:15px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#191a2bea,#10121de8);box-shadow:inset 0 1px #ffffff08}
+.daily-showcase-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.daily-showcase-heading span{color:#d8caff;font-size:10px;font-weight:850;letter-spacing:.14em}
+.daily-showcase-heading small,.daily-showcase-content small,.economy-form>small{color:#9290a6;font-size:9px}
+.daily-showcase-content{display:flex;align-items:center;gap:13px;margin-bottom:13px}
+.daily-showcase-content img,.daily-showcase-art{flex:0 0 76px;width:76px;height:76px;object-fit:cover;border-radius:13px;background:#8065d922}
+.daily-showcase-art{display:grid;place-items:center;font-size:32px;color:#c9b5ff}
+.daily-showcase-content>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.daily-showcase-content b{font-size:14px;color:#fff}
+.daily-showcase-content p{margin:0;color:#a6a3b8;font-size:10px;line-height:1.45}
+.daily-showcase-content strong{color:#e2d7ff;font-size:12px}
+.daily-showcase-card>.primary-action{width:100%}
+.promo-redeem-card>b,.economy-form>b{display:block;margin-bottom:10px;color:#eee8ff;font-size:13px}
+.promo-redeem-card>div{display:flex;gap:7px}
+.promo-redeem-card input,.economy-form input,.economy-form select{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:10px 11px;border:1px solid #ffffff24;border-radius:10px;background:#0d1020;color:#fff;font-size:12px}
+.promo-redeem-card>div button{flex:0 0 auto;padding:0 13px;border:1px solid #a58aff66;border-radius:10px;background:#8065d944;color:#f0eaff;font-size:10px;font-weight:800}
+.promo-redeem-card>small{display:block;margin-top:8px;color:#cfc3ff;font-size:10px;line-height:1.4}
+.market-tabs-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.market-tabs-four button{font-size:10px}
+.economy-form{display:flex;flex-direction:column;gap:10px}
+.economy-form label{display:flex;min-width:0;flex-direction:column;gap:6px;color:#b9b5ca;font-size:10px}
+.economy-form-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.economy-form .primary-action{width:100%}
+.economy-list-row{display:flex;align-items:center;gap:10px;margin:9px 0;padding:11px;border:1px solid #ffffff1b;border-radius:14px;background:#151725cc}
+.economy-list-row>img,.economy-art{flex:0 0 48px;width:48px;height:48px;object-fit:cover;border-radius:10px;background:#8065d922}
+.economy-art{display:grid;place-items:center;color:#c9b5ff;font-size:22px}
+.economy-list-row>div:not(.economy-actions){display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.economy-list-row b{color:#f3efff;font-size:11px}
+.economy-list-row small{color:#9290a6;font-size:9px;line-height:1.4}
+.economy-list-row strong{color:#d7caff;font-size:10px}
+.economy-actions{display:flex;flex-wrap:wrap;gap:5px}
+.economy-actions button,.admin-promo-row button{min-height:33px;padding:7px 9px;border-radius:9px;font-size:9px;font-weight:800}
+.trade-copy{flex:1}
+.admin-promo-list{display:flex;flex-direction:column;gap:7px;margin:10px 0 18px}
+.admin-promo-row{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:11px;border:1px solid #ffffff1b;border-radius:12px;background:#141725}
+.admin-promo-row>div:first-child{display:flex;min-width:0;flex-direction:column;gap:4px}
+.admin-promo-row b{font-size:11px;color:#eee8ff}
+.admin-promo-row small{font-size:9px;color:#9996ad}
+.admin-promo-row>div:last-child{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+@media(max-width:390px){.market-tabs-four{gap:3px;padding:4px}.market-tabs-four button{padding:7px 2px;font-size:8px}.economy-list-row{align-items:flex-start;flex-wrap:wrap}.economy-actions{width:100%;justify-content:flex-end}.promo-redeem-card>div{flex-direction:column}.promo-redeem-card>div button{min-height:40px}.admin-promo-row{align-items:flex-start;flex-direction:column}.admin-promo-row>div:last-child{justify-content:flex-start}}

@@ -77,11 +77,21 @@ export default function App() {
   const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
   const [crashState, setCrashState] = useState<Record<string,any>|null>(null);
   const crashAnchor = useRef(0);
-  const [marketTab, setMarketTab] = useState<'market' | 'inventory'>('market');
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>([]);
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>([]);
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
+  const [marketSection,setMarketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
+  const [dailyShowcase,setDailyShowcase]=useState<Record<string,any>|null>(null);
+  const [promoCode,setPromoCode]=useState('');
+  const [promoMessage,setPromoMessage]=useState('');
+  const [auctionListings,setAuctionListings]=useState<Record<string,any>[]>([]);
+  const [auctionItemId,setAuctionItemId]=useState('');
+  const [auctionStart,setAuctionStart]=useState('10000');
+  const [auctionHours,setAuctionHours]=useState('24');
+  const [tradeOffers,setTradeOffers]=useState<Record<string,any>[]>([]);
+  const [tradeOfferedItem,setTradeOfferedItem]=useState('');
+  const [tradeRequestedItem,setTradeRequestedItem]=useState('');
   const [taskTab, setTaskTab] = useState<'daily' | 'weekly' | 'permanent'>('daily');
   const [progressData, setProgressData] = useState<Record<string, any> | null>(null);
   const [taskBusy, setTaskBusy] = useState(false);
@@ -106,6 +116,8 @@ export default function App() {
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminError, setAdminError] = useState('');
   const [adminMessage, setAdminMessage] = useState('');
+  const [adminPromos,setAdminPromos]=useState<Record<string,any>[]>([]);
+  const [promoDraft,setPromoDraft]=useState({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true});
   const [activityItems, setActivityItems] = useState<Record<string,any>[]>([]);
   const [activityCategory, setActivityCategory] = useState('all');
   const [activityBusy, setActivityBusy] = useState(false);
@@ -286,12 +298,79 @@ export default function App() {
     } catch (err) { setMarketError(err instanceof Error ? err.message : 'Не удалось загрузить рынок.'); }
     finally { setMarketBusy(false); }
   }, []);
+  const refreshEconomy = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    try {
+      const [showcase,auctions,trades]=await Promise.all([
+        postApi<Record<string,any>>('/api/daily-showcase',initData),
+        postApi<{auctions:Record<string,any>[]}>('/api/auction',initData),
+        postApi<{offers:Record<string,any>[]}>('/api/trades',initData)
+      ]);
+      setDailyShowcase(showcase.item||null);
+      setAuctionListings(auctions.auctions||[]);
+      setTradeOffers(trades.offers||[]);
+    } catch(err) { setMarketError(err instanceof Error?err.message:'Не удалось загрузить экономику.'); }
+  }, []);
+  const redeemPromo = async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setPromoMessage('');
+    try {
+      const result=await postApi<Record<string,any>>('/api/promo/redeem',initData,{code:promoCode});
+      setPromoMessage(result.message+' · +'+formatGold(result.amount)+' GOLD');
+      setPromoCode('');
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);setProfile(fresh);
+    } catch(err) { setPromoMessage(err instanceof Error?err.message:'Не удалось активировать промокод.'); }
+  };
+  const auctionAction = async (action:string,extra:Record<string,unknown>={}) => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setMarketBusy(true);setMarketError('');
+    try {
+      const result=await postApi<Record<string,any>>('/api/auction',initData,{action,...extra});
+      setAuctionListings(result.auctions||[]);
+      if(result.balance!==undefined){const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);setProfile(fresh);}
+      if(action==='create'||action==='cancel')await refreshMarket();
+      setMarketError('');
+    } catch(err){setMarketError(err instanceof Error?err.message:'Операция аукциона не выполнена.');}
+    finally{setMarketBusy(false);}
+  };
+  const tradeAction = async (action:string,extra:Record<string,unknown>={}) => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setMarketBusy(true);setMarketError('');
+    try {
+      const result=await postApi<{offers:Record<string,any>[]}>('/api/trades',initData,{action,...extra});
+      setTradeOffers(result.offers||[]);
+      if(action==='accept')await refreshMarket();
+      setMarketError('');
+    } catch(err){setMarketError(err instanceof Error?err.message:'Операция обмена не выполнена.');}
+    finally{setMarketBusy(false);}
+  };
+  const loadAdminPromos = async () => {
+    const initData=getTelegramInitData();if(!initData)return;
+    try{const data=await postApi<{promos:Record<string,any>[]}>('/api/admin/promos',initData);setAdminPromos(data.promos||[]);}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить промокоды.');}
+  };
+  const saveAdminPromo = async () => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setAdminBusy(true);setAdminError('');setAdminMessage('');
+    try{
+      const data=await postApi<{promos:Record<string,any>[]}>('/api/admin/promos',initData,{action:'save',...promoDraft,reward_gold:Number(promoDraft.reward_gold),max_uses:Number(promoDraft.max_uses)});
+      setAdminPromos(data.promos||[]);setPromoDraft({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true});setAdminMessage('Промокод сохранён.');
+    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить промокод.');}
+    finally{setAdminBusy(false);}
+  };
+  const toggleAdminPromo = async (id:number) => {
+    const initData=getTelegramInitData();if(!initData)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{promos:Record<string,any>[]}>('/api/admin/promos',initData,{action:'toggle',id});setAdminPromos(data.promos||[]);}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить промокод.');}
+    finally{setAdminBusy(false);}
+  };
   useEffect(() => { void loadAccount(); }, [loadAccount]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-theme', theme); } catch { /* storage may be unavailable in Telegram WebView */ } }, [theme]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-blur', blur ? '1' : '0'); } catch {} }, [blur]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
-  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') void refreshMarket(); }, [screen, loadState, refreshMarket]);
+  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, refreshMarket, refreshEconomy]);
   const refreshProgress = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setTaskBusy(true); setTaskError('');
@@ -311,6 +390,7 @@ export default function App() {
         postApi<{games:Record<string,boolean>}>('/api/admin/games',initData)
       ]);
       setAdminOverview(overview);setAdminPlayers(players.players||[]);setAdminLocked(lock.enabled);setAdminGames(games.games||{});
+      await loadAdminPromos();
     } catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить админ-панель.');}
     finally{setAdminBusy(false);}
   },[isOwner]);
@@ -363,8 +443,13 @@ export default function App() {
   const openPublicProfile = async (id:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
     setCommunityError(''); setPublicProfile(null);
-    try { setPublicProfile(await postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id})); }
-    catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
+    try {
+      const [data]=await Promise.all([
+        postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id}),
+        refreshMarket()
+      ]);
+      setPublicProfile(data);
+    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
   };
   const refreshChat = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
@@ -563,6 +648,7 @@ export default function App() {
             <div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID игрока: {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Игрок')}</span></div>
             <div className="public-profile-stats"><span>Уровень <b>{publicProfile.player?.level}</b></span><span>Игр <b>{formatGold(publicProfile.stats?.games||0)}</b></span><span>Побед <b>{formatGold(publicProfile.stats?.wins||0)}</b></span><span>Win rate <b>{publicProfile.stats?.win_rate||0}%</b></span></div>
             {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
+            {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Предложить обмен</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет игрока<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет игрока</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Отправить предложение</button></div>}
           </div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
         </>}
         {screen === 'Чат' && <>
@@ -580,6 +666,17 @@ export default function App() {
           <div className="admin-control-card"><div><b>Блокировка приложения</b><small>{adminLocked?'Включена — пользователи не могут войти':'Выключена — вход доступен'}</small></div><button disabled={adminBusy} className={adminLocked?'admin-danger':'admin-action'} onClick={()=>void toggleAppLock()}>{adminLocked?'Отключить':'Включить'}</button></div>
           <div className="section-title"><span>Доступность игр</span><small>SERVER SETTINGS</small></div>
           <div className="admin-game-list">{(['slots','roulette','blackjack','dice','coin','crash'] as const).map(key=><div key={key}><span>{({slots:'Слоты',roulette:'Рулетка',blackjack:'Blackjack',dice:'Кости',coin:'Монетка',crash:'Crash'} as Record<string,string>)[key]}</span><button disabled={adminBusy} className={adminGames[key]?'admin-action':'admin-danger'} onClick={()=>void toggleAdminGame(key)}>{adminGames[key]?'Включена':'Отключена'}</button></div>)}</div>
+          <div className="section-title"><span>Промокоды</span><small>OWNER ONLY</small></div>
+          <div className="admin-edit-card">
+            <b>{promoDraft.id?'Редактирование промокода':'Создать промокод'}</b>
+            <label>Код<input value={promoDraft.code} maxLength={40} onChange={e=>setPromoDraft(v=>({...v,code:e.target.value.toUpperCase()}))} placeholder="TOKYO2026"/></label>
+            <label>Награда GOLD<input type="number" min="1" value={promoDraft.reward_gold} onChange={e=>setPromoDraft(v=>({...v,reward_gold:e.target.value}))}/></label>
+            <label>Лимит активаций · 0 = без лимита<input type="number" min="0" value={promoDraft.max_uses} onChange={e=>setPromoDraft(v=>({...v,max_uses:e.target.value}))}/></label>
+            <label>Истекает (необязательно)<input type="datetime-local" value={promoDraft.expires_at} onChange={e=>setPromoDraft(v=>({...v,expires_at:e.target.value}))}/></label>
+            <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPromo()}>{promoDraft.id?'Сохранить промокод':'Создать промокод'}</button>
+            {promoDraft.id>0 && <button className="small-action" onClick={()=>setPromoDraft({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true})}>Отменить редактирование</button>}
+          </div>
+          <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} GOLD · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button></div></article>)}</div>
           <div className="section-title"><span>Управление игроками</span><small>OWNER ONLY</small></div>
           <div className="admin-search"><input value={adminQuery} onChange={e=>setAdminQuery(e.target.value)} placeholder="Имя, username, ID игрока или Telegram ID"/><button disabled={adminBusy} onClick={()=>void searchAdminPlayers()}>Найти</button></div>
           <div className="admin-player-list">{adminPlayers.map(p=><button key={p.id} className={adminSelected?.id===p.id?'admin-player selected':'admin-player'} onClick={()=>{setAdminSelected(p);setAdminEdit({gold:p.gold||'0',xp:p.xp||0,level:p.level||1,vip:!!p.vip,banned:!!p.banned,ban_reason:p.ban_reason||'',ban_hours:0,warning_count:p.warning_count||0});}}><span><b>{p.first_name||p.username||'Игрок'}</b><small>ID {p.player_id} · {p.username?'@'+p.username:'без username'}</small></span><strong>{p.banned?'Заблокирован':p.vip?'VIP':'Игрок'}</strong></button>)}</div>
@@ -707,21 +804,33 @@ export default function App() {
           <div className="notice"><b>Важно:</b> результат определяет сервер. При ошибке интерфейс не подменяет исход и не списывает ставку повторно с новым идентификатором автоматически.</div>
         </>}
         {screen === 'Рынок' && <>
-          <p className="lead">Настоящий рынок и инвентарь TOKYONIX. Предметы, цены, владение и экипировка загружаются из общей базы проекта.</p>
-          <div className="market-tabs"><button className={marketTab==='market'?'active':''} onClick={()=>setMarketTab('market')}>Рынок <span>{marketItems.length}</span></button><button className={marketTab==='inventory'?'active':''} onClick={()=>setMarketTab('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button></div>
+          <p className="lead">Рынок, ежедневный предмет, аукцион и обмены. Все сделки и списания подтверждаются сервером.</p>
+          {dailyShowcase && <article className="daily-showcase-card"><div className="daily-showcase-heading"><span>ПРЕДМЕТ ДНЯ</span><small>Обновление · 00:00 UTC</small></div><div className="daily-showcase-content">{dailyShowcase.image_url?<img src={dailyShowcase.image_url} alt="" loading="lazy"/>:<span className="daily-showcase-art">✦</span>}<div><b>{dailyShowcase.name}</b><small>{dailyShowcase.rarity||dailyShowcase.type}</small><p>{dailyShowcase.description||'Особый предмет TOKYONIX'}</p><strong>{formatGold(dailyShowcase.price_gold)} GOLD</strong></div></div><button className="primary-action" disabled={marketBusy||dailyShowcase.owned} onClick={()=>void buyMarketItem(Number(dailyShowcase.id))}>{dailyShowcase.owned?'Уже в инвентаре':'Купить предмет дня'}</button></article>}
+          <div className="promo-redeem-card"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
+          <div className="market-tabs market-tabs-four"><button className={marketSection==='market'?'active':''} onClick={()=>setMarketSection('market')}>Рынок <span>{marketItems.length}</span></button><button className={marketSection==='inventory'?'active':''} onClick={()=>setMarketSection('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button><button className={marketSection==='auction'?'active':''} onClick={()=>setMarketSection('auction')}>Аукцион <span>{auctionListings.length}</span></button><button className={marketSection==='trades'?'active':''} onClick={()=>setMarketSection('trades')}>Обмены <span>{tradeOffers.length}</span></button></div>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
-          {marketTab==='market' && <div className="market-grid">{marketItems.map(item=><article className="market-item" key={item.id}>
+          {marketSection==='market' && <div className="market-grid">{marketItems.map(item=><article className="market-item" key={item.id}>
             <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} GOLD</strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
           </article>)}</div>}
-          {marketTab==='inventory' && <div className="market-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="market-item" key={item.id}>
+          {marketSection==='inventory' && <div className="market-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="market-item" key={item.id}>
             <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет из твоего инвентаря'}</p><strong>{item.equipped?'Уже используется':'В коллекции'}</strong></div>
             <button disabled={marketBusy || item.equipped} className={item.equipped?'market-action owned':'market-action'} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
           </article>) : <div className="empty-card">Инвентарь пока пуст. Загляни на рынок.</div>}</div>}
-          <div className="notice"><b>Покупки настоящие.</b> При нажатии деньги списываются на сервере, предмет добавляется в твой общий инвентарь, а VIP-скидка учитывается backend-ом.</div>
+          {marketSection==='auction' && <>
+            <div className="economy-form"><b>Выставить предмет на аукцион</b><label>Предмет из инвентаря<select value={auctionItemId} onChange={e=>setAuctionItemId(e.target.value)}><option value="">Выбери предмет</option>{inventoryItems.filter(i=>i.auction_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><div className="economy-form-row"><label>Стартовая цена GOLD<input type="number" min="10000" value={auctionStart} onChange={e=>setAuctionStart(e.target.value)}/></label><label>Срок<select value={auctionHours} onChange={e=>setAuctionHours(e.target.value)}><option value="1">1 час</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option><option value="48">48 часов</option><option value="72">72 часа</option></select></label></div><button className="primary-action" disabled={marketBusy||!auctionItemId} onClick={()=>void auctionAction('create',{item_id:Number(auctionItemId),starting_price:Number(auctionStart),hours:Number(auctionHours)})}>Выставить на аукцион</button><small>Минимальная стартовая цена — 10 000 GOLD. Пока на предмет нет ставок, его можно снять.</small></div>
+            <div className="section-title"><span>Активные аукционы</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
+            {auctionListings.length?auctionListings.map(a=><article className="economy-list-row" key={a.id}>{a.image_url?<img src={a.image_url} alt="" loading="lazy"/>:<span className="economy-art">✦</span>}<div><b>{a.name}</b><small>Продавец · #{a.seller_id} · до {formatDate(a.ends_at)}</small><strong>Текущая ставка: {formatGold(a.current_bid||a.starting_price)} GOLD</strong></div><div className="economy-actions">{a.seller_id===player?.id?<button className="admin-danger" disabled={marketBusy||a.has_bid} onClick={()=>void auctionAction('cancel',{listing_id:Number(a.id)})}>Снять</button>:<button className="market-action" disabled={marketBusy} onClick={()=>{const bid=window.prompt('Введи ставку не ниже '+formatGold(Math.max(Number(a.starting_price),Number(a.current_bid)+1))+' GOLD');if(bid&&/^\\d+$/.test(bid))void auctionAction('bid',{listing_id:Number(a.id),bid:Number(bid)});}}>Сделать ставку</button>}</div></article>):<div className="empty-card">Активных аукционов пока нет.</div>}
+          </>}
+          {marketSection==='trades' && <>
+            <div className="notice">Чтобы предложить обмен, открой профиль игрока во вкладке «Люди» и выбери предметы из доступной коллекции.</div>
+            <div className="section-title"><span>Мои предложения</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
+            {tradeOffers.length?tradeOffers.map(o=><article className="economy-list-row trade-row" key={o.id}><div className="trade-copy"><b>{o.offered_name} ⇄ {o.requested_name}</b><small>{o.incoming?'От игрока':'Для игрока'} #{o.incoming?o.from_player:o.to_player} · {o.status==='pending'?'Ожидает':o.status==='accepted'?'Принят':o.status==='rejected'?'Отклонён':'Отменён'}</small></div>{o.status==='pending'&&<div className="economy-actions">{o.incoming?<><button className="admin-action" onClick={()=>void tradeAction('accept',{offer_id:Number(o.id)})}>Принять</button><button className="admin-danger" onClick={()=>void tradeAction('reject',{offer_id:Number(o.id)})}>Отклонить</button></>:<button className="admin-danger" onClick={()=>void tradeAction('cancel',{offer_id:Number(o.id)})}>Отменить</button>}</div>}</article>):<div className="empty-card">Предложений пока нет.</div>}
+          </>}
+          <div className="notice"><b>Защита сделок.</b> Сервер проверяет владельцев предметов, блокирует одновременную продажу и обмен одного предмета и возвращает перебитые ставки на баланс.</div>
         </>}
 
 
