@@ -136,3 +136,50 @@
 .admin-heading .back-link{display:inline-flex;align-items:center;margin:0 0 10px;padding:8px 0}
 @media(max-width:390px){.admin-section-grid{gap:7px}.admin-section-card{min-height:124px;padding:12px}.admin-section-card b{font-size:11px}}
 .theme-winter .admin-section-card{border-color:#8bd5ff35}.theme-spring .admin-section-card{border-color:#80d9a135}.theme-summer .admin-section-card{border-color:#f0b65b35}.theme-autumn .admin-section-card{border-color:#e69a6235}
+
+
+/* Player profile: instant, single-surface modal */
+.player-modal-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px 14px calc(92px + env(safe-area-inset-bottom));background:#050610c9;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:player-backdrop-in .16s ease-out}
+.player-modal{box-sizing:border-box;width:min(100%,520px);max-height:min(78dvh,720px);overflow:auto;padding:17px;border:1px solid #a58aff55;border-radius:22px;background:linear-gradient(155deg,#201d34 0%,#111421 68%);box-shadow:0 24px 80px #000b,inset 0 1px #ffffff12;animation:player-modal-in .2s cubic-bezier(.2,.8,.2,1)}
+.player-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;color:#b9a7ff;font-size:9px;font-weight:900;letter-spacing:.16em}
+.player-modal-head button{width:34px;height:34px;border:1px solid #ffffff24;border-radius:11px;background:#ffffff0b;color:#eee;font-size:15px}
+.player-modal-loading{display:grid;justify-items:center;gap:12px;padding:45px 12px;color:#eee}
+.player-modal-loading i{width:34px;height:34px;border:3px solid #a58aff30;border-top-color:#b9a7ff;border-radius:50%;animation:player-spin .7s linear infinite}
+.player-modal-loading small{color:#9995b1;text-align:center;font-size:10px}
+.player-modal .profile-identity{margin:0 0 14px}
+@keyframes player-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes player-modal-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes player-spin{to{transform:rotate(360deg)}}
+
+/* Rich game stages and lightweight GPU-friendly animations */
+.game-visual-stage{position:relative;display:grid;place-items:center;min-height:154px;margin:12px 0 18px;overflow:hidden;border:1px solid #ffffff20;border-radius:19px;background:radial-gradient(ellipse at 50% 30%,#3a2b65 0%,#19182c 48%,#0d101b 100%);box-shadow:inset 0 1px #ffffff12}
+.game-visual-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff08 48%,transparent 70%);transform:translateX(-100%);animation:game-sheen 5s ease-in-out infinite}
+.game-visual-stage.is-playing:before{animation-duration:1s}
+.visual-reels{display:flex;gap:9px;padding:12px;border:1px solid #d5c1ff40;border-radius:16px;background:#090b17aa;box-shadow:0 12px 35px #0006}
+.visual-reels span{display:grid;place-items:center;width:68px;height:88px;border-radius:11px;background:linear-gradient(180deg,#f9f4ff,#b8afd0);font-size:38px;box-shadow:inset 0 0 0 2px #ffffffaa,0 6px 18px #0005}
+.game-visual-slots.is-playing .visual-reels span{animation:reel-spin .16s linear infinite}
+.game-visual-slots.has-result .visual-reels span{animation:reel-stop .35s ease-out both}
+.visual-wheel{position:relative;width:124px;height:124px;border:8px solid #d8c28c;border-radius:50%;background:repeating-conic-gradient(#9b283d 0 10deg,#171b2c 10deg 20deg,#d9bd73 20deg 30deg);box-shadow:0 0 0 5px #4c3b2b,0 0 30px #d8a84a44}
+.visual-wheel:after{content:"";position:absolute;top:-16px;left:calc(50% - 9px);border-left:9px solid transparent;border-right:9px solid transparent;border-top:18px solid #fff0c1}
+.wheel-center{position:absolute;inset:38px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#f6df9c,#785b31);color:#3a2615}
+.game-visual-roulette.is-playing .visual-wheel{animation:wheel-spin 1.15s cubic-bezier(.12,.7,.2,1) both}
+.visual-dice{display:flex;gap:22px}.visual-dice span{display:grid;place-items:center;width:74px;height:74px;border-radius:17px;background:linear-gradient(145deg,#fff,#bfc4d7);color:#27283b;font-size:54px;box-shadow:0 9px 22px #0007,inset 0 0 0 2px #ffffff}
+.game-visual-dice.is-playing .visual-dice span{animation:dice-roll .65s ease-in-out infinite alternate}
+.visual-coin{display:grid;place-items:center;width:96px;height:96px;border:5px solid #f7d88a;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff0b8,#c28b34 70%,#70451d);color:#6b4317;font-size:42px;font-weight:900;box-shadow:0 12px 25px #0008,inset 0 0 0 4px #ffe6a4}
+.game-visual-coin.is-playing .visual-coin{animation:coin-flip .22s linear infinite}
+.visual-cards{display:flex;align-items:center;gap:8px}.visual-cards span{display:grid;place-items:center;width:66px;height:92px;border:1px solid #ffffff;border-radius:10px;background:linear-gradient(145deg,#fff,#d8d9e5);color:#24283a;font-size:21px;font-weight:900;box-shadow:0 8px 20px #0007}.visual-cards span:nth-child(2){color:#b43e54;transform:translateY(-8px) rotate(5deg)}.visual-cards span:nth-child(3){transform:rotate(8deg)}
+.game-visual-blackjack.is-playing .visual-cards span{animation:card-deal .4s ease-out both}.game-visual-blackjack.is-playing .visual-cards span:nth-child(2){animation-delay:.12s}.game-visual-blackjack.is-playing .visual-cards span:nth-child(3){animation-delay:.24s}
+.visual-chart{position:relative;width:90%;height:112px}.visual-chart svg{width:100%;height:100%;overflow:visible}.visual-chart path:first-child{fill:none;stroke:#80e7b6;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round;filter:drop-shadow(0 0 6px #58d9ad88)}.visual-chart path:last-child{fill:#58d9ad18;stroke:none}.visual-chart b{position:absolute;right:5px;top:2px;color:#9af0c9;font-size:24px;text-shadow:0 0 18px #58d9ad66}
+.game-visual-crash.is-playing .visual-chart path:first-child{animation:chart-pulse .65s ease-in-out infinite alternate}
+.game-result{animation:result-pop .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes game-sheen{50%{transform:translateX(100%)}100%{transform:translateX(100%)}}
+@keyframes reel-spin{to{transform:translateY(-8px);filter:blur(1px)}}
+@keyframes reel-stop{from{transform:translateY(-18px) scale(.96)}to{transform:translateY(0) scale(1)}}
+@keyframes wheel-spin{to{transform:rotate(1080deg)}}
+@keyframes dice-roll{to{transform:translateY(-12px) rotate(18deg)}}
+@keyframes coin-flip{to{transform:rotateY(1080deg)}}
+@keyframes card-deal{from{opacity:0;transform:translateY(-25px) rotate(-12deg)}to{opacity:1}}
+@keyframes chart-pulse{to{opacity:.55;transform:translateY(-3px)}}
+@keyframes result-pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:390px){.visual-reels span{width:58px;height:76px;font-size:32px}.visual-dice span{width:65px;height:65px;font-size:46px}.player-modal{padding:14px}.game-visual-stage{min-height:140px}}
+@media(prefers-reduced-motion:reduce){.player-modal-backdrop,.player-modal,.game-visual-stage:before,.visual-reels span,.visual-wheel,.visual-dice span,.visual-coin,.visual-cards span,.game-result{animation:none!important}}
