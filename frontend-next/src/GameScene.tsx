@@ -54,20 +54,20 @@ export default function GameScene({game,busy,result,crash}:Props){
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshBasicMaterial({color:0x151a29,transparent:true,opacity:.78}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.05;scene.add(floor);
   const gold=mat(GOLD,.82,.22), dark=mat(0x171b29,.55,.3), ivory=mat(0xf4ead8,.08,.28), red=mat(0xa92d49,.25,.3), green=mat(0x0d7357,.35,.32);
   let group=new THREE.Group();scene.add(group);
-  const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];
+  const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];\n  const fallbackParts:THREE.Object3D[]=[];
   let die:THREE.Group|null=null,coin:THREE.Group|null=null,wheel:THREE.Group|null=null,crashLine:THREE.Line|null=null;
-  const addFrame=(w:number,h:number,d:number)=>{const body=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,5,.12),dark);group.add(body);return body;};
+  const addFrame=(w:number,h:number,d:number)=>{const body=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,5,.12),dark);group.add(body);fallbackParts.push(body);return body;};
   if(game==='slots'){
    addFrame(3.25,2.8,.65);
-   const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);
-   const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);
+   const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);fallbackParts.push(trim);
+   const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);fallbackParts.push(screen);
    const loader=new GLTFLoader();
-   loader.load('https://mint.gg/examples/library-imports/arcade-slot-machine.glb',g=>{if(disposed||game!=='slots')return;const model=g.scene;model.scale.setScalar(1.05);model.position.set(0,-1.2,-.25);model.rotation.y=Math.PI;group.add(model);},undefined,()=>{});
+   loader.load('https://mint.gg/examples/library-imports/arcade-slot-machine.glb',g=>{if(disposed||game!=='slots')return;const model=g.scene;model.scale.setScalar(1.05);model.position.set(0,-1.2,-.25);model.rotation.y=Math.PI;group.add(model);fallbackParts.forEach(part=>part.visible=false);},undefined,()=>{});
    for(let i=0;i<3;i++){const reel=makeReel();reel.group.position.set((i-1)*.86,.34,.62);group.add(reel.group);reels.push(reel);}
-   const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);
+   const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);fallbackParts.push(top);
    const lever=new THREE.Group();lever.position.set(1.53,.1,.25);group.add(lever);
    const rod=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.95,16),gold);rod.position.y=.35;lever.add(rod);
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.15,24,16),red);knob.position.y=.86;lever.add(knob);
+   const knob=new THREE.Mesh(new THREE.SphereGeometry(.15,24,16),red);knob.position.y=.86;lever.add(knob);fallbackParts.push(lever);
    gsap.to(lever.rotation,{z:-.4,duration:.32,repeat:-1,yoyo:true,paused:true});
   }
   if(game==='dice'){
@@ -113,7 +113,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    }
    if(game==='slots'&&reels.length){
     if(isBusy){const elapsed=(now-spinStart)/1000;reels.forEach((r,i)=>{r.group.rotation.x+=.22+(i*.035);r.group.position.y=.34+Math.sin(elapsed*18+i)*.025;});}
-    else if(lastBusy&&!stopped){stopped=true;const values=Array.isArray(state.result?.symbols)?state.result.symbols:[];reels.forEach((r,i)=>{const target=((Number(values[i])||i+1)*Math.PI*2)+Math.PI*2*(5+i*2);gsap.to(r.group.rotation,{x:target,duration:1.1+i*.48,delay:i*.22,ease:'power4.out'});});}
+    else if(lastBusy&&!stopped){stopped=true;const values=Array.isArray(state.result?.symbols)?state.result.symbols:[];reels.forEach((r,i)=>{const symbolIndex=Math.max(0,symbols.indexOf(String(values[i]??symbols[i])));const target=((symbolIndex/6)*Math.PI*2)+Math.PI*2*(8+i*2);gsap.to(r.group.rotation,{x:target,duration:1.1+i*.48,delay:i*.22,ease:'power4.out'});});}
    }
    if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
    if(game==='coin'&&coin&&isBusy){coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}
@@ -122,7 +122,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    lastBusy=isBusy;renderer.render(scene,camera);
   };
   frame=requestAnimationFrame(tick);
-  return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();gsap.killTweensOf('*');renderer.dispose();renderer.domElement.remove();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(v=>v.dispose());}});};
+  return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(v=>v.dispose());}});};
  },[game]);
  return <div className="pixi-game-stage" ref={host} role="img" aria-label={'3D-сцена игры: '+game}/>;
 }
