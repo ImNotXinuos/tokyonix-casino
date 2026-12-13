@@ -6,8 +6,19 @@ import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
-const screens = ['Главная', 'Кейсы', 'Коллекция', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
-const releaseHistory = [{ version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }];
+const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
+const releaseHistory = [
+  { version: 'v1.2.0', date: '14 декабря 2026', changes: [
+    'Обновлён профиль участника: теперь в нём отображаются уровень, опыт, титулы и инвентарь.',
+    'Профили других участников получили новое оформление; переход к профилю из чата работает прямо из сообщения.',
+    'Глобальный чат открывается сразу как отдельное окно, без переключателя между игроками и чатом.',
+    'В верхней панели теперь отображается количество игроков онлайн.',
+    'Обновлены логотип и экран входа, добавлена плавная анимация появления приложения.',
+    'Улучшено выделение выбранного кейса и оформление зимней темы.',
+    'Поиск радиостанций теперь точнее учитывает название станции.'
+  ]},
+  { version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }
+];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'games' | 'promos' | 'players' | 'cases';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
@@ -21,16 +32,15 @@ const formatDate = (value: string) => {
 };
 
 const RADIO_GENRES = [
-  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
-  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
+  {id:'hardcore',label:'Uptempo / Hardcore',names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
   const paths:Record<string,string> = {
     'Главная':'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9 21v-7h6v7',
     'Кейсы':'M4 5h16v15H4zM4 9h16M8 5v4m8-4v4M8 13h3m2 0h3',
-    'Коллекция':'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
     'Рынок':'M3 8h18l-2 12H5L3 8Zm3 0 2-5h8l2 5M9 12v4m6-4v4',
     'Игроки':'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 7m2 4a4 4 0 0 1 3 4v1',
     'Чат':'M4 5h16v12H9l-5 4V5Zm4 4h8m-8 4h5',
@@ -84,7 +94,7 @@ export default function App() {
       oscillator.start(now);oscillator.stop(now+0.08);
     }catch{}
   };
-  const [fps, setFps] = useState(0);
+  const [onlinePlayers, setOnlinePlayers] = useState<number | null>(null);
   const profileSyncInFlight = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [appActive, setAppActive] = useState<boolean>(() => typeof document === 'undefined' || document.visibilityState === 'visible');
@@ -104,7 +114,6 @@ export default function App() {
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
   const caseReelTrackRef=useRef<HTMLDivElement|null>(null);
-  const [collectionSelected,setCollectionSelected]=useState<Record<string,any>|null>(null);
   const [caseRecent,setCaseRecent]=useState<Record<string,any>[]>([]);
   const [caseBusy,setCaseBusy]=useState(false);
   const [caseRolling,setCaseRolling]=useState(false);
@@ -256,19 +265,13 @@ export default function App() {
       const data=await response.json();
       return Array.isArray(data)?data:[];
     };
-    const terms=query?[query]:[...config.tags];
+    // Radio discovery is intentionally name-only; station tags are unreliable metadata.
     const names=query?[query]:[...config.names];
     for(const base of servers){
-      const jobs=[
-        ...terms.map(tag=>{
-          const params=new URLSearchParams({tag,tagExact:'false',hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'});
-          return fetchList(base,'/stations/search',params);
-        }),
-        ...names.map(name=>{
-          const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
-          return fetchList(base,'/stations/search',params);
-        })
-      ];
+      const jobs=names.map(name=>{
+        const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
+        return fetchList(base,'/stations/search',params);
+      });
       const settled=await Promise.allSettled(jobs);
       for(const result of settled){
         if(result.status==='fulfilled')rows.push(...result.value);
@@ -283,20 +286,9 @@ export default function App() {
       return !!needle&&(' '+hay+' ').includes(' '+needle+' ');
     };
     const genreScore=(station:Record<string,any>)=>{
-      const tagList=String(station.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
-      const tagText=tagList.join(' '),name=String(station.name||'');
-      const direct=(config.match||[]).reduce((best:number,tag:string)=>{
-        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,150);
-        if(phraseMatch(tagText,tag))return Math.max(best,115);
-        if(phraseMatch(name,tag))return Math.max(best,100);
-        return best;
-      },0);
-      const related=(config.related||[]).reduce((best:number,tag:string)=>{
-        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,65);
-        if(phraseMatch(tagText,tag))return Math.max(best,55);
-        if(phraseMatch(name,tag))return Math.max(best,45);
-        return best;
-      },0);
+      const name=String(station.name||'');
+      const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,100):best,0);
+      const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,45):best,0);
       return Math.max(direct,related);
     };
     const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
@@ -304,8 +296,8 @@ export default function App() {
       if(!/^https:\/\//i.test(stream))return false;
       if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
       if(query){
-        const combined=normalizeWords(String(st.name||'')+' '+String(st.tags||'')).join(' ');
-        return normalizeWords(query).every(word=>(' '+combined+' ').includes(' '+word+' '));
+        const stationName=normalizeWords(String(st.name||'')).join(' ');
+        return normalizeWords(query).every(word=>(' '+stationName+' ').includes(' '+word+' '));
       }
       return genreScore(st)>0;
     }).sort((a:Record<string,any>,b:Record<string,any>)=>query
@@ -313,7 +305,7 @@ export default function App() {
       : genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)
     ).slice(0,12);
     setRadioStations(playable);
-    if(!playable.length)setRadioError(sourceErrors===servers.length*(terms.length+names.length)
+    if(!playable.length)setRadioError(sourceErrors===servers.length*names.length
       ?'Каталог радиостанций временно недоступен. Попробуй обновить список.'
       :query?'Совпадений пока нет. Попробуй другое название или жанр.':'В этой категории пока не найдено HTTPS-потоков. Попробуй обновить список.');
     else if(sourceErrors)setRadioError('Часть зеркал каталога недоступна. Показаны найденные станции.');
@@ -502,7 +494,6 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
-  useEffect(() => { if(screen==='Коллекция' && loadState==='ready' && appActive) void refreshCollection(); },[screen,loadState,appActive,refreshCollection]);
   const refreshCaseCatalog=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -666,16 +657,18 @@ export default function App() {
     } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось применить предмет.'); setMarketBusy(false); }
   };
   useEffect(() => {
-    if(!appActive)return;
-    let frames = 0, last = performance.now(), raf = 0;
-    const tick = (now: number) => {
-      frames++;
-      if (now - last >= 1000) { setFps(Math.round(frames * 1000 / (now - last))); frames = 0; last = now; }
-      raf = requestAnimationFrame(tick);
+    if(loadState!=='ready' || !appActive)return;
+    let cancelled=false;
+    const refreshPresence=async()=>{
+      try{
+        const result=await postApi<{online:number}>('/api/presence',getTelegramInitData());
+        if(!cancelled && Number.isFinite(Number(result.online)))setOnlinePlayers(Math.max(0,Number(result.online)));
+      }catch{ /* Keep the last known online count during temporary network loss. */ }
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [appActive]);
+    void refreshPresence();
+    const timer=window.setInterval(()=>void refreshPresence(),30000);
+    return ()=>{cancelled=true;window.clearInterval(timer);};
+  },[loadState,appActive]);
   useEffect(() => {
     gsap.fromTo('.screen-content', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' });
   }, [screen, loadState]);
@@ -752,14 +745,13 @@ export default function App() {
     } catch (err) { setGameError(err instanceof Error ? err.message : 'Не удалось сыграть.'); }
     finally { setGameBusy(false); }
   };
-  const stats = profile?.stats;
 
   return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
     <ScrollMotionBlur enabled={blur && appActive} />
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
-      <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="fps"><i />{fps} FPS</div>
+      <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
+      <div className="online-counter"><i />{onlinePlayers===null?'Подключаемся…':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
     </header>
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
     {radioSelected && screen!=='Настройки' && <div className="radio-dock">
@@ -771,8 +763,8 @@ export default function App() {
 
     <section className={blur ? 'screen-content scroll-blur-enabled' : 'screen-content'}>
       <div className="eyebrow">TOKYONIX PROJECT · TELEGRAM MINI APP</div>
-      {loadState === 'loading' && <div className="state-card"><span className="loader-orb">✦</span><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
-      {loadState === 'locked' && <div className="state-card locked-state"><span className="loader-orb">✦</span><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
+      {loadState === 'loading' && <div className="state-card"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
+      {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
       {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
       {loadState === 'ready' && <>
@@ -783,37 +775,19 @@ export default function App() {
           <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button className="release-more" onClick={()=>setScreen('Обновления')}>Вся история версий →</button></article>
         </>}
 
-        {screen === 'Коллекция' && <>
-          <p className="lead">Твоя коллекция предметов. Здесь хранятся все полученные скины оружия, ножей, брелоки и наклейки.</p>
-          <div className="collection-summary"><div><small>ПРЕДМЕТОВ В КОЛЛЕКЦИИ</small><b>{inventoryItems.length}</b></div><span>STANDOFF 2 · ITEM STORAGE</span></div>
-          {marketError && <p className="game-error">{marketError}</p>}
-          <div className="collection-grid">{inventoryItems.length ? inventoryItems.map(item=><button type="button" className={'collection-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} onClick={()=>setCollectionSelected(item)}>
-            <span className="collection-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<i>✦</i>}</span>
-            <span className="collection-copy"><small>{item.rarity||'Предмет'} · {item.game_category||item.type||'Коллекционный предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет коллекции'}</em></span>
-          </button>) : <div className="empty-card">Коллекция пока пуста. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
-          {collectionSelected && <div className="collection-detail" role="dialog" aria-modal="true" aria-label="Предмет коллекции">
-            <button className="back-link" onClick={()=>setCollectionSelected(null)}>← Назад к коллекции</button>
-            {collectionSelected.image_url?<img src={collectionSelected.image_url} alt="" loading="lazy" decoding="async"/>:<div className="case-win-art">✦</div>}
-            <small>{collectionSelected.rarity||'Предмет'} · {collectionSelected.game_category||collectionSelected.type}</small>
-            <b>{collectionSelected.skin_name||collectionSelected.name}</b>
-            <span>{collectionSelected.game_model||collectionSelected.description}</span>
-            <button className="primary-action" onClick={()=>setCollectionSelected(null)}>Закрыть</button>
-          </div>}
-        </>}
-
         {screen === 'Игроки' && <>
           <div className="community-tabs"><button className="active" onClick={()=>setScreen('Игроки')}>Игроки</button><button onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
           {communityError && <p className="game-error">{communityError}</p>}
-          {publicProfileLoading && <div className="profile-loading-card"><span className="loader-orb">✦</span><b>Открываем профиль…</b></div>}
-          {publicProfile ? <div className="public-profile-backdrop" onClick={()=>setPublicProfile(null)}><div className="public-profile-card" role="dialog" aria-modal="true" aria-label="Профиль игрока" onClick={e=>e.stopPropagation()}>
-            <button className="back-link" onClick={()=>setPublicProfile(null)}>← К рейтингу</button>
-            <div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID игрока: {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Игрок')}</span></div>
-            <div className="public-profile-stats"><span>Уровень <b>{publicProfile.player?.level}</b></span><span>Игр <b>{formatGold(publicProfile.stats?.games||0)}</b></span><span>Побед <b>{formatGold(publicProfile.stats?.wins||0)}</b></span><span>Win rate <b>{publicProfile.stats?.win_rate||0}%</b></span></div>
+          {publicProfileLoading && <div className="profile-loading-card"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Открываем профиль…</b></div>}
+          {publicProfile ? <div className="public-profile-backdrop" role="presentation" onClick={()=>setPublicProfile(null)}><section className="public-profile-card" role="dialog" aria-modal="true" aria-label="Профиль участника" onClick={e=>e.stopPropagation()}>
+            <div className="public-profile-topline"><span>УЧАСТНИК TOKYONIX PROJECT</span><button type="button" aria-label="Закрыть профиль" onClick={()=>setPublicProfile(null)}>×</button></div>
+            <div className="public-profile-identity"><div className="public-profile-avatar">{publicProfile.player?.avatar?<img src={publicProfile.player.avatar} alt="" loading="lazy"/>:'✦'}</div><div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID участника · {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Участник')}</span></div><div className="public-profile-level">LVL <b>{publicProfile.player?.level||1}</b></div></div>
+            <div className="public-profile-stats"><div><small>ОПЫТ</small><b>{formatGold(publicProfile.player?.xp||0)} XP</b></div><div><small>ПРЕДМЕТЫ ДЛЯ ОБМЕНА</small><b>{formatGold(publicProfile.tradable_items?.length||0)}</b></div><div><small>ТИТУЛЫ</small><b>{formatGold(publicProfile.player?.task_titles?.length||0)}</b></div></div>
             {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
-            {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Предложить обмен</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет игрока<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет игрока</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Отправить предложение</button></div>}
-          </div></div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
+            {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Обмен предметами</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет участника<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет участника</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Предложить обмен</button></div>}
+          </section></div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
         </>}
         {screen === 'Чат' && <>
           <div className="community-tabs"><button onClick={()=>setScreen('Игроки')}>Игроки</button><button className="active" onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
@@ -931,7 +905,7 @@ export default function App() {
           <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
           <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
-          <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск жанра или станции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
+          <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск по названию радиостанции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
           {radioLoading && <div className="market-loading">Ищем станции…</div>}
           {radioError && <p className="game-error">{radioError}</p>}
           <div className="radio-station-list">{(radioShowAll?radioStations:radioStations.slice(0,3)).map(st=><button key={st.stationuuid} className={radioSelected?.stationuuid===st.stationuuid?'radio-station selected':'radio-station'} onClick={()=>void selectRadioStation(st)}><span className="radio-station-icon">{radioSelected?.stationuuid===st.stationuuid?'♫':'▶'}</span><span className="radio-station-copy"><b>{st.name}</b><small>{[st.country,(st.tags||'').split(',').slice(0,3).join(' · '),st.bitrate?st.bitrate+' kbps':''].filter(Boolean).join(' · ')}</small></span><span className="radio-station-action">{radioSelected?.stationuuid===st.stationuuid?'ВЫБРАНО':'СЛУШАТЬ'}</span></button>)}</div>
@@ -972,7 +946,7 @@ export default function App() {
         </>}
 
         {screen === 'Профиль' && (player ? <>
-          <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
+          <p className="lead">Твой профиль участника TOKYONIX PROJECT: прогресс, коллекция и персональные достижения.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
             <div className="profile-identity"><b>{player.first_name || player.username || 'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix || (player.vip ? 'VIP' : 'Игрок')}</span></div>
@@ -983,15 +957,20 @@ export default function App() {
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
           {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
           </div>
-          <div className="section-title"><span>Игровая статистика</span><small>ALL TIME</small></div>
-          <div className="stats-grid">
-            <div><small>Игр сыграно</small><b>{formatGold(stats?.games || 0)}</b></div>
-            <div><small>Победы</small><b>{formatGold(stats?.wins || 0)}</b></div>
-            <div><small>Поражения</small><b>{formatGold(stats?.losses || 0)}</b></div>
-            <div><small>Процент побед</small><b>{stats?.win_rate ?? 0}%</b></div>
-            <div><small>Всего поставлено</small><b>{formatGold(stats?.wagered || 0)} G</b></div>
-            <div><small>Крупнейший выигрыш</small><b>{formatGold(stats?.biggest_win || 0)} G</b></div>
+          <div className="section-title"><span>Прогресс участника</span><small>PROJECT PROFILE</small></div>
+          <div className="profile-progress-grid">
+            <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
+            <div><span className="profile-progress-icon">⌁</span><small>ОПЫТ</small><b>{formatGold(player.xp||0)}</b><em>Очки прогресса</em></div>
+            <div><span className="profile-progress-icon">◇</span><small>КОЛЛЕКЦИЯ</small><b>{formatGold(inventoryItems.length)}</b><em>Собрано предметов</em></div>
+            <div><span className="profile-progress-icon">♧</span><small>ТИТУЛЫ</small><b>{formatGold(player.task_titles?.length||0)}</b><em>Открыто титулов</em></div>
           </div>
+          <div className="section-title"><span>Инвентарь</span><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div>
+          {marketError && <p className="game-error">{marketError}</p>}
+          <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}>
+            <div className="profile-inventory-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
+            <div className="profile-inventory-copy"><small>{item.rarity||'Предмет'} · {item.type||'Коллекционный предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет TOKYONIX PROJECT'}</em></div>
+            <button className={item.equipped?'market-action owned':'market-action'} disabled={marketBusy||item.equipped} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
+          </article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
 
 
