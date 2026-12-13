@@ -2325,9 +2325,13 @@ async def daily_showcase(request: Request):
                 UNION ALL SELECT telegram_id,net,created_at FROM casino_games
             ) g WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date
             GROUP BY telegram_id HAVING COUNT(*)>0
-        ) SELECT p.player_id,p.first_name,p.username,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,d.net,mi.effect_value AS prefix_value,mi.description AS prefix_description
-          FROM daily d JOIN players p ON p.telegram_id=d.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-          WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""")
+        ) SELECT p.player_id,p.first_name,p.username,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,d.net,
+          CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
+          CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description
+          FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
+          LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
+          LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
+          WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""",OWNER_TELEGRAM_ID)
     return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
 
 
