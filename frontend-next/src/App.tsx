@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Настройки'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Профиль', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
@@ -17,14 +17,14 @@ const formatDate = (value: string) => {
 };
 
 const RADIO_GENRES = [
-  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno']},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore']},
-  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk']}
+  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
+  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
 ] as const;
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
-  const [settingsTab, setSettingsTab] = useState<'general'|'account'>('general');
+  const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
@@ -146,20 +146,49 @@ export default function App() {
       }catch(err){lastError=err instanceof Error?err.message:'Ошибка каталога';}
     }
     const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
+    const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+    const phraseMatch=(source:string,phrase:string)=>{
+      const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');
+      return !!needle&&(' '+hay+' ').includes(' '+needle+' ');
+    };
+    const genreScore=(station:Record<string,any>)=>{
+      const tagList=String(station.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+      const tagText=tagList.join(' '),name=String(station.name||'');
+      const direct=(config.match||[]).reduce((best:number,tag:string)=>{
+        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,150);
+        if(phraseMatch(tagText,tag))return Math.max(best,115);
+        if(phraseMatch(name,tag))return Math.max(best,100);
+        return best;
+      },0);
+      const related=(config.related||[]).reduce((best:number,tag:string)=>{
+        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,65);
+        if(phraseMatch(tagText,tag))return Math.max(best,55);
+        if(phraseMatch(name,tag))return Math.max(best,45);
+        return best;
+      },0);
+      const chillOnly=/(^|,| )(chill|chillout|lofi|lo-fi|ambient)(,| |$)/i.test(tagText);
+      if(chillOnly&&direct<100)return 0;
+      return Math.max(direct,related);
+    };
     const playable=unique.filter(st=>{
       if(!st.url_resolved || !String(st.url_resolved).startsWith('https://') || Number(st.lastcheckok)!==1)return false;
       if(Number(st.bitrate)>0 && Number(st.bitrate)<32)return false;
-      const text=(String(st.name||'')+' '+String(st.tags||'')).toLowerCase();
-      if(query)return query.split(/\s+/).filter(Boolean).every(word=>text.includes(word));
-      return config.match.some(tag=>text.includes(tag));
-    }).sort((a,b)=>Number(b.clickcount||0)-Number(a.clickcount||0)).slice(0,6);
+      if(query){
+        const combined=normalizeWords(String(st.name||'')+' '+String(st.tags||'')).join(' ');
+        return normalizeWords(query).every(word=>(' '+combined+' ').includes(' '+word+' '));
+      }
+      return genreScore(st)>0;
+    }).sort((a,b)=>{
+      if(query)return Number(b.clickcount||0)-Number(a.clickcount||0);
+      return genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0);
+    }).slice(0,6);
     setRadioStations(playable);
     if(!playable.length)setRadioError(query?'Точных совпадений не найдено. Попробуй другое название.':'Не удалось найти проверенные HTTPS-станции для этой категории.');
     else if(lastError)setRadioError('Некоторые источники каталога недоступны; показаны найденные станции.');
     setRadioLoading(false);
   },[radioGenre]);
 
-  useEffect(()=>{if(screen==='Настройки' && settingsTab==='general' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
+  useEffect(()=>{if(screen==='Настройки' && settingsTab==='audio' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
   const refreshActivity = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setActivityBusy(true); setActivityError('');
@@ -453,7 +482,7 @@ export default function App() {
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
           <div className="section-title"><span>Твой аккаунт</span><small>SERVER CONNECTED</small></div>
           <div className="quick-grid">
-            <button className="quick-card" onClick={() => {setSettingsTab('account');setScreen('Настройки');}}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
+            <button className="quick-card" onClick={() => setScreen('Профиль')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
             <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
             <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
           </div>
@@ -530,7 +559,7 @@ export default function App() {
           </div>}
         </>}
         {screen === 'Настройки' && <>
-          <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Основные настройки</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
+          <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Внешний вид</button><button className={settingsTab==='audio'?'active':''} onClick={()=>setSettingsTab('audio')}>Звуки и музыка</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
           {settingsTab==='general' && <>
           <p className="lead">Выбирай сезон оформления и настраивай визуальные эффекты NEXT. Выбор сохраняется на этом устройстве.</p>
           <div className="section-title"><span>Сезон оформления</span><small>MANUAL THEME</small></div>
@@ -541,6 +570,8 @@ export default function App() {
           <div className="setting-row"><div><b>Motion Blur</b><small>Отключает направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
           <div className="setting-row"><div><b>Фоновые анимации</b><small>Отключает движущуюся GPU-сцену для экономии ресурсов</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
           <div className="notice"><b>Производительность:</b> настройки сохраняются на этом устройстве. Для максимальной плавности можно отключить оба эффекта.</div>
+          </>}
+          {settingsTab==='audio' && <>
           <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
           <div className="setting-row"><div><b>Звуки интерфейса</b><small>Короткий звук при переключении разделов</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
@@ -560,6 +591,17 @@ export default function App() {
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
           </>}
           {settingsTab==='account' && player && <>
+          <p className="lead">Управление аккаунтом: история активности и действия с учётной записью.</p>
+          <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
+          <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
+          {activityError && <p className="game-error">{activityError}</p>}
+          {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
+          <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
+          {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
+          </>}
+        </>}
+
+        {screen === 'Профиль' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
@@ -582,13 +624,6 @@ export default function App() {
           </div>
           <div className="section-title"><span>История операций</span><small>ПОСЛЕДНИЕ 6</small></div>
           {recent.length ? <div className="transaction-list">{recent.map((item, index) => <article className="transaction-row" key={item.created_at + index}><div><b>{item.description || item.kind}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount) >= 0 ? 'positive' : 'negative'}>{Number(item.amount) > 0 ? '+' : ''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">Операций пока нет.</div>}
-          <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
-          <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
-          {activityError && <p className="game-error">{activityError}</p>}
-          {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
-          <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
-          {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
-          </>}
         </>}
 
         {screen === 'Игры' && <>
