@@ -89,6 +89,7 @@ export default function App() {
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseRecent,setCaseRecent]=useState<Record<string,any>[]>([]);
   const [caseBusy,setCaseBusy]=useState(false);
+  const [caseRolling,setCaseRolling]=useState(false);
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [selectedCase,setSelectedCase]=useState('starter');
@@ -101,7 +102,6 @@ export default function App() {
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
   const [marketSection,setMarketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
-  const [dailyShowcase,setDailyShowcase]=useState<Record<string,any>|null>(null);
   const [promoCode,setPromoCode]=useState('');
   const [promoMessage,setPromoMessage]=useState('');
   const [auctionListings,setAuctionListings]=useState<Record<string,any>[]>([]);
@@ -350,10 +350,13 @@ export default function App() {
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy)return;
-    setCaseBusy(true);setCaseError('');setCaseResult(null);
+    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
-      const result=await postApi<Record<string,any>>('/api/cases/open',initData,{case_id:selectedCase,requestId});
+      const [result]=await Promise.all([
+        postApi<Record<string,any>>('/api/cases/open',initData,{case_id:selectedCase,requestId}),
+        new Promise(resolve=>window.setTimeout(resolve,2400))
+      ]);
       setCaseResult(result);
       const balance=String(result.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
@@ -362,7 +365,7 @@ export default function App() {
       if(fresh)setProfile(fresh);
       void refreshMarket();
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');}
-    finally{setCaseBusy(false);}
+    finally{setCaseRolling(false);setCaseBusy(false);}
   };
   const refreshMarket = useCallback(async () => {
     const initData = getTelegramInitData();
@@ -381,12 +384,10 @@ export default function App() {
   const refreshEconomy = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     try {
-      const [showcase,auctions,trades]=await Promise.all([
-        postApi<Record<string,any>>('/api/daily-showcase',initData),
+      const [auctions,trades]=await Promise.all([
         postApi<{auctions:Record<string,any>[]}>('/api/auction',initData),
         postApi<{offers:Record<string,any>[]}>('/api/trades',initData)
       ]);
-      setDailyShowcase(showcase.item||null);
       setAuctionListings(auctions.auctions||[]);
       setTradeOffers(trades.offers||[]);
     } catch(err) { setMarketError(err instanceof Error?err.message:'Не удалось загрузить экономику.'); }
@@ -867,7 +868,7 @@ export default function App() {
           </>}
           {accountSection==='management' && <>
             <div className="section-title"><span>Управление аккаунтом</span><small>ACCOUNT</small></div>
-            <div className="account-management-card"><div><b>Удаление аккаунта</b><p>{isOwner?'Удаление аккаунта владельца отключено серверной защитой.':'Аккаунт будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.'}</p></div><button className="danger-action" disabled={deleteBusy||isOwner} onClick={()=>void deleteAccount()}>{isOwner?'Недоступно владельцу':deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>
+            <div className="account-management-card"><div className="account-management-copy"><b>Удаление аккаунта</b><p>{isOwner?'Удаление аккаунта владельца отключено серверной защитой.':'Аккаунт будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.'}</p></div><button className="danger-action" disabled={deleteBusy||isOwner} onClick={()=>void deleteAccount()}>{isOwner?'Недоступно владельцу':deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>
           </>}
           </>}
         </>}
@@ -900,13 +901,27 @@ export default function App() {
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
           <div className="case-hero">
             <div className="case-hero-copy"><small>TOKYONIX CASES</small><b>Охота за редкостью</b><span>Три уровня кейсов. Один шанс получить особенный предмет.</span></div>
-            <div className="case-hero-art"><div className="case-glow"></div><div className="case-box"><i></i><b>✦</b><small>T</small></div></div>
+            <div className="case-hero-art"><div className="case-glow"></div><div className="case-box case-model">
+                <div className="case-case-lid"></div><div className="case-case-body"></div>
+                <div className="case-case-front"><span className="case-case-emblem">✦</span></div>
+                <i className="case-case-lock"></i><b className="case-case-brand">TOKYONIX</b>
+                <small className="case-case-mark">TX</small>
+                <span className="case-case-bolt bolt-a"></span><span className="case-case-bolt bolt-b"></span>
+                <span className="case-case-bolt bolt-c"></span><span className="case-case-bolt bolt-d"></span>
+              </div></div>
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСА</small></div>
           <div className="case-grid">
             {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseResult(null);}}>
               <span className="case-card-tag">{index===0?'STARTER':index===1?'PREMIUM':'ELITE'}</span>
-              <div className="case-card-art"><div className="case-box"><i></i><b>{index===0?'✦':index===1?'◆':'♛'}</b><small>T</small></div></div>
+              <div className="case-card-art"><div className="case-box case-model">
+                <div className="case-case-lid"></div><div className="case-case-body"></div>
+                <div className="case-case-front"><span className="case-case-emblem">{index===0?'✦':index===1?'◆':'♛'}</span></div>
+                <i className="case-case-lock"></i><b className="case-case-brand">TOKYONIX</b>
+                <small className="case-case-mark">TX</small>
+                <span className="case-case-bolt bolt-a"></span><span className="case-case-bolt bolt-b"></span>
+                <span className="case-case-bolt bolt-c"></span><span className="case-case-bolt bolt-d"></span>
+              </div></div>
               <b className="case-card-name">{item.name}</b>
               <span className="case-card-count">{item.items_count||0} предметов в пуле</span>
               <strong>{formatGold(item.price_gold)} <em>GOLD</em></strong>
@@ -919,13 +934,23 @@ export default function App() {
             </div>
             <div className="section-title"><span>Предметы в пуле</span><small>DROP POOL</small></div>
             <div className="case-item-grid">
-              {caseContents.slice(0,12).map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+              {caseContents.map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
                 <b>{item.name}</b><small>{item.rarity}</small>
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={caseBusy||!caseList.length} onClick={()=>void openCase()}>{caseBusy?'ОТКРЫВАЕМ КЕЙС…':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={caseBusy||!caseList.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            {caseRolling&&<div className="case-opening-stage">
+              <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
+              <div className="case-reel-window"><div className="case-reel-track">
+                {[...caseContents,...caseContents,...caseContents].map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-'+index}>
+                  {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}
+                  <b>{item.name}</b><small>{item.rarity}</small>
+                </div>)}
+              </div><i className="case-reel-pointer"></i></div>
+              <div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>
+            </div>}
             {caseError&&<p className="case-error">{caseError}</p>}
             {caseResult&&<div className="case-win">
               <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
@@ -969,13 +994,19 @@ export default function App() {
           <div className="notice"><b>Важно:</b> результат определяет сервер. При ошибке интерфейс не подменяет исход и не списывает ставку повторно с новым идентификатором автоматически.</div>
         </>}
         {screen === 'Рынок' && <>
-          <p className="lead">Рынок, ежедневный предмет, аукцион и обмены. Все сделки и списания подтверждаются сервером.</p>
-          {dailyShowcase && <article className="daily-showcase-card"><div className="daily-showcase-heading"><span>ПРЕДМЕТ ДНЯ</span><small>Обновление · 00:00 UTC</small></div><div className="daily-showcase-content">{dailyShowcase.image_url?<img src={dailyShowcase.image_url} alt="" loading="lazy"/>:<span className="daily-showcase-art">✦</span>}<div><b>{dailyShowcase.name}</b><small>{dailyShowcase.rarity||dailyShowcase.type}</small><p>{dailyShowcase.description||'Особый предмет TOKYONIX'}</p><strong>{formatGold(dailyShowcase.price_gold)} GOLD</strong></div></div><button className="primary-action" disabled={marketBusy||dailyShowcase.owned} onClick={()=>void buyMarketItem(Number(dailyShowcase.id))}>{dailyShowcase.owned?'Уже в инвентаре':'Купить предмет дня'}</button></article>}
+          <p className="lead">Рынок временно закрыт на разработку. Каталог и данные предметов сохранены.</p>
           <div className="promo-redeem-card"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
-          <div className="market-tabs market-tabs-four"><button className={marketSection==='market'?'active':''} onClick={()=>setMarketSection('market')}>Рынок <span>{marketItems.length}</span></button><button className={marketSection==='inventory'?'active':''} onClick={()=>setMarketSection('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button><button className={marketSection==='auction'?'active':''} onClick={()=>setMarketSection('auction')}>Аукцион <span>{auctionListings.length}</span></button><button className={marketSection==='trades'?'active':''} onClick={()=>setMarketSection('trades')}>Обмены <span>{tradeOffers.length}</span></button></div>
+          <div className="market-tabs market-tabs-two"><button className={marketSection==='market'?'active':''} onClick={()=>setMarketSection('market')}>Рынок · закрыт</button><button className={marketSection==='inventory'?'active':''} onClick={()=>setMarketSection('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button></div>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
-          {marketSection==='market' && <>
+          {marketSection==='market' && <div className="market-maintenance">
+            <div className="market-maintenance-icon">⌁</div>
+            <small>TOKYONIX MARKET · DEVELOPMENT MODE</small>
+            <b>Рынок временно закрыт</b>
+            <p>Мы полностью перерабатываем систему предметов, цен и сделок. Все существующие предметы и история сохранены. Покупки, аукцион и обмены пока отключены.</p>
+            <span>ДАННЫЕ НЕ УДАЛЕНЫ</span>
+          </div>}
+          {false && marketSection==='market' && <>
             <div className="market-filter-panel">
               <input className="market-search" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск предметов…" aria-label="Поиск предметов"/>
               <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select><select value={marketCategory} onChange={e=>setMarketCategory(e.target.value)} aria-label="Категория"><option value="all">Все категории</option>{marketCategories.map(type=><option key={type} value={type}>{({prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}</select></div>
@@ -991,12 +1022,12 @@ export default function App() {
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет из твоего инвентаря'}</p><strong>{item.equipped?'Уже используется':'В коллекции'}</strong></div>
             <button disabled={marketBusy || item.equipped} className={item.equipped?'market-action owned':'market-action'} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
           </article>) : <div className="empty-card">Инвентарь пока пуст. Загляни на рынок.</div>}</div>}
-          {marketSection==='auction' && <>
+          {false && marketSection==='auction' && <>
             <div className="economy-form"><b>Выставить предмет на аукцион</b><label>Предмет из инвентаря<select value={auctionItemId} onChange={e=>setAuctionItemId(e.target.value)}><option value="">Выбери предмет</option>{inventoryItems.filter(i=>i.auction_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><div className="economy-form-row"><label>Стартовая цена GOLD<input type="number" min="10000" value={auctionStart} onChange={e=>setAuctionStart(e.target.value)}/></label><label>Срок<select value={auctionHours} onChange={e=>setAuctionHours(e.target.value)}><option value="1">1 час</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option><option value="48">48 часов</option><option value="72">72 часа</option></select></label></div><button className="primary-action" disabled={marketBusy||!auctionItemId} onClick={()=>void auctionAction('create',{item_id:Number(auctionItemId),starting_price:Number(auctionStart),hours:Number(auctionHours)})}>Выставить на аукцион</button><small>Минимальная стартовая цена — 10 000 GOLD. Пока на предмет нет ставок, его можно снять.</small></div>
             <div className="section-title"><span>Активные аукционы</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
             {auctionListings.length?auctionListings.map(a=><article className="economy-list-row" key={a.id}>{a.image_url?<img src={a.image_url} alt="" loading="lazy"/>:<span className="economy-art">✦</span>}<div><b>{a.name}</b><small>Продавец · #{a.seller_id} · до {formatDate(a.ends_at)}</small><strong>Текущая ставка: {formatGold(a.current_bid||a.starting_price)} GOLD</strong></div><div className="economy-actions">{a.seller_id===player?.id?<button className="admin-danger" disabled={marketBusy||a.has_bid} onClick={()=>void auctionAction('cancel',{listing_id:Number(a.id)})}>Снять</button>:<button className="market-action" disabled={marketBusy} onClick={()=>{const bid=window.prompt('Введи ставку не ниже '+formatGold(Math.max(Number(a.starting_price),Number(a.current_bid)+1))+' GOLD');if(bid&&/^\\d+$/.test(bid))void auctionAction('bid',{listing_id:Number(a.id),bid:Number(bid)});}}>Сделать ставку</button>}</div></article>):<div className="empty-card">Активных аукционов пока нет.</div>}
           </>}
-          {marketSection==='trades' && <>
+          {false && marketSection==='trades' && <>
             <div className="notice">Чтобы предложить обмен, открой профиль игрока во вкладке «Люди» и выбери предметы из доступной коллекции.</div>
             <div className="section-title"><span>Мои предложения</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
             {tradeOffers.length?tradeOffers.map(o=><article className="economy-list-row trade-row" key={o.id}><div className="trade-copy"><b>{o.offered_name} ⇄ {o.requested_name}</b><small>{o.incoming?'От игрока':'Для игрока'} #{o.incoming?o.from_player:o.to_player} · {o.status==='pending'?'Ожидает':o.status==='accepted'?'Принят':o.status==='rejected'?'Отклонён':'Отменён'}</small></div>{o.status==='pending'&&<div className="economy-actions">{o.incoming?<><button className="admin-action" onClick={()=>void tradeAction('accept',{offer_id:Number(o.id)})}>Принять</button><button className="admin-danger" onClick={()=>void tradeAction('reject',{offer_id:Number(o.id)})}>Отклонить</button></>:<button className="admin-danger" onClick={()=>void tradeAction('cancel',{offer_id:Number(o.id)})}>Отменить</button>}</div>}</article>):<div className="empty-card">Предложений пока нет.</div>}

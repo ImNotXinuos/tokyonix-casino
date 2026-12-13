@@ -374,3 +374,66 @@
 .case-history b{overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 @keyframes case-reveal{from{opacity:0;transform:translateY(12px) scale(.96);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
 @media(max-width:390px){.case-grid{gap:7px}.case-card{padding:10px 5px}.case-card-art{height:88px}.case-item-grid{gap:6px}.case-hero{grid-template-columns:1fr 112px;padding:18px}.case-hero-art{transform:scale(.86)}}
+
+
+/* TOKYONIX hard-case artwork: metal shell, raised lid, corner guards and locking clasp */
+.case-box.case-model{position:relative;display:block;width:118px;height:91px;border:0;border-radius:0;background:transparent;box-shadow:none;transform:rotate(-7deg);isolation:isolate;filter:drop-shadow(0 15px 12px #000b)}
+.case-case-body{position:absolute;left:5px;right:5px;top:24px;bottom:2px;border:2px solid #d5b66f;border-radius:8px 8px 11px 11px;background:linear-gradient(100deg,#242a2b 0%,#6b5837 17%,#252a2a 34%,#78613a 52%,#202628 73%,#4c402b 100%);box-shadow:inset 0 0 0 3px #101719,inset 0 -12px 16px #0008,0 5px 0 #111719}
+.case-case-lid{position:absolute;z-index:2;left:2px;right:2px;top:10px;height:25px;border:2px solid #e1c47b;border-radius:7px 7px 4px 4px;background:linear-gradient(180deg,#b08b4d 0%,#5f4b2d 18%,#252c2d 42%,#9a7842 78%,#33302a 100%);box-shadow:inset 0 3px 4px #fff5,inset 0 -4px 5px #0009,0 4px 0 #15191a;transform:skewY(-7deg)}
+.case-case-lid:before,.case-case-lid:after{content:"";position:absolute;top:4px;bottom:3px;width:7px;border:1px solid #d8bd7c;border-radius:3px;background:linear-gradient(90deg,#282b2a,#b99453,#34312a)}
+.case-case-lid:before{left:10px}.case-case-lid:after{right:10px}
+.case-case-front{position:absolute;z-index:3;left:14px;right:14px;top:34px;height:40px;border:1px solid #d6b66e;border-radius:5px;background:linear-gradient(135deg,#141b1d,#4b422f 45%,#151c1e);box-shadow:inset 0 0 0 2px #111719,inset 0 0 15px #d5ad5b22;display:grid;place-items:center}
+.case-case-emblem{display:grid;place-items:center;width:25px;height:25px;border:1px solid #e8cc83;border-radius:6px;background:linear-gradient(145deg,#8c7040,#292a26);color:#ffe3a0;font-size:14px;text-shadow:0 0 9px #ffd36a}
+.case-case-lock{position:absolute;z-index:5;left:calc(50% - 7px);top:27px;width:14px;height:22px;border:2px solid #f1d38b;border-radius:4px;background:linear-gradient(90deg,#6b542d,#e6c77e,#6b542d);box-shadow:0 2px 5px #000b}
+.case-case-lock:before{content:"";position:absolute;left:2px;top:-9px;width:6px;height:9px;border:2px solid #e9ca7d;border-bottom:0;border-radius:7px 7px 0 0}
+.case-case-brand{position:absolute;z-index:4;left:0;right:0;bottom:7px;color:#e5cc91;font-size:6px;font-weight:950;letter-spacing:2px;text-align:center;text-shadow:0 1px 2px #000}
+.case-case-mark{position:absolute;z-index:4;right:8px;top:45px;color:#e4c47d;font-size:6px;font-weight:900;letter-spacing:1px}
+.case-case-bolt{position:absolute;z-index:5;width:5px;height:5px;border:1px solid #f0d99a;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4c9,#8e713f 65%,#28251d);box-shadow:0 1px 2px #000}
+.case-case-bolt.bolt-a{left:9px;top:37px}.case-case-bolt.bolt-b{right:9px;top:37px}.case-case-bolt.bolt-c{left:9px;bottom:9px}.case-case-bolt.bolt-d{right:9px;bottom:9px}
+.case-premium .case-case-body{background:linear-gradient(100deg,#162d39,#527b8b 22%,#172a35 48%,#6c9aab 65%,#17242d);border-color:#b9e2ef}
+.case-premium .case-case-lid{background:linear-gradient(180deg,#b9e6ef,#456a7a 28%,#172e3b 65%,#82b6c5);border-color:#c5eff8}
+.case-premium .case-case-front{border-color:#b9e6ef;background:linear-gradient(135deg,#10212c,#416577,#12212b)}
+.case-premium .case-case-emblem{border-color:#c8f2ff;color:#d9f7ff;background:linear-gradient(145deg,#4d879b,#10232c)}
+.case-elite .case-case-body{background:linear-gradient(100deg,#34210e,#b18136 20%,#2c2115 43%,#c79a4d 65%,#24180d);border-color:#ffe19a}
+.case-elite .case-case-lid{background:linear-gradient(180deg,#ffe6a4,#a97b36 30%,#362714 67%,#d4a84e);border-color:#ffe9ad}
+.case-elite .case-case-front{border-color:#f7d98d;background:linear-gradient(135deg,#21170d,#6e4c22,#1c160e)}
+.case-elite .case-case-emblem{border-color:#ffe7a7;color:#fff0bd;background:linear-gradient(145deg,#d09d46,#3a2712)}
+.case-card-art .case-box{transform:scale(.78) rotate(-7deg)}
+.case-hero-art .case-box{transform:scale(1.05) rotate(-7deg)}
+.case-opening-stage{margin-top:17px;padding:15px 0 12px;border:1px solid #d8b96c55;border-radius:17px;background:linear-gradient(180deg,#171711,#0b0d0e);overflow:hidden}
+.case-opening-head{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:12px}
+.case-opening-head small{color:#d5b56d;font-size:8px;font-weight:900;letter-spacing:2px}
+.case-opening-head b{color:#fff1cf;font-size:13px}
+.case-reel-window{position:relative;overflow:hidden;height:132px;border-top:1px solid #d9b86655;border-bottom:1px solid #d9b86655;background:linear-gradient(90deg,#080a0c,#14161a 50%,#080a0c)}
+.case-reel-window:before,.case-reel-window:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:38px;pointer-events:none}
+.case-reel-window:before{left:0;background:linear-gradient(90deg,#080a0c,transparent)}
+.case-reel-window:after{right:0;background:linear-gradient(270deg,#080a0c,transparent)}
+.case-reel-track{display:flex;align-items:center;gap:9px;width:max-content;height:100%;padding:0 12px;animation:case-reel-roll 2.4s cubic-bezier(.08,.72,.18,1) forwards;will-change:transform}
+.case-reel-item{display:flex;flex:0 0 104px;height:108px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px;border:1px solid #ffffff20;border-radius:11px;background:linear-gradient(145deg,#23252a,#111316);text-align:center}
+.case-reel-item img{width:48px;height:48px;object-fit:contain}.case-reel-item>span{display:grid;place-items:center;width:48px;height:48px;border-radius:10px;background:#ffffff0b;color:#d9bd7a;font-size:22px}
+.case-reel-item b{display:-webkit-box;overflow:hidden;width:100%;color:#f4efdf;font-size:9px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.case-reel-item small{color:#bfa56d;font-size:8px}
+.case-reel-pointer{position:absolute;z-index:3;left:50%;top:0;bottom:0;width:2px;background:#f4d98e;box-shadow:0 0 12px #ffcf6a}
+.case-reel-pointer:before,.case-reel-pointer:after{content:"";position:absolute;left:-5px;border-left:6px solid transparent;border-right:6px solid transparent}
+.case-reel-pointer:before{top:0;border-top:8px solid #f4d98e}.case-reel-pointer:after{bottom:0;border-bottom:8px solid #f4d98e}
+.case-opening-status{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:#bda76e;font-size:8px;font-weight:900;letter-spacing:1.6px}
+.case-opening-status i{width:6px;height:6px;border-radius:50%;background:#e8c66f;box-shadow:0 0 10px #e8c66f;animation:case-status-pulse .8s ease-in-out infinite alternate}
+@keyframes case-reel-roll{0%{transform:translateX(0)}72%{transform:translateX(-28%)}88%{transform:translateX(-32.5%)}100%{transform:translateX(-33.333%)}}
+@keyframes case-status-pulse{to{opacity:.3;transform:scale(.7)}}
+.market-tabs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:17px 0}
+.market-maintenance{display:flex;flex-direction:column;align-items:center;gap:11px;margin:20px 0;padding:27px 22px;border:1px solid #c5a35b55;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#a37b3225,transparent 65%),linear-gradient(145deg,#1a1b1b,#101215);text-align:center;box-shadow:inset 0 1px #fff2,0 16px 38px #0005}
+.market-maintenance-icon{display:grid;place-items:center;width:56px;height:56px;border:1px solid #d6b76b66;border-radius:16px;background:linear-gradient(145deg,#594629,#201b13);color:#f1d38a;font-size:30px}
+.market-maintenance>small{color:#c6a968;font-size:8px;font-weight:900;letter-spacing:1.7px}
+.market-maintenance>b{color:#fff0c8;font-size:19px}
+.market-maintenance>p{max-width:390px;margin:0;color:#b8b2a3;font-size:11px;line-height:1.65}
+.market-maintenance>span{margin-top:3px;padding:7px 10px;border:1px solid #65c9a055;border-radius:8px;background:#1a493522;color:#8ce8c2;font-size:8px;font-weight:900;letter-spacing:1px}
+.account-management-card{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:13px;padding:16px}
+.account-management-card .account-management-copy{display:flex;min-width:0;flex-direction:column;gap:7px;width:100%;text-align:left}
+.account-management-card .account-management-copy b{display:block;color:#ffb5bd;font-size:13px;line-height:1.35}
+.account-management-card .account-management-copy p{display:block;width:100%;max-width:100%;margin:0;color:#c5b4be;font-size:11px;line-height:1.65;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.account-management-card .danger-action{width:100%;min-height:43px;white-space:normal}
+@media(prefers-reduced-motion:reduce){.case-reel-track,.case-opening-status i{animation-duration:12s}}
+
+.case-box.case-model:before{display:none}
+.case-box.case-model .case-case-lock{position:absolute;z-index:5;left:calc(50% - 7px);top:27px;width:14px;height:22px;border:2px solid #f1d38b;border-radius:4px;background:linear-gradient(90deg,#6b542d,#e6c77e,#6b542d);box-shadow:0 2px 5px #000b}
+.case-box.case-model .case-case-lock:before{content:"";position:absolute;left:2px;top:-9px;width:6px;height:9px;border:2px solid #e9ca7d;border-bottom:0;border-radius:7px 7px 0 0}

@@ -54,6 +54,17 @@ def gold_to_int(value):
     return int(text_value)
 
 
+def jsonb_object(value):
+    """Normalize asyncpg JSON/JSONB values to a Python object."""
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except (TypeError, ValueError):
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+    return value if isinstance(value, dict) else {}
+
+
 MAX_PLAYER_LEVEL = 250
 XP_PER_LEVEL = 100
 
@@ -2084,7 +2095,7 @@ async def cases_list(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url
-            FROM market_items m WHERE m.enabled=TRUE AND m.tradable=TRUE
+            FROM market_items m WHERE m.enabled=TRUE
             AND m.item_type NOT IN ('avatar','nickname_font')
             ORDER BY m.id DESC LIMIT 300""")
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
@@ -2094,7 +2105,7 @@ async def cases_list(request: Request):
     return {"cases":[{"id":key,"name":value["name"],"price_gold":str(value["price"]),
         "odds":value["odds"],"items_count":len(contents)} for key,value in CASE_DEFINITIONS.items()],
         "contents":contents,
-        "recent":[{"case_id":r["case_id"],"result":dict(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
+        "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
 @app.post("/api/cases/open")
 async def case_open(request: Request):
@@ -2114,7 +2125,7 @@ async def case_open(request: Request):
             if previous:
                 if int(previous["telegram_id"]) != int(telegram_id):
                     raise HTTPException(409,"Идентификатор открытия уже использован")
-                return dict(previous["result_json"])
+                return jsonb_object(previous["result_json"])
             player = await db.fetchrow("SELECT gold,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
             if not player:
                 raise HTTPException(404,"Профиль не найден")
@@ -2123,7 +2134,7 @@ async def case_open(request: Request):
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
             rows = await db.fetch("""SELECT id,name,description,rarity,item_type,effect_value,image_url,auctionable,tradable
-                FROM market_items WHERE enabled=TRUE AND tradable=TRUE
+                FROM market_items WHERE enabled=TRUE
                 AND item_type NOT IN ('avatar','nickname_font')
                 ORDER BY id DESC LIMIT 500""")
             if not rows:
@@ -2183,6 +2194,7 @@ async def market_list(request: Request):
 
 @app.post("/api/market/buy")
 async def market_buy(request: Request):
+    raise HTTPException(503, "Рынок временно закрыт на разработку")
     if not BOT_TOKEN:
         raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
@@ -2728,6 +2740,8 @@ async def settle_expired_auctions():
 async def auction_api(request: Request):
     body,tid=await authenticated_user(request)
     action=str(body.get("action","list"))
+    if action != "list":
+        raise HTTPException(503, "Аукцион временно закрыт вместе с рынком")
     async with pool.acquire() as db:
         if action=="create":
             try: item_id=int(body.get("item_id",0)); start=int(body.get("starting_price",0)); hours=int(body.get("hours",24))
@@ -2785,6 +2799,8 @@ async def auction_api(request: Request):
 async def trades_api(request: Request):
     body,tid=await authenticated_user(request)
     action=str(body.get("action","list"))
+    if action != "list":
+        raise HTTPException(503, "Обмены временно закрыты вместе с рынком")
     async with pool.acquire() as db:
         if action=="create":
             try: to_id=int(body.get("to_player_id",0)); offered=int(body.get("offered_item_id",0)); requested=int(body.get("requested_item_id",0))
