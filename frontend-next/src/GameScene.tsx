@@ -148,7 +148,7 @@ export default function GameScene({game,busy,result,crash}:Props){
     if(active&&!lastBusy){
      if(game==='slots'){items.reels?.forEach((strip:Container,i:number)=>{tweens.push(gsap.to(strip,{y:-900,duration:1.1+i*.16,repeat:-1,ease:'none'}));});}
      if(game==='roulette'){tweens.push(gsap.to(items.wheel,{rotation:Math.PI*14,duration:6,ease:'power1.out'}));tweens.push(gsap.to(items.ball,{rotation:Math.PI*16,duration:5,ease:'power2.out'}));}
-     if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>tweens.push(gsap.to(d.rotation,{z:d.rotation+(i?9:-11),duration:1.4,repeat:-1,yoyo:true,ease:'sine.inOut'})));}
+     if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>tweens.push(gsap.to(d,{rotation:d.rotation+(i?9:-11),duration:1.4,repeat:-1,yoyo:true,ease:'sine.inOut'})));}
      if(game==='coin'){tweens.push(gsap.to(items.coin.scale,{x:.05,duration:.22,repeat:7,yoyo:true,ease:'sine.inOut'}));}
      if(game==='blackjack'){items.cards?.forEach((c:Container,i:number)=>tweens.push(gsap.to(c,{y:c.y-18,duration:.2,repeat:3,yoyo:true,delay:i*.08}))); }
      if(game==='crash'){tweens.push(gsap.to(items.rocket,{x:245,y:-185,duration:7,ease:'power1.in'}));}
