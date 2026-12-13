@@ -18,6 +18,10 @@ jobs:
       - name: Download and optimize the verified SwissTransfer archive
         run: |
           set -euo pipefail
+          if test -f frontend-next/public/cases/manifest.json; then
+            echo "Case artwork is already imported."
+            exit 0
+          fi
           python -m pip install --quiet Pillow
           python - <<'PY'
           import io, json, os, urllib.request, zipfile
@@ -71,7 +75,7 @@ jobs:
                   x=(index%4)*260; y=(index//4)*210
                   sheet.paste(thumb,(x+(230-thumb.width)//2,y+4),thumb)
                   draw.text((x+8,y+178),f"{index+1:02d} · {label}",fill=(245,238,220))
-                  manifest.append({"id":case_id,"name":label,"image":f"/cases/{case_id}.webp"})
+                  manifest.append({"id":case_id,"name":label,"image":f"/static/next-engine/cases/{case_id}.webp"})
               sheet.save(out/"contact-sheet.jpg",quality=88,optimize=True)
               (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
@@ -82,5 +86,9 @@ jobs:
           git fetch origin feature/case-system-20
           git reset --hard FETCH_HEAD
           git add frontend-next/public/cases
+          if git diff --cached --quiet; then
+            echo "No new artwork files to commit."
+            exit 0
+          fi
           git commit -m "Add 20 optimized case artworks [skip ci]"
           git push origin feature/case-system-20
