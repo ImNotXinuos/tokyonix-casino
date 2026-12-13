@@ -63,7 +63,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);fallbackParts.push(trim);
    const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);fallbackParts.push(screen);
    const loader=new GLTFLoader();
-   const addSlotModel=(g:THREE.Group,vinish:boolean)=>{if(disposed||game!=='slots')return;const model=g;model.scale.setScalar(vinish?1.25:1.12);model.position.set(0,vinish?-1.02:-.28,0);group.add(model);fallbackParts.forEach(part=>part.visible=false);if(vinish)slotLever=model.getObjectByName('Slot_Lever')||model.getObjectByName('lever');};
+   const addSlotModel=(g:THREE.Group,vinish:boolean)=>{if(disposed||game!=='slots')return;const model=g;model.scale.setScalar(vinish?1.25:1.12);model.position.set(0,vinish?-1.02:-.28,0);group.add(model);fallbackParts.forEach(part=>part.visible=false);if(vinish)slotLever=model.getObjectByName('Slot_Lever')||model.getObjectByName('lever')||null;};
    loader.load('./models/slot-machine-vinish.glb',g=>addSlotModel(g.scene,true),undefined,()=>loader.load('./models/slot-machine.glb',g=>addSlotModel(g.scene,false),undefined,()=>{}));
    for(let i=0;i<3;i++){const reel=makeReel();reel.group.scale.setScalar(.36);reel.group.position.set((i-1)*.255,.27,.68);group.add(reel.group);reels.push(reel);}
    const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);fallbackParts.push(top);
