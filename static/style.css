@@ -2431,3 +2431,24 @@ html.reduce-motion .crash-stage *::after{
 .effect-avatar.frame-demo::after{content:"";position:absolute;inset:3px;border:1px solid color-mix(in srgb,var(--frame-color,var(--season-a)) 48%,transparent);border-radius:7px;pointer-events:none}
 .nickname-color-preview>span:first-child{filter:drop-shadow(0 0 7px currentColor);font-weight:1000;letter-spacing:.4px}
 .market-item .prefix-badge{filter:saturate(1.2);box-shadow:0 0 12px #ffffff18,0 2px 6px #0007}
+
+
+/* Equipped frame cosmetics also render as layered frames on both profile views. */
+.profile-avatar.has-cosmetic-frame,.public-player-avatar.has-cosmetic-frame{
+  position:relative!important;isolation:isolate;
+  border:3px solid var(--frame-color,var(--season-line))!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--frame-color,var(--season-a)) 28%,transparent),
+    0 0 16px color-mix(in srgb,var(--frame-color,var(--season-a)) 65%,transparent),
+    inset 0 0 12px color-mix(in srgb,var(--frame-color,var(--season-a)) 28%,transparent)!important;
+}
+.profile-avatar.has-cosmetic-frame::before,.public-player-avatar.has-cosmetic-frame::before{
+  content:"";position:absolute;inset:-6px;border:1px solid color-mix(in srgb,var(--frame-color,var(--season-a)) 72%,transparent);
+  border-radius:inherit;pointer-events:none;z-index:2;
+}
+.profile-avatar.has-cosmetic-frame::after,.public-player-avatar.has-cosmetic-frame::after{
+  content:"";position:absolute;inset:4px;border:1px solid color-mix(in srgb,var(--frame-color,var(--season-a)) 55%,transparent);
+  border-radius:inherit;pointer-events:none;z-index:2;
+}
+.profile-avatar.has-cosmetic-frame img,.public-player-avatar.has-cosmetic-frame .public-player-avatar-media img{
+  border-radius:inherit;
+}
