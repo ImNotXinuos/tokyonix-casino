@@ -1365,6 +1365,7 @@ async def public_player_profile(request: Request):
         if not player:
             raise HTTPException(404, "Игрок не найден")
         target_telegram_id=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1",public_id)
+        task_title_rows=await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",target_telegram_id)
         tradable_rows=await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.effect_value,m.image_url
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             WHERE i.telegram_id=$1 AND m.tradable=TRUE
@@ -1380,10 +1381,10 @@ async def public_player_profile(request: Request):
             COUNT(*) FILTER (WHERE net < 0) AS losses, COALESCE(SUM(bet),0) AS wagered,
             COALESCE(SUM(net),0) AS net, COALESCE(MAX(net),0) AS biggest_win FROM all_games""", public_id)
     games, wins = int(totals["games"]), int(totals["wins"])
-    public_titles=[]
-    if int(target_telegram_id) == int(OWNER_TELEGRAM_ID):
-        public_titles.append("Разработчик")
-    if player["is_vip"]:
+    public_titles=list(dict.fromkeys(str(row["title"]) for row in task_title_rows if row["title"]))
+    if int(target_telegram_id) == int(OWNER_TELEGRAM_ID) and "Разработчик" not in public_titles:
+        public_titles.insert(0,"Разработчик")
+    if player["is_vip"] and "VIP" not in public_titles:
         public_titles.append("VIP")
     return {"can_trade":viewer_id != target_telegram_id,
         "player":{"id":int(player["player_id"]),"username":player["username"],
