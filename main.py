@@ -360,6 +360,9 @@ async def init_db():
                 ('Префикс · Мастер','Для настоящих мастеров игры.','25000000','Мифический','prefix','[MASTER]')
             ) AS v(name,description,price_gold,rarity,item_type,effect_value)
             WHERE NOT EXISTS(SELECT 1 FROM market_items m WHERE m.name=v.name)""")
+        # Hide visually redundant legacy frames without deleting owned items or inventory history.
+        await db.execute("""UPDATE market_items SET enabled=FALSE
+            WHERE name IN ('Аметистовая рамка','Золотая рамка','Рамка · Императорская')""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -1862,38 +1865,79 @@ async def market_buy(request: Request):
         raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
     try:
-        item_id=int(body.get("item_id",0))
-    except (TypeError,ValueError):
-        raise HTTPException(400,"Некорректный предмет")
-    if item_id<=0:
-        raise HTTPException(400,"Некорректный предмет")
+        item_id = int(body.get("item_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный предмет")
+    if item_id <= 0:
+        raise HTTPException(400, "Некорректный предмет")
+
+    # Lock the player row and perform the balance deduction, inventory insert and
+    # transaction log in one SQL statement. This avoids several serial Neon round-trips.
+    reference_id = "market:" + str(telegram_id) + ":" + str(item_id) + ":" + secrets.token_hex(8)
     async with pool.acquire() as db:
-        async with db.transaction():
-            item=await db.fetchrow("SELECT id,name,price_gold,price_stars FROM market_items WHERE id=$1 AND enabled=TRUE AND item_type NOT IN ('nickname_font','avatar') AND NOT (item_type='decoration' AND name IN ('Золотая корона','Джекпот')) FOR UPDATE",item_id)
-            if not item:
-                raise HTTPException(404,"Предмет больше недоступен")
-            price=gold_to_int(item["price_gold"])
-            is_vip=bool(await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1",telegram_id))
-            if is_vip:
-                price=max(1,price//2)
-            if price<=0:
-                raise HTTPException(400,"Для этого предмета не настроена цена в GOLD")
-            owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",telegram_id,item_id)
-            if owned:
-                raise HTTPException(409,"Этот предмет уже есть в инвентаре")
-            player=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
-            if not player:
-                raise HTTPException(404,"Профиль не найден")
-            balance=gold_to_int(player["gold"])
-            if balance<price:
-                raise HTTPException(400,"Недостаточно GOLD для покупки")
-            new_balance=balance-price
-            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(new_balance),telegram_id)
-            await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2)",telegram_id,item_id)
-            await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
-                VALUES($1,'market',$2,$3,$4,$5)""",telegram_id,str(-price),"G"+str(new_balance),
-                "Покупка: "+item["name"],"market:"+str(telegram_id)+":"+str(item_id)+":"+secrets.token_hex(8))
-    return {"success":True,"balance":str(new_balance),"paid":str(price),"vip_discount":is_vip,"message":"Покупка успешна. Предмет добавлен в инвентарь."}
+        result = await db.fetchrow("""WITH locked_player AS MATERIALIZED (
+                SELECT telegram_id, substring(gold from 2)::numeric AS balance, is_vip
+                FROM players WHERE telegram_id=$1 FOR UPDATE
+            ),
+            selected_item AS MATERIALIZED (
+                SELECT id, name, price_gold::numeric AS base_price
+                FROM market_items
+                WHERE id=$2 AND enabled=TRUE
+                  AND item_type NOT IN ('nickname_font','avatar')
+                  AND NOT (item_type='decoration' AND name IN ('Золотая корона','Джекпот'))
+            ),
+            purchase_state AS MATERIALIZED (
+                SELECT lp.balance, lp.is_vip, si.id, si.name,
+                    CASE WHEN lp.is_vip THEN GREATEST(1,FLOOR(si.base_price/2))
+                         ELSE si.base_price END AS price,
+                    EXISTS(SELECT 1 FROM player_inventory i
+                           WHERE i.telegram_id=$1 AND i.item_id=si.id) AS owned
+                FROM locked_player lp CROSS JOIN selected_item si
+            ),
+            updated AS (
+                UPDATE players p
+                SET gold='G'||(ps.balance-ps.price)::text
+                FROM purchase_state ps
+                WHERE p.telegram_id=$1 AND NOT ps.owned AND ps.balance>=ps.price
+                RETURNING p.gold
+            ),
+            added AS (
+                INSERT INTO player_inventory(telegram_id,item_id)
+                SELECT $1,$2 FROM updated
+                RETURNING item_id
+            ),
+            logged AS (
+                INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                SELECT $1,'market',(-ps.price)::text,'G'||(ps.balance-ps.price)::text,
+                    'Покупка: '||ps.name,$3
+                FROM purchase_state ps CROSS JOIN added
+                RETURNING id
+            )
+            SELECT EXISTS(SELECT 1 FROM locked_player) AS player_found,
+                   EXISTS(SELECT 1 FROM selected_item) AS item_found,
+                   COALESCE((SELECT owned FROM purchase_state LIMIT 1),FALSE) AS owned,
+                   COALESCE((SELECT balance FROM purchase_state LIMIT 1),0) AS balance,
+                   COALESCE((SELECT price FROM purchase_state LIMIT 1),0) AS price,
+                   COALESCE((SELECT is_vip FROM purchase_state LIMIT 1),FALSE) AS is_vip,
+                   (SELECT gold FROM updated LIMIT 1) AS new_balance,
+                   EXISTS(SELECT 1 FROM logged) AS purchased""", telegram_id, item_id, reference_id)
+
+    if not result["player_found"]:
+        raise HTTPException(404, "Профиль не найден")
+    if not result["item_found"]:
+        raise HTTPException(404, "Предмет больше недоступен")
+    if result["owned"]:
+        raise HTTPException(409, "Этот предмет уже есть в инвентаре")
+    if result["price"] <= 0:
+        raise HTTPException(400, "Для этого предмета не настроена цена в GOLD")
+    if result["balance"] < result["price"]:
+        raise HTTPException(400, "Недостаточно GOLD для покупки")
+    if not result["purchased"]:
+        raise HTTPException(409, "Не удалось завершить покупку. Обнови инвентарь и попробуй снова.")
+    return {"success": True, "balance": result["new_balance"], "paid": str(result["price"]),
+            "vip_discount": bool(result["is_vip"]),
+            "message": "Покупка успешна. Предмет добавлен в инвентарь."}
+
 
 
 @app.post("/api/inventory")
