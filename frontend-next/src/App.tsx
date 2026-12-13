@@ -254,19 +254,13 @@ export default function App() {
       const data=await response.json();
       return Array.isArray(data)?data:[];
     };
-    const terms=query?[query]:[...config.tags];
+    // Radio discovery is intentionally name-only; station tags are unreliable metadata.
     const names=query?[query]:[...config.names];
     for(const base of servers){
-      const jobs=[
-        ...terms.map(tag=>{
-          const params=new URLSearchParams({tag,tagExact:'false',hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'});
-          return fetchList(base,'/stations/search',params);
-        }),
-        ...names.map(name=>{
-          const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
-          return fetchList(base,'/stations/search',params);
-        })
-      ];
+      const jobs=names.map(name=>{
+        const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
+        return fetchList(base,'/stations/search',params);
+      });
       const settled=await Promise.allSettled(jobs);
       for(const result of settled){
         if(result.status==='fulfilled')rows.push(...result.value);
@@ -281,20 +275,9 @@ export default function App() {
       return !!needle&&(' '+hay+' ').includes(' '+needle+' ');
     };
     const genreScore=(station:Record<string,any>)=>{
-      const tagList=String(station.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
-      const tagText=tagList.join(' '),name=String(station.name||'');
-      const direct=(config.match||[]).reduce((best:number,tag:string)=>{
-        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,150);
-        if(phraseMatch(tagText,tag))return Math.max(best,115);
-        if(phraseMatch(name,tag))return Math.max(best,100);
-        return best;
-      },0);
-      const related=(config.related||[]).reduce((best:number,tag:string)=>{
-        if(tagList.some(x=>normalizeWords(x).join(' ')===normalizeWords(tag).join(' ')))return Math.max(best,65);
-        if(phraseMatch(tagText,tag))return Math.max(best,55);
-        if(phraseMatch(name,tag))return Math.max(best,45);
-        return best;
-      },0);
+      const name=String(station.name||'');
+      const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,100):best,0);
+      const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,45):best,0);
       return Math.max(direct,related);
     };
     const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
@@ -302,8 +285,8 @@ export default function App() {
       if(!/^https:\/\//i.test(stream))return false;
       if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
       if(query){
-        const combined=normalizeWords(String(st.name||'')+' '+String(st.tags||'')).join(' ');
-        return normalizeWords(query).every(word=>(' '+combined+' ').includes(' '+word+' '));
+        const stationName=normalizeWords(String(st.name||'')).join(' ');
+        return normalizeWords(query).every(word=>(' '+stationName+' ').includes(' '+word+' '));
       }
       return genreScore(st)>0;
     }).sort((a:Record<string,any>,b:Record<string,any>)=>query
@@ -911,7 +894,7 @@ export default function App() {
           <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
           <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
-          <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск жанра или станции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
+          <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск по названию радиостанции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
           {radioLoading && <div className="market-loading">Ищем станции…</div>}
           {radioError && <p className="game-error">{radioError}</p>}
           <div className="radio-station-list">{(radioShowAll?radioStations:radioStations.slice(0,3)).map(st=><button key={st.stationuuid} className={radioSelected?.stationuuid===st.stationuuid?'radio-station selected':'radio-station'} onClick={()=>void selectRadioStation(st)}><span className="radio-station-icon">{radioSelected?.stationuuid===st.stationuuid?'♫':'▶'}</span><span className="radio-station-copy"><b>{st.name}</b><small>{[st.country,(st.tags||'').split(',').slice(0,3).join(' · '),st.bitrate?st.bitrate+' kbps':''].filter(Boolean).join(' · ')}</small></span><span className="radio-station-action">{radioSelected?.stationuuid===st.stationuuid?'ВЫБРАНО':'СЛУШАТЬ'}</span></button>)}</div>
