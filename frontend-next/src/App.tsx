@@ -5,7 +5,7 @@ import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
 const screens = ['Главная', 'Игры', 'Задания', 'Профиль', 'Рынок'] as const;
-type Screen = typeof screens[number];
+type Screen = typeof screens[number] | 'Игроки' | 'Чат';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack';
 
@@ -40,6 +40,14 @@ export default function App() {
   const [taskBusy, setTaskBusy] = useState(false);
   const [taskError, setTaskError] = useState('');
   const [dailyMessage, setDailyMessage] = useState('');
+  const [leaderboardType, setLeaderboardType] = useState<'gold'|'biggest_win'|'wins'|'games'>('gold');
+  const [leaderboard, setLeaderboard] = useState<Record<string,any>[]>([]);
+  const [publicProfile, setPublicProfile] = useState<Record<string,any>|null>(null);
+  const [communityError, setCommunityError] = useState('');
+  const [chatMessages, setChatMessages] = useState<Record<string,any>[]>([]);
+  const [chatText, setChatText] = useState('');
+  const [chatMuted, setChatMuted] = useState<string|null>(null);
+  const [chatBusy, setChatBusy] = useState(false);
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -100,6 +108,44 @@ export default function App() {
     finally { setTaskBusy(false); }
   }, []);
   useEffect(() => { if(screen==='Задания' && loadState==='ready') void refreshProgress(); },[screen,loadState,refreshProgress]);
+  const refreshLeaderboard = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setCommunityError('');
+    try {
+      const data=await postApi<{players:Record<string,any>[]}>('/api/leaderboard',initData,{record_type:leaderboardType});
+      setLeaderboard(data.players||[]);
+    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось загрузить игроков.'); }
+  },[leaderboardType]);
+  useEffect(()=>{ if(screen==='Игроки' && loadState==='ready') void refreshLeaderboard(); },[screen,loadState,refreshLeaderboard]);
+  const openPublicProfile = async (id:number) => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setCommunityError(''); setPublicProfile(null);
+    try { setPublicProfile(await postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id})); }
+    catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
+  };
+  const refreshChat = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    try {
+      const data=await postApi<{messages:Record<string,any>[],muted_until:string|null}>('/api/chat',initData,{action:'list'});
+      setChatMessages(data.messages||[]); setChatMuted(data.muted_until);
+    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось загрузить чат.'); }
+  },[]);
+  useEffect(()=>{
+    if(screen!=='Чат' || loadState!=='ready')return;
+    void refreshChat();
+    const timer=window.setInterval(()=>void refreshChat(),5000);
+    return ()=>window.clearInterval(timer);
+  },[screen,loadState,refreshChat]);
+  const sendChatMessage = async () => {
+    const initData=getTelegramInitData(), message=chatText.trim();
+    if(!initData || !message || chatBusy)return;
+    setChatBusy(true); setCommunityError('');
+    try {
+      const data=await postApi<{messages:Record<string,any>[],muted_until:string|null}>('/api/chat',initData,{action:'send',message});
+      setChatMessages(data.messages||[]); setChatMuted(data.muted_until); setChatText('');
+    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось отправить сообщение.'); }
+    finally { setChatBusy(false); }
+  };
   const claimDailyReward = async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setTaskBusy(true); setTaskError(''); setDailyMessage('');
@@ -200,6 +246,11 @@ export default function App() {
             <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
             <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
           </div>
+          <div className="section-title"><span>Сообщество</span><small>PLAYERS & CHAT</small></div>
+          <div className="quick-grid">
+            <button className="quick-card" onClick={()=>setScreen('Игроки')}><span>♙</span><b>Игроки</b><small>Рейтинг и профили</small></button>
+            <button className="quick-card" onClick={()=>setScreen('Чат')}><span>◉</span><b>Глобальный чат</b><small>Общение игроков</small></button>
+          </div>
           <div className="section-title"><span>Движок интерфейса</span><small>VISUAL SETTINGS</small></div>
           <div className="lab-grid">
             <button className={blur ? 'lab-card selected' : 'lab-card'} onClick={() => setBlur(v => !v)}><span className="lab-icon">◈</span><b>Motion Blur</b><small>{blur ? 'Включено' : 'Выключено'}</small></button>
@@ -229,6 +280,24 @@ export default function App() {
           {!taskBusy && progressData && (progressData[taskTab+'_tasks']||[]).length===0 && <div className="empty-card">Заданий пока нет.</div>}
         </>}
 
+        {screen === 'Игроки' && <>
+          <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
+          <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
+          {communityError && <p className="game-error">{communityError}</p>}
+          {publicProfile ? <div className="public-profile-card">
+            <button className="back-link" onClick={()=>setPublicProfile(null)}>← К рейтингу</button>
+            <div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID игрока: {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Игрок')}</span></div>
+            <div className="public-profile-stats"><span>Уровень <b>{publicProfile.player?.level}</b></span><span>Игр <b>{formatGold(publicProfile.stats?.games||0)}</b></span><span>Побед <b>{formatGold(publicProfile.stats?.wins||0)}</b></span><span>Win rate <b>{publicProfile.stats?.win_rate||0}%</b></span></div>
+            {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
+          </div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
+        </>}
+        {screen === 'Чат' && <>
+          <p className="lead">Глобальный чат TOKYONIX. Сообщения и ограничения синхронизируются с сервером.</p>
+          {communityError && <p className="game-error">{communityError}</p>}
+          {chatMuted && <div className="notice">Тебе временно запрещено отправлять сообщения. Ограничение действует до {formatDate(chatMuted)}.</div>}
+          <div className="chat-panel"><div className="chat-messages">{chatMessages.map(msg=><article className="chat-message" key={msg.id}><div className="chat-message-head"><b>{msg.name}</b>{msg.prefix && <span>{msg.prefix}</span>}<small>{formatDate(msg.created_at)}</small></div><p>{msg.message}</p><button onClick={()=>{setScreen('Игроки');void openPublicProfile(Number(msg.player_id));}}>Профиль · ID {msg.player_id}</button></article>)}</div>
+          <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy || !chatText.trim() || !!chatMuted} onClick={()=>void sendChatMessage()}>{chatBusy?'…':'Отправить'}</button></div></div>
+        </>}
         {screen === 'Профиль' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
