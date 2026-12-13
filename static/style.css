@@ -1463,7 +1463,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nav-item.active{transform:translateY(-1px)}
 .section,[data-screen]{transform-origin:50% 0}
 .market-item,.inventory-item,.history-row,.setting-card,.progress-card,.game-card{
-  contain:layout;
+  contain:layout paint;
 }
 .market-item:hover,.inventory-item:hover,.history-row:hover,.setting-card:hover,
 .game-card:hover,.admin-stat:hover{
@@ -3015,7 +3015,7 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
     -webkit-backdrop-filter:none!important;
     backdrop-filter:none!important;
     box-shadow:none!important;
-    contain:layout paint;
+    contain:layout;
   }
   body.profile-scroll-mode .profile-tools::before{display:none!important}
   body.profile-scroll-mode .profile-tools .stats-grid>div,
