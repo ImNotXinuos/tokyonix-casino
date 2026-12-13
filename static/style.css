@@ -3026,5 +3026,29 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
   }
 }
 
+ 
+/* Lightweight scroll softness: only small fixed chrome and one decorative background layer. */
+body.scroll-soft-active .app-shell>header,
+body.scroll-soft-active .app-shell>.bottom-nav{
+  filter:blur(.22px);
+}
+body.scroll-soft-active .tokyonix-moving-bg::before{
+  filter:blur(1px);
+}
+body.scroll-soft-active .season-effects{
+  opacity:.88;
+}
+.app-shell>header,
+.app-shell>.bottom-nav,
+.tokyonix-moving-bg::before{
+  transition:filter 120ms ease-out,opacity 120ms ease-out;
+}
+@media(max-width:700px){
+  body.scroll-soft-active .app-shell>header,
+  body.scroll-soft-active .app-shell>.bottom-nav{filter:blur(.18px)}
+  body.scroll-soft-active .tokyonix-moving-bg::before{filter:blur(.7px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell>header,.app-shell>.bottom-nav,.tokyonix-moving-bg::before{transition:none}
+}
 
-/* Scroll performance: no full-screen filters or backdrop filters. */
