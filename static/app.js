@@ -1374,16 +1374,28 @@ selectGame("roulette",false);boot();
 let activeScreen = "";
 let screenTransitionToken=0;
 let screenMotionDirection=1;
+const screenElements=[...document.querySelectorAll("[data-screen]")];
+const screenNavButtons=[...document.querySelectorAll(".nav-item")];
+function clearScreenAnimation(el){
+  el.getAnimations?.().forEach(animation=>animation.cancel());
+  el.style.removeProperty("opacity");
+  el.style.removeProperty("filter");
+  el.style.removeProperty("transform");
+  el.style.removeProperty("will-change");
+}
 function setScreen(screen) {
   if(!screen)return;
-  const all=[...document.querySelectorAll("[data-screen]")];
-  const target=all.filter(el=>el.dataset.screen===screen);
+  const target=screenElements.filter(el=>el.dataset.screen===screen);
   if(!target.length)return;
   const token=++screenTransitionToken;
   const reduced=userReducedMotion;
-  const outgoing=all.filter(el=>!el.hidden&&!target.includes(el));
+  const sameScreen=activeScreen===screen;
   const direction=screenMotionDirection;
   screenMotionDirection=1;
+
+  // Cancel previous screen motion to prevent stacked effects on rapid taps/swipes.
+  screenElements.forEach(clearScreenAnimation);
+  const outgoing=screenElements.filter(el=>!el.hidden&&!target.includes(el));
 
   if(screen==="games"){
     const slotPanel=$("slotPanel"),gamePanel=document.querySelector(".game-panel");
@@ -1393,45 +1405,48 @@ function setScreen(screen) {
   }
 
   const navScreen=screen==="player-profile"?"players":screen;
-  document.querySelectorAll(".nav-item").forEach(el=>
-    el.classList.toggle("active",el.dataset.tab===navScreen)
-  );
+  screenNavButtons.forEach(el=>el.classList.toggle("active",el.dataset.tab===navScreen));
 
-  if(reduced){
-    all.forEach(el=>{el.getAnimations?.().forEach(a=>a.cancel());el.hidden=!target.includes(el);el.style.removeProperty("opacity");el.style.removeProperty("filter");el.style.removeProperty("transform");});
+  if(reduced||sameScreen){
+    screenElements.forEach(el=>{el.hidden=!target.includes(el);});
   }else{
-    // Keep the previous screen visible briefly while the new screen arrives.
-    target.forEach(el=>{el.hidden=false;el.getAnimations?.().forEach(a=>a.cancel());});
+    target.forEach(el=>{el.hidden=false;});
     outgoing.forEach(el=>{
-      el.getAnimations?.().forEach(a=>a.cancel());
+      el.style.willChange="transform, opacity, filter";
       const animation=el.animate(
         [{opacity:1,filter:"blur(0px)",transform:"translate3d(0,0,0) scale(1)"},
-         {opacity:0,filter:"blur(10px)",transform:`translate3d(${-direction*24}px,0,0) scale(.985)`}],
+         {opacity:0,filter:"blur(10px)",transform:"translate3d("+(-direction*24)+"px,0,0) scale(.985)"}],
         {duration:185,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"}
       );
-      animation.finished.catch(()=>{}).then(()=>{
-        if(token===screenTransitionToken){el.hidden=true;el.style.removeProperty("opacity");el.style.removeProperty("filter");el.style.removeProperty("transform");}
-      });
+      animation.finished.then(()=>{
+        if(token!==screenTransitionToken)return;
+        el.hidden=true;
+        clearScreenAnimation(el);
+      }).catch(()=>{});
     });
     const season=document.body.dataset.season||"default";
     const duration={winter:460,spring:490,summer:420,autumn:450,default:450}[season]||450;
     target.forEach((el,index)=>{
-      el.animate(
-        [{opacity:0,filter:"blur(13px)",transform:`translate3d(${direction*42}px,0,0) scale(.975)`},
+      el.style.willChange="transform, opacity, filter";
+      const animation=el.animate(
+        [{opacity:0,filter:"blur(13px)",transform:"translate3d("+(direction*42)+"px,0,0) scale(.975)"},
          {opacity:1,filter:"blur(0px)",transform:"translate3d(0,0,0) scale(1)"}],
         {duration,delay:Math.min(index*26,104),easing:"cubic-bezier(.16,1,.3,1)",fill:"both"}
       );
+      animation.finished.then(()=>{
+        if(token!==screenTransitionToken)return;
+        clearScreenAnimation(el);
+      }).catch(()=>{});
     });
   }
 
   activeScreen=screen;
-  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+  if(!sameScreen)window.scrollTo({top:0,behavior:"instant"});
   if(screen==="profile"||screen==="home"){
     apiCacheRefreshBypass.add("/api/profile/stats");
     void loadProfileFeatures();
   }
 }
-
 document.addEventListener("tokyonix:api-cache-updated",event=>{
   const path=event.detail?.path;
   const refreshers={
@@ -1452,24 +1467,33 @@ document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("
 (function initSwipeNavigation(){
   const main=document.querySelector(".app-shell main");
   if(!main)return;
-  const tabs=[...document.querySelectorAll(".nav-item")].map(b=>b.dataset.tab);
+  const tabs=screenNavButtons.map(button=>button.dataset.tab);
+  const tabButtons=new Map(screenNavButtons.map(button=>[button.dataset.tab,button]));
+  const ignoredSwipeTarget="input,textarea,select,button,a,[contenteditable=true],.market-filter-row,.game-tabs,.admin-tabs,.radio-genres,.history-list,.chat-messages";
   let start=null;
   main.addEventListener("touchstart",event=>{
-    if(event.touches.length!==1)return;
-    const target=event.target;
-    if(target.closest("input,textarea,select,button,a,[contenteditable=true],.market-filter-row,.game-tabs,.admin-tabs,.radio-genres,.history-list,.chat-messages")){start=null;return;}
-    const t=event.touches[0];start={x:t.clientX,y:t.clientY};
+    if(event.touches.length!==1){start=null;return;}
+    const target=event.target instanceof Element?event.target:null;
+    if(!target||target.closest(ignoredSwipeTarget)){start=null;return;}
+    const touch=event.touches[0];
+    start={x:touch.clientX,y:touch.clientY,time:performance.now()};
   },{passive:true});
+  const clear=()=>{start=null;};
+  main.addEventListener("touchcancel",clear,{passive:true});
   main.addEventListener("touchend",event=>{
     if(!start||!event.changedTouches.length)return;
-    const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;
-    if(Math.abs(dx)<72||Math.abs(dx)<Math.abs(dy)*1.35)return;
+    const touch=event.changedTouches[0];
+    const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+    const elapsed=performance.now()-start.time;
+    start=null;
+    if(elapsed>900||Math.abs(dx)<72||Math.abs(dx)<Math.abs(dy)*1.35)return;
     const current=activeScreen==="player-profile"?"players":activeScreen;
-    const index=tabs.indexOf(current);if(index<0)return;
+    const index=tabs.indexOf(current);
+    if(index<0)return;
     const nextIndex=Math.max(0,Math.min(tabs.length-1,index+(dx<0?1:-1)));
     if(nextIndex===index)return;
     screenMotionDirection=dx<0?1:-1;
-    document.querySelector('.nav-item[data-tab="'+tabs[nextIndex]+'"]')?.click();
+    tabButtons.get(tabs[nextIndex])?.click();
   },{passive:true});
 })();
 
