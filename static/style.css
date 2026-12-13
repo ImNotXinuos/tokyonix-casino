@@ -2615,7 +2615,6 @@ body[data-season="autumn"] .season-effects:after{
   background-size:150px 170px;animation:autumnGlow 18s ease-in-out infinite alternate;
 }
 @keyframes autumnGlow{from{transform:translate3d(0,-1%,0);opacity:.2}to{transform:translate3d(1%,2%,0);opacity:.55}}
-body[data-season="autumn"] .top,
 body[data-season="autumn"] .balance-card,
 body[data-season="autumn"] .slot-panel,
 body[data-season="autumn"] .game-panel,
