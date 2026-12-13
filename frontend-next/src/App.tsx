@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Профиль', 'Настройки'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
@@ -42,6 +42,28 @@ export default function App() {
   const [radioVolume,setRadioVolume]=useState<number>(()=>{try{const n=Number(localStorage.getItem('tokyonix-radio-volume'));return Number.isFinite(n)&&n>=0&&n<=100?n:65;}catch{return 65;}});
   const [radioPlaying,setRadioPlaying]=useState(false);
   const audioRef=useRef<HTMLAudioElement|null>(null);
+  const uiSoundContext=useRef<AudioContext|null>(null);
+  const handleUiSound=(event:any)=>{
+    if(!soundEnabled)return;
+    const target=event.target as HTMLElement|null;
+    if(!target?.closest('button,[role="button"],a,input[type="checkbox"],select'))return;
+    if(target.closest('button:disabled,input[type="range"],input:not([type="checkbox"]),textarea'))return;
+    try{
+      const AudioContextClass=window.AudioContext||((window as any).webkitAudioContext);
+      if(!AudioContextClass)return;
+      const ctx=uiSoundContext.current||(uiSoundContext.current=new AudioContextClass());
+      if(ctx.state==='suspended')void ctx.resume();
+      const now=ctx.currentTime;
+      const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+      oscillator.type='triangle';
+      oscillator.frequency.setValueAtTime(760,now);
+      oscillator.frequency.exponentialRampToValueAtTime(470,now+0.065);
+      gain.gain.setValueAtTime(0.018,now);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+0.075);
+      oscillator.connect(gain);gain.connect(ctx.destination);
+      oscillator.start(now);oscillator.stop(now+0.08);
+    }catch{}
+  };
   const [fps, setFps] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
@@ -481,13 +503,20 @@ export default function App() {
   };
   const stats = profile?.stats;
 
-  return <main className={'app-shell theme-' + theme}>
+  return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
     <ScrollMotionBlur enabled={blur} />
     <MotionStage enabled={particles} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="fps"><i />{fps} FPS</div>
     </header>
+    <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
+    {radioSelected && screen!=='Настройки' && <div className="radio-dock">
+      <div className="radio-dock-copy"><small>ТОКИОНИКС RADIO</small><b>{radioSelected.name}</b><span>{radioStatus}</span></div>
+      <button aria-label={radioPlaying?'Пауза радио':'Продолжить радио'} onClick={()=>void toggleRadioPlayback()}>{radioPlaying?'Ⅱ':'▶'}</button>
+      <button aria-label="Остановить радио" onClick={stopRadio}>■</button>
+      <button className="radio-dock-change" onClick={()=>{setScreen('Настройки');setSettingsTab('audio');}}>Станции</button>
+    </div>}
 
     <section className={blur ? 'screen-content scroll-blur-enabled' : 'screen-content'}>
       <div className="eyebrow">TOKYONIX PROJECT · TELEGRAM MINI APP</div>
@@ -498,23 +527,8 @@ export default function App() {
       {loadState === 'ready' && <>
         <h1>{screen === 'Главная' ? <>Новая скорость.<br /><span>Твой TOKYONIX.</span></> : <>{screen}.<br /><span>Твой TOKYONIX.</span></>}</h1>
         {screen === 'Главная' && <>
-          <p className="lead">Добро пожаловать в TOKYONIX PROJECT. Данные аккаунта загружаются напрямую с действующего сервера.</p>
+          <p className="lead">Добро пожаловать в TOKYONIX PROJECT. Всё необходимое теперь находится в нижней панели навигации.</p>
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
-          <div className="section-title"><span>Твой аккаунт</span><small>SERVER CONNECTED</small></div>
-          <div className="quick-grid">
-            <button className="quick-card" onClick={() => setScreen('Профиль')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
-            <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
-            <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
-          </div>
-          <div className="section-title"><span>Настройки</span><small>PERSONALIZATION</small></div>
-          <div className="quick-grid">
-            <button className="quick-card" onClick={()=>setScreen('Настройки')}><span>⚙</span><b>Настройки</b><small>Темы и эффекты</small></button>
-          </div>
-          <div className="section-title"><span>Сообщество</span><small>PLAYERS & CHAT</small></div>
-          <div className="quick-grid">
-            <button className="quick-card" onClick={()=>setScreen('Игроки')}><span>♙</span><b>Игроки</b><small>Рейтинг и профили</small></button>
-            <button className="quick-card" onClick={()=>setScreen('Чат')}><span>◉</span><b>Глобальный чат</b><small>Общение игроков</small></button>
-          </div>
         </>}
 
         {screen === 'Задания' && <>
@@ -540,6 +554,7 @@ export default function App() {
         </>}
 
         {screen === 'Игроки' && <>
+          <div className="community-tabs"><button className="active" onClick={()=>setScreen('Игроки')}>Игроки</button><button onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
           {communityError && <p className="game-error">{communityError}</p>}
@@ -551,6 +566,7 @@ export default function App() {
           </div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
         </>}
         {screen === 'Чат' && <>
+          <div className="community-tabs"><button onClick={()=>setScreen('Игроки')}>Игроки</button><button className="active" onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
           <p className="lead">Глобальный чат TOKYONIX. Сообщения и ограничения синхронизируются с сервером.</p>
           {communityError && <p className="game-error">{communityError}</p>}
           {chatMuted && <div className="notice">Тебе временно запрещено отправлять сообщения. Ограничение действует до {formatDate(chatMuted)}.</div>}
@@ -593,7 +609,7 @@ export default function App() {
           </>}
           {settingsTab==='audio' && <>
           <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
-          <div className="setting-row"><div><b>Звуки интерфейса</b><small>Короткий звук при переключении разделов</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
+          <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
           <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
           <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск жанра или станции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
@@ -607,7 +623,7 @@ export default function App() {
             <div className="radio-controls"><button onClick={()=>void toggleRadioPlayback()}>{radioPlaying?'Пауза':'Играть'}</button><button onClick={stopRadio}>Стоп</button></div>
             <label className="radio-volume">Громкость <input type="range" min="0" max="100" value={radioVolume} onChange={e=>setRadioVolume(Number(e.target.value))}/><b>{radioVolume}%</b></label>
           </div>
-          <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
+
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
           </>}
           {settingsTab==='account' && player && <>
@@ -646,7 +662,7 @@ export default function App() {
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
-          {isOwner && <button className="primary-action admin-open" onClick={()=>setScreen('Админка')}>Открыть панель владельца</button>}
+          {isOwner && <button className="primary-action admin-open" onClick={()=>setScreen('Админка')}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
           </div>
           <div className="section-title"><span>Игровая статистика</span><small>ALL TIME</small></div>
           <div className="stats-grid">
@@ -708,11 +724,10 @@ export default function App() {
           <div className="notice"><b>Покупки настоящие.</b> При нажатии деньги списываются на сервере, предмет добавляется в твой общий инвентарь, а VIP-скидка учитывается backend-ом.</div>
         </>}
 
-        <div className="section-title"><span>Разделы TOKYONIX</span><small>НАВИГАЦИЯ</small></div>
-        <nav className="bottom-nav">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => { if(soundEnabled){try{const C=window.AudioContext||((window as any).webkitAudioContext);if(C){const ctx=new C();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type='sine';osc.frequency.value=520;gain.gain.setValueAtTime(.035,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.045);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.05);osc.onended=()=>void ctx.close();}}catch{}} setScreen(item); }}>{item}</button>)}</nav>
-        <div className="notice"><b>Перенос выполняется поэтапно.</b> Старый клиент остаётся доступен через /start. Новый интерфейс использует реальные данные аккаунта, а не демонстрационный баланс.</div>
+
       </>}
     </section>
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
