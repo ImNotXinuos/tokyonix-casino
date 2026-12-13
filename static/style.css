@@ -2782,7 +2782,6 @@ body[data-season="autumn"] .season-effects:after{
 @keyframes autumnEmberDrift{from{transform:translate3d(0,-1%,0);opacity:.2}to{transform:translate3d(1%,2%,0);opacity:.52}}
 
 /* A consistent warm, layered material across every main screen. */
-body[data-season="autumn"] .top,
 body[data-season="autumn"] .balance-card,
 body[data-season="autumn"] .game-card,
 body[data-season="autumn"] .slot-panel,
@@ -2799,10 +2798,6 @@ body[data-season="autumn"] .progress-card{
     linear-gradient(145deg,#492626ed 0%,#2b1718f5 56%,#1c1012f7 100%)!important;
   border:1px solid #a65d4380!important;
   box-shadow:0 14px 32px #0804058c,inset 0 1px 0 #ffe0bd20,inset 0 -1px 0 #0005!important;
-}
-body[data-season="autumn"] .top{
-  background:linear-gradient(110deg,#3b2020cc,#241416cc)!important;
-  border:1px solid #a65d4338!important;border-radius:18px;padding:9px 12px 12px;
 }
 body[data-season="autumn"] .brand-mark,
 body[data-season="autumn"] .market-orb{
