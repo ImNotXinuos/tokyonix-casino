@@ -102,6 +102,7 @@ export default function App() {
   const [leaderboardType, setLeaderboardType] = useState<'gold'|'biggest_win'|'wins'|'games'>('gold');
   const [leaderboard, setLeaderboard] = useState<Record<string,any>[]>([]);
   const [publicProfile, setPublicProfile] = useState<Record<string,any>|null>(null);
+  const [publicProfileLoading, setPublicProfileLoading] = useState(false);
   const [communityError, setCommunityError] = useState('');
   const [chatMessages, setChatMessages] = useState<Record<string,any>[]>([]);
   const [chatText, setChatText] = useState('');
@@ -444,14 +445,14 @@ export default function App() {
   useEffect(()=>{ if(screen==='Игроки' && loadState==='ready') void refreshLeaderboard(); },[screen,loadState,refreshLeaderboard]);
   const openPublicProfile = async (id:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
-    setCommunityError(''); setPublicProfile(null);
+    // Open the profile surface immediately; network data fills it in afterwards.
+    setCommunityError(''); setPublicProfile(null); setPublicProfileLoading(true);
+    void refreshMarket();
     try {
-      const [data]=await Promise.all([
-        postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id}),
-        refreshMarket()
-      ]);
+      const data=await postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id});
       setPublicProfile(data);
-    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
+    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); setPublicProfile(null); }
+    finally { setPublicProfileLoading(false); }
   };
   const refreshChat = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
@@ -645,13 +646,18 @@ export default function App() {
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
           {communityError && <p className="game-error">{communityError}</p>}
-          {publicProfile ? <div className="public-profile-card">
-            <button className="back-link" onClick={()=>setPublicProfile(null)}>← К рейтингу</button>
-            <div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID игрока: {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Игрок')}</span></div>
-            <div className="public-profile-stats"><span>Уровень <b>{publicProfile.player?.level}</b></span><span>Игр <b>{formatGold(publicProfile.stats?.games||0)}</b></span><span>Побед <b>{formatGold(publicProfile.stats?.wins||0)}</b></span><span>Win rate <b>{publicProfile.stats?.win_rate||0}%</b></span></div>
-            {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
-            {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Предложить обмен</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет игрока<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет игрока</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Отправить предложение</button></div>}
-          </div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
+          <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>
+          {(publicProfileLoading || publicProfile) && <div className="player-modal-backdrop" onClick={()=>{setPublicProfile(null);setPublicProfileLoading(false);}}>
+            <section className="player-modal" role="dialog" aria-modal="true" aria-label="Профиль игрока" onClick={e=>e.stopPropagation()}>
+              <div className="player-modal-head"><span>ПРОФИЛЬ ИГРОКА</span><button aria-label="Закрыть" onClick={()=>{setPublicProfile(null);setPublicProfileLoading(false);}}>✕</button></div>
+              {publicProfileLoading && !publicProfile ? <div className="player-modal-loading"><i/><b>Загружаем профиль…</b><small>Окно уже открыто, данные появятся через мгновение</small></div> : publicProfile && <>
+                <div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID игрока: {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Игрок')}</span></div>
+                <div className="public-profile-stats"><span>Уровень <b>{publicProfile.player?.level}</b></span><span>Игр <b>{formatGold(publicProfile.stats?.games||0)}</b></span><span>Побед <b>{formatGold(publicProfile.stats?.wins||0)}</b></span><span>Win rate <b>{publicProfile.stats?.win_rate||0}%</b></span></div>
+                {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
+                {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Предложить обмен</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет игрока<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет игрока</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Отправить предложение</button></div>}
+              </>}
+            </section>
+          </div>}
         </>}
         {screen === 'Чат' && <>
           <div className="community-tabs"><button onClick={()=>setScreen('Игроки')}>Игроки</button><button className="active" onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
@@ -801,6 +807,14 @@ export default function App() {
           </div>
           <div className="game-panel">
             <div className="section-title"><span>{({slots:'Слоты',roulette:'Рулетка',dice:'Кости',coin:'Монетка',blackjack:'Blackjack',crash:'Crash'} as Record<GameKey,string>)[game]}</span><small>SERVER GAME</small></div>
+            <div className={`game-visual-stage game-visual-${game} ${gameBusy?'is-playing':''} ${gameResult?'has-result':''}`} aria-hidden="true">
+              {game==='slots' && <div className="visual-reels"><span>🍒</span><span>7️⃣</span><span>💎</span></div>}
+              {game==='roulette' && <div className="visual-wheel"><div className="wheel-center">✦</div><i/></div>}
+              {game==='dice' && <div className="visual-dice"><span>⚄</span><span>⚅</span></div>}
+              {game==='coin' && <div className="visual-coin">₮</div>}
+              {game==='blackjack' && <div className="visual-cards"><span>A♠</span><span>K♥</span><span>Q♦</span></div>}
+              {game==='crash' && <div className="visual-chart"><svg viewBox="0 0 320 120" preserveAspectRatio="none"><path d="M4 108 C45 104 55 92 83 88 S125 74 148 61 S190 49 215 31 S260 20 285 8" /><path d="M4 108 C45 104 55 92 83 88 S125 74 148 61 S190 49 215 31 S260 20 285 8 L285 120 L4 120Z" /></svg><b>×{Number(crashState?.multiplier||1).toFixed(2)}</b></div>}
+            </div>
             <label className="game-label">Размер ставки · GOLD</label>
             <input className="game-input" inputMode="numeric" type="number" min="1" value={bet} onChange={e=>setBet(e.target.value)} placeholder="Сумма ставки"/>
             {game==='roulette' && <><label className="game-label">Выбор</label><div className="choice-row">{[['red','Красное'],['black','Чёрное'],['green','Зелёное']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div><div className="number-choice"><label className="game-label">Или точное число 0–36</label><input className="game-input" type="number" min="0" max="36" placeholder="Номер" onChange={e=>{if(e.target.value!=='' && Number(e.target.value)>=0 && Number(e.target.value)<=36)setChoice(e.target.value);}}/></div></>}
