@@ -707,6 +707,10 @@ export default function App() {
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
+      <button type="button" className="desktop-account-balance" onClick={() => setScreen('Профиль')} aria-label="Открыть профиль и баланс">
+        <span><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong></span>
+        <b>ПРОФИЛЬ ↗</b>
+      </button>
       <div className="fps"><i />{fps} FPS</div>
     </header>
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
