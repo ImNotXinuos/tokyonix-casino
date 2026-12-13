@@ -1024,7 +1024,7 @@ function renderCrashState(data) {
   stage.classList.toggle("crash-ended",crashed);
   $("crashRoundId").textContent="Раунд #"+data.round_id;
   const wager=data.bet;
-  $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Выплата "+fmt(wager.payout)+" GOLD · чистая прибыль +"+fmt(wager.net)+" GOLD · вывод x"+Number(wager.cashout_multiplier).toFixed(2):"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
+  $("crashBetInfo").textContent=wager?(wager.status==="pending"?"Твоя ставка: "+fmt(wager.amount)+" GOLD":wager.status==="cashed_out"?"Получено "+fmt(wager.payout)+" GOLD · вывод x"+Number(wager.cashout_multiplier).toFixed(2):"Ставка проиграла · −"+fmt(wager.amount)+" GOLD"):"Ты ещё не поставил";
   $("crashBet").hidden=!(data.status==="betting"&&!wager);
   $("crashBet").disabled=crashActionBusy;
   $("crashBet").textContent="🚀 ПОСТАВИТЬ СТАВКУ";
@@ -1176,7 +1176,7 @@ $("spin").addEventListener("click", async () => {
     const data=await api("/api/slots/play",{bet,requestId:requestId()});
     showBalance(data.balance);
     await finishSlotsAnimation(data.symbols,started,Number(data.multiplier||0)>0);
-    $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Выплата ${fmt(data.payout)} GOLD · чистая прибыль +${fmt(data.net)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
+    $("result").textContent=data.multiplier?`🎉 ПОБЕДА! x${data.multiplier} · Получишь +${fmt(data.payout)} GOLD`:`В этот раз без выигрыша · −${fmt(bet)} GOLD`;
     await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
     showLevelRewards(data.level_rewards);
   } catch(e){$("result").textContent=e.message;$("reels").classList.remove("spinning");}
@@ -1489,7 +1489,7 @@ $("gamePlay").addEventListener("click",async()=>{
     await finishGameAnimation(game,r,animationStarted);
     let detail=r.label;
     if(game==="blackjack")detail=`Твои карты: ${r.player.join(" ")} (${r.player_total}) · Дилер: ${r.dealer.join(" ")} (${r.dealer_total})`;
-    $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · выплата ${fmt(data.payout)} GOLD · чистая прибыль +${fmt(data.net)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · возврат ставки ${fmt(data.payout)} GOLD`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
+    $("gameResult").textContent=data.net>0?`🎉 Победа! ${detail} · получишь +${fmt(data.payout)} GOLD`:data.net===0?`🤝 Ничья! ${detail} · возврат ${fmt(data.payout)} GOLD`:`Не повезло. ${detail} · −${fmt(bet)} GOLD`;
     await Promise.all([loadHistory(),loadProgress(),loadProfileFeatures(),loadDailyShowcase(),loadLeaders()]);
     showLevelRewards(data.level_rewards);
   }catch(e){
