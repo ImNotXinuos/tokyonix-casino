@@ -312,7 +312,7 @@ async function loadRadioStations(genre,customQuery=""){
     try{
       const requests=[
         ...[...new Set(searchTags)].map(async tag=>{
-          const params=new URLSearchParams({tag,tagExact:"true",hidebroken:"true",limit:"100",order:"clickcount",reverse:"true"});
+          const params=new URLSearchParams({tag,tagExact:"true",hidebroken:"true",limit:"30",order:"clickcount",reverse:"true"});
           const response=await fetch(base+"/stations/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
           if(!response.ok)throw new Error("Каталог временно недоступен");
           const data=await response.json();return Array.isArray(data)?data:[];
@@ -368,7 +368,7 @@ async function loadRadioStations(genre,customQuery=""){
     return score(b)-score(a);
   });
   if(!loadedAny)stations=[];
-  playable.forEach(station=>radioStationCache.set(String(station.stationuuid),station));
+  playable.slice(0,6).forEach(station=>radioStationCache.set(String(station.stationuuid),station));
   radioLoadedGenre=cacheKey;
   if(!playable.length){
     host.innerHTML=query?'<p class="muted">Точных совпадений пока нет. Попробуй более короткое название жанра.</p>':'<p class="muted">Пока не нашли проверенные HTTPS-станции для этой категории. Попробуй позже.</p>';
