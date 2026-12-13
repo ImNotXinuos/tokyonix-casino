@@ -3220,3 +3220,82 @@ body:not([data-season]) .brand-mark::before{
   .season-grid>.season-choice{min-height:88px;padding:8px 3px!important}
   .season-grid>.season-choice .season-choice-icon{width:34px;height:34px;font-size:20px!important}
 }
+
+
+/* FINAL THEME CONSISTENCY FIX:
+   Theme selection cards intentionally use the exact same restrained finish in every theme.
+   Seasonal ambient particles are disabled so every theme behaves like the static default theme.
+*/
+.season-grid>.season-choice,
+body[data-season] .season-grid>.season-choice{
+  box-sizing:border-box!important;
+  min-height:82px!important;
+  padding:12px 4px!important;
+  gap:7px!important;
+  border:1px solid #49345f!important;
+  border-radius:12px!important;
+  color:#eee!important;
+  background:#100c19!important;
+  background-image:none!important;
+  box-shadow:inset 0 1px 0 #ffffff0d!important;
+  text-shadow:none!important;
+  filter:none!important;
+  transform:none;
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+.season-grid>.season-choice .season-choice-icon,
+body[data-season] .season-grid>.season-choice .season-choice-icon{
+  display:block!important;
+  width:auto!important;height:auto!important;
+  padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;
+  color:#eee!important;
+  background:none!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  font-size:20px!important;line-height:1.2!important;
+  text-shadow:none!important;
+  transform:none!important;
+}
+.season-grid>.season-choice>span:last-child,
+body[data-season] .season-grid>.season-choice>span:last-child{
+  position:static!important;
+  color:#cfc4dc!important;
+  font-size:10px!important;font-weight:700!important;
+  letter-spacing:0!important;
+  text-shadow:none!important;
+}
+.season-grid>.season-choice::before,
+.season-grid>.season-choice::after,
+body[data-season] .season-grid>.season-choice::before,
+body[data-season] .season-grid>.season-choice::after{
+  content:none!important;display:none!important;
+}
+.season-grid>.season-choice.selected,
+body[data-season] .season-grid>.season-choice.selected{
+  border-color:#9b70c3!important;
+  background:#21172d!important;
+  box-shadow:inset 0 1px 0 #ffffff12,0 0 0 1px #9b70c322!important;
+}
+/* Do not let seasonal button textures or glow rules leak into theme selectors. */
+body[data-season] .season-grid>.season-choice:active{
+  transform:none!important;filter:none!important;
+}
+@media(max-width:390px){
+  .season-grid>.season-choice,body[data-season] .season-grid>.season-choice{min-height:78px!important}
+}
+
+/* Match the default theme's calm motion profile: no season-specific moving overlays. */
+body[data-season] .season-effects::before,
+body[data-season] .season-effects::after,
+body[data-season] .app-shell::after{
+  animation:none!important;
+}
+body[data-season] .season-effects::before,
+body[data-season] .season-effects::after{
+  content:none!important;display:none!important;
+}
+/* One transition profile for every theme and every screen. */
+[data-screen]{
+  animation:none!important;
+}
