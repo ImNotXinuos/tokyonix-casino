@@ -1463,7 +1463,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nav-item.active{transform:translateY(-1px)}
 .section,[data-screen]{transform-origin:50% 0}
 .market-item,.inventory-item,.history-row,.setting-card,.progress-card,.game-card{
-  contain:layout paint;
+  contain:layout;
 }
 .market-item:hover,.inventory-item:hover,.history-row:hover,.setting-card:hover,
 .game-card:hover,.admin-stat:hover{
