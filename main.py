@@ -2181,7 +2181,9 @@ async def cases_list(request: Request):
         "image_url":"/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
-        "items_count":len(case_contents[key]),"contents":case_contents[key]} for key,value in definitions.items()],
+        "items_count":len(case_contents[key]),
+        "ready":bool(value.get("enabled",False) and len(case_contents[key])==12 and set(CASE_ITEM_TYPES).issubset({item["type"] for item in case_contents[key]})),
+        "contents":case_contents[key]} for key,value in definitions.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
 
