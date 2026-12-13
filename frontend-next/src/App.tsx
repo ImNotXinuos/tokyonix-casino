@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
+import ScrollMotionBlur from './ScrollMotionBlur';
 import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
@@ -30,6 +31,7 @@ export default function App() {
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
   const [accountSection, setAccountSection] = useState<'transactions'|'activity'|'management'>('transactions');
+  const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return (localStorage.getItem('tokyonix-next-theme') as ThemeKey) || 'default'; } catch { return 'default'; } });
@@ -412,6 +414,7 @@ export default function App() {
   };
   useEffect(() => { void loadAccount(); }, [loadAccount]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-theme', theme); } catch { /* storage may be unavailable in Telegram WebView */ } }, [theme]);
+  useEffect(() => { try { localStorage.setItem('tokyonix-next-blur', blur ? '1' : '0'); } catch {} }, [blur]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
@@ -652,6 +655,7 @@ export default function App() {
   const stats = profile?.stats;
 
   return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
+    <ScrollMotionBlur enabled={blur && appActive} />
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
@@ -665,7 +669,7 @@ export default function App() {
       <button className="radio-dock-change" onClick={()=>{setScreen('Настройки');setSettingsTab('audio');}}>Станции</button>
     </div>}
 
-    <section className="screen-content">
+    <section className={blur ? 'screen-content scroll-blur-enabled' : 'screen-content'}>
       <div className="eyebrow">TOKYONIX PROJECT · TELEGRAM MINI APP</div>
       {loadState === 'loading' && <div className="state-card"><span className="loader-orb">✦</span><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
       {loadState === 'locked' && <div className="state-card locked-state"><span className="loader-orb">✦</span><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
@@ -786,6 +790,7 @@ export default function App() {
             {([['default','Классическая','Тёмная базовая тема','◈'],['winter','Зима','Холодные ледяные оттенки','❄'],['spring','Весна','Свежие зелёные акценты','❀'],['summer','Лето','Тёплые яркие цвета','☀'],['autumn','Осень','Тёплые медные оттенки','🍂']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
           </div>
           <div className="section-title"><span>Анимации и эффекты</span><small>VISUAL SETTINGS</small></div>
+          <div className="setting-row"><div><b>Motion Blur</b><small>Направленный след при прокрутке экрана</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
           <div className="setting-row"><div><b>Фоновые анимации</b><small>Отключает движущуюся GPU-сцену для экономии ресурсов</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
           <div className="notice"><b>Производительность:</b> настройки сохраняются на этом устройстве. Для максимальной плавности можно отключить оба эффекта.</div>
           </>}
