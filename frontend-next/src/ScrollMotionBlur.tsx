@@ -3,10 +3,9 @@ import { useEffect } from 'react';
 type Props={enabled:boolean};
 
 /**
- * CSS-based scroll smear for Telegram Android WebView.
- * Avoids SVG filter primitives, which may be skipped or poorly accelerated
- * by embedded WebViews. The content follows the scroll direction briefly,
- * with a visible blur that decays to a perfectly sharp resting state.
+ * Subtle directional scroll smear for Telegram Android WebView.
+ * Keep the image mostly sharp: motion is communicated primarily by a
+ * short directional displacement, with only a tiny amount of blur.
  */
 export default function ScrollMotionBlur({enabled}:Props){
   useEffect(()=>{
@@ -29,11 +28,12 @@ export default function ScrollMotionBlur({enabled}:Props){
 
     const frame=()=>{
       if(disposed)return;
-      velocity*=0.90;
+      velocity*=0.86;
       const speed=Math.abs(velocity);
-      const blur=Math.min(5.5,speed*3.1);
-      // Content moves opposite to scrollTop.
-      const trail=-Math.sign(velocity)*Math.min(13,speed*4.8);
+      // Avoid the "everything is out of focus" look: blur stays below 1px.
+      const blur=Math.min(0.9,speed*0.52);
+      // A short directional offset carries most of the motion impression.
+      const trail=-Math.sign(velocity)*Math.min(7,speed*2.5);
       content.style.setProperty('--scroll-blur',blur.toFixed(2)+'px');
       content.style.setProperty('--scroll-trail',trail.toFixed(2)+'px');
       if(speed>0.025)raf=requestAnimationFrame(frame);
