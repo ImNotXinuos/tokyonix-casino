@@ -2,6 +2,7 @@ const DB_NAME = 'tokyonix-next-cache-v1';
 const STORE_NAME = 'snapshots';
 
 type CacheRecord<T> = { key: string; value: T; savedAt: number };
+let databasePromise: Promise<IDBDatabase> | null = null;
 
 export function readCacheSync<T>(key: string, fallback: T): T {
   try {
@@ -26,7 +27,9 @@ export async function readCache<T>(key: string, fallback: T): Promise<T> {
 }
 
 export function writeCache<T>(key: string, value: T): void {
-  try { localStorage.setItem('tokyonix-cache:' + key, JSON.stringify(value)); } catch { /* quota or private mode */ }
+  if (key !== 'transactions') {
+    try { localStorage.setItem('tokyonix-cache:' + key, JSON.stringify(value)); } catch { /* quota or private mode */ }
+  }
   if (!('indexedDB' in window)) return;
   void openDatabase().then(db => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -35,7 +38,8 @@ export function writeCache<T>(key: string, value: T): void {
 }
 
 function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (databasePromise) return databasePromise;
+  databasePromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME, { keyPath: 'key' });
