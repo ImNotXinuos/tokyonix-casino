@@ -1599,11 +1599,9 @@ async def admin_manage_player_inventory(request: Request):
                 elif kind=="frame":
                     await db.execute("UPDATE players SET profile_frame='' WHERE telegram_id=$1 AND profile_frame=$2",target_id,item["effect_value"])
                 elif kind=="nickname_color":
-                    await db.execute("UPDATE players SET nickname_color='' WHERE telegram_id=$1 AND nickname_color=$2",target_id,item["effect_value"])
+                    await db.execute("UPDATE players SET nickname_color=CASE WHEN nickname_color=$2 THEN '' ELSE nickname_color END,profile_nickname_effect=CASE WHEN profile_nickname_effect=$2 THEN '' ELSE profile_nickname_effect END WHERE telegram_id=$1",target_id,item["effect_value"])
                 elif kind=="nickname_font":
                     await db.execute("UPDATE players SET profile_nickname_font='default' WHERE telegram_id=$1 AND profile_nickname_font=$2",target_id,item["effect_value"])
-                elif kind=="nickname_color":
-                    await db.execute("UPDATE players SET nickname_color=CASE WHEN nickname_color=$2 THEN '' ELSE nickname_color END,profile_nickname_effect=CASE WHEN profile_nickname_effect=$2 THEN '' ELSE profile_nickname_effect END WHERE telegram_id=$1",target_id,item["effect_value"])
                 elif kind=="nickname_effect":
                     await db.execute("UPDATE players SET profile_nickname_effect='' WHERE telegram_id=$1 AND profile_nickname_effect=$2",target_id,item["effect_value"])
                 await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2",target_id,item_id)
