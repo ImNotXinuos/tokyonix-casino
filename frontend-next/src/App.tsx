@@ -739,7 +739,7 @@ export default function App() {
     <ScrollMotionBlur enabled={blur && appActive} />
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
-      <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
+      <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="fps"><i />{fps} FPS</div>
     </header>
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
@@ -752,8 +752,8 @@ export default function App() {
 
     <section className={blur ? 'screen-content scroll-blur-enabled' : 'screen-content'}>
       <div className="eyebrow">TOKYONIX PROJECT · TELEGRAM MINI APP</div>
-      {loadState === 'loading' && <div className="state-card"><span className="loader-orb">✦</span><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
-      {loadState === 'locked' && <div className="state-card locked-state"><span className="loader-orb">✦</span><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
+      {loadState === 'loading' && <div className="state-card"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
+      {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
       {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
       {loadState === 'ready' && <>
@@ -769,7 +769,7 @@ export default function App() {
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
           {communityError && <p className="game-error">{communityError}</p>}
-          {publicProfileLoading && <div className="profile-loading-card"><span className="loader-orb">✦</span><b>Открываем профиль…</b></div>}
+          {publicProfileLoading && <div className="profile-loading-card"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Открываем профиль…</b></div>}
           {publicProfile ? <div className="public-profile-backdrop" role="presentation" onClick={()=>setPublicProfile(null)}><section className="public-profile-card" role="dialog" aria-modal="true" aria-label="Профиль участника" onClick={e=>e.stopPropagation()}>
             <div className="public-profile-topline"><span>УЧАСТНИК TOKYONIX PROJECT</span><button type="button" aria-label="Закрыть профиль" onClick={()=>setPublicProfile(null)}>×</button></div>
             <div className="public-profile-identity"><div className="public-profile-avatar">{publicProfile.player?.avatar?<img src={publicProfile.player.avatar} alt="" loading="lazy"/>:'✦'}</div><div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID участника · {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Участник')}</span></div><div className="public-profile-level">LVL <b>{publicProfile.player?.level||1}</b></div></div>
