@@ -2203,11 +2203,23 @@ async def case_open(request: Request):
                             selected_key = key
                             break
                     reward_pool = available[selected_key]
-            total_weight = sum(max(1,int(r["drop_weight"] or 1)) for r in reward_pool)
+            # Rarity modifies the per-item weight inside the selected tier.
+            # A higher real in-game rarity gets a smaller chance; owner-set drop_weight
+            # remains an additional balancing multiplier for individual skins.
+            rarity_factors = {
+                "rare": 1000, "uncommon": 1500, "common": 2000,
+                "epic": 500, "legendary": 200, "arcane": 50, "nameless": 5,
+                "редкий": 1000, "необычный": 1500, "обычный": 2000,
+                "эпический": 500, "легендарный": 200, "тайный": 50, "безымянный": 5,
+            }
+            def weighted_item_value(item):
+                rarity_key = str(item["rarity"] or "").casefold()
+                return max(1,int(item["drop_weight"] or 1)) * rarity_factors.get(rarity_key, 100)
+            total_weight = sum(weighted_item_value(r) for r in reward_pool)
             item_roll = secrets.randbelow(total_weight)
             reward = reward_pool[-1]
             for candidate in reward_pool:
-                item_roll -= max(1,int(candidate["drop_weight"] or 1))
+                item_roll -= weighted_item_value(candidate)
                 if item_roll < 0:
                     reward = candidate
                     break
