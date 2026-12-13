@@ -346,7 +346,7 @@ export default function App() {
     const initData=getTelegramInitData();if(!initData)return;
     setCaseError('');
     try{
-      const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData);
+      const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
       const cases=data.cases||[];setCaseList(cases);
       const selected=cases.find((item:any)=>item.id===selectedCase)||cases[0];
       setCaseContents(selected?.contents||[]);setCaseRecent(data.recent||[]);
@@ -358,7 +358,7 @@ export default function App() {
     setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
-      const result=await postApi<Record<string,any>>('/api/cases/open',initData,{case_id:selectedCase,requestId});
+      const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
       const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
       const reel=Array.from({length:27},(_,index)=>pool.length?pool[index%pool.length]:result.item).concat([result.item]);
       reel[27]=result.item;
