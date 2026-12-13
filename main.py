@@ -398,7 +398,7 @@ async def require_admin(request: Request):
 
 async def require_owner(request: Request):
     body, telegram_id = await authenticated_user(request)
-    if str(telegram_id) != OWNER_TELEGRAM_ID and str(telegram_id) != ADMIN_TELEGRAM_ID:
+    if str(telegram_id) != OWNER_TELEGRAM_ID:
         raise HTTPException(403, "Управлять правами администраторов может только владелец")
     return body, telegram_id
 
@@ -1362,7 +1362,7 @@ async def claim_progress_reward(request: Request):
 @app.post("/api/admin/check")
 async def admin_check(request: Request):
     _, admin_id = await require_admin(request)
-    return {"authorized": True, "admin_id": admin_id, "owner": str(admin_id) in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}}
+    return {"authorized": True, "admin_id": admin_id, "owner": str(admin_id) == OWNER_TELEGRAM_ID}
 
 
 @app.post("/api/admin/overview")
