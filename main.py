@@ -36,7 +36,7 @@ WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DB_PATH = os.getenv("DB_PATH", "/var/data/tokyonix.db")
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
-OWNER_TELEGRAM_ID = "9050682855"
+OWNER_TELEGRAM_ID = os.getenv("OWNER_TELEGRAM_ID", "9050682855").strip()
 MIN_BET = 10
 MAX_BET = 1_000_000_000
 
@@ -222,6 +222,10 @@ async def init_db():
             status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS global_chat_messages (
             id BIGSERIAL PRIMARY KEY, telegram_id BIGINT NOT NULL, message TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS chat_mutes (
+            telegram_id BIGINT PRIMARY KEY, muted_by BIGINT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+            muted_until TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("CREATE INDEX IF NOT EXISTS auction_active_idx ON auction_listings(status,ends_at)")
         await db.execute("CREATE INDEX IF NOT EXISTS global_chat_recent_idx ON global_chat_messages(id DESC)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
@@ -291,6 +295,57 @@ async def init_db():
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT 'Префикс · Администратор','Служебный префикс администратора TOKYONIX CASINO. Выдаётся только владельцем.',0,0,'Эксклюзивный',FALSE,'prefix','[ADMIN]',FALSE,FALSE
             WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Администратор')""")
+        await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
+            SELECT 'Префикс · Разработчик','Постоянный служебный статус создателя TOKYONIX CASINO.',0,0,'Уникальный',FALSE,'prefix','[DEVELOPER]',FALSE,FALSE
+            WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Разработчик')""")
+        await db.execute("UPDATE market_items SET item_type='nickname_color' WHERE item_type='nickname_effect'")
+        await db.execute("""INSERT INTO player_inventory(telegram_id,item_id)
+            SELECT au.telegram_id,mi.id FROM admin_users au CROSS JOIN market_items mi
+            WHERE mi.name='Префикс · Администратор' ON CONFLICT DO NOTHING""")
+        await db.execute("""UPDATE players p SET profile_prefix_item_id=mi.id
+            FROM market_items mi JOIN admin_users au ON au.telegram_id=p.telegram_id
+            WHERE mi.name='Префикс · Администратор' AND p.profile_prefix_item_id IS NULL""")
+        await db.execute("UPDATE market_items SET enabled=FALSE WHERE item_type IN ('avatar','decoration')")
+        await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
+            SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
+            FROM (VALUES
+                ('Рамка · Аметистовый ореол','Глубокая фиолетовая рамка с мягким свечением.','145000','Редкий','frame','#a65cff'),
+                ('Рамка · Изумрудный контур','Изумрудная окантовка профиля.','185000','Эпический','frame','#42e6a4'),
+                ('Рамка · Рубиновый контур','Насыщенная рубиновая рамка.','210000','Эпический','frame','#ff496c'),
+                ('Рамка · Лунное серебро','Холодное серебряное сияние.','260000','Эпический','frame','#d8e6ff'),
+                ('Рамка · Королевское золото','Золотая рамка высокого статуса.','390000','Легендарный','frame','#f5c85b'),
+                ('Рамка · Космическая пыль','Космический фиолетово-синий оттенок.','450000','Легендарный','frame','#8e8bff'),
+                ('Рамка · Северное сияние','Переливы северного сияния.','520000','Легендарный','frame','#65f0d0'),
+                ('Рамка · Чёрный бриллиант','Почти чёрная рамка с холодным блеском.','680000','Мифический','frame','#9da7c5'),
+                ('Рамка · Императорская','Редкая императорская отделка профиля.','950000','Мифический','frame','#ffcf70'),
+                ('Цвет ника · Лазурь','Чистый лазурный цвет текста ника.','45000','Обычный','nickname_color','#58d9ff'),
+                ('Цвет ника · Мята','Свежий мятный оттенок.','45000','Обычный','nickname_color','#62efbd'),
+                ('Цвет ника · Лаванда','Мягкий лавандовый цвет.','55000','Необычный','nickname_color','#bd9aff'),
+                ('Цвет ника · Рубин','Глубокий рубиновый оттенок.','75000','Редкий','nickname_color','#ff5577'),
+                ('Цвет ника · Янтарь','Тёплый янтарный цвет.','75000','Редкий','nickname_color','#ffb347'),
+                ('Эффект ника · Золото','Градиентный золотой эффект текста.','180000','Эпический','nickname_color','gold'),
+                ('Эффект ника · Пламя','Огненный градиент ника.','240000','Легендарный','nickname_color','fire'),
+                ('Эффект ника · Лёд','Ледяной градиент ника.','240000','Легендарный','nickname_color','ice'),
+                ('Эффект ника · Неон','Яркий неоновый градиент.','290000','Легендарный','nickname_color','neon'),
+                ('Эффект ника · Радуга','Многоцветный переливающийся эффект.','420000','Мифический','nickname_color','rainbow'),
+                ('Предмет · Слиток TOKYONIX','Коллекционный золотой слиток.','95000','Необычный','collectible','🪙'),
+                ('Предмет · Кристалл удачи','Кристалл, символизирующий удачу.','125000','Редкий','collectible','💎'),
+                ('Предмет · Руна фортуны','Редкая руна казино.','165000','Редкий','collectible','ᛟ'),
+                ('Предмет · Карта джокера','Коллекционная карта джокера.','185000','Эпический','collectible','🃏'),
+                ('Предмет · Королевский кубок','Трофей за крупные победы.','240000','Эпический','collectible','🏆'),
+                ('Предмет · Звезда удачи','Сияющая коллекционная звезда.','275000','Эпический','collectible','🌟'),
+                ('Предмет · Драгоценный рубин','Редкий красный самоцвет.','320000','Легендарный','collectible','🔴'),
+                ('Предмет · Лунный артефакт','Артефакт с загадочной историей.','390000','Легендарный','collectible','🌙'),
+                ('Предмет · Золотая маска','Коллекционная маска победителя.','450000','Легендарный','collectible','🎭'),
+                ('Предмет · Печать императора','Знак высшего игрового статуса.','650000','Мифический','collectible','🔱'),
+                ('Предмет · Сердце казино','Редкий символ TOKYONIX.','780000','Мифический','collectible','❤️‍🔥'),
+                ('Префикс · Стратег','Префикс для расчётливых игроков.','850000','Эпический','prefix','[STRATEGIST]'),
+                ('Префикс · Хищник','Для игроков, которые идут за победой.','1600000','Эпический','prefix','[PREDATOR]'),
+                ('Префикс · Феникс','Символ возвращения после поражения.','3200000','Легендарный','prefix','[PHOENIX]'),
+                ('Префикс · Аристократ','Статус сдержанной роскоши.','8500000','Легендарный','prefix','[NOBLE]'),
+                ('Префикс · Мастер','Для настоящих мастеров игры.','25000000','Мифический','prefix','[MASTER]')
+            ) AS v(name,description,price_gold,rarity,item_type,effect_value)
+            WHERE NOT EXISTS(SELECT 1 FROM market_items m WHERE m.name=v.name)""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -1099,6 +1154,11 @@ async def profile_stats(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
+        if str(telegram_id) == OWNER_TELEGRAM_ID:
+            developer_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1")
+            if developer_prefix_id:
+                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,developer_prefix_id)
+                await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",developer_prefix_id,telegram_id)
         player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at, mi.effect_value AS prefix_value,mi.description AS prefix_description, deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id) WHERE p.telegram_id=$1""", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
@@ -1371,7 +1431,7 @@ async def admin_check(request: Request):
 
 @app.post("/api/admin/overview")
 async def admin_overview(request: Request):
-    _, admin_id = await require_admin(request)
+    _, admin_id = await require_owner(request)
     async with pool.acquire() as db:
         players = await db.fetchrow("""SELECT COUNT(*) AS total,
             COUNT(*) FILTER (WHERE last_seen > NOW() - INTERVAL '15 minutes') AS active,
@@ -1416,7 +1476,7 @@ async def admin_players(request: Request):
 
 @app.post("/api/admin/player/update")
 async def admin_update_player(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     try: target_id = int(body.get("target_id",0))
     except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
     if target_id <= 0:
@@ -1464,7 +1524,7 @@ async def admin_update_player(request: Request):
 
 @app.post("/api/admin/player/inventory")
 async def admin_player_inventory(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     try:
         target_id = int(body.get("target_id", 0))
     except (TypeError, ValueError):
@@ -1495,7 +1555,7 @@ async def admin_player_inventory(request: Request):
 
 @app.post("/api/admin/player/inventory/manage")
 async def admin_manage_player_inventory(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     try:
         target_id=int(body.get("target_id",0))
         item_id=int(body.get("item_id",0) or 0)
@@ -1605,7 +1665,7 @@ async def admin_player_warning(request: Request):
 
 @app.post("/api/admin/player/transactions")
 async def admin_player_transactions(request: Request):
-    body, _ = await require_admin(request)
+    body, _ = await require_owner(request)
     try:
         target_id = int(body.get("target_id", 0))
     except (TypeError, ValueError):
@@ -1620,7 +1680,7 @@ async def admin_player_transactions(request: Request):
 
 @app.post("/api/admin/settings")
 async def admin_settings(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     if body.get("save"):
         allowed={"daily_reward":(0,10**18),"min_bet":(1,10**18),"max_bet":(1,10**18),"stars_rate":(1,10**12)}
         values=body.get("values",{})
@@ -1645,7 +1705,7 @@ async def admin_settings(request: Request):
 
 @app.post("/api/admin/games")
 async def admin_games(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     keys={"slots":"game_slots_enabled","roulette":"game_roulette_enabled","blackjack":"game_blackjack_enabled","dice":"game_dice_enabled","coin":"game_coin_enabled","crash":"game_crash_enabled"}
     if body.get("save"):
         game=str(body.get("game",""))
@@ -1787,7 +1847,7 @@ async def inventory_equip(request: Request):
 
 @app.post("/api/admin/market")
 async def admin_market(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     action=str(body.get("action","list"))
     async with pool.acquire() as db:
         if action=="delete":
@@ -1834,7 +1894,7 @@ async def admin_market(request: Request):
 
 @app.post("/api/admin/broadcast")
 async def admin_broadcast(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     message_text = str(body.get("message", "")).strip()
     if not message_text or len(message_text) > 3500:
         raise HTTPException(400, "Сообщение должно содержать от 1 до 3500 символов")
@@ -1858,7 +1918,7 @@ async def admin_broadcast(request: Request):
 
 @app.post("/api/admin/audit")
 async def admin_audit(request: Request):
-    _, admin_id = await require_admin(request)
+    _, admin_id = await require_owner(request)
     async with pool.acquire() as db:
         rows=await db.fetch("SELECT action,target_id,details,created_at FROM admin_actions ORDER BY id DESC LIMIT 100")
     return {"actions":[{"action":r["action"],"target_id":r["target_id"],"details":r["details"],"created_at":r["created_at"].isoformat()} for r in rows]}
@@ -1915,7 +1975,7 @@ async def delete_account(request: Request):
 
 @app.post("/api/admin/deleted-accounts")
 async def admin_deleted_accounts(request: Request):
-    _, admin_id = await require_admin(request)
+    _, admin_id = await require_owner(request)
     async with pool.acquire() as db:
         rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,deleted_at
             FROM players WHERE is_deleted=TRUE ORDER BY deleted_at DESC LIMIT 100""")
@@ -1925,7 +1985,7 @@ async def admin_deleted_accounts(request: Request):
 
 @app.post("/api/admin/account/restore")
 async def admin_restore_account(request: Request):
-    body, admin_id = await require_admin(request)
+    body, admin_id = await require_owner(request)
     try: target_id=int(body.get("telegram_id",0))
     except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
     async with pool.acquire() as db:
@@ -2086,7 +2146,7 @@ async def redeem_promo(request: Request):
 
 @app.post("/api/admin/promos")
 async def admin_promos(request: Request):
-    body, admin_id=await require_admin(request)
+    body, admin_id=await require_owner(request)
     action=str(body.get("action","list"))
     async with pool.acquire() as db:
         if action=="save":
