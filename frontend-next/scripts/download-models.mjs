@@ -27,6 +27,11 @@ const assets = [
     required: true,
   },
   {
+    name: 'slot-machine-vinish.glb',
+    url: 'https://vinish-models.pages.dev/casino/slot-machine.glb',
+    required: false,
+  },
+  {
     name: 'roulette-wheel.glb',
     url: 'https://vinish-models.pages.dev/casino/roulette-wheel.glb',
     required: false,
@@ -78,7 +83,7 @@ await writeFile(
     'White Six-Sided Die and Arcade Slot Machine: CC0 1.0, no attribution required.',
     'Retro Cartoon Rocket: CC0 1.0, no attribution required.',
     'Spinning coin: 3DAssets.dev, CC0 1.0, no attribution required.',
-    'Roulette Wheel, Blackjack Table and Card Shoe models (when available): vinish.dev, CC BY 4.0.',
+    'Slot Machine, Roulette Wheel, Blackjack Table and Card Shoe models (when available): vinish.dev, CC BY 4.0.',
     'The vinish.dev models may be modified for this project; credit is retained here.',
     '',
   ].join('\n'),
