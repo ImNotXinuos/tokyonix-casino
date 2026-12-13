@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Профиль', 'Настройки'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
@@ -554,6 +554,7 @@ export default function App() {
         </>}
 
         {screen === 'Игроки' && <>
+          <div className="community-tabs"><button className="active" onClick={()=>setScreen('Игроки')}>Игроки</button><button onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs">{([['gold','GOLD'],['biggest_win','Выигрыш'],['wins','Победы'],['games','Игры']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
           {communityError && <p className="game-error">{communityError}</p>}
@@ -565,6 +566,7 @@ export default function App() {
           </div> : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':''}</strong></button>)}</div>}
         </>}
         {screen === 'Чат' && <>
+          <div className="community-tabs"><button onClick={()=>setScreen('Игроки')}>Игроки</button><button className="active" onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
           <p className="lead">Глобальный чат TOKYONIX. Сообщения и ограничения синхронизируются с сервером.</p>
           {communityError && <p className="game-error">{communityError}</p>}
           {chatMuted && <div className="notice">Тебе временно запрещено отправлять сообщения. Ограничение действует до {formatDate(chatMuted)}.</div>}
@@ -725,7 +727,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => setScreen(item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
