@@ -1,0 +1,102 @@
+[
+  {
+    "id": "abyss",
+    "name": "Abyss",
+    "image": "/static/next-engine/cases/abyss.webp"
+  },
+  {
+    "id": "frost",
+    "name": "Frost",
+    "image": "/static/next-engine/cases/frost.webp"
+  },
+  {
+    "id": "phantom",
+    "name": "Phantom",
+    "image": "/static/next-engine/cases/phantom.webp"
+  },
+  {
+    "id": "blaze",
+    "name": "Blaze",
+    "image": "/static/next-engine/cases/blaze.webp"
+  },
+  {
+    "id": "nebula",
+    "name": "Nebula",
+    "image": "/static/next-engine/cases/nebula.webp"
+  },
+  {
+    "id": "blood",
+    "name": "Blood",
+    "image": "/static/next-engine/cases/blood.webp"
+  },
+  {
+    "id": "blizzard",
+    "name": "Blizzard",
+    "image": "/static/next-engine/cases/blizzard.webp"
+  },
+  {
+    "id": "relic",
+    "name": "Relic",
+    "image": "/static/next-engine/cases/relic.webp"
+  },
+  {
+    "id": "apex",
+    "name": "Apex",
+    "image": "/static/next-engine/cases/apex.webp"
+  },
+  {
+    "id": "ronin",
+    "name": "Ronin",
+    "image": "/static/next-engine/cases/ronin.webp"
+  },
+  {
+    "id": "pharaoh",
+    "name": "Pharaoh",
+    "image": "/static/next-engine/cases/pharaoh.webp"
+  },
+  {
+    "id": "cosmic",
+    "name": "Cosmic",
+    "image": "/static/next-engine/cases/cosmic.webp"
+  },
+  {
+    "id": "carbon",
+    "name": "Carbon",
+    "image": "/static/next-engine/cases/carbon.webp"
+  },
+  {
+    "id": "anubis",
+    "name": "Anubis",
+    "image": "/static/next-engine/cases/anubis.webp"
+  },
+  {
+    "id": "shadow",
+    "name": "Shadow",
+    "image": "/static/next-engine/cases/shadow.webp"
+  },
+  {
+    "id": "leviathan",
+    "name": "Leviathan",
+    "image": "/static/next-engine/cases/leviathan.webp"
+  },
+  {
+    "id": "cyber",
+    "name": "Cyber",
+    "image": "/static/next-engine/cases/cyber.webp"
+  },
+  {
+    "id": "reactor",
+    "name": "Reactor",
+    "image": "/static/next-engine/cases/reactor.webp"
+  },
+  {
+    "id": "venom",
+    "name": "Venom",
+    "image": "/static/next-engine/cases/venom.webp"
+  },
+  {
+    "id": "golden",
+    "name": "Golden",
+    "image": "/static/next-engine/cases/golden.webp"
+  }
+]
