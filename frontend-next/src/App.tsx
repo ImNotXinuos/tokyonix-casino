@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Настройки', 'Аккаунт'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
@@ -24,6 +24,7 @@ const RADIO_GENRES = [
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
+  const [settingsTab, setSettingsTab] = useState<'general'|'account'>('general');
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
@@ -158,7 +159,7 @@ export default function App() {
     setRadioLoading(false);
   },[radioGenre]);
 
-  useEffect(()=>{if(screen==='Настройки' && loadState==='ready')void loadRadioStations();},[screen,loadState,radioGenre,loadRadioStations]);
+  useEffect(()=>{if(screen==='Настройки' && settingsTab==='general' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
   const refreshActivity = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setActivityBusy(true); setActivityError('');
@@ -166,7 +167,7 @@ export default function App() {
     catch(err) { setActivityError(err instanceof Error?err.message:'Не удалось загрузить историю активности.'); }
     finally { setActivityBusy(false); }
   },[activityCategory]);
-  useEffect(()=>{if(screen==='Аккаунт' && loadState==='ready')void refreshActivity();},[screen,loadState,refreshActivity]);
+  useEffect(()=>{if(screen==='Настройки' && settingsTab==='account' && loadState==='ready')void refreshActivity();},[screen,settingsTab,loadState,refreshActivity]);
   const deleteAccount = async () => {
     if(deleteBusy || isOwner)return;
     const confirmed=window.confirm('Удалить аккаунт TOKYONIX PROJECT? Профиль будет деактивирован, а для восстановления понадобится обратиться к владельцу проекта. Это действие нельзя отменить самостоятельно.');
@@ -452,7 +453,7 @@ export default function App() {
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
           <div className="section-title"><span>Твой аккаунт</span><small>SERVER CONNECTED</small></div>
           <div className="quick-grid">
-            <button className="quick-card" onClick={() => setScreen('Аккаунт')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
+            <button className="quick-card" onClick={() => {setSettingsTab('account');setScreen('Настройки');}}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
             <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
             <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
           </div>
@@ -529,6 +530,8 @@ export default function App() {
           </div>}
         </>}
         {screen === 'Настройки' && <>
+          <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Основные настройки</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
+          {settingsTab==='general' && <>
           <p className="lead">Выбирай сезон оформления и настраивай визуальные эффекты NEXT. Выбор сохраняется на этом устройстве.</p>
           <div className="section-title"><span>Сезон оформления</span><small>MANUAL THEME</small></div>
           <div className="theme-grid">
@@ -555,8 +558,8 @@ export default function App() {
           </div>
           <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
-        </>}
-        {screen === 'Аккаунт' && player && <>
+          </>}
+          {settingsTab==='account' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
@@ -585,6 +588,7 @@ export default function App() {
           {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
           <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
           {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
+          </>}
         </>}
 
         {screen === 'Игры' && <>
