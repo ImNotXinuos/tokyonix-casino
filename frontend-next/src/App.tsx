@@ -77,7 +77,6 @@ export default function App() {
   const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
   const [crashState, setCrashState] = useState<Record<string,any>|null>(null);
   const crashAnchor = useRef(0);
-  const [marketTab, setMarketTab] = useState<'market' | 'inventory'>('market');
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>([]);
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>([]);
   const [marketBusy, setMarketBusy] = useState(false);
