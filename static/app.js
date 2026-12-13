@@ -899,6 +899,7 @@ function initLightScrollEffects(){
     overlay.style.setProperty("--motion-trail-opacity","0");
     overlay.style.setProperty("--motion-trail-opacity-secondary","0");
     overlay.style.setProperty("--motion-trail-shift","0px");
+    overlay.style.setProperty("--motion-trail-shift-secondary","0px");
     active=false;
   };
   const onScroll=(event)=>{
@@ -925,7 +926,9 @@ function initLightScrollEffects(){
       body.classList.toggle("scroll-motion-up",delta<0);
       overlay.style.setProperty("--motion-trail-opacity",(0.34+strength*.48).toFixed(2));
       overlay.style.setProperty("--motion-trail-opacity-secondary",(0.22+strength*.36).toFixed(2));
-      overlay.style.setProperty("--motion-trail-shift",((delta>0?1:-1)*(10+strength*28)).toFixed(1)+"px");
+      const shift=((delta>0?1:-1)*(10+strength*28));
+      overlay.style.setProperty("--motion-trail-shift",shift.toFixed(1)+"px");
+      overlay.style.setProperty("--motion-trail-shift-secondary",(shift*-.55).toFixed(1)+"px");
       if(idleTimer)clearTimeout(idleTimer);
       idleTimer=window.setTimeout(()=>{
         idleTimer=0;
@@ -933,6 +936,7 @@ function initLightScrollEffects(){
         overlay.style.setProperty("--motion-trail-opacity","0");
         overlay.style.setProperty("--motion-trail-opacity-secondary","0");
         overlay.style.setProperty("--motion-trail-shift","0px");
+        overlay.style.setProperty("--motion-trail-shift-secondary","0px");
         fadeTimer=window.setTimeout(()=>{
           fadeTimer=0;
           body.classList.remove("scroll-motion-active","scroll-motion-up","scroll-motion-down");
