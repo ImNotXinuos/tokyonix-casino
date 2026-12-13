@@ -2089,9 +2089,9 @@ async def admin_games(request: Request):
 
 CASE_DEFINITIONS = {
     # knife_weight is measured in basis points: 100 = 1.00%, 150 = 1.50%, 180 = 1.80%.
-    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5258,"Epic":2976,"Legendary":1488,"Arcane":198}},
-    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5236,"Epic":2964,"Legendary":1482,"Arcane":198}},
-    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5205,"Epic":2946,"Legendary":1473,"Arcane":196}},
+    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1}},
+    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1}},
+    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1}},
 }
 CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
 
@@ -2182,6 +2182,7 @@ async def case_open(request: Request):
                     "epic": {"epic", "эпический", "эпическая", "эпическое"},
                     "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
                     "arcane": {"arcane", "тайный", "тайная", "тайное"},
+                    "nameless": {"nameless", "безымянный", "безымянная", "безымянное"},
                 }
                 wanted = rarity_aliases.get(str(selected_rarity).casefold(), {str(selected_rarity).casefold()})
                 reward_pool = [r for r in non_knife_rows if str(r["rarity"]).casefold() in wanted]
@@ -2210,7 +2211,7 @@ async def case_open(request: Request):
                 "rare": 1000, "uncommon": 1500, "common": 2000,
                 "epic": 500, "legendary": 200, "arcane": 50, "nameless": 5,
                 "редкий": 1000, "необычный": 1500, "обычный": 2000,
-                "эпический": 500, "легендарный": 200, "тайный": 50, "безымянный": 5,
+                "эпический": 500, "легендарный": 200, "тайный": 50, "тайная": 50, "тайное": 50, "безымянный": 5, "безымянная": 5, "безымянное": 5,
             }
             def weighted_item_value(item):
                 rarity_key = str(item["rarity"] or "").casefold()
