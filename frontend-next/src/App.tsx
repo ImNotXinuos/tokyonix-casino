@@ -722,9 +722,10 @@ export default function App() {
           <div className="notice"><b>Покупки настоящие.</b> При нажатии деньги списываются на сервере, предмет добавляется в твой общий инвентарь, а VIP-скидка учитывается backend-ом.</div>
         </>}
 
-        <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => setScreen(item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>
+
       </>}
     </section>
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => setScreen(item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
