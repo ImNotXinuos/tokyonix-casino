@@ -297,10 +297,10 @@ async def init_db():
             ) AS v(name,description,price_gold,rarity,item_type,effect_value)
             WHERE NOT EXISTS (SELECT 1 FROM market_items m WHERE m.name=v.name)""")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
-            SELECT 'Префикс · Администратор','Служебный префикс администратора TOKYONIX CASINO. Выдаётся только владельцем.',0,0,'Эксклюзивный',FALSE,'prefix','[ADMIN]',FALSE,FALSE
+            SELECT 'Префикс · Администратор','Служебный префикс администратора TOKYONIX PROJECT. Выдаётся только владельцем.',0,0,'Эксклюзивный',FALSE,'prefix','[ADMIN]',FALSE,FALSE
             WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Администратор')""")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
-            SELECT 'Префикс · Разработчик','Постоянный служебный статус создателя TOKYONIX CASINO.',0,0,'Уникальный',FALSE,'prefix','[DEVELOPER]',FALSE,FALSE
+            SELECT 'Префикс · Разработчик','Постоянный служебный статус создателя TOKYONIX PROJECT.',0,0,'Уникальный',FALSE,'prefix','[DEVELOPER]',FALSE,FALSE
             WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Разработчик')""")
         await db.execute("UPDATE market_items SET item_type='prefix',effect_value='[ADMIN]',enabled=FALSE,tradable=FALSE,auctionable=FALSE WHERE name='Префикс · Администратор'")
         await db.execute("UPDATE market_items SET item_type='prefix',effect_value='[DEVELOPER]',enabled=FALSE,tradable=FALSE,auctionable=FALSE WHERE name='Префикс · Разработчик'")
@@ -615,10 +615,10 @@ async def admin_log_forwarder():
 @dp.message(CommandStart())
 async def start_handler(message: Message):
     if not WEBAPP_URL:
-        await message.answer("🎰 <b>TOKYONIX CASINO</b>\n\nMini App пока настраивается. Владелец должен добавить WEBAPP_URL в переменные окружения.")
+        await message.answer("🎰 <b>TOKYONIX PROJECT</b>\n\nMini App пока настраивается. Владелец должен добавить WEBAPP_URL в переменные окружения.")
         return
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🎰 Открыть TOKYONIX", web_app=WebAppInfo(url=WEBAPP_URL))]])
-    await message.answer("🎰 <b>Добро пожаловать в TOKYONIX CASINO!</b>\n\nТвоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.", reply_markup=keyboard)
+    await message.answer("🎰 <b>Добро пожаловать в TOKYONIX PROJECT!</b>\n\nТвоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.", reply_markup=keyboard)
 
 
 @asynccontextmanager
@@ -655,7 +655,7 @@ async def lifespan(app: FastAPI):
             await pool.close()
 
 
-app = FastAPI(title="TOKYONIX CASINO", lifespan=lifespan)
+app = FastAPI(title="TOKYONIX PROJECT", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
@@ -667,7 +667,7 @@ async def home():
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
-    return {"status": "ok", "app": "TOKYONIX CASINO", "database": "postgresql" if pool else "disconnected"}
+    return {"status": "ok", "app": "TOKYONIX PROJECT", "database": "postgresql" if pool else "disconnected"}
 
 
 
@@ -1319,7 +1319,7 @@ async def profile_stats(request: Request):
                     await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",admin_prefix_id,telegram_id)
         player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at,
             CASE WHEN p.telegram_id::text=$2 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description,
+            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description,
             deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
             FROM players p LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
@@ -1357,7 +1357,7 @@ async def public_player_profile(request: Request):
     async with pool.acquire() as db:
         player = await db.fetchrow("""SELECT p.player_id,p.username,p.first_name,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at,
             CASE WHEN p.telegram_id::text=$2 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description,
+            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description,
             deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
             FROM players p LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
@@ -1430,7 +1430,7 @@ async def leaderboard(request: Request):
             wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
         rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,r.gold_balance,r.biggest_win,r.wins,r.games_played,
             CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description
+            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
@@ -2496,7 +2496,7 @@ async def daily_showcase(request: Request):
             GROUP BY telegram_id HAVING COUNT(*)>0
         ) SELECT p.player_id,p.first_name,p.username,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,d.net,
           CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
-          CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description
+          CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
           FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
           LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
           LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
@@ -2660,7 +2660,7 @@ async def global_chat(request: Request):
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
         rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
             CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description
+            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
             FROM global_chat_messages c JOIN players p ON p.telegram_id=c.telegram_id
             LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
@@ -2673,4 +2673,4 @@ async def global_chat(request: Request):
 
 @app.get("/api/config")
 async def config():
-    return {"name": "TOKYONIX CASINO", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin", "crash"]}
+    return {"name": "TOKYONIX PROJECT", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin", "crash"]}
