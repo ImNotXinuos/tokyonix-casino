@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Профиль', 'Рынок'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Профиль', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка' | 'Настройки';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
@@ -26,6 +26,28 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
   const [blur, setBlur] = useState(true);
   const [particles, setParticles] = useState(true);
+  const [uiSounds, setUiSounds] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-ui-sounds') !== '0'; } catch { return true; } });
+  const soundContextRef = useRef<AudioContext | null>(null);
+  const playUiSound = useCallback(() => {
+    if (!uiSounds) return;
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = soundContextRef.current || (soundContextRef.current = new AudioContextClass());
+      if (context.state === 'suspended') void context.resume();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const now = context.currentTime;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(560, now);
+      oscillator.frequency.exponentialRampToValueAtTime(760, now + 0.045);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      oscillator.connect(gain); gain.connect(context.destination);
+      oscillator.start(now); oscillator.stop(now + 0.07);
+    } catch { /* Audio may be unavailable in the Telegram WebView. */ }
+  }, [uiSounds]);
+  useEffect(() => { try { localStorage.setItem('tokyonix-next-ui-sounds', uiSounds ? '1' : '0'); } catch { /* storage may be unavailable */ } }, [uiSounds]);
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return (localStorage.getItem('tokyonix-next-theme') as ThemeKey) || 'default'; } catch { return 'default'; } });
   const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
@@ -512,6 +534,8 @@ export default function App() {
           <div className="theme-grid">
             {([['default','Классическая','Тёмная базовая тема','◈'],['winter','Зима','Холодные ледяные оттенки','❄'],['spring','Весна','Свежие зелёные акценты','❀'],['summer','Лето','Тёплые яркие цвета','☀'],['autumn','Осень','Тёплые медные оттенки','🍂']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
           </div>
+          <div className="section-title"><span>Звуки</span><small>AUDIO SETTINGS</small></div>
+          <div className="setting-row"><div><b>Звуки интерфейса</b><small>Короткий звук при переключении разделов. Настройка сохраняется на устройстве.</small></div><button className={uiSounds?'setting-toggle on':'setting-toggle'} onClick={()=>setUiSounds(v=>!v)}>{uiSounds?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>Производительность и эффекты</span><small>DEVICE SETTINGS</small></div>
           <div className="setting-row"><div><b>Motion Blur</b><small>Лёгкий направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
           <div className="setting-row"><div><b>GPU-сцена</b><small>Фоновая Pixi-анимация</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
@@ -607,7 +631,7 @@ export default function App() {
         </>}
 
         <div className="section-title"><span>Разделы TOKYONIX</span><small>НАВИГАЦИЯ</small></div>
-        <nav className="bottom-nav">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => setScreen(item)}>{item}</button>)}</nav>
+        <nav className="bottom-nav">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => { playUiSound(); setScreen(item); }}>{item === 'Настройки' ? '⚙ Настройки' : item}</button>)}</nav>
         <div className="notice"><b>Перенос выполняется поэтапно.</b> Старый клиент остаётся доступен через /start. Новый интерфейс использует реальные данные аккаунта, а не демонстрационный баланс.</div>
       </>}
     </section>
