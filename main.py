@@ -1694,7 +1694,7 @@ async def admin_player_warning(request: Request):
     except (TypeError,ValueError): raise HTTPException(400,"Некорректный Telegram ID")
     if target_id<=0 or target_id==admin_id: raise HTTPException(400,"Нельзя выдать предупреждение этому аккаунту")
     async with pool.acquire() as db:
-        is_target_admin = bool(await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",target_id)) or (bool(ADMIN_TELEGRAM_ID) and str(target_id)==ADMIN_TELEGRAM_ID)
+        is_target_admin = bool(await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)",target_id)) or (bool(ADMIN_TELEGRAM_ID) and str(target_id)==ADMIN_TELEGRAM_ID)
         if target_id == int(OWNER_TELEGRAM_ID) or (is_target_admin and admin_id != int(OWNER_TELEGRAM_ID)):
             raise HTTPException(403,"Нельзя выдать предупреждение владельцу или администратору")
         if target_id == admin_id:
@@ -1729,7 +1729,7 @@ async def admin_player_moderation_ban(request: Request):
     if hours < 0 or hours > 87600:
         raise HTTPException(400, "Срок должен быть от 0 до 87600 часов")
     async with pool.acquire() as db:
-        target_admin = bool(await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)", target_id)) or (bool(ADMIN_TELEGRAM_ID) and str(target_id)==ADMIN_TELEGRAM_ID)
+        target_admin = bool(await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)", target_id)) or (bool(ADMIN_TELEGRAM_ID) and str(target_id)==ADMIN_TELEGRAM_ID)
         if target_admin and admin_id != int(OWNER_TELEGRAM_ID):
             raise HTTPException(403, "Администратор не может блокировать другого администратора")
         exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
