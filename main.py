@@ -671,7 +671,16 @@ async def home():
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
-    return {"status": "ok", "app": "TOKYONIX PROJECT", "database": "postgresql" if pool else "disconnected"}
+    database = "disconnected"
+    if pool:
+        try:
+            # Touch PostgreSQL so the external uptime monitor also keeps Neon warm.
+            await pool.fetchval("SELECT 1")
+            database = "connected"
+        except Exception:
+            database = "unavailable"
+            raise HTTPException(503, "Database unavailable")
+    return {"status": "ok", "app": "TOKYONIX PROJECT", "database": database}
 
 @app.post("/api/app-status")
 async def app_status(request: Request):
@@ -1297,25 +1306,33 @@ async def claim_daily_reward(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
         async with db.transaction():
-            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            # Read player, VIP, reward setting and today's claim in one round trip.
+            player = await db.fetchrow("""SELECT p.gold,p.xp,p.level,p.is_vip,
+                    (NOW() AT TIME ZONE 'UTC')::date AS claim_date,
+                    (SELECT amount FROM daily_claims d
+                     WHERE d.telegram_id=p.telegram_id
+                       AND d.claim_date=(NOW() AT TIME ZONE 'UTC')::date) AS claimed_amount,
+                    (SELECT value FROM runtime_settings WHERE key='daily_reward') AS configured_reward
+                FROM players p WHERE p.telegram_id=$1 FOR UPDATE OF p""", telegram_id)
             if not player:
                 raise HTTPException(401, "Сначала открой профиль заново")
-            today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
-            existing = await db.fetchrow("SELECT amount FROM daily_claims WHERE telegram_id=$1 AND claim_date=$2", telegram_id, today)
-            if existing:
-                return {"claimed": False, "amount": gold_to_int(existing["amount"]), "balance": str(gold_to_int(player["gold"])), "message": "Ежедневная награда уже получена сегодня"}
-            amount = int(await runtime_setting("daily_reward", str(DAILY_REWARD)))
-            is_vip = bool(await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id))
+            if player["claimed_amount"] is not None:
+                return {"claimed": False, "amount": gold_to_int(player["claimed_amount"]),
+                    "balance": str(gold_to_int(player["gold"])),
+                    "message": "Ежедневная награда уже получена сегодня"}
+            is_vip = bool(player["is_vip"])
+            amount = int(player["configured_reward"] or DAILY_REWARD)
             if is_vip:
                 amount *= 2
+            today = player["claim_date"]
             base_balance = gold_to_int(player["gold"]) + amount
-            await db.execute("INSERT INTO daily_claims (telegram_id,claim_date,amount) VALUES ($1,$2,$3)", telegram_id, today, str(amount))
+            await db.execute("INSERT INTO daily_claims (telegram_id,claim_date,amount) VALUES ($1,$2,$3)",
+                telegram_id,today,str(amount))
             await db.execute("""INSERT INTO transactions
                 (telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES ($1,'daily',$2,$3,'Ежедневная награда',$4)""",
                 telegram_id,str(amount),"G"+str(base_balance),"daily:"+str(telegram_id)+":"+str(today))
-            daily_xp = 10 if is_vip else 5
-            progress = await apply_xp_progress(db, telegram_id, player, base_balance, daily_xp)
+            progress = await apply_xp_progress(db, telegram_id, player, base_balance, 10 if is_vip else 5)
             balance = progress["balance"]
     return {"claimed": True, "amount": amount, "balance": str(balance), "xp": progress["xp"],
         "level": progress["level"], "level_rewards": progress["level_rewards"], "message": "Ежедневная награда начислена"}
