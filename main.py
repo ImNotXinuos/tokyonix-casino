@@ -25,7 +25,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
@@ -614,6 +614,22 @@ async def admin_log_forwarder():
         except Exception:
             log.exception("Telegram admin log delivery failed; will retry")
             await asyncio.sleep(15)
+
+
+@dp.message(Command("next"))
+async def next_engine_handler(message: Message):
+    if not WEBAPP_URL:
+        await message.answer("🧪 Предпросмотр TOKYONIX NEXT пока не настроен: отсутствует WEBAPP_URL.")
+        return
+    next_url = WEBAPP_URL.rstrip("/") + "/static/next-engine/index.html"
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🧪 Открыть TOKYONIX NEXT", web_app=WebAppInfo(url=next_url))
+    ]])
+    await message.answer(
+        "🧪 <b>TOKYONIX NEXT — тестовый стенд</b>\n\n"
+        "Это отдельный прототип нового интерфейсного движка. Текущий аккаунт, баланс и игровые данные здесь пока не используются.",
+        reply_markup=keyboard,
+    )
 
 
 @dp.message(CommandStart())
