@@ -2102,16 +2102,21 @@ async def cases_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        case_contents = {}
-        for case_id in CASE_DEFINITIONS:
-            rows = await db.fetch("""SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name
+        rows = await db.fetch("""WITH ranked AS (
+                SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,
+                    ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
                 FROM market_items
-                WHERE enabled=TRUE AND case_id=$1
+                WHERE enabled=TRUE AND case_id=ANY($1::text[])
                   AND item_type=ANY($2::text[]) AND image_url<>''
-                ORDER BY id ASC LIMIT 13""", case_id, list(CASE_ITEM_TYPES))
-            case_contents[case_id] = [{"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
+            )
+            SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id
+            FROM ranked WHERE pool_rank<=13 ORDER BY case_id,id""",
+            list(CASE_DEFINITIONS.keys()), list(CASE_ITEM_TYPES))
+        case_contents = {key: [] for key in CASE_DEFINITIONS}
+        for r in rows:
+            case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
-                "type":r["item_type"],"image_url":r["image_url"]} for r in rows]
+                "type":r["item_type"],"image_url":r["image_url"]})
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"],"price_gold":str(value["price"]),
@@ -2156,8 +2161,10 @@ async def case_open(request: Request):
                 raise HTTPException(503,"Этот кейс ещё настраивается: в нём должно быть ровно 12 проверенных предметов.")
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
-            if not knife_rows or not non_knife_rows:
-                raise HTTPException(503,"Для кейса нужны и ножи, и остальные косметические предметы.")
+            required_categories = set(CASE_ITEM_TYPES)
+            configured_categories = {str(r["item_type"]) for r in rows}
+            if not required_categories.issubset(configured_categories):
+                raise HTTPException(503,"В кейсе должны быть все 4 категории: скины оружия, ножи, брелоки и наклейки.")
             if secrets.randbelow(10000) < int(definition["knife_weight"]):
                 reward_pool = knife_rows
             else:
