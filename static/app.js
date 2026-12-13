@@ -1560,7 +1560,7 @@ function setScreen(screen) {
       }).catch(()=>{});
     });
     const season=document.body.dataset.season||"default";
-    const duration={winter:460,spring:490,summer:420,autumn:450,default:450}[season]||450;
+    const duration=450;
     target.forEach((el,index)=>{
       el.style.willChange="transform, opacity, filter";
       const animation=el.animate(
