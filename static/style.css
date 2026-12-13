@@ -2520,3 +2520,18 @@ html body[data-season] button:disabled{
   filter:saturate(.55) brightness(.78);
   box-shadow:none;
 }
+
+
+/* Public participant profile: clip the photo to its avatar frame while keeping
+   the decorative overlay free to sit above the frame. */
+.public-player-avatar{overflow:visible!important;isolation:isolate}
+.public-player-avatar-media{
+  position:absolute;inset:0;display:block;overflow:hidden;
+  border-radius:inherit;z-index:0;min-width:0;min-height:0;
+}
+.public-player-avatar-media img{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  max-width:100%;max-height:100%;min-width:0;min-height:0;
+  object-fit:cover;object-position:center;border-radius:inherit;
+}
+.public-player-avatar>.avatar-decoration{z-index:3}
