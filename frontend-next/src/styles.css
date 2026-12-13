@@ -602,3 +602,34 @@
   .bottom-nav button small { font-size: 10px; }
   .collection-grid, .market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+/* Desktop navigation: show every primary destination without squeezing labels. */
+@media (min-width: 900px) {
+  .bottom-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: min(1120px, calc(100vw - 48px));
+    gap: 8px;
+    padding: 10px;
+  }
+  .bottom-nav button {
+    min-width: 0;
+    min-height: 46px;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 10px;
+    white-space: normal;
+  }
+  .bottom-nav button small {
+    overflow: visible;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bottom-nav button { padding-right: 7px; padding-left: 7px; }
+}
