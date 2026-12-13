@@ -1455,6 +1455,18 @@ async def public_player_profile(request: Request):
         "wagered":str(int(totals["wagered"])),"net":str(int(totals["net"])),
         "biggest_win":str(int(totals["biggest_win"]))}}
 
+@app.post("/api/balance")
+async def balance_snapshot(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        row = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1", telegram_id)
+    if not row:
+        raise HTTPException(404, "Профиль не найден")
+    return {"balance": str(gold_to_int(row["gold"]))}
+
+
 @app.post("/api/transactions")
 async def transaction_history(request: Request):
     if not BOT_TOKEN:
