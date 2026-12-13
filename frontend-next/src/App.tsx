@@ -30,6 +30,11 @@ export default function App() {
   const [gameBusy, setGameBusy] = useState(false);
   const [gameError, setGameError] = useState('');
   const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
+  const [marketTab, setMarketTab] = useState<'market' | 'inventory'>('market');
+  const [marketItems, setMarketItems] = useState<Record<string, any>[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>([]);
+  const [marketBusy, setMarketBusy] = useState(false);
+  const [marketError, setMarketError] = useState('');
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -66,7 +71,42 @@ export default function App() {
     }
   }, []);
 
+  const refreshMarket = useCallback(async () => {
+    const initData = getTelegramInitData();
+    if (!initData) return;
+    setMarketBusy(true); setMarketError('');
+    try {
+      const [market, inventory] = await Promise.all([
+        postApi<{items:Record<string,any>[]}>('/api/market', initData),
+        postApi<{items:Record<string,any>[]}>('/api/inventory', initData)
+      ]);
+      setMarketItems(market.items || []);
+      setInventoryItems(inventory.items || []);
+    } catch (err) { setMarketError(err instanceof Error ? err.message : 'Не удалось загрузить рынок.'); }
+    finally { setMarketBusy(false); }
+  }, []);
   useEffect(() => { void loadAccount(); }, [loadAccount]);
+  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') void refreshMarket(); }, [screen, loadState, refreshMarket]);
+  const buyMarketItem = async (itemId:number) => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setMarketBusy(true); setMarketError('');
+    try {
+      await postApi('/api/market/buy',initData,{item_id:itemId});
+      await refreshMarket();
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
+      setProfile(fresh);
+    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Покупка не выполнена.'); setMarketBusy(false); }
+  };
+  const equipInventoryItem = async (itemId:number) => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setMarketBusy(true); setMarketError('');
+    try {
+      await postApi('/api/inventory/equip',initData,{item_id:itemId});
+      await refreshMarket();
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
+      setProfile(fresh);
+    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось применить предмет.'); setMarketBusy(false); }
+  };
   useEffect(() => {
     let frames = 0, last = performance.now(), raf = 0;
     const tick = (now: number) => {
@@ -187,7 +227,23 @@ export default function App() {
           </div>
           <div className="notice"><b>Важно:</b> результат определяет сервер. При ошибке интерфейс не подменяет исход и не списывает ставку повторно с новым идентификатором автоматически.</div>
         </>}
-        {screen === 'Рынок' && <div className="state-card"><b>Рынок переносится</b><p>Подключим реальные предметы, инвентарь, цены и покупки из действующей базы. Пока покупки в NEXT отключены.</p></div>}
+        {screen === 'Рынок' && <>
+          <p className="lead">Настоящий рынок и инвентарь TOKYONIX. Предметы, цены, владение и экипировка загружаются из общей базы проекта.</p>
+          <div className="market-tabs"><button className={marketTab==='market'?'active':''} onClick={()=>setMarketTab('market')}>Рынок <span>{marketItems.length}</span></button><button className={marketTab==='inventory'?'active':''} onClick={()=>setMarketTab('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button></div>
+          {marketError && <p className="game-error">{marketError}</p>}
+          {marketBusy && <div className="market-loading">Обновляем данные…</div>}
+          {marketTab==='market' && <div className="market-grid">{marketItems.map(item=><article className="market-item" key={item.id}>
+            <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
+            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} GOLD</strong></div>
+            <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
+          </article>)}</div>}
+          {marketTab==='inventory' && <div className="market-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="market-item" key={item.id}>
+            <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
+            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет из твоего инвентаря'}</p><strong>{item.equipped?'Уже используется':'В коллекции'}</strong></div>
+            <button disabled={marketBusy || item.equipped} className={item.equipped?'market-action owned':'market-action'} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
+          </article>) : <div className="empty-card">Инвентарь пока пуст. Загляни на рынок.</div>}</div>}
+          <div className="notice"><b>Покупки настоящие.</b> При нажатии деньги списываются на сервере, предмет добавляется в твой общий инвентарь, а VIP-скидка учитывается backend-ом.</div>
+        </>}
 
         <div className="section-title"><span>Разделы TOKYONIX</span><small>НАВИГАЦИЯ</small></div>
         <nav className="bottom-nav">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => setScreen(item)}>{item}</button>)}</nav>
