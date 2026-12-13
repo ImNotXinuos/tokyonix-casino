@@ -102,7 +102,6 @@ export default function App() {
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
   const [marketSection,setMarketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
-  const [dailyShowcase,setDailyShowcase]=useState<Record<string,any>|null>(null);
   const [promoCode,setPromoCode]=useState('');
   const [promoMessage,setPromoMessage]=useState('');
   const [auctionListings,setAuctionListings]=useState<Record<string,any>[]>([]);
