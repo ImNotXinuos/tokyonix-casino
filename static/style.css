@@ -2719,3 +2719,225 @@ body[data-season="autumn"] .app-shell.tokyonix-entered{animation-name:tokyonix-s
 }
 html.reduce-motion .launch-splash-glow,html.reduce-motion .launch-logo,html.reduce-motion .launch-loader i{animation:none!important}
 html.reduce-motion .launch-splash.is-leaving{animation:none!important;opacity:0;visibility:hidden}
+
+
+/* AUTUMN 2.0 — full visual rebuild: emberlight, copper, oxblood and espresso.
+   Deliberately replaces the former sage/forest direction; no green cast. */
+body[data-season="autumn"]{
+  --season-a:#f2b45f;
+  --season-b:#b84f32;
+  --season-c:#321b1b;
+  --season-line:#986044;
+  --season-glow:#e68a4566;
+  --season-ink:#fff5e8;
+  --season-muted:#c6a995;
+  color:#fff3e6!important;
+  background-color:#120b0c!important;
+  background-image:
+    radial-gradient(ellipse at 8% 4%,#b94b2c55 0,transparent 34%),
+    radial-gradient(ellipse at 94% 19%,#e0a04438 0,transparent 30%),
+    radial-gradient(ellipse at 48% 78%,#61252d42 0,transparent 48%),
+    linear-gradient(160deg,#281314 0%,#1b1011 46%,#100a0b 100%)!important;
+}
+body[data-season="autumn"]::before{
+  opacity:.16!important;
+  background-image:
+    linear-gradient(#e9a65a0a 1px,transparent 1px),
+    linear-gradient(90deg,#e9a65a0a 1px,transparent 1px)!important;
+  mask-image:linear-gradient(to bottom,#000,transparent 76%)!important;
+}
+body[data-season="autumn"]::after{
+  width:440px;height:440px;left:auto;right:-245px;top:34%;
+  border-color:#d16b3820;box-shadow:0 0 0 34px #d16b3809,0 0 0 70px #e6a14a08,0 0 110px #a63c3020;
+}
+body[data-season="autumn"] .app-shell:before{
+  opacity:.13;right:-80px;top:110px;
+  background:linear-gradient(180deg,#d98c4c55,transparent);
+}
+
+/* Atmospheric leaf fall: larger, recognizable leaves instead of tiny confetti. */
+body[data-season="autumn"] .season-effects:before{
+  content:"";position:absolute;inset:-18% -8% 0!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='330' viewBox='0 0 300 330'%3E%3Cg stroke='%235a241b' stroke-opacity='.72' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M52 24C17 8 12 48 52 79C91 54 88 12 52 24Z' fill='%23df7138'/%3E%3Cpath d='M52 24L52 79M51 50L30 32M53 57L75 35' fill='none'/%3E%3Cpath d='M218 128C183 109 174 151 216 185C256 160 255 118 218 128Z' fill='%23f0b653'/%3E%3Cpath d='M218 128L216 185M216 154L194 136M217 162L240 139' fill='none'/%3E%3Cpath d='M104 250C73 229 61 270 101 302C144 278 142 238 104 250Z' fill='%23a83f32'/%3E%3Cpath d='M104 250L101 302M103 276L82 257M103 284L126 260' fill='none'/%3E%3C/g%3E%3C/svg%3E")!important;
+  background-size:300px 330px!important;background-repeat:repeat!important;
+  opacity:.58!important;filter:drop-shadow(0 5px 5px #09050688);
+  animation:autumnEmberLeaves 26s ease-in-out infinite!important;
+}
+body[data-season="autumn"] .season-effects:after{
+  content:"";position:absolute;inset:0!important;
+  background:
+    radial-gradient(circle at 16% 24%,#ffc36b88 0 1px,transparent 2px),
+    radial-gradient(circle at 72% 61%,#e36d4388 0 1px,transparent 2px),
+    radial-gradient(circle at 44% 82%,#ffd18a66 0 1px,transparent 2px),
+    radial-gradient(ellipse at 85% 12%,#c35a3530,transparent 42%)!important;
+  background-size:170px 190px,230px 250px,190px 220px,auto!important;
+  opacity:.42!important;filter:blur(.2px);
+  animation:autumnEmberDrift 19s ease-in-out infinite alternate!important;
+}
+@keyframes autumnEmberLeaves{
+  0%{transform:translate3d(-2%,-9%,0) rotate(-2deg)}
+  30%{transform:translate3d(3%,10%,0) rotate(2deg)}
+  65%{transform:translate3d(-3%,31%,0) rotate(-3deg)}
+  100%{transform:translate3d(2%,53%,0) rotate(3deg)}
+}
+@keyframes autumnEmberDrift{from{transform:translate3d(0,-1%,0);opacity:.2}to{transform:translate3d(1%,2%,0);opacity:.52}}
+
+/* A consistent warm, layered material across every main screen. */
+body[data-season="autumn"] .top,
+body[data-season="autumn"] .balance-card,
+body[data-season="autumn"] .game-card,
+body[data-season="autumn"] .slot-panel,
+body[data-season="autumn"] .game-panel,
+body[data-season="autumn"] .profile-tools,
+body[data-season="autumn"] .setting-card,
+body[data-season="autumn"] .admin-editor,
+body[data-season="autumn"] .market-hero,
+body[data-season="autumn"] .market-item,
+body[data-season="autumn"] .history-row,
+body[data-season="autumn"] .progress-card{
+  color:#fff2e4!important;
+  background:
+    linear-gradient(145deg,#492626ed 0%,#2b1718f5 56%,#1c1012f7 100%)!important;
+  border:1px solid #a65d4380!important;
+  box-shadow:0 14px 32px #0804058c,inset 0 1px 0 #ffe0bd20,inset 0 -1px 0 #0005!important;
+}
+body[data-season="autumn"] .top{
+  background:linear-gradient(110deg,#3b2020cc,#241416cc)!important;
+  border:1px solid #a65d4338!important;border-radius:18px;padding:9px 12px 12px;
+}
+body[data-season="autumn"] .brand-mark,
+body[data-season="autumn"] .market-orb{
+  color:#4a2118!important;
+  background:linear-gradient(145deg,#ffe0a0 0%,#e89b4c 48%,#b94e32 100%)!important;
+  border:1px solid #ffe0a088!important;
+  box-shadow:0 0 28px #e68a4566,inset 0 1px 0 #fff8df!important;
+}
+body[data-season="autumn"] .welcome h1,
+body[data-season="autumn"] .section-heading h2,
+body[data-season="autumn"] .market-hero h3{
+  color:#ffe2b7!important;text-shadow:0 2px 18px #e28b4633;
+}
+body[data-season="autumn"] .eyebrow,
+body[data-season="autumn"] .subbrand,
+body[data-season="autumn"] .balance-label,
+body[data-season="autumn"] .paytable>b{
+  color:#eab879!important;
+}
+body[data-season="autumn"] .muted,
+body[data-season="autumn"] .game-card small,
+body[data-season="autumn"] .market-hero p,
+body[data-season="autumn"] .settings-version,
+body[data-season="autumn"] .notice,
+body[data-season="autumn"] footer{
+  color:#c4a99a!important;
+}
+body[data-season="autumn"] .balance-card{
+  background:
+    radial-gradient(circle at 92% 8%,#e9a34b38,transparent 34%),
+    linear-gradient(125deg,#653326 0%,#3b1d1b 54%,#241315 100%)!important;
+  border-color:#d28a4f!important;
+  box-shadow:0 16px 38px #08040599,0 0 26px #d7793d22,inset 0 1px 0 #ffe2b744!important;
+}
+body[data-season="autumn"] .balance-card:after{
+  border-color:#ffe0a02a;box-shadow:0 0 0 20px #ffe0a012,0 0 0 40px #ffe0a00a;
+}
+body[data-season="autumn"] .coin{
+  background:linear-gradient(145deg,#fff0b0,#e5a23f 55%,#a95b25)!important;
+  color:#4a260d!important;box-shadow:0 3px 12px #10070588,inset 0 1px 0 #fff8d8;
+}
+
+/* Buttons: bright molten amber primary actions, restrained wine secondary actions. */
+body[data-season="autumn"] .spin,
+body[data-season="autumn"] .game-tab.active,
+body[data-season="autumn"] .settings-tab.active,
+body[data-season="autumn"] .game-card.active,
+body[data-season="autumn"] .nav-item.active{
+  color:#35180f!important;
+  background:linear-gradient(112deg,#ffdc91 0%,#efa94f 48%,#c96839 100%)!important;
+  border:1px solid #ffe0a5!important;
+  box-shadow:0 5px 18px #c9683944,inset 0 1px 0 #fff8d8,inset 0 -3px 8px #8a351e55!important;
+  text-shadow:0 1px 0 #fff2d044;
+}
+body[data-season="autumn"] button:not(.dice-face):not(.season-choice):not(.spin):not(.game-tab.active):not(.nav-item.active){
+  color:#f8e6d6!important;
+  border-color:#8f5142!important;
+  background-image:linear-gradient(145deg,#542c2b,#321b1d 68%,#261417)!important;
+  box-shadow:inset 0 1px 0 #ffe1c01b,inset 0 -3px 7px #10060788,0 3px 10px #08040555!important;
+}
+body[data-season="autumn"] .quick-links button,
+body[data-season="autumn"] .small-action,
+body[data-season="autumn"] .claim-reward,
+body[data-season="autumn"] .bet-presets button,
+body[data-season="autumn"] .bet-adjust,
+body[data-season="autumn"] .game-choice{
+  color:#f6dfca!important;
+  background:linear-gradient(145deg,#512b2a,#2a1719)!important;
+  border:1px solid #9a5a43!important;
+}
+body[data-season="autumn"] .game-tab,
+body[data-season="autumn"] .settings-tab{
+  color:#e7c7b1!important;background:linear-gradient(145deg,#3a2021,#241416)!important;
+  border-color:#764239!important;
+}
+body[data-season="autumn"] .game-tab.active,
+body[data-season="autumn"] .settings-tab.active{color:#35180f!important}
+body[data-season="autumn"] .nav-item{
+  color:#c5a394!important;background:linear-gradient(145deg,#2c191a,#1b1113)!important;
+  border:1px solid #74423866!important;
+}
+body[data-season="autumn"] .bottom-nav{
+  background:linear-gradient(145deg,#2d191aF5,#170e10F8)!important;
+  border:1px solid #a45e4380!important;
+  box-shadow:0 12px 34px #080405dd,0 0 22px #b84f3222!important;
+  backdrop-filter:blur(18px);
+}
+body[data-season="autumn"] .nav-item.active{color:#35180f!important}
+body[data-season="autumn"] .live-tag{
+  color:#ffc879!important;border-color:#c17a43!important;background:#9c4c272b;
+}
+body[data-season="autumn"] .reels div,
+body[data-season="autumn"] .slot-reel-window{
+  background:linear-gradient(145deg,#653a2b,#321b1b 72%,#211214)!important;
+  border-color:#d08a50!important;
+  box-shadow:inset 0 0 24px #10060799,0 0 14px #c16a3633!important;
+}
+body[data-season="autumn"] .result,
+body[data-season="autumn"] .game-result{color:#ffe0b6!important}
+body[data-season="autumn"] .progress-track{background:#160d0f!important}
+body[data-season="autumn"] .progress-track i{background:linear-gradient(90deg,#b84f32,#f2b45f)!important}
+body[data-season="autumn"] .stats-grid>div,
+body[data-season="autumn"] .market-preview>div{
+  background:linear-gradient(145deg,#482728,#281719)!important;
+  border-color:#86504488!important;
+}
+body[data-season="autumn"] .bet-controls input,
+body[data-season="autumn"] input,
+body[data-season="autumn"] select,
+body[data-season="autumn"] textarea{
+  color:#fff0e2!important;background:#211315!important;border-color:#89513f!important;
+}
+body[data-season="autumn"] .season-grid>.season-choice[data-theme="autumn"]{
+  color:#3b1b12!important;
+  background:linear-gradient(135deg,#ffe3a0 0%,#e9a34d 48%,#b84f32 100%)!important;
+  border:1px solid #ffe2a3!important;
+}
+body[data-season="autumn"] .season-grid>.season-choice:not([data-theme]){
+  color:#f8e6d6!important;background:linear-gradient(145deg,#512b2a,#2a1719)!important;
+  border-color:#9a5a43!important;
+}
+body[data-season="autumn"] .season-grid>.season-choice.selected{
+  outline:2px solid #ffe0a0!important;outline-offset:2px;
+  box-shadow:0 0 0 4px #e8a34b33,0 8px 22px #08040599!important;
+}
+body[data-season="autumn"] .market-item-preview{
+  background:radial-gradient(circle at 50% 24%,#e7a24a3d,transparent 68%),linear-gradient(145deg,#472626,#211315)!important;
+}
+body[data-season="autumn"] .prefix-badge[data-prefix-tag="DEVELOPER"],
+body[data-season="autumn"] .prefix-badge[data-prefix-tag="ADMIN"]{
+  /* Keep the established special role palettes independent from seasonal colors. */
+  filter:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-season="autumn"] .season-effects:before,
+  body[data-season="autumn"] .season-effects:after{animation:none!important}
+}
