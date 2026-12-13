@@ -2997,3 +2997,31 @@ body[data-season="summer"] .brand-mark::before{
   .market-item{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   .market-preview-slot{min-height:52px;contain:layout paint}
 }
+
+
+/* Mobile profile scrolling: pause decorative layers and flatten expensive surfaces. */
+body.profile-scroll-mode .season-effects::before,
+body.profile-scroll-mode .season-effects::after,
+body.profile-scroll-mode .tokyonix-moving-bg::before,
+body.profile-scroll-mode .tokyonix-moving-bg::after,
+body.profile-scroll-mode .tokyonix-moving-bg i{
+  animation:none!important;
+  filter:none!important;
+  will-change:auto!important;
+}
+body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
+@media(max-width:700px){
+  body.profile-scroll-mode .profile-tools{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:none!important;
+    contain:layout;
+  }
+  body.profile-scroll-mode .profile-tools::before{display:none!important}
+  body.profile-scroll-mode .profile-tools .stats-grid>div,
+  body.profile-scroll-mode .profile-tools .profile-titles{
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
