@@ -115,11 +115,6 @@ export default function App() {
   const [tradeOffers,setTradeOffers]=useState<Record<string,any>[]>([]);
   const [tradeOfferedItem,setTradeOfferedItem]=useState('');
   const [tradeRequestedItem,setTradeRequestedItem]=useState('');
-  const [taskTab, setTaskTab] = useState<'daily' | 'weekly' | 'permanent'>('daily');
-  const [progressData, setProgressData] = useState<Record<string, any> | null>(null);
-  const [taskBusy, setTaskBusy] = useState(false);
-  const [taskError, setTaskError] = useState('');
-  const [dailyMessage, setDailyMessage] = useState('');
   const [leaderboardType, setLeaderboardType] = useState<'gold'|'biggest_win'|'wins'|'games'>('gold');
   const [leaderboard, setLeaderboard] = useState<Record<string,any>[]>(() => readCacheSync('leaderboard', []));
   const [publicProfile, setPublicProfile] = useState<Record<string,any>|null>(null);
@@ -479,14 +474,6 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
   useEffect(() => { if(screen==='Коллекция' && loadState==='ready' && appActive) void refreshCollection(); },[screen,loadState,appActive,refreshCollection]);
-  const refreshProgress = useCallback(async () => {
-    const initData=getTelegramInitData(); if(!initData)return;
-    setTaskBusy(true); setTaskError('');
-    try { setProgressData(await postApi<Record<string,any>>('/api/progress',initData)); }
-    catch(err) { setTaskError(err instanceof Error ? err.message : 'Не удалось загрузить задания.'); }
-    finally { setTaskBusy(false); }
-  }, []);
-  useEffect(() => { if(screen==='Задания' && loadState==='ready') void refreshProgress(); },[screen,loadState,refreshProgress]);
   const refreshCaseCatalog=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -605,26 +592,6 @@ export default function App() {
       setChatMessages(data.messages||[]); setChatMuted(data.muted_until); setChatText('');
     } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось отправить сообщение.'); }
     finally { setChatBusy(false); }
-  };
-  const claimDailyReward = async () => {
-    const initData=getTelegramInitData(); if(!initData)return;
-    setTaskBusy(true); setTaskError(''); setDailyMessage('');
-    try {
-      const result=await postApi<Record<string,any>>('/api/daily/claim',initData);
-      setDailyMessage(result.message + (result.claimed ? ' · +' + formatGold(result.amount) + ' GOLD' : ''));
-      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData); setProfile(fresh);
-      await refreshProgress();
-    } catch(err) { setTaskError(err instanceof Error ? err.message : 'Не удалось получить награду.'); setTaskBusy(false); }
-  };
-  const claimTask = async (id:string) => {
-    const initData=getTelegramInitData(); if(!initData)return;
-    setTaskBusy(true); setTaskError('');
-    try {
-      const result=await postApi<Record<string,any>>('/api/progress/claim',initData,{id});
-      setDailyMessage(result.message);
-      const [fresh]=await Promise.all([postApi<ProfileResponse>('/api/profile/stats',initData)]);
-      setProfile(fresh); await refreshProgress();
-    } catch(err) { setTaskError(err instanceof Error ? err.message : 'Не удалось получить награду.'); setTaskBusy(false); }
   };
   const buyMarketItem = async (itemId:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
