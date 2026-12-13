@@ -626,7 +626,7 @@ async def next_engine_handler(message: Message):
         InlineKeyboardButton(text="🧪 Открыть TOKYONIX NEXT", web_app=WebAppInfo(url=next_url))
     ]])
     await message.answer(
-        "🧪 <b>TOKYONIX NEXT — тестовый стенд</b>\\n\\n"
+        "🧪 <b>TOKYONIX NEXT — тестовый стенд</b>\n\n"
         "Это отдельный прототип нового интерфейсного движка. Текущий аккаунт, баланс и игровые данные здесь пока не используются.",
         reply_markup=keyboard,
     )
