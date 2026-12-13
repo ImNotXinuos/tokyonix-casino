@@ -2175,7 +2175,7 @@ async def admin_reset_account(request: Request):
             player_tables = (
                 "slot_games", "casino_games", "crash_bets", "transactions",
                 "daily_claims", "progress_claims", "player_task_titles",
-                "player_inventory", "promo_code_claims", "global_chat_messages",
+                "player_inventory", "promo_code_claims", "global_chat_messages", "chat_mutes",
             )
             for table in player_tables:
                 if scope == "all":
@@ -2184,19 +2184,19 @@ async def admin_reset_account(request: Request):
                     await db.execute(f"DELETE FROM {table} WHERE telegram_id=$1", target_id)
 
             if scope == "all":
-                await db.execute("""UPDATE players SET gold='G0',xp=0,level=1,
+                await db.execute("""UPDATE players SET gold='G1000',xp=0,level=1,
                     is_banned=FALSE,is_deleted=FALSE,deleted_at=NULL,ban_reason='',ban_until=NULL,
                     warning_count=0,is_vip=FALSE,avatar='',profile_frame='',nickname_color='',
                     profile_prefix_item_id=NULL,profile_nickname_font='default',
                     profile_nickname_effect='',profile_decoration_item_id=NULL""")
-                await db.execute("""UPDATE player_records SET gold_balance=0,games_played=0,wins=0,
+                await db.execute("""UPDATE player_records SET gold_balance=1000,games_played=0,wins=0,
                     biggest_win=0,updated_at=NOW()""")
                 await db.execute("UPDATE promo_codes SET used_count=0")
                 await db.execute("""INSERT INTO admin_actions(admin_id,action,details)
                     VALUES($1,'accounts_reset_all',$2::jsonb)""",
                     admin_id, json.dumps({"accounts": len(target_ids), "preserved": ["telegram_id", "player_id", "admin_users", "identity"]}))
             else:
-                await db.execute("""UPDATE players SET gold='G0',xp=0,level=1,
+                await db.execute("""UPDATE players SET gold='G1000',xp=0,level=1,
                     is_banned=FALSE,is_deleted=FALSE,deleted_at=NULL,ban_reason='',ban_until=NULL,
                     warning_count=0,is_vip=FALSE,avatar='',profile_frame='',nickname_color='',
                     profile_prefix_item_id=NULL,profile_nickname_font='default',
@@ -2214,7 +2214,7 @@ async def admin_reset_account(request: Request):
                     admin_id, target_id, json.dumps({"scope": "player"}))
 
     return {"success": True, "scope": scope, "accounts": len(target_ids),
-        "message": ("Все аккаунты обнулены." if scope == "all" else "Аккаунт игрока обнулён.") +
+        "message": ("Все аккаунты возвращены к начальному состоянию." if scope == "all" else "Аккаунт игрока возвращён к начальному состоянию.") +
         " Telegram-привязки и постоянные ID сохранены."}
 
 
