@@ -117,6 +117,15 @@ function safeNicknameColor(value){
   if(/^(rgba?|hsla?)\([0-9.% ,+-]+\)$/i.test(color))return color;
   return "var(--season-ink)";
 }
+function marketAccent(item){
+  const effect=String(item?.effect_value||"").trim().toLowerCase();
+  if(/^#[0-9a-f]{3,8}$/i.test(effect))return effect;
+  const colors={gold:"#e9b949",fire:"#f45b35",ice:"#65c9f2",neon:"#c06cff",rainbow:"#e879a9",emerald:"#36c98b",violet:"#a879ed",crimson:"#e43d5d",ocean:"#159fc1",aurora:"#61d7bd",silver:"#b9c5d6",toxic:"#91c936",sunset:"#f07865"};
+  if(colors[effect])return colors[effect];
+  const value=String(item?.effect_value||item?.name||item?.id||"market");
+  let hash=0;for(let i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;
+  return "hsl("+(hash%360)+" 78% 62%)";
+}
 function nicknameColorPreview(value,caption="Так будет выглядеть ник"){
   return '<div class="daily-name-preview nickname-color-preview"><span style="color:'+safeNicknameColor(value)+'">Игрок</span><small>'+esc(caption)+'</small></div>';
 }
@@ -624,7 +633,7 @@ function renderMarketItems(){
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
     const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
     const artwork=item.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(item)+'</div>';
-    return '<article class="market-item">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+    return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
