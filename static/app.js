@@ -1493,8 +1493,10 @@ selectGame("roulette",false);boot();
 let activeScreen = "";
 // Experimental directional scroll blur, restricted to the market catalogue.
 const marketMotionKernel=$("marketMotionKernel");
-let marketBlurLastY=window.scrollY;
+const marketMotionGaussian=$("marketMotionGaussian");
+let marketBlurLastY=0;
 let marketBlurLastTime=0;
+let marketBlurLastTarget=null;
 let marketBlurTarget=0;
 let marketBlurCurrent=0;
 let marketBlurDirection=1;
@@ -1504,56 +1506,76 @@ function clearMarketMotionBlur(){
   marketBlurCurrent=0;
   if(marketBlurFrame)cancelAnimationFrame(marketBlurFrame);
   marketBlurFrame=0;
-  $("marketItems")?.style.removeProperty("filter");
+  const host=$("marketItems");
+  if(host)host.style.removeProperty("filter");
 }
 function animateMarketMotionBlur(){
   marketBlurFrame=0;
   const host=$("marketItems");
-  if(activeScreen!=="market"||document.hidden||userReducedMotion||!host||!marketMotionKernel){
+  if(activeScreen!=="market"||document.hidden||userReducedMotion||!host||!marketMotionKernel||!marketMotionGaussian){
     clearMarketMotionBlur();
     return;
   }
-  marketBlurTarget*=.72;
-  if(marketBlurTarget<.035)marketBlurTarget=0;
-  marketBlurCurrent+=(marketBlurTarget-marketBlurCurrent)*.38;
-  if(marketBlurCurrent>.055){
-    const radius=Math.min(4,Math.max(.8,marketBlurCurrent*2.05));
-    const shift=marketBlurDirection*radius*.28;
+  marketBlurTarget*=.88;
+  if(marketBlurTarget<.045)marketBlurTarget=0;
+  marketBlurCurrent+=(marketBlurTarget-marketBlurCurrent)*.42;
+  if(marketBlurCurrent>.06){
+    const strength=Math.min(4.5,marketBlurCurrent);
+    const radius=Math.min(4.8,1.8+strength*1.05);
+    const shift=marketBlurDirection*Math.min(2.2,.35+strength*.42);
     const weights=[];
     let total=0;
-    for(let i=-4;i<=4;i++){
-      const weight=Math.max(0,radius+.72-Math.abs(i-shift));
+    for(let i=-5;i<=5;i++){
+      const weight=Math.max(0,radius+.8-Math.abs(i-shift));
       weights.push(weight);
       total+=weight;
     }
-    marketMotionKernel.setAttribute("kernelMatrix",weights.map(value=>(value/total).toFixed(4)).join(" "));
-    host.style.filter="url(#marketMotionBlur)";
+    marketMotionKernel.setAttribute("kernelMatrix",weights.map(value=>(value/total).toFixed(5)).join(" "));
+    marketMotionGaussian.setAttribute("stdDeviation","0 "+Math.min(2.6,.65+strength*.38).toFixed(2));
+    const softness=Math.min(1.65,.85+strength*.18);
+    host.style.filter="blur("+softness.toFixed(2)+"px) url(#marketMotionBlur)";
   }else{
     host.style.removeProperty("filter");
   }
-  if(marketBlurTarget||marketBlurCurrent>.055){
+  if(marketBlurTarget||marketBlurCurrent>.06){
     marketBlurFrame=requestAnimationFrame(animateMarketMotionBlur);
   }else{
     host.style.removeProperty("filter");
   }
 }
-window.addEventListener("scroll",()=>{
+function handleMarketScroll(event){
   if(activeScreen!=="market"||document.hidden||userReducedMotion)return;
+  const host=$("marketItems");
+  if(!host)return;
+  const target=event.target===document?document.scrollingElement:event.target;
+  const isDocumentTarget=target===document.scrollingElement||target===document.documentElement||target===document.body;
+  if(!isDocumentTarget&&!(target instanceof Element&&(target.contains(host)||host.contains(target))))return;
+  const y=isDocumentTarget?window.scrollY:Number(target.scrollTop||0);
   const now=performance.now();
-  const y=window.scrollY;
+  if(target!==marketBlurLastTarget){
+    marketBlurLastTarget=target;
+    marketBlurLastY=y;
+    marketBlurLastTime=now;
+    return;
+  }
   const elapsed=Math.max(8,now-(marketBlurLastTime||now-16));
   const delta=y-marketBlurLastY;
   marketBlurLastY=y;
   marketBlurLastTime=now;
-  if(delta){
-    marketBlurDirection=delta>0?1:-1;
-    marketBlurTarget=Math.min(2.1,Math.abs(delta)/elapsed*.35);
-    if(!marketBlurFrame)marketBlurFrame=requestAnimationFrame(animateMarketMotionBlur);
-  }
-},{passive:true});
+  if(!delta)return;
+  marketBlurDirection=delta>0?1:-1;
+  const speed=Math.abs(delta)/elapsed;
+  marketBlurTarget=Math.max(marketBlurTarget,Math.min(4.5,Math.max(1.2,speed*2.4)));
+  if(!marketBlurFrame)marketBlurFrame=requestAnimationFrame(animateMarketMotionBlur);
+}
+document.addEventListener("scroll",handleMarketScroll,{passive:true,capture:true});
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden)clearMarketMotionBlur();
-  else{marketBlurLastY=window.scrollY;marketBlurLastTime=performance.now();}
+  else{
+    marketBlurLastTarget=null;
+    marketBlurLastTime=0;
+    marketBlurLastY=window.scrollY;
+  }
 });
 let screenTransitionToken=0;
 let screenMotionDirection=1;
@@ -1625,7 +1647,7 @@ function setScreen(screen) {
 
   activeScreen=screen;
   if(screen!=="market")clearMarketMotionBlur();
-  marketBlurLastY=window.scrollY;marketBlurLastTime=performance.now();
+  marketBlurLastTarget=null;marketBlurLastY=window.scrollY;marketBlurLastTime=performance.now();
   document.body.classList.toggle("profile-scroll-mode",screen==="profile"||screen==="player-profile");
   if(!sameScreen)window.scrollTo({top:0,behavior:"instant"});
   if(screen==="profile"||screen==="home"){
