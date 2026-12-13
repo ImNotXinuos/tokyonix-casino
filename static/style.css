@@ -2676,3 +2676,8 @@ body[data-season="summer"] .app-shell.tokyonix-entered{animation-name:tokyonix-s
 body[data-season="autumn"] .app-shell.tokyonix-entered{animation-name:tokyonix-shell-autumn}
 @keyframes tokyonix-shell-autumn{0%{opacity:0;transform:translate3d(15px,0,0) scale(.985)}70%{opacity:1;transform:translate3d(-2px,0,0) scale(1.003)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.app-shell.tokyonix-entered{animation:none!important}}
+
+/* Admin-granted level change feedback */
+.level-admin-updated{animation:tokyonix-level-updated .88s cubic-bezier(.2,.8,.2,1) both;transform-origin:center}
+@keyframes tokyonix-level-updated{0%{filter:brightness(1);transform:scale(1)}32%{filter:brightness(1.75);transform:scale(1.16)}68%{filter:brightness(1.3);transform:scale(1.06)}100%{filter:brightness(1);transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.level-admin-updated{animation:none!important}}
