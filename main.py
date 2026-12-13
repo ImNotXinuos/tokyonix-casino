@@ -2202,7 +2202,7 @@ async def admin_reset_account(request: Request):
                     profile_prefix_item_id=NULL,profile_nickname_font='default',
                     profile_nickname_effect='',profile_decoration_item_id=NULL
                     WHERE telegram_id=$1""", target_id)
-                await db.execute("""UPDATE player_records SET gold_balance=0,games_played=0,wins=0,
+                await db.execute("""UPDATE player_records SET gold_balance=1000,games_played=0,wins=0,
                     biggest_win=0,updated_at=NOW() WHERE telegram_id=$1""", target_id)
                 await db.execute("""UPDATE promo_codes SET used_count=(
                     SELECT COUNT(*) FROM promo_code_claims WHERE code_id=promo_codes.id)""")
