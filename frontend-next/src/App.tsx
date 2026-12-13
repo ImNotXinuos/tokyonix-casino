@@ -169,8 +169,10 @@ export default function App() {
   const refreshProfile = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData || profileSyncInFlight.current)return;
     profileSyncInFlight.current=true;
-    try { const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData); setProfile(fresh); }
-    catch { /* retain cached snapshot */ }
+    try {
+      const fresh=await postApi<{balance:string}>('/api/balance',initData);
+      setProfile(current=>current?({...current,player:{...current.player,gold:fresh.balance}}):current);
+    } catch { /* retain cached snapshot */ }
     finally { profileSyncInFlight.current=false; }
   }, []);
 
