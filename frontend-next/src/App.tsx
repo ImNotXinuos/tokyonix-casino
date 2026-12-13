@@ -1070,7 +1070,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Кейсы':'▣','Коллекция':'▤','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Кейсы':'▣','Коллекция':'▤','Игры':'♧','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
