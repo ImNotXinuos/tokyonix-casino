@@ -2,101 +2,101 @@
   {
     "id": "abyss",
     "name": "Abyss",
-    "image": "/cases/abyss.webp"
+    "image": "/static/next-engine/cases/abyss.webp"
   },
   {
     "id": "frost",
     "name": "Frost",
-    "image": "/cases/frost.webp"
+    "image": "/static/next-engine/cases/frost.webp"
   },
   {
     "id": "phantom",
     "name": "Phantom",
-    "image": "/cases/phantom.webp"
+    "image": "/static/next-engine/cases/phantom.webp"
   },
   {
     "id": "blaze",
     "name": "Blaze",
-    "image": "/cases/blaze.webp"
+    "image": "/static/next-engine/cases/blaze.webp"
   },
   {
     "id": "nebula",
     "name": "Nebula",
-    "image": "/cases/nebula.webp"
+    "image": "/static/next-engine/cases/nebula.webp"
   },
   {
     "id": "blood",
     "name": "Blood",
-    "image": "/cases/blood.webp"
+    "image": "/static/next-engine/cases/blood.webp"
   },
   {
     "id": "blizzard",
     "name": "Blizzard",
-    "image": "/cases/blizzard.webp"
+    "image": "/static/next-engine/cases/blizzard.webp"
   },
   {
     "id": "relic",
     "name": "Relic",
-    "image": "/cases/relic.webp"
+    "image": "/static/next-engine/cases/relic.webp"
   },
   {
     "id": "apex",
     "name": "Apex",
-    "image": "/cases/apex.webp"
+    "image": "/static/next-engine/cases/apex.webp"
   },
   {
     "id": "ronin",
     "name": "Ronin",
-    "image": "/cases/ronin.webp"
+    "image": "/static/next-engine/cases/ronin.webp"
   },
   {
     "id": "pharaoh",
     "name": "Pharaoh",
-    "image": "/cases/pharaoh.webp"
+    "image": "/static/next-engine/cases/pharaoh.webp"
   },
   {
     "id": "cosmic",
     "name": "Cosmic",
-    "image": "/cases/cosmic.webp"
+    "image": "/static/next-engine/cases/cosmic.webp"
   },
   {
     "id": "carbon",
     "name": "Carbon",
-    "image": "/cases/carbon.webp"
+    "image": "/static/next-engine/cases/carbon.webp"
   },
   {
     "id": "anubis",
     "name": "Anubis",
-    "image": "/cases/anubis.webp"
+    "image": "/static/next-engine/cases/anubis.webp"
   },
   {
     "id": "shadow",
     "name": "Shadow",
-    "image": "/cases/shadow.webp"
+    "image": "/static/next-engine/cases/shadow.webp"
   },
   {
     "id": "leviathan",
     "name": "Leviathan",
-    "image": "/cases/leviathan.webp"
+    "image": "/static/next-engine/cases/leviathan.webp"
   },
   {
     "id": "cyber",
     "name": "Cyber",
-    "image": "/cases/cyber.webp"
+    "image": "/static/next-engine/cases/cyber.webp"
   },
   {
     "id": "reactor",
     "name": "Reactor",
-    "image": "/cases/reactor.webp"
+    "image": "/static/next-engine/cases/reactor.webp"
   },
   {
     "id": "venom",
     "name": "Venom",
-    "image": "/cases/venom.webp"
+    "image": "/static/next-engine/cases/venom.webp"
   },
   {
     "id": "golden",
     "name": "Golden",
-    "image": "/cases/golden.webp"
+    "image": "/static/next-engine/cases/golden.webp"
   }
 ]
