@@ -143,6 +143,10 @@ async def init_db():
             PRIMARY KEY (telegram_id, reward_key, claim_date))""")
         await db.execute("ALTER TABLE progress_claims ADD COLUMN IF NOT EXISTS reward_xp BIGINT NOT NULL DEFAULT 0")
         await db.execute("ALTER TABLE progress_claims ADD COLUMN IF NOT EXISTS special_reward TEXT NOT NULL DEFAULT ''")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_task_titles (
+            telegram_id BIGINT NOT NULL, reward_key TEXT NOT NULL, title TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (telegram_id,reward_key))""")
         # The gold type migration must temporarily remove this trigger; it is recreated below.
         await db.execute("DROP TRIGGER IF EXISTS players_gold_record_sync ON players")
         # Safe upgrades for databases created by earlier versions.
@@ -1066,7 +1070,8 @@ async def profile_stats(request: Request):
             FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL
                   SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
         wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+        task_titles = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",telegram_id)
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":[r["title"] for r in task_titles],"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 
 @app.post("/api/player/profile")
@@ -1298,6 +1303,9 @@ async def claim_progress_reward(request: Request):
             await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
             await db.execute("INSERT INTO progress_claims (telegram_id,reward_key,claim_date,amount,reward_xp,special_reward) VALUES ($1,$2,$3,$4,$5,$6)",
                 telegram_id,reward_key,claim_date,str(reward_gold),reward_xp,special_reward)
+            if special_reward:
+                await db.execute("INSERT INTO player_task_titles(telegram_id,reward_key,title) VALUES($1,$2,$3) ON CONFLICT(telegram_id,reward_key) DO NOTHING",
+                    telegram_id,reward_key,special_reward)
             if reward_gold:
                 await db.execute("""INSERT INTO transactions (telegram_id,kind,amount,balance_after,description,reference_id)
                     VALUES ($1,'reward',$2,$3,$4,$5)""",telegram_id,str(reward_gold),"G"+str(balance),"Награда за задание: "+reward_key,"progress:"+str(telegram_id)+":"+reward_key+":"+str(claim_date))
