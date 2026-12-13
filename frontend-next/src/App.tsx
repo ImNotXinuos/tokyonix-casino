@@ -609,7 +609,7 @@ export default function App() {
           </>}
           {settingsTab==='audio' && <>
           <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
-          <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><div className="sound-setting-actions"><button className="sound-preview" onClick={()=>{setSoundEnabled(true);}}>Проверить</button><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div></div>
+          <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
           <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
           <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск жанра или станции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
@@ -727,7 +727,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
