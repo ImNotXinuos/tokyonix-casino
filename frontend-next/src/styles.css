@@ -731,3 +731,29 @@
 .profile-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0 24px}.profile-progress-grid>div{position:relative;display:flex;min-height:132px;flex-direction:column;align-items:flex-start;gap:7px;padding:15px;border:1px solid #ffffff1b;border-radius:17px;background:linear-gradient(145deg,#1c2034ed,#101522ed);overflow:hidden}.profile-progress-grid>div:after{position:absolute;right:-25px;bottom:-38px;width:100px;height:100px;border-radius:50%;background:#9276ed14;filter:blur(18px);content:""}.profile-progress-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid #a995ff44;border-radius:10px;background:#8065d922;color:#c5b7ff;font-size:16px}.profile-progress-grid small{color:#9995b2;font-size:8px;font-weight:900;letter-spacing:.14em}.profile-progress-grid b{color:#f5f2ff;font-size:23px;font-variant-numeric:tabular-nums}.profile-progress-grid em{color:#8f8ba6;font-size:9px;font-style:normal}.public-profile-card .profile-trade-form{margin-top:16px}
 @keyframes public-profile-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:420px){.public-profile-identity{grid-template-columns:48px minmax(0,1fr) auto;gap:9px;padding:12px}.public-profile-avatar{width:48px;height:48px;border-radius:14px}.public-profile-stats{gap:6px}.public-profile-stats>div{padding:10px 8px}.profile-progress-grid>div{min-height:120px;padding:12px}}
+
+
+/* Winter palette unification: prevent default violet/neutral remnants in every UI surface. */
+.app-shell.theme-winter{
+  --theme-accent:#8bd5ff;
+  --theme-accent-strong:#438fc5;
+  --theme-accent-soft:rgba(139,213,255,.16);
+  --theme-border:rgba(139,213,255,.34);
+  --theme-border-soft:rgba(139,213,255,.20);
+  --theme-text:#edf8ff;
+  --theme-muted:#9bb8cc;
+  color:var(--theme-text);
+}
+.app-shell.theme-winter :is(.eyebrow,.section-title small,.public-profile-topline,.radio-player-top small,.radio-station-action,.radio-volume,.lab-icon,.radio-station-icon,.radio-playing,.radio-idle){color:var(--theme-accent)!important}
+.app-shell.theme-winter :is(.lead,.setting-row small,.theme-choice small,.lab-card small,.radio-station-copy small,.profile-progress-grid small,.public-profile-stats small,.notice){color:#a8c1d3}
+.app-shell.theme-winter :is(.balance-card,.profile-card,.case-card,.bottom-nav,.lab-card,.theme-choice,.notice,.setting-row,.radio-station,.radio-player,.radio-genres button,.radio-search input,.radio-show-more,.profile-progress-grid>div,.public-profile-card,.public-profile-identity,.public-profile-level,.public-profile-stats>div,.admin-section-card,[class*="panel"],[class*="menu"],[class*="modal"],[class*="card"]){border-color:var(--theme-border)!important}
+.app-shell.theme-winter :is(.lab-card,.theme-choice,.radio-station,.radio-player,.profile-progress-grid>div,.public-profile-identity,.public-profile-card,.admin-section-card){background-color:#102337}
+.app-shell.theme-winter :is(.lab-card.selected,.theme-choice.selected,.radio-station.selected,.radio-genres button.active,.public-profile-level){border-color:#8bd5ffb8!important;background-color:rgba(67,143,197,.20);box-shadow:inset 0 0 22px rgba(111,194,238,.10)}
+.app-shell.theme-winter :is(.radio-search input,.radio-genres button,.radio-show-more,.setting-toggle){border-color:var(--theme-border)!important;background-color:#102337;color:#dcefff}
+.app-shell.theme-winter :is(.radio-player,.public-profile-card){background:linear-gradient(145deg,#17344d 0%,#101d2c 72%,#0b1623 100%)}
+.app-shell.theme-winter :is(.public-profile-level,.profile-progress-icon,.radio-playing,.radio-idle){color:#bceaff;background:rgba(67,143,197,.22);border-color:var(--theme-border)}
+.app-shell.theme-winter :is(.balance-card,.profile-card,.case-card,.bottom-nav){border-color:var(--theme-border)!important}
+.app-shell.theme-winter .bottom-nav button.active,
+.app-shell.theme-winter :is(.primary-action,.radio-genres button.active,.radio-controls button,.radio-search button,.radio-show-more){background:linear-gradient(120deg,#438fc5,#315b94)!important;color:#f4fbff!important;border-color:#8bd5ff70!important}
+.app-shell.theme-winter :is(.brand small,.fps,.card-caption,.section-title,.setting-row b,.radio-station-copy b,.radio-player-top b,.public-profile-stats b,.profile-progress-grid b){color:#e5f4ff}
+.app-shell.theme-winter :is(.balance-card em,.balance-card small,.profile-progress-grid em){color:#b7d7e9}
