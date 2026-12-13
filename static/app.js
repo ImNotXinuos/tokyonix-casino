@@ -872,6 +872,26 @@ function hideLaunchSplash(){
   },wait);
 }
 
+
+function initLightScrollEffects(){
+  let stopTimer=0;
+  const body=document.body;
+  const onScroll=()=>{
+    if(!body.classList.contains("scroll-soft-active")) body.classList.add("scroll-soft-active");
+    if(stopTimer) clearTimeout(stopTimer);
+    stopTimer=window.setTimeout(()=>{
+      stopTimer=0;
+      body.classList.remove("scroll-soft-active");
+    },140);
+  };
+  document.addEventListener("scroll",onScroll,{passive:true,capture:true});
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)return;
+    if(stopTimer){clearTimeout(stopTimer);stopTimer=0;}
+    body.classList.remove("scroll-soft-active");
+  });
+}
+
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
@@ -1488,7 +1508,7 @@ $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000
 $("gameBetAmount").addEventListener("input",updateGameOddsPreview);
 $("gameBetAmount").addEventListener("change",()=>{$("gameBetAmount").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("gameBetAmount").value)||10)));updateGameOddsPreview();});
 document.querySelectorAll("[data-game-bet]").forEach(button=>button.addEventListener("click",()=>{$("gameBetAmount").value=button.dataset.gameBet;updateGameOddsPreview();}));
-selectGame("roulette",false);boot();
+selectGame("roulette",false);initLightScrollEffects();boot();
 let activeScreen = "";
 let screenTransitionToken=0;
 let screenMotionDirection=1;
