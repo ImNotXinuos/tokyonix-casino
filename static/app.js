@@ -873,87 +873,6 @@ function hideLaunchSplash(){
 }
 
 
-function initLightScrollEffects(){
-  const body=document.body;
-  const overlay=document.querySelector(".scroll-soft-overlay");
-  if(!overlay)return;
-  let lastY=window.scrollY||document.documentElement.scrollTop||0;
-  let lastTime=performance.now();
-  let frame=0;
-  let idleTimer=0;
-  let fadeTimer=0;
-  let active=false;
-  let latestTarget=null;
-  const positions=new WeakMap();
-  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const readY=(target)=>{
-    if(target===document||target===document.documentElement||target===document.body)
-      return window.scrollY||document.documentElement.scrollTop||0;
-    return target&&typeof target.scrollTop==="number"?target.scrollTop:(window.scrollY||0);
-  };
-  const stop=()=>{
-    if(frame){cancelAnimationFrame(frame);frame=0;}
-    if(idleTimer){clearTimeout(idleTimer);idleTimer=0;}
-    if(fadeTimer){clearTimeout(fadeTimer);fadeTimer=0;}
-    body.classList.remove("scroll-motion-active","scroll-motion-moving","scroll-motion-up","scroll-motion-down");
-    overlay.style.setProperty("--motion-trail-opacity","0");
-    overlay.style.setProperty("--motion-trail-opacity-secondary","0");
-    overlay.style.setProperty("--motion-trail-shift","0px");
-    overlay.style.setProperty("--motion-trail-shift-secondary","0px");
-    active=false;
-  };
-  const onScroll=(event)=>{
-    latestTarget=event.target||document;
-    if(frame)return;
-    frame=requestAnimationFrame(()=>{
-      frame=0;
-      const now=performance.now();
-      const target=latestTarget||document;
-      const y=readY(target);
-      const previous=positions.has(target)?positions.get(target):(target===document?lastY:y);
-      positions.set(target,y);
-      const elapsed=Math.max(8,now-lastTime);
-      const delta=y-previous;
-      lastY=y;
-      lastTime=now;
-      if(Math.abs(delta)<.25)return;
-      const speed=clamp(Math.abs(delta)/elapsed,0,2.8);
-      const strength=clamp(speed/1.35,0,1);
-      if(fadeTimer){clearTimeout(fadeTimer);fadeTimer=0;}
-      if(!active){active=true;body.classList.add("scroll-motion-active");}
-      body.classList.add("scroll-motion-moving");
-      body.classList.toggle("scroll-motion-down",delta>0);
-      body.classList.toggle("scroll-motion-up",delta<0);
-      overlay.style.setProperty("--motion-trail-opacity",(0.34+strength*.48).toFixed(2));
-      overlay.style.setProperty("--motion-trail-opacity-secondary",(0.22+strength*.36).toFixed(2));
-      const shift=((delta>0?1:-1)*(10+strength*28));
-      overlay.style.setProperty("--motion-trail-shift",shift.toFixed(1)+"px");
-      overlay.style.setProperty("--motion-trail-shift-secondary",(shift*-.55).toFixed(1)+"px");
-      if(idleTimer)clearTimeout(idleTimer);
-      idleTimer=window.setTimeout(()=>{
-        idleTimer=0;
-        body.classList.remove("scroll-motion-moving");
-        overlay.style.setProperty("--motion-trail-opacity","0");
-        overlay.style.setProperty("--motion-trail-opacity-secondary","0");
-        overlay.style.setProperty("--motion-trail-shift","0px");
-        overlay.style.setProperty("--motion-trail-shift-secondary","0px");
-        fadeTimer=window.setTimeout(()=>{
-          fadeTimer=0;
-          body.classList.remove("scroll-motion-active","scroll-motion-up","scroll-motion-down");
-          active=false;
-        },360);
-      },90);
-    });
-  };
-  document.addEventListener("scroll",onScroll,{passive:true,capture:true});
-  document.addEventListener("visibilitychange",()=>{
-    if(document.hidden)stop();
-    else{lastY=window.scrollY||document.documentElement.scrollTop||0;lastTime=performance.now();}
-  });
-  window.addEventListener("pagehide",stop,{passive:true});
-}
-
-
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
   tg.ready(); tg.expand(); initData=tg.initData;
@@ -1570,7 +1489,7 @@ $("bet").addEventListener("change",()=>{$("bet").value=Math.max(10,Math.min(1000
 $("gameBetAmount").addEventListener("input",updateGameOddsPreview);
 $("gameBetAmount").addEventListener("change",()=>{$("gameBetAmount").value=Math.max(10,Math.min(1000000000,Math.floor(Number($("gameBetAmount").value)||10)));updateGameOddsPreview();});
 document.querySelectorAll("[data-game-bet]").forEach(button=>button.addEventListener("click",()=>{$("gameBetAmount").value=button.dataset.gameBet;updateGameOddsPreview();}));
-selectGame("roulette",false);initLightScrollEffects();boot();
+selectGame("roulette",false);boot();
 let activeScreen = "";
 let screenTransitionToken=0;
 let screenMotionDirection=1;
