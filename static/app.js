@@ -462,7 +462,7 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=8;
+const APP_CACHE_VERSION=9;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileGold","profileLevel","profileTaskTitles","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCacheNow(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
@@ -1559,6 +1559,7 @@ function setScreen(screen) {
   }
 
   activeScreen=screen;
+  document.body.classList.toggle("profile-scroll-mode",screen==="profile"||screen==="player-profile");
   if(!sameScreen)window.scrollTo({top:0,behavior:"instant"});
   if(screen==="profile"||screen==="home"){
     apiCacheRefreshBypass.add("/api/profile/stats");
