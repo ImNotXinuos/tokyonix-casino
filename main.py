@@ -167,6 +167,7 @@ async def init_db():
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS ban_until TIMESTAMPTZ")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS warning_count INTEGER NOT NULL DEFAULT 0")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_frame TEXT NOT NULL DEFAULT ''")
@@ -195,6 +196,7 @@ async def init_db():
         await db.execute("""CREATE TABLE IF NOT EXISTS admin_users (
             telegram_id BIGINT PRIMARY KEY, granted_by BIGINT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("UPDATE players SET is_admin=TRUE WHERE telegram_id IN (SELECT telegram_id FROM admin_users)")
         await db.execute("""CREATE TABLE IF NOT EXISTS market_items (
             id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
             price_gold TEXT NOT NULL DEFAULT '0', price_stars INTEGER NOT NULL DEFAULT 0,
@@ -298,12 +300,17 @@ async def init_db():
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT 'Префикс · Разработчик','Постоянный служебный статус создателя TOKYONIX CASINO.',0,0,'Уникальный',FALSE,'prefix','[DEVELOPER]',FALSE,FALSE
             WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Разработчик')""")
+        await db.execute("UPDATE market_items SET item_type='prefix',effect_value='[ADMIN]',enabled=FALSE,tradable=FALSE,auctionable=FALSE WHERE name='Префикс · Администратор'")
+        await db.execute("UPDATE market_items SET item_type='prefix',effect_value='[DEVELOPER]',enabled=FALSE,tradable=FALSE,auctionable=FALSE WHERE name='Префикс · Разработчик'")
         await db.execute("UPDATE market_items SET item_type='nickname_color' WHERE item_type='nickname_effect'")
         await db.execute("""INSERT INTO player_inventory(telegram_id,item_id)
             SELECT au.telegram_id,mi.id FROM admin_users au CROSS JOIN market_items mi
             WHERE mi.name='Префикс · Администратор' ON CONFLICT DO NOTHING""")
-        await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1)
+        await db.execute("""UPDATE players SET is_admin=TRUE,
+            profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1)
             WHERE telegram_id IN (SELECT telegram_id FROM admin_users)""")
+        await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1)
+            WHERE telegram_id::text=$1""",OWNER_TELEGRAM_ID)
         await db.execute("UPDATE market_items SET enabled=FALSE WHERE item_type IN ('avatar','decoration')")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
@@ -431,7 +438,10 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
     if not user:
         raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
     telegram_id = int(user["id"])
-    if pool and str(telegram_id) not in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}:
+    is_privileged = str(telegram_id) in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}
+    if pool and not is_privileged:
+        is_privileged = bool(await pool.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)", telegram_id))
+    if pool and not is_privileged:
         state = await pool.fetchrow("SELECT is_banned,is_deleted,ban_reason,ban_until FROM players WHERE telegram_id=$1", telegram_id)
         now_utc=datetime.now(timezone.utc)
         if state and state["is_banned"] and state["ban_until"] and state["ban_until"] <= now_utc:
@@ -448,9 +458,13 @@ async def require_admin(request: Request):
     body, telegram_id = await authenticated_user(request)
     if str(telegram_id) == OWNER_TELEGRAM_ID or (ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID):
         return body, telegram_id
-    if pool and await pool.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)", telegram_id):
-        return body, telegram_id
-    raise HTTPException(403, "Недостаточно прав")
+    if pool:
+        is_admin = await pool.fetchval("""SELECT
+            EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)
+            OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)""", telegram_id)
+        if is_admin:
+            return body, telegram_id
+    raise HTTPException(403, "Роль администратора не найдена. Попроси владельца повторно выдать права этому аккаунту.")
 
 
 async def require_owner(request: Request):
@@ -1642,12 +1656,14 @@ async def admin_player_admin_role(request: Request):
         async with db.transaction():
             if enabled:
                 await db.execute("INSERT INTO admin_users(telegram_id,granted_by) VALUES($1,$2) ON CONFLICT(telegram_id) DO NOTHING", target_id, owner_id)
+                await db.execute("UPDATE players SET is_admin=TRUE WHERE telegram_id=$1",target_id)
                 admin_prefix_id=await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
                 if admin_prefix_id:
                     await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",target_id,admin_prefix_id)
                     await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",admin_prefix_id,target_id)
             else:
                 await db.execute("DELETE FROM admin_users WHERE telegram_id=$1", target_id)
+                await db.execute("UPDATE players SET is_admin=FALSE WHERE telegram_id=$1",target_id)
                 admin_prefix_id=await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
                 if admin_prefix_id:
                     await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2",target_id,admin_prefix_id)
