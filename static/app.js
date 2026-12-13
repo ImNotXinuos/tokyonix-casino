@@ -647,42 +647,59 @@ async function loadProfileFeatures() {
 }
 
 let taskPeriod="daily";
-async function loadProgress() {
-  try {
-    const data=await api("/api/progress");
-    const groups={daily:data.daily_tasks||[],weekly:data.weekly_tasks||[],permanent:data.permanent_tasks||[]};
-    const render=items=>(items||[]).map(item=>{
-      const pct=Math.min(100,Math.floor(item.progress/item.target*100));
-      const rewardParts=[];
-      if(Number(item.reward_gold)>0)rewardParts.push("+"+fmt(item.reward_gold)+" GOLD");
-      if(Number(item.reward_xp)>0)rewardParts.push("+"+fmt(item.reward_xp)+" XP");
-      const rewardLabel=rewardParts.join(" · ")||"Без награды";
-      const special=item.special_reward?'<small class="task-special-reward">✦ Особая награда: '+esc(item.special_reward)+'</small>':"";
-      const action=item.claimed?'<span class="claimed-tag">Выполнено</span>':item.completed?'<button class="claim-reward" data-reward="'+esc(item.id)+'">Получить награду</button>':'<span class="progress-count">'+fmt(item.progress)+' / '+fmt(item.target)+'</span>';
-      return '<div class="progress-card"><div class="progress-top"><div><b>'+esc(item.title)+'</b><small>'+esc(item.description)+'</small>'+special+'</div><strong>'+rewardLabel+'</strong></div><div class="progress-track"><i style="width:'+pct+'%"></i></div><div class="progress-bottom">'+action+'</div></div>';
-    }).join("");
-    $("dailyTaskList").innerHTML=render(groups[taskPeriod])||'<p class="muted">Заданий в этой категории пока нет.</p>';
-    $("taskPeriodLabel").textContent=taskPeriod==="daily"?"Обновляется каждый день":taskPeriod==="weekly"?"Обновляется каждый понедельник":"Выполняются один раз навсегда";
-    saveAppCache();
-  } catch(e) {
-    $("dailyTaskList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
-  }
+let taskGroupsCache=null;
+let taskProgressRequest=null;
+function renderTaskPeriod(){
+  if(!taskGroupsCache)return;
+  const items=taskGroupsCache[taskPeriod]||[];
+  const rendered=items.map(item=>{
+    const pct=Math.min(100,Math.floor(Number(item.progress)/Math.max(1,Number(item.target))*100));
+    const rewardParts=[];
+    if(Number(item.reward_gold)>0)rewardParts.push("+"+fmt(item.reward_gold)+" GOLD");
+    if(Number(item.reward_xp)>0)rewardParts.push("+"+fmt(item.reward_xp)+" XP");
+    const rewardLabel=rewardParts.join(" · ")||"Без награды";
+    const special=item.special_reward?'<small class="task-special-reward">✦ Особая награда: '+esc(item.special_reward)+'</small>':"";
+    const action=item.claimed?'<span class="claimed-tag">Выполнено</span>':item.completed?'<button class="claim-reward" data-reward="'+esc(item.id)+'">Получить награду</button>':'<span class="progress-count">'+fmt(item.progress)+' / '+fmt(item.target)+'</span>';
+    return '<div class="progress-card"><div class="progress-top"><div><b>'+esc(item.title)+'</b><small>'+esc(item.description)+'</small>'+special+'</div><strong>'+rewardLabel+'</strong></div><div class="progress-track"><i style="width:'+pct+'%"></i></div><div class="progress-bottom">'+action+'</div></div>';
+  }).join("");
+  $("dailyTaskList").innerHTML=rendered||'<p class="muted">Заданий в этой категории пока нет.</p>';
+  $("taskPeriodLabel").textContent=taskPeriod==="daily"?"Обновляется каждый день":taskPeriod==="weekly"?"Обновляется каждый понедельник":"Выполняются один раз навсегда";
+}
+async function loadProgress(force=false){
+  if(taskGroupsCache&&!force){renderTaskPeriod();return taskGroupsCache;}
+  if(taskProgressRequest)return taskProgressRequest;
+  taskProgressRequest=(async()=>{
+    try{
+      const data=await api("/api/progress");
+      taskGroupsCache={daily:data.daily_tasks||[],weekly:data.weekly_tasks||[],permanent:data.permanent_tasks||[]};
+      renderTaskPeriod();
+      saveAppCache();
+      return taskGroupsCache;
+    }catch(e){
+      $("dailyTaskList").innerHTML='<p class="muted">'+esc(e.message)+'</p>';
+      return null;
+    }finally{taskProgressRequest=null;}
+  })();
+  return taskProgressRequest;
 }
 document.querySelectorAll("[data-task-period]").forEach(button=>button.addEventListener("click",()=>{
   taskPeriod=button.dataset.taskPeriod;
   document.querySelectorAll("[data-task-period]").forEach(b=>b.classList.toggle("active",b===button));
-  loadProgress();
+  renderTaskPeriod();
 }));
 document.addEventListener("click",async event=>{
   const button=event.target.closest(".claim-reward");
   if(!button||button.disabled)return;
   button.disabled=true;
+  button.textContent="Начисляем…";
   try{
     const result=await api("/api/progress/claim",{id:button.dataset.reward});
     showBalance(result.balance);
     showLevelRewards(result.level_rewards);
     if(result.special_reward)alert("Особая награда получена: "+result.special_reward);
-    await Promise.all([loadProgress(),loadProfileFeatures(),loadTransactions(),loadLeaders()]);
+    taskGroupsCache=null;
+    await loadProgress(true);
+    void Promise.allSettled([loadProfileFeatures(),loadTransactions(),loadLeaders()]);
   }catch(e){button.textContent=e.message;button.disabled=false;}
 });
 let recordType="gold";
@@ -1588,7 +1605,7 @@ document.addEventListener("tokyonix:api-cache-updated",event=>{
     "/api/profile/stats":()=>{if(activeScreen==="profile"||activeScreen==="home"){apiCacheRefreshBypass.add("/api/profile/stats");loadProfileFeatures();}},
     "/api/activity":()=>{if(activeScreen==="activity"||activeScreen==="settings")loadActivity();},
     "/api/inventory":()=>{if(activeScreen==="profile"||activeScreen==="settings"||activeScreen==="market")loadInventory();},
-    "/api/progress":()=>{if(activeScreen==="tasks")loadProgress();},
+    "/api/progress":()=>{if(activeScreen==="tasks"){taskGroupsCache=null;loadProgress(true);}},
     "/api/leaderboard":()=>{if(activeScreen==="players")loadLeaders(recordType);},
     "/api/market":()=>{if(activeScreen==="market")loadMarket();}
   };

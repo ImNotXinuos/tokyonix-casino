@@ -1489,35 +1489,50 @@ async def progress_status(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        player = await db.fetchrow("SELECT gold, xp, level FROM players WHERE telegram_id=$1", telegram_id)
+        # Collect all-time, daily and weekly game counters in one aggregate query.
+        stats = await db.fetchrow("""WITH game_rows AS (
+                SELECT created_at, net::numeric AS net, bet::numeric AS bet
+                FROM slot_games WHERE telegram_id=$1
+                UNION ALL
+                SELECT created_at, net::numeric AS net, bet::numeric AS bet
+                FROM casino_games WHERE telegram_id=$1
+            )
+            SELECT
+                COUNT(*)::bigint AS total_games,
+                COUNT(*) FILTER (WHERE net>0)::bigint AS total_wins,
+                COALESCE(SUM(bet),0)::numeric AS total_wagered,
+                COUNT(*) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date)::bigint AS daily_games,
+                COUNT(*) FILTER (WHERE net>0 AND created_at >= (NOW() AT TIME ZONE 'UTC')::date)::bigint AS daily_wins,
+                COALESCE(SUM(bet) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date),0)::numeric AS daily_wagered,
+                COUNT(*) FILTER (WHERE created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC'))::bigint AS weekly_games,
+                COUNT(*) FILTER (WHERE net>0 AND created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC'))::bigint AS weekly_wins,
+                COALESCE(SUM(bet) FILTER (WHERE created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC')),0)::numeric AS weekly_wagered
+            FROM game_rows""", telegram_id)
+        player = await db.fetchrow("""SELECT gold,xp,level,
+                (NOW() AT TIME ZONE 'UTC')::date AS today,
+                date_trunc('week',NOW() AT TIME ZONE 'UTC')::date AS week_start,
+                EXISTS(SELECT 1 FROM daily_claims d WHERE d.telegram_id=$1
+                    AND d.claim_date=(NOW() AT TIME ZONE 'UTC')::date) AS daily_reward_claimed
+            FROM players WHERE telegram_id=$1""", telegram_id)
         if not player:
             raise HTTPException(404, "Профиль не найден")
-        today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
-        week_start = await db.fetchval("SELECT (date_trunc('week', NOW() AT TIME ZONE 'UTC'))::date")
-        total_games = int(await db.fetchval("SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1)", telegram_id))
-        total_wins = int(await db.fetchval("SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1 AND net::numeric>0)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1 AND net::numeric>0)", telegram_id))
-        total_wagered = int(await db.fetchval("SELECT (SELECT COALESCE(SUM(bet::numeric),0) FROM slot_games WHERE telegram_id=$1)+(SELECT COALESCE(SUM(bet::numeric),0) FROM casino_games WHERE telegram_id=$1)", telegram_id))
-        daily_reward_claimed = await db.fetchval("SELECT EXISTS(SELECT 1 FROM daily_claims WHERE telegram_id=$1 AND claim_date=$2)", telegram_id, today)
-        claims = await db.fetch("SELECT reward_key,claim_date FROM progress_claims WHERE telegram_id=$1", telegram_id)
-    claimed = {(r["reward_key"], str(r["claim_date"])) for r in claims}
-
-    async def metric_value(metric, scope):
-        if metric == "level":
-            return int(player["level"])
-        if metric == "daily_reward":
-            return 1 if daily_reward_claimed else 0
-        if scope == "permanent":
-            return {"games": total_games, "wins": total_wins, "wagered": total_wagered}[metric]
-        period_start = today if scope == "daily" else week_start
-        period_end = period_start + timedelta(days=1 if scope == "daily" else 7)
-        if metric == "games":
-            sql = """SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)"""
-        elif metric == "wins":
-            sql = """SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1 AND net::numeric>0 AND created_at >= $2::date AND created_at < $3::date)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1 AND net::numeric>0 AND created_at >= $2::date AND created_at < $3::date)"""
-        else:
-            sql = """SELECT (SELECT COALESCE(SUM(bet::numeric),0) FROM slot_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)+(SELECT COALESCE(SUM(bet::numeric),0) FROM casino_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)"""
-        return int(await pool.fetchval(sql, telegram_id, period_start, period_end))
-
+        claims = await db.fetch("SELECT reward_key,claim_date FROM progress_claims WHERE telegram_id=$1",telegram_id)
+    today=player["today"]
+    week_start=player["week_start"]
+    claimed={(r["reward_key"],str(r["claim_date"])) for r in claims}
+    metric_values={
+        ("permanent","games"):int(stats["total_games"]),
+        ("permanent","wins"):int(stats["total_wins"]),
+        ("permanent","wagered"):int(stats["total_wagered"]),
+        ("daily","games"):int(stats["daily_games"]),
+        ("daily","wins"):int(stats["daily_wins"]),
+        ("daily","wagered"):int(stats["daily_wagered"]),
+        ("weekly","games"):int(stats["weekly_games"]),
+        ("weekly","wins"):int(stats["weekly_wins"]),
+        ("weekly","wagered"):int(stats["weekly_wagered"]),
+        ("permanent","level"):int(player["level"]),
+        ("daily","daily_reward"):1 if player["daily_reward_claimed"] else 0,
+    }
     definitions = {
         "first_game":("permanent","Первый запуск","Сыграй первую игру","games",1,0,25,""),
         "games_10":("permanent","Игрок","Сыграй 10 игр","games",10,0,50,""),
@@ -1550,7 +1565,7 @@ async def progress_status(request: Request):
     groups = {"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
     scope_dates = {"daily":str(today),"weekly":str(week_start),"permanent":"2000-01-01"}
     for key,(scope,title,description,metric,target,reward_gold,reward_xp,special_reward) in definitions.items():
-        value = await metric_value(metric,scope)
+        value = metric_values[(scope,metric)]
         date_key = scope_dates[scope]
         legacy_key = {"d_t_play_3":"play_3","d_t_win_1":"win_1","d_t_wager_1000":"wager_1000","d_t_daily_reward":"daily_reward"}.get(key)
         was_claimed = (key,date_key) in claimed or bool(legacy_key and (legacy_key,date_key) in claimed)
