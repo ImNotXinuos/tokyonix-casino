@@ -56,7 +56,7 @@ body:after{content:"";position:fixed;pointer-events:none;z-index:-1;width:380px;
 .app-shell{padding-bottom:112px;position:relative}
 .app-shell:before{content:"";position:absolute;pointer-events:none;z-index:-1;top:90px;right:-110px;width:230px;height:260px;opacity:.22;background:repeating-linear-gradient(90deg,transparent 0 18px,#9e72d822 19px 20px),linear-gradient(180deg,#40205e66,transparent);clip-path:polygon(10% 100%,10% 42%,22% 42%,22% 15%,37% 15%,37% 55%,51% 55%,51% 0,68% 0,68% 35%,83% 35%,83% 22%,96% 22%,96% 100%)}
 [data-screen][hidden]{display:none!important}
-.bottom-nav{position:fixed;z-index:20;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 16px));display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:7px 5px;background:#110c1deF;border:1px solid #8e61b34d;border-radius:19px;box-shadow:0 12px 40px #000b,0 0 25px #783ab522;backdrop-filter:blur(18px)}
+.bottom-nav{position:fixed;z-index:20;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 16px));display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;padding:7px 5px;background:#110c1deF;border:1px solid #8e61b34d;border-radius:19px;box-shadow:0 12px 40px #000b,0 0 25px #783ab522;backdrop-filter:blur(18px)}
 .nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:1px solid transparent;border-radius:13px;background:transparent;color:#9e91b3;padding:6px 2px}
 .nav-item span{font-size:19px;line-height:20px}.nav-item small{font-size:8px;font-weight:700;white-space:nowrap;letter-spacing:-.15px}
 .nav-item.active{color:#fff;background:linear-gradient(145deg,#8b4bc344,#54247c55);border-color:#b77aff55;box-shadow:inset 0 0 15px #a65cff18}
@@ -3166,3 +3166,8 @@ body:not([data-season]) .brand-mark::before{
   .nav-item small{font-size:7px;letter-spacing:-.3px}
   .nav-item svg{width:17px;height:17px}
 }
+
+/* Full navigation label and subtle updates closing note. */
+.bottom-nav .nav-item[data-tab="updates"] small{font-size:clamp(5px,1.35vw,7px);letter-spacing:-.45px}
+.updates-footnote{opacity:.58;font-weight:500;}
+@media(max-width:390px){.bottom-nav .nav-item[data-tab="updates"] small{font-size:6px;letter-spacing:-.55px}}
