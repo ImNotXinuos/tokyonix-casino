@@ -334,6 +334,14 @@ async def init_db():
                 ('Эффект ника · Лёд','Ледяной градиент ника.','240000','Легендарный','nickname_color','ice'),
                 ('Эффект ника · Неон','Яркий неоновый градиент.','290000','Легендарный','nickname_color','neon'),
                 ('Эффект ника · Радуга','Многоцветный переливающийся эффект.','420000','Мифический','nickname_color','rainbow'),
+                ('Эффект ника · Изумруд','Глубокий изумрудный градиент с ярким зелёным свечением.','330000','Эпический','nickname_color','emerald'),
+                ('Эффект ника · Аметист','Насыщенный фиолетовый градиент с мягким сиянием.','350000','Эпический','nickname_color','violet'),
+                ('Эффект ника · Кровавый рубин','Контрастный ало-красный градиент.','370000','Легендарный','nickname_color','crimson'),
+                ('Эффект ника · Океан','Холодный бирюзово-синий градиент.','390000','Легендарный','nickname_color','ocean'),
+                ('Эффект ника · Аврора','Переливы зелёного, бирюзового и лавандового.','480000','Легендарный','nickname_color','aurora'),
+                ('Эффект ника · Серебро','Светлый металлический серебряный градиент.','520000','Мифический','nickname_color','silver'),
+                ('Эффект ника · Токсин','Кислотный лаймово-зелёный градиент.','560000','Мифический','nickname_color','toxic'),
+                ('Эффект ника · Закат','Тёплый градиент от янтарного до фиолетового.','590000','Эксклюзивный','nickname_color','sunset'),
                 ('Предмет · Слиток TOKYONIX','Коллекционный золотой слиток.','95000','Необычный','collectible','🪙'),
                 ('Предмет · Кристалл удачи','Кристалл, символизирующий удачу.','125000','Редкий','collectible','💎'),
                 ('Предмет · Руна фортуны','Редкая руна казино.','165000','Редкий','collectible','ᛟ'),
@@ -1943,7 +1951,7 @@ async def inventory_equip(request: Request):
             await db.execute("UPDATE players SET profile_nickname_font=$1 WHERE telegram_id=$2",item["effect_value"],telegram_id)
             return {"success":True,"message":"Шрифт ника установлен"}
         if item["item_type"]=="nickname_color":
-            effect = item["effect_value"] if item["effect_value"] in {"gold","fire","ice","neon","rainbow"} else ""
+            effect = item["effect_value"] if item["effect_value"] in {"gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"} else ""
             if effect:
                 await db.execute("UPDATE players SET profile_nickname_effect=$1,nickname_color='' WHERE telegram_id=$2",effect,telegram_id)
                 return {"success":True,"message":"Эффект ника установлен"}
@@ -2000,7 +2008,7 @@ async def admin_market(request: Request):
             if item_type not in {"frame","nickname_color","prefix","collectible"}: raise HTTPException(400,"Неизвестный тип предмет")
             if item_type=="avatar" and not image_url and not effect_value: raise HTTPException(400,"Для аватара укажи ссылку на изображение")
             if item_type=="nickname_font" and effect_value not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"Выбери один из доступных шрифтов ника")
-            if item_type=="nickname_color" and effect_value not in {"gold","fire","ice","neon","rainbow"} and not re.match(r"^#[0-9a-fA-F]{3,8}$",effect_value): raise HTTPException(400,"Для цвета/эффекта ника укажи HEX-код или gold/fire/ice/neon/rainbow")
+            if item_type=="nickname_color" and effect_value not in {"gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"} and not re.match(r"^#[0-9a-fA-F]{3,8}$",effect_value): raise HTTPException(400,"Для цвета/эффекта ника укажи HEX-код или один из эффектов: gold, fire, ice, neon, rainbow, emerald, violet, crimson, ocean, aurora, silver, toxic, sunset")
             if item_type=="decoration" and not effect_value and not image_url: raise HTTPException(400,"Для украшения укажи символ или ссылку на изображение")
             if item_type=="prefix" and (not effect_value or not description): raise HTTPException(400,"Для префикса укажи символ в значении эффекта и пояснение в описании")
             if item_type=="frame" and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):

@@ -84,17 +84,31 @@ document.addEventListener("click", event => {
 function prefixBadge(prefix,description){
   if(!prefix)return "";
   const info=cleanItemText(description,"Особое обозначение игрока");
-  const tag=cleanItemText(prefix,"✦");
+  const tag=cleanItemText(prefix,"✦").replace(/^\[+|\]+$/g,"").trim()||"✦";
   const palettes={
-    ADMIN:"linear-gradient(90deg,#ff7c91,#ff355d,#ffb1c0)",
-    DEVELOPER:"linear-gradient(90deg,#70f5ff,#a78bfa,#ff79c6)",
-    LEGEND:"linear-gradient(90deg,#fff1a6,#e8ad35,#fff6c9)",
-    ETERNAL:"linear-gradient(90deg,#b9f5ff,#9d8bff,#f7c5ff)",
-    PHOENIX:"linear-gradient(90deg,#ffe28b,#ff7043,#f43f5e)",
-    VETERAN:"linear-gradient(90deg,#9ce9ff,#5e9dff,#c7b5ff)"
+    ADMIN:"linear-gradient(100deg,#ff9aa8,#e11d48,#ff6b81)",
+    DEVELOPER:"linear-gradient(100deg,#67e8f9,#8b5cf6,#ec4899)",
+    NEW:"linear-gradient(100deg,#a7f3d0,#34d399,#059669)",
+    PLAYER:"linear-gradient(100deg,#93c5fd,#3b82f6,#1d4ed8)",
+    VETERAN:"linear-gradient(100deg,#bae6fd,#0ea5e9,#2563eb)",
+    ELITE:"linear-gradient(100deg,#f9a8d4,#db2777,#9d174d)",
+    LEGEND:"linear-gradient(100deg,#fff1a6,#e8ad35,#b7791f)",
+    TITAN:"linear-gradient(100deg,#cbd5e1,#64748b,#334155)",
+    EMPEROR:"linear-gradient(100deg,#fef08a,#d97706,#92400e)",
+    OVERLORD:"linear-gradient(100deg,#c4b5fd,#7c3aed,#3b0764)",
+    ABSOLUTE:"linear-gradient(100deg,#fda4af,#be123c,#4c0519)",
+    TRANSCENDENT:"linear-gradient(100deg,#a5f3fc,#818cf8,#f0abfc)",
+    ETERNAL:"linear-gradient(100deg,#b9f5ff,#9d8bff,#f7c5ff)",
+    PHOENIX:"linear-gradient(100deg,#ffe28b,#ff7043,#b91c1c)",
+    NOBLE:"linear-gradient(100deg,#f5d0fe,#a855f7,#6b21a8)",
+    STRATEGIST:"linear-gradient(100deg,#99f6e4,#0d9488,#134e4a)",
+    PREDATOR:"linear-gradient(100deg,#bef264,#65a30d,#365314)",
+    MASTER:"linear-gradient(100deg,#fecaca,#ef4444,#7f1d1d)"
   };
   const key=(tag.match(/[A-Z]+/i)||[""])[0].toUpperCase();
-  const gradient=palettes[key]||"linear-gradient(90deg,#8fe7ff,#b69aff,#f5c2ff)";
+  let hash=0;for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;
+  const hue=hash%360;
+  const gradient=palettes[key]||("linear-gradient(100deg,hsl("+hue+" 92% 82%),hsl("+((hue+28)%360)+" 78% 58%),hsl("+((hue+52)%360)+" 78% 38%))");
   return '<button type="button" class="prefix-badge" data-prefix-info="'+esc(info)+'" style="--prefix-gradient:'+gradient+'">'+esc(tag)+'</button>';
 }
 function safeNicknameColor(value){
@@ -102,6 +116,15 @@ function safeNicknameColor(value){
   if(/^#[0-9a-f]{3,4}([0-9a-f]{2}){0,2}$/i.test(color))return color;
   if(/^(rgba?|hsla?)\([0-9.% ,+-]+\)$/i.test(color))return color;
   return "var(--season-ink)";
+}
+function marketAccent(item){
+  const effect=String(item?.effect_value||"").trim().toLowerCase();
+  if(/^#[0-9a-f]{3,8}$/i.test(effect))return effect;
+  const colors={gold:"#e9b949",fire:"#f45b35",ice:"#65c9f2",neon:"#c06cff",rainbow:"#e879a9",emerald:"#36c98b",violet:"#a879ed",crimson:"#e43d5d",ocean:"#159fc1",aurora:"#61d7bd",silver:"#b9c5d6",toxic:"#91c936",sunset:"#f07865"};
+  if(colors[effect])return colors[effect];
+  const value=String(item?.effect_value||item?.name||item?.id||"market");
+  let hash=0;for(let i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;
+  return "hsl("+(hash%360)+" 78% 62%)";
 }
 function nicknameColorPreview(value,caption="Так будет выглядеть ник"){
   return '<div class="daily-name-preview nickname-color-preview"><span style="color:'+safeNicknameColor(value)+'">Игрок</span><small>'+esc(caption)+'</small></div>';
@@ -122,31 +145,19 @@ function cleanEffectValue(value,fallback=""){
 }
 function itemArtwork(item){
   const image=safeImageUrl(item.image_url);
-  if(image)return '<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">';
-  if(item.type==="nickname_color")return "";
-  const drawings={
-    avatar:'<circle cx="32" cy="22" r="10"/><path d="M12 55c2-12 9-18 20-18s18 6 20 18"/>',
-    frame:'<rect x="12" y="9" width="40" height="46" rx="10"/><path d="M20 17h24v30H20z" opacity=".35"/>',
-    nickname_font:'<path d="M12 50 27 14h10l15 36M19 36h26"/><path d="M15 55h34"/>',
-    nickname_effect:'<path d="m32 7 6 17 18 2-14 11 4 18-14-10-14 10 4-18L8 26l18-2z"/>',
-    prefix:'<path d="M32 8 38 22l15 2-11 10 3 16-13-8-13 8 3-16L9 24l15-2z"/>',
-    decoration:'<path d="M32 8c5 8 13 10 20 11-2 14-8 24-20 31C20 43 14 33 12 19 19 18 27 16 32 8Z"/><path d="M23 31h18M32 22v18"/>',
-    collectible:'<path d="M14 19 32 9l18 10v27L32 56 14 46z"/><path d="m14 19 18 11 18-11M32 30v26"/>'
-  };
-  const drawing=drawings[item.type]||drawings.collectible;
-  return '<svg class="item-svg-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g>'+drawing+'</g></svg>';
+  return image?'<img src="'+image+'" alt="'+esc(cleanItemText(item.name,"Предмет"))+'">':"";
 }
 function itemEffectPreview(item,caption="Так будет выглядеть предмет"){
   const type=item.type,effect=cleanEffectValue(item.effect_value,"");
   if(type==="nickname_color"){
-    if(["gold","fire","ice","neon","rainbow"].includes(effect))return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
+    if(["gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"].includes(effect))return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
     return nicknameColorPreview(effect,caption);
   }
   if(type==="nickname_font")return '<div class="daily-name-preview item-demo-preview"><span style="font-family:'+safeNicknameFont(effect)+'">TOKYONIX</span><small>'+esc(caption)+' · шрифт ника</small></div>';
   if(type==="nickname_effect")return '<div class="daily-name-preview item-demo-preview"><span '+nicknameColorStyle("", "default",effect)+'>TOKYONIX</span><small>'+esc(caption)+' · эффект ника</small></div>';
   if(type==="decoration")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar decoration-demo">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👑"))+'</span><span>Игрок</span><small>'+esc(caption)+' · украшение аватара</small></div>';
   if(type==="prefix")return '<div class="daily-name-preview item-demo-preview">'+prefixBadge(effect||"👑",item.description)+'<span>Игрок</span><small>'+esc(caption)+'</small></div>';
-  if(type==="frame")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar" style="border-color:'+safeNicknameColor(effect)+'">T</span><span>Игрок</span><small>'+esc(caption)+' · рамка профиля</small></div>';
+  if(type==="frame")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar frame-demo" style="--frame-color:'+safeNicknameColor(effect)+'">T</span><span>Игрок</span><small>'+esc(caption)+' · рамка профиля</small></div>';
   if(type==="avatar")return '<div class="daily-name-preview item-demo-preview"><span class="effect-avatar">'+(safeImageUrl(item.image_url)?'<img src="'+safeImageUrl(item.image_url)+'" alt="">':esc(effect||"👤"))+'</span><span>Игрок</span><small>'+esc(caption)+' · аватар профиля</small></div>';
   const image=safeImageUrl(item.image_url);
   const icon=image?'<span class="effect-avatar effect-item-image"><img src="'+image+'" alt=""></span>':'<span class="effect-avatar">🎁</span>';
@@ -157,7 +168,21 @@ function safeNicknameFont(value){
   return fonts[String(value||"default")]||fonts.default;
 }
 function nicknameColorStyle(value,font,effect){
-  const styles=[];const gradients={gold:"linear-gradient(90deg,#fff0ad,#d99a2b,#fff4c9)",fire:"linear-gradient(90deg,#ffe08a,#ff6b35,#b51f3b)",ice:"linear-gradient(90deg,#e7fbff,#6ed8ff,#b9a2ff)",neon:"linear-gradient(90deg,#72fff0,#b56cff,#ff75c8)",rainbow:"linear-gradient(90deg,#ff595e,#ffca3a,#8ac926,#1982c4,#6a4c93,#ff595e)"};
+  const styles=[];const gradients={
+    gold:"linear-gradient(90deg,#fff0ad,#d99a2b,#fff4c9)",
+    fire:"linear-gradient(90deg,#ffe08a,#ff6b35,#b51f3b)",
+    ice:"linear-gradient(90deg,#e7fbff,#6ed8ff,#b9a2ff)",
+    neon:"linear-gradient(90deg,#72fff0,#b56cff,#ff75c8)",
+    rainbow:"linear-gradient(90deg,#ff595e,#ffca3a,#8ac926,#1982c4,#6a4c93,#ff595e)",
+    emerald:"linear-gradient(90deg,#c7f9cc,#38b000,#006400)",
+    violet:"linear-gradient(90deg,#f0abfc,#a855f7,#581c87)",
+    crimson:"linear-gradient(90deg,#fecdd3,#e11d48,#881337)",
+    ocean:"linear-gradient(90deg,#a5f3fc,#0891b2,#1e3a8a)",
+    aurora:"linear-gradient(90deg,#86efac,#22d3ee,#a78bfa,#f0abfc)",
+    silver:"linear-gradient(90deg,#ffffff,#94a3b8,#e2e8f0)",
+    toxic:"linear-gradient(90deg,#d9f99d,#84cc16,#166534)",
+    sunset:"linear-gradient(90deg,#fde68a,#fb7185,#7c3aed)"
+  };
   if(effect&&gradients[effect]){styles.push("background-image:"+gradients[effect],"background-clip:text","-webkit-background-clip:text","color:transparent");if(effect==="rainbow")styles.push("background-size:200% 100%","animation:nickname-rainbow 3s linear infinite");}
   else if(value)styles.push("color:"+safeNicknameColor(value));
   if(font)styles.push("font-family:"+safeNicknameFont(font));
@@ -495,6 +520,8 @@ async function loadProfileFeatures() {
       const avatarUrl=safeImageUrl(data.player.avatar);
       if(avatarUrl)$("profileAvatar").innerHTML='<img src="'+avatarUrl+'" alt="Аватар">';else $("profileAvatar").textContent=data.player.avatar||((data.player.first_name||"T").slice(0,1).toUpperCase());
       $("profileAvatar").style.borderColor=data.player.frame||"var(--season-line)";
+      $("profileAvatar").style.setProperty("--frame-color",data.player.frame||"var(--season-line)");
+      $("profileAvatar").classList.toggle("has-cosmetic-frame",!!data.player.frame);
       $("profileAvatar").style.color=data.player.nickname_color||"var(--season-ink)";$("profileAvatar").insertAdjacentHTML("beforeend",decorationMarkup(data.player));
       if($("profileDisplayName")){$("profileDisplayName").style.color=data.player.nickname_color||"inherit";$("profileDisplayName").style.fontFamily=safeNicknameFont(data.player.nickname_font);const name=$("profileDisplayName").querySelector("span");if(name)name.setAttribute("style",nicknameColorStyle(data.player.nickname_color,data.player.nickname_font,data.player.nickname_effect));}
     }
@@ -577,7 +604,7 @@ async function openPlayerProfile(playerId) {
     const tradeMessage=!ownInventoryLoaded?"Не удалось загрузить твой инвентарь. Попробуй позже.":!requestedItems.length?"У игрока пока нет предметов, доступных для обмена.":"У тебя пока нет предметов, доступных для обмена.";
     const tradePanel=data.can_trade?'<div class="profile-trade-panel"><button type="button" class="spin" id="openProfileTrade" '+(canStartTrade?'':'disabled')+'>🤝 Предложить обмен</button>'+(canStartTrade?'<div id="profileTradeForm" hidden><p class="muted">Выбери предмет, который отдаёшь, и предмет игрока, который хочешь получить.</p><label>Твой предмет<select id="profileTradeOffered"><option value="">Выбери свой предмет</option>'+ownOptions+'</select></label><label>Предмет игрока<select id="profileTradeRequested"><option value="">Выбери предмет игрока</option>'+requestedOptions+'</select></label><button type="button" class="small-action" id="sendProfileTrade">Отправить предложение</button></div>':'<p class="muted">'+tradeMessage+'</p>')+'</div>':'';
     $("publicPlayerProfile").dataset.playerId=String(p.id);
-    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar" style="border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div>'+(Array.isArray(p.task_titles)&&p.task_titles.length?'<div class="profile-titles">'+p.task_titles.map(t=>'<span class="profile-task-title">'+esc(t)+'</span>').join("")+'</div>':'')+'<p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
+    $("publicPlayerProfile").innerHTML='<div class="public-player-head"><div class="public-player-avatar'+(p.frame?' has-cosmetic-frame':'')+'" style="--frame-color:'+esc(p.frame||"var(--season-line)")+';border:2px solid '+esc(p.frame||"var(--season-line)")+';color:'+esc(p.nickname_color||"var(--season-ink)")+'">'+publicAvatar+'</div><div><h2 class="profile-name-line" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+prefixBadge(p.prefix,p.prefix_description)+'<span>'+esc(p.first_name||p.username||"Игрок")+'</span></h2><p class="muted">Игрок #'+p.id+(p.username?' · @'+esc(p.username):'')+'</p><span class="player-level">Уровень '+fmt(p.level)+' · '+(p.vip?'💎 VIP':'Обычный аккаунт')+'</span></div></div><div class="stats-grid public-player-stats"><div><small>Сыграно игр</small><b>'+fmt(s.games)+'</b></div><div><small>Побед</small><b>'+fmt(s.wins)+'</b></div><div><small>Поражений</small><b>'+fmt(s.losses)+'</b></div><div><small>Винрейт</small><b>'+s.win_rate+'%</b></div><div><small>Опыт XP</small><b>'+fmt(p.xp)+'</b></div><div><small>Всего поставлено</small><b>'+fmt(s.wagered)+' G</b></div><div><small>Общий результат</small><b class="'+(BigInt(s.net)>=0n?'positive':'negative')+'">'+(BigInt(s.net)>0n?'+':'')+fmt(s.net)+' G</b></div><div><small>Крупнейший выигрыш</small><b>'+fmt(s.biggest_win)+' G</b></div></div>'+(Array.isArray(p.task_titles)&&p.task_titles.length?'<div class="profile-titles">'+p.task_titles.map(t=>'<span class="profile-task-title">'+esc(t)+'</span>').join("")+'</div>':'')+'<p class="muted public-joined">В TOKYONIX с '+date+'</p>'+tradePanel;
   } catch(e) { $("publicPlayerProfile").innerHTML='<p class="muted">'+esc(e.message)+'</p>'; }
 }
 
@@ -595,8 +622,8 @@ function renderMarketItems(){
     const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
     const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
     const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
-    const artwork=item.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(item)+'</div>';
-    return '<article class="market-item">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+    const artwork=safeImageUrl(item.image_url)?'<div class="market-item-preview">'+itemArtwork(item)+'</div>':"";
+    return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
   }).join("")||'<p class="muted">В этой категории пока нет предметов.</p>';
 }
 async function loadMarket(){
@@ -645,7 +672,7 @@ async function loadDailyShowcase(){
       const p=d.item, owned=!!p.owned;
       const buyAction=owned?'<span class="claimed-tag">Уже в инвентаре</span>':Number(p.price_gold)>0?'<button class="spin" data-daily-buy="'+p.id+'">КУПИТЬ · '+fmt(p.price_gold)+' G</button>':Number(p.price_stars)>0?'<button class="small-action" disabled>⭐ Оплата скоро</button>':'<button class="small-action" disabled>Нет цены</button>';
       const demo=itemEffectPreview(p,"Пример эффекта после покупки");
-      $("dailyItem").innerHTML='<article class="market-item">'+(p.type==="nickname_color"?"":'<div class="market-item-preview">'+itemArtwork(p)+'</div>')+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(p.rarity,"Обычный"))+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(cleanItemText(p.description,""))+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
+      $("dailyItem").innerHTML='<article class="market-item">'+(safeImageUrl(p.image_url)?'<div class="market-item-preview">'+itemArtwork(p)+'</div>':"")+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(p.rarity,"Обычный"))+' · ПРЕДМЕТ ДНЯ</span><b>'+esc(cleanItemText(p.name,"Предмет дня"))+'</b><p>'+esc(cleanItemText(p.description,""))+'</p>'+demo+'<div class="market-price">'+fmt(p.price_gold)+' GOLD'+(p.price_stars?' · '+p.price_stars+' ⭐':'')+'</div>'+buyAction+'</div></article>';
     }else $("dailyItem").innerHTML='<p class="muted">Предмет дня пока не выбран.</p>';
     $("dailyLeaders").innerHTML=d.leaders.map((p,i)=>'<div class="history-row player-link-row"><span class="leader-name-wrap"><span class="leader-name-line"><button type="button" class="leader-name-link" data-player-id="'+p.id+'" '+nicknameColorStyle(p.nickname_color,p.nickname_font,p.nickname_effect)+'>'+["🥇","🥈","🥉"][i]+' '+esc(p.name)+'</button>'+prefixBadge(p.prefix,p.prefix_description)+'</span><small>Игрок #'+p.id+'</small></span><strong class="'+(Number(p.net)>=0?"positive":"negative")+'">'+(Number(p.net)>0?"+":"")+fmt(p.net)+' G</strong></div>').join("")||'<p class="muted">Сегодня пока нет сыгранных игр.</p>';
     const tick=()=>{const now=new Date(),next=new Date(now);next.setUTCHours(24,0,0,0);const ms=next-now;$("dailyCountdown").textContent='До обновления: '+String(Math.floor(ms/3600000)).padStart(2,"0")+':'+String(Math.floor(ms%3600000/60000)).padStart(2,"0")+':'+String(Math.floor(ms%60000/1000)).padStart(2,"0");};
