@@ -720,21 +720,45 @@ async function openPlayerProfile(playerId) {
 
 let marketItemsCache=[];
 let marketFilter="all";
-const MARKET_BATCH_SIZE=10;
+const MARKET_BATCH_SIZE=5;
 let marketRenderedCount=0;
 let marketFilteredItems=[];
+let marketLastRenderedSignature="";
+let marketLoadPromise=null;
+let marketPreviewObserver=null;
+let marketItemById=new Map();
+function observeMarketPreviews(host){
+  const slots=host.querySelectorAll("[data-market-preview]");
+  if(!slots.length)return;
+  if(!("IntersectionObserver" in window)){
+    slots.forEach(slot=>{const item=marketItemById.get(String(slot.dataset.marketPreview));if(item)slot.innerHTML=itemEffectPreview(item,"Пример эффекта после покупки");slot.removeAttribute("data-market-preview");});
+    return;
+  }
+  if(!marketPreviewObserver){
+    marketPreviewObserver=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        const slot=entry.target,item=marketItemById.get(String(slot.dataset.marketPreview));
+        if(item)slot.innerHTML=itemEffectPreview(item,"Пример эффекта после покупки");
+        slot.removeAttribute("data-market-preview");
+        marketPreviewObserver.unobserve(slot);
+      }
+    },{root:null,rootMargin:"180px 0px",threshold:0});
+  }
+  slots.forEach(slot=>marketPreviewObserver.observe(slot));
+}
 function marketItemMarkup(item){
   const owned=item.owned;
   const starOnly=Number(item.price_gold)===0&&Number(item.price_stars)>0;
   const noPrice=Number(item.price_gold)===0&&Number(item.price_stars)===0;
-  const effectPreview=itemEffectPreview(item,"Пример эффекта после покупки");
   const basePrice=BigInt(String(item.price_gold||0));
   const shownPrice=currentPlayerVip&&basePrice>0n?(basePrice/2n>0n?basePrice/2n:1n):basePrice;
   const priceLabel=currentPlayerVip&&basePrice>0n?'<s>'+fmt(basePrice.toString())+'</s> <b>'+fmt(shownPrice.toString())+' GOLD · VIP −50%</b>':(Number(item.price_gold)>0?fmt(item.price_gold)+' GOLD':'');
   const action=owned?'<button class="small-action" disabled>Уже куплено</button>':starOnly?'<button class="small-action" disabled>⭐ Оплата скоро</button>':noPrice?'<button class="small-action" disabled>Нет цены</button>':'<button class="spin market-buy" data-buy-item="'+item.id+'">КУПИТЬ · '+fmt(shownPrice.toString())+' G</button>';
   const kinds={frame:"Рамка",nickname_color:"Цвет ника / эффект",prefix:"Префикс",collectible:"Предмет"};
   const artwork=safeImageUrl(item.image_url)?'<div class="market-item-preview">'+itemArtwork(item)+'</div>':"";
-  return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+effectPreview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
+  const preview='<div class="market-preview-slot" data-market-preview="'+item.id+'"></div>';
+  return '<article class="market-item" style="--market-accent:'+marketAccent(item)+'">'+artwork+'<div class="market-item-info"><span class="rarity-label">'+esc(cleanItemText(item.rarity,"Обычный"))+' · '+esc(kinds[item.type]||"Предмет")+'</span><b>'+esc(cleanItemText(item.name,"Предмет"))+'</b><p>'+esc(cleanItemText(item.description,""))+'</p>'+preview+'<div class="market-price">'+priceLabel+(Number(item.price_stars)>0?' · '+item.price_stars+' ⭐':'')+'</div>'+action+'</div></article>';
 }
 function appendMarketBatch(){
   const host=$("marketItems");
@@ -744,19 +768,36 @@ function appendMarketBatch(){
   const next=marketFilteredItems.slice(marketRenderedCount,marketRenderedCount+MARKET_BATCH_SIZE);
   if(next.length)host.insertAdjacentHTML("beforeend",next.map(marketItemMarkup).join(""));
   marketRenderedCount+=next.length;
+  observeMarketPreviews(host);
   const remaining=marketFilteredItems.length-marketRenderedCount;
   if(remaining>0)host.insertAdjacentHTML("beforeend",'<button type="button" class="small-action market-more" data-market-more>Показать ещё · '+remaining+'</button>');
 }
 function renderMarketItems(){
   marketFilteredItems=marketItemsCache.filter(item=>marketFilter==="all"||item.type===marketFilter);
   marketRenderedCount=0;
+  marketPreviewObserver?.disconnect();
+  marketPreviewObserver=null;
+  marketItemById=new Map(marketItemsCache.map(item=>[String(item.id),item]));
   $("marketItems").innerHTML="";
   if(!marketFilteredItems.length){$("marketItems").innerHTML='<p class="muted">В этой категории пока нет предметов.</p>';return;}
   appendMarketBatch();
 }
 async function loadMarket(){
-  try{const d=await api("/api/market");marketItemsCache=d.items||[];renderMarketItems();saveAppCache();}
-  catch(e){$("marketItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+  if(marketLoadPromise)return marketLoadPromise;
+  marketLoadPromise=(async()=>{
+    try{
+      const d=await api("/api/market");
+      const items=Array.isArray(d.items)?d.items:[];
+      const signature=JSON.stringify(items);
+      marketItemsCache=items;
+      if(signature!==marketLastRenderedSignature){
+        marketLastRenderedSignature=signature;
+        renderMarketItems();
+      }
+      saveAppCache();
+    }catch(e){$("marketItems").innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+  })();
+  try{return await marketLoadPromise;}finally{marketLoadPromise=null;}
 }
 async function loadInventory(){
   try{
