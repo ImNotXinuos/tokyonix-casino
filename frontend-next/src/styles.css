@@ -633,3 +633,31 @@
   .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .bottom-nav button { padding-right: 7px; padding-left: 7px; }
 }
+
+
+/* Desktop: keep the account balance visible on every screen and make Profile unmistakable. */
+@media (min-width: 900px) {
+  .topbar { display: grid; grid-template-columns: minmax(180px,1fr) auto auto; align-items: center; gap: 22px; }
+  .desktop-account-balance {
+    display: flex; align-items: center; gap: 22px; min-width: 280px;
+    padding: 10px 16px; border: 1px solid #a58aff55; border-radius: 14px;
+    background: linear-gradient(110deg,#272044ef,#151a2bea 65%,#142b35e8);
+    color: #f4efff; cursor: pointer; text-align: left;
+  }
+  .desktop-account-balance span { display:flex; flex-direction:column; gap:3px; }
+  .desktop-account-balance small { color:#b8b2d1; font-size:9px; letter-spacing:.12em; }
+  .desktop-account-balance strong { font-size:18px; white-space:nowrap; }
+  .desktop-account-balance em { color:#b3a4ff; font-size:10px; font-style:normal; }
+  .desktop-account-balance > b { margin-left:auto; color:#d5c5ff; font-size:10px; letter-spacing:.08em; white-space:nowrap; }
+  .bottom-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: minmax(52px, auto);
+    align-items: stretch;
+  }
+  .bottom-nav button { flex-direction:column; gap:4px; min-height:52px; padding:8px 6px; }
+  .bottom-nav button .nav-icon { display:block; font-size:18px; line-height:1; }
+  .bottom-nav button small { display:block; width:100%; overflow:visible; font-size:10px; line-height:1.2; text-align:center; white-space:normal; }
+  .bottom-nav button:nth-child(7) { border:1px solid #a58aff55; background:#a58aff18; color:#e4d9ff; }
+  .bottom-nav button:nth-child(7).active { background:linear-gradient(120deg,#8065d9,#5144a4); }
+}
+@media (max-width: 899px) { .desktop-account-balance { display:none; } }
