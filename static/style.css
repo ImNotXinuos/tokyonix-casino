@@ -3039,3 +3039,91 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
 .admin-lock-panel h3{margin-top:0}
 .admin-lock-panel button{width:100%;margin:8px 0}
 .admin-lock-panel button[data-enabled="1"]{border-color:#b65b5b;color:#ffd9d9}
+
+
+/* THEME SELECTOR + HEADER LOGO CONSISTENCY PASS
+   Give every theme tile its own material texture; keep the same card structure. */
+.brand-mark{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(145deg,#302044 0%,#171321 100%)!important;
+  border:1px solid #a98acb!important;
+  box-shadow:0 0 0 2px #ffffff12,0 5px 16px #0007,0 0 22px #a65cff55!important;
+}
+body[data-season="default"] .brand-mark,
+body:not([data-season]) .brand-mark{
+  background:linear-gradient(145deg,#302044 0%,#171321 100%)!important;
+  border-color:#a98acb!important;
+  box-shadow:0 0 0 2px #ffffff12,0 5px 16px #0007,0 0 22px #a65cff55!important;
+}
+body[data-season="default"] .brand-mark::before,
+body:not([data-season]) .brand-mark::before{
+  background:linear-gradient(135deg,#f3e7ff 0%,#c18aff 48%,#8050c5 100%)!important;
+  filter:drop-shadow(0 1px 2px #170d27) drop-shadow(0 0 9px #bd8cffbb)!important;
+}
+.season-grid>.season-choice{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  border-width:1px!important;
+  box-shadow:inset 0 1px 0 #ffffff8a,inset 0 -5px 12px #08071155,0 5px 13px #0005!important;
+  text-shadow:0 1px 2px #0002;
+}
+.season-grid>.season-choice span{position:relative;z-index:1;font-size:11px;letter-spacing:.25px}
+.season-grid>.season-choice::before{
+  content:"";
+  position:absolute;inset:0;
+  pointer-events:none;
+  opacity:.72;
+  z-index:0;
+  border-radius:inherit;
+}
+.season-grid>.season-choice[data-theme="default"]{
+  background-color:#21182f!important;
+  background-image:radial-gradient(circle at 18% 20%,#ead8ff55 0 1px,transparent 2px),radial-gradient(circle at 82% 72%,#b58be955 0 2px,transparent 3px),repeating-linear-gradient(135deg,#ffffff0b 0 2px,transparent 2px 8px),linear-gradient(145deg,#51406a,#21182f 58%,#120f1c)!important;
+  border-color:#c3a2eb!important;color:#fff7ff!important;
+}
+.season-grid>.season-choice[data-theme="default"]::before{
+  background:radial-gradient(ellipse at 85% 10%,#d8b8ff55,transparent 48%),linear-gradient(115deg,transparent 30%,#ffffff12 48%,transparent 68%);
+}
+.season-grid>.season-choice[data-theme="winter"]{
+  background-color:#12334a!important;
+  background-image:radial-gradient(circle at 18% 22%,#ffffffaa 0 1px,transparent 2px),repeating-linear-gradient(125deg,#dffaff20 0 1px,transparent 1px 7px),linear-gradient(145deg,#bcecff,#367da8 52%,#15334c)!important;
+  border-color:#c6f4ff!important;color:#082338!important;
+}
+.season-grid>.season-choice[data-theme="winter"]::before{
+  background:linear-gradient(135deg,#ffffff55,transparent 38%),radial-gradient(circle at 86% 78%,#e6fbff55,transparent 34%);
+}
+.season-grid>.season-choice[data-theme="spring"]{
+  background-color:#603d58!important;
+  background-image:radial-gradient(ellipse at 17% 23%,#fff0f8bb 0 3px,transparent 4px),radial-gradient(ellipse at 82% 76%,#b7d99b99 0 4px,transparent 5px),repeating-linear-gradient(35deg,#fff1f71c 0 2px,transparent 2px 9px),linear-gradient(145deg,#ffe1ed,#d89cbd 54%,#718f65)!important;
+  border-color:#ffd7e9!important;color:#55364b!important;
+}
+.season-grid>.season-choice[data-theme="spring"]::before{
+  background:radial-gradient(circle at 74% 22%,#fff8fc66,transparent 32%),linear-gradient(125deg,#ffffff38,transparent 48%);
+}
+.season-grid>.season-choice[data-theme="summer"]{
+  background-color:#17616b!important;
+  background-image:repeating-linear-gradient(165deg,#fff2a522 0 2px,transparent 2px 9px),radial-gradient(circle at 85% 15%,#fff0b8aa 0 10px,transparent 22px),linear-gradient(145deg,#fff0a8,#e6a94b 48%,#168d91)!important;
+  border-color:#fff0a8!important;color:#174044!important;
+}
+.season-grid>.season-choice[data-theme="summer"]::before{
+  background:repeating-radial-gradient(ellipse at 10% 110%,transparent 0 10px,#d8fff033 11px 12px,transparent 14px 22px);
+}
+.season-grid>.season-choice[data-theme="autumn"]{
+  background-color:#49301f!important;
+  background-image:radial-gradient(ellipse at 18% 20%,#ffd18b88 0 3px,transparent 4px),radial-gradient(ellipse at 82% 76%,#a6b48777 0 4px,transparent 5px),repeating-linear-gradient(125deg,#ffe4b018 0 2px,transparent 2px 9px),linear-gradient(145deg,#e9c18a,#a96b43 55%,#526448)!important;
+  border-color:#e8c18c!important;color:#fff4df!important;
+}
+.season-grid>.season-choice[data-theme="autumn"]::before{
+  background:linear-gradient(135deg,#fff0cf44,transparent 42%),radial-gradient(ellipse at 88% 12%,#f4b76b55,transparent 40%);
+}
+.season-grid>.season-choice.selected{
+  outline:2px solid #fff!important;
+  outline-offset:2px;
+  filter:brightness(1.12) saturate(1.08)!important;
+  box-shadow:0 0 0 3px #ffffff22,0 7px 18px #0008,inset 0 1px 0 #ffffffaa!important;
+  transform:translateY(-1px);
+}
+.season-grid>.season-choice:active{transform:scale(.98)!important}
