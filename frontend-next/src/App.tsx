@@ -494,7 +494,6 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
-  useEffect(() => { if(screen==='Коллекция' && loadState==='ready' && appActive) void refreshCollection(); },[screen,loadState,appActive,refreshCollection]);
   const refreshCaseCatalog=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -746,7 +745,6 @@ export default function App() {
     } catch (err) { setGameError(err instanceof Error ? err.message : 'Не удалось сыграть.'); }
     finally { setGameBusy(false); }
   };
-  const stats = profile?.stats;
 
   return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
     <ScrollMotionBlur enabled={blur && appActive} />
