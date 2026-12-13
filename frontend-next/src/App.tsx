@@ -412,7 +412,6 @@ export default function App() {
   };
   useEffect(() => { void loadAccount(); }, [loadAccount]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-theme', theme); } catch { /* storage may be unavailable in Telegram WebView */ } }, [theme]);
-  useEffect(() => { try { localStorage.setItem('tokyonix-next-blur', blur ? '1' : '0'); } catch {} }, [blur]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
