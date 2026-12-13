@@ -21,7 +21,7 @@ export default function MotionStage({enabled}:{enabled:boolean}) {
         g.x=100+i*125;g.y=110+(i%2)*90;stage.addChild(g);return g;
       });
       const blur=new MotionBlurFilter({velocity:{x:0,y:0},kernelSize:7,offset:0});
-      stage.filters=enabled?[blur]:[];
+      blobs[0].filters=enabled?[blur]:[];
       let previousX=blobs[0].x,previousY=blobs[0].y;
       app!.ticker.add(()=>{
         const dx=blobs[0].x-previousX,dy=blobs[0].y-previousY;
