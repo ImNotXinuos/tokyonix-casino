@@ -1515,28 +1515,29 @@ function animateMarketMotionBlur(){
     clearMarketMotionBlur();
     return;
   }
-  marketBlurTarget*=.88;
-  if(marketBlurTarget<.045)marketBlurTarget=0;
-  marketBlurCurrent+=(marketBlurTarget-marketBlurCurrent)*.42;
-  if(marketBlurCurrent>.06){
-    const strength=Math.min(5,marketBlurCurrent);
-    const shift=marketBlurDirection*Math.min(3.1,.8+strength*.46);
-    const sigma=.72+strength*.12;
+  marketBlurTarget*=.82;
+  if(marketBlurTarget<.055)marketBlurTarget=0;
+  marketBlurCurrent+=(marketBlurTarget-marketBlurCurrent)*.34;
+  if(marketBlurCurrent>.08){
+    const strength=Math.min(9,marketBlurCurrent);
+    // Stretch the image farther in the direction of travel instead of softening it evenly.
+    const shift=marketBlurDirection*Math.min(7.4,1.8+strength*.63);
+    const sigma=1.05+strength*.15;
     const weights=[];
     let total=0;
-    for(let i=-5;i<=5;i++){
+    for(let i=-8;i<=8;i++){
       const distance=(i-shift)/sigma;
       const weight=Math.exp(-.5*distance*distance);
       weights.push(weight);
       total+=weight;
     }
     marketMotionKernel.setAttribute("kernelMatrix",weights.map(value=>(value/total).toFixed(6)).join(" "));
-    // One-dimensional 11-tap convolution: vertical directional smear only.
+    // 17-tap one-dimensional vertical convolution creates a directional trail.
     host.style.filter="url(#marketMotionBlur)";
   }else{
     host.style.removeProperty("filter");
   }
-  if(marketBlurTarget||marketBlurCurrent>.06){
+  if(marketBlurTarget||marketBlurCurrent>.08){
     marketBlurFrame=requestAnimationFrame(animateMarketMotionBlur);
   }else{
     host.style.removeProperty("filter");
@@ -1564,7 +1565,7 @@ function handleMarketScroll(event){
   if(!delta)return;
   marketBlurDirection=delta>0?1:-1;
   const speed=Math.abs(delta)/elapsed;
-  marketBlurTarget=Math.max(marketBlurTarget,Math.min(5,Math.max(1.4,speed*2.8)));
+  marketBlurTarget=Math.max(marketBlurTarget,Math.min(9,Math.max(2.2,speed*4.2)));
   if(!marketBlurFrame)marketBlurFrame=requestAnimationFrame(animateMarketMotionBlur);
 }
 document.addEventListener("scroll",handleMarketScroll,{passive:true,capture:true});
