@@ -3027,28 +3027,34 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
 }
 
  
-/* Lightweight scroll softness: only small fixed chrome and one decorative background layer. */
+/* Visible but bounded scroll blur: never filter the full app or long content lists. */
 body.scroll-soft-active .app-shell>header,
-body.scroll-soft-active .app-shell>.bottom-nav{
-  filter:blur(.22px);
+body.scroll-soft-active .bottom-nav{
+  filter:blur(1.15px);
 }
 body.scroll-soft-active .tokyonix-moving-bg::before{
-  filter:blur(1px);
+  filter:blur(2.6px);
 }
 body.scroll-soft-active .season-effects{
-  opacity:.88;
+  opacity:.76;
 }
 .app-shell>header,
-.app-shell>.bottom-nav,
-.tokyonix-moving-bg::before{
-  transition:filter 120ms ease-out,opacity 120ms ease-out;
+.bottom-nav,
+.tokyonix-moving-bg::before,
+.season-effects{
+  transition:filter 110ms ease-out,opacity 110ms ease-out;
+}
+/* Profile mode normally disables decorative filters; allow the scroll-only background softness. */
+body.profile-scroll-mode.scroll-soft-active .tokyonix-moving-bg::before{
+  filter:blur(2.6px)!important;
 }
 @media(max-width:700px){
   body.scroll-soft-active .app-shell>header,
-  body.scroll-soft-active .app-shell>.bottom-nav{filter:blur(.18px)}
-  body.scroll-soft-active .tokyonix-moving-bg::before{filter:blur(.7px)}
+  body.scroll-soft-active .bottom-nav{filter:blur(1px)}
+  body.scroll-soft-active .tokyonix-moving-bg::before{filter:blur(2.2px)}
+  body.profile-scroll-mode.scroll-soft-active .tokyonix-moving-bg::before{filter:blur(2.2px)!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .app-shell>header,.app-shell>.bottom-nav,.tokyonix-moving-bg::before{transition:none}
+  .app-shell>header,.bottom-nav,.tokyonix-moving-bg::before,.season-effects{transition:none}
 }
 
