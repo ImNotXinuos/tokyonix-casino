@@ -443,8 +443,13 @@ export default function App() {
   const openPublicProfile = async (id:number) => {
     const initData=getTelegramInitData(); if(!initData)return;
     setCommunityError(''); setPublicProfile(null);
-    try { setPublicProfile(await postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id})); }
-    catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
+    try {
+      const [data]=await Promise.all([
+        postApi<Record<string,any>>('/api/player/profile',initData,{player_id:id}),
+        refreshMarket()
+      ]);
+      setPublicProfile(data);
+    } catch(err) { setCommunityError(err instanceof Error ? err.message : 'Не удалось открыть профиль.'); }
   };
   const refreshChat = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
