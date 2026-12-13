@@ -61,7 +61,7 @@
 
 /* NEXT: fixed, compact bottom navigation and persistent radio dock */
 .app-shell{overflow-x:clip;overflow-y:visible;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
-.bottom-nav{position:fixed;left:50%;right:auto;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;width:min(760px,calc(100vw - 24px));padding:6px;border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(145deg,#17192af2,#0d101cf2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 38px #0009,inset 0 1px #ffffff10}
+.bottom-nav{position:fixed;left:50%;right:auto;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;width:min(820px,calc(100vw - 12px));padding:6px;border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(145deg,#17192af2,#0d101cf2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 38px #0009,inset 0 1px #ffffff10}
 .bottom-nav button{display:flex;min-width:0;min-height:53px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 1px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aaa7bd;white-space:normal}
 .bottom-nav button .nav-icon{font-size:17px;line-height:1}
 .bottom-nav button small{display:block;max-width:100%;overflow:hidden;font-size:8px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
@@ -136,3 +136,18 @@
 .admin-heading .back-link{display:inline-flex;align-items:center;margin:0 0 10px;padding:8px 0}
 @media(max-width:390px){.admin-section-grid{gap:7px}.admin-section-card{min-height:124px;padding:12px}.admin-section-card b{font-size:11px}}
 .theme-winter .admin-section-card{border-color:#8bd5ff35}.theme-spring .admin-section-card{border-color:#80d9a135}.theme-summer .admin-section-card{border-color:#f0b65b35}.theme-autumn .admin-section-card{border-color:#e69a6235}
+
+
+/* NEXT data engine: compact market discovery and release history */
+.market-filter-panel{display:flex;flex-direction:column;gap:9px;margin:12px 0 15px;padding:12px;border:1px solid #ffffff20;border-radius:15px;background:linear-gradient(145deg,#191a2bea,#10121de8)}
+.market-filter-panel>small{color:#aaa5c5;font-size:9px}
+.market-search,.market-filter-row select,.market-price-range input{box-sizing:border-box;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #ffffff22;border-radius:10px;background:#0d1020;color:#f5f2ff;font:inherit;font-size:10px}
+.market-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.market-filter-row select{width:100%}
+.market-price-range{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+.market-price-range button{min-height:40px;padding:7px 9px;border:1px solid #a58aff55;border-radius:10px;background:#8065d922;color:#d8ceff;font-size:9px;font-weight:750}
+.release-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.release-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid #ffffff20;border-radius:14px;background:linear-gradient(145deg,#191a2bea,#10121de8)}
+.release-row b{color:#f3efff;font-size:13px;letter-spacing:.03em}
+.release-row time{color:#aaa5c5;font-size:10px}
+@media(max-width:390px){.market-filter-panel{padding:10px}.market-price-range{grid-template-columns:1fr 1fr}.market-price-range button{grid-column:1/-1}.bottom-nav{gap:1px;padding:4px;width:calc(100vw - 8px)}.bottom-nav button{padding-left:0;padding-right:0}.bottom-nav button small{font-size:7px}.bottom-nav button .nav-icon{font-size:14px}}
