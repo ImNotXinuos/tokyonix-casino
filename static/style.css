@@ -3026,33 +3026,53 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
   }
 }
 
-/* Velocity-based motion softness: transparent backdrop blur plus a subtle directional trail. */
+/* Lightweight directional motion trails: compositor-only transforms, no blur filters. */
 .scroll-soft-overlay{
   position:fixed;
   inset:0;
-  z-index:2;
+  z-index:15;
   pointer-events:none;
-  background:transparent;
-  -webkit-backdrop-filter:blur(var(--motion-blur,0px));
-  backdrop-filter:blur(var(--motion-blur,0px));
-  transition:backdrop-filter 190ms cubic-bezier(.2,.7,.25,1),-webkit-backdrop-filter 190ms cubic-bezier(.2,.7,.25,1);
-  will-change:backdrop-filter;
+  overflow:hidden;
+  opacity:0;
+  transition:opacity 260ms cubic-bezier(.2,.7,.25,1);
 }
-.scroll-soft-overlay::before{
+.scroll-soft-overlay::before,
+.scroll-soft-overlay::after{
   content:"";
   position:absolute;
-  inset:-12% 0;
-  opacity:var(--motion-trail-opacity,0);
-  transform:translate3d(0,var(--motion-trail-shift,0px),0);
-  background:linear-gradient(180deg,transparent 34%,rgba(150,180,205,.045) 49%,rgba(150,180,205,.018) 53%,transparent 68%);
-  transition:opacity 190ms ease,transform 190ms ease;
+  left:-8%;
+  width:116%;
+  height:34%;
+  opacity:0;
+  transform:translate3d(0,0,0) scaleY(.72);
+  background:
+    linear-gradient(180deg,transparent 0%,rgba(180,205,230,.025) 28%,rgba(180,205,230,.13) 49%,rgba(180,205,230,.045) 58%,transparent 100%);
+  transition:opacity 260ms ease,transform 260ms cubic-bezier(.2,.7,.25,1);
 }
-body.scroll-motion-down .scroll-soft-overlay::before{background:linear-gradient(180deg,transparent 25%,rgba(150,180,205,.045) 50%,rgba(150,180,205,.018) 55%,transparent 76%)}
-body.scroll-motion-up .scroll-soft-overlay::before{background:linear-gradient(0deg,transparent 25%,rgba(150,180,205,.045) 50%,rgba(150,180,205,.018) 55%,transparent 76%)}
+.scroll-soft-overlay::before{top:22%}
+.scroll-soft-overlay::after{top:54%;background:linear-gradient(180deg,transparent 0%,rgba(180,205,230,.018) 34%,rgba(180,205,230,.09) 51%,transparent 100%)}
+body.scroll-motion-active .scroll-soft-overlay{opacity:1}
+body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::before{
+  opacity:var(--motion-trail-opacity,0);
+  transform:translate3d(0,var(--motion-trail-shift,10px),0) scaleY(1.18);
+}
+body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::after{
+  opacity:calc(var(--motion-trail-opacity,0)*.62);
+  transform:translate3d(0,calc(var(--motion-trail-shift,10px)*.65),0) scaleY(1.08);
+}
+body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::before{
+  opacity:var(--motion-trail-opacity,0);
+  transform:translate3d(0,var(--motion-trail-shift,-10px),0) scaleY(1.18);
+}
+body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::after{
+  opacity:calc(var(--motion-trail-opacity,0)*.62);
+  transform:translate3d(0,calc(var(--motion-trail-shift,-10px)*.65),0) scaleY(1.08);
+}
 @media(max-width:700px){
-  .scroll-soft-overlay{transition:backdrop-filter 220ms cubic-bezier(.2,.7,.25,1),-webkit-backdrop-filter 220ms cubic-bezier(.2,.7,.25,1)}
-  .scroll-soft-overlay::before{background:linear-gradient(180deg,transparent 38%,rgba(150,180,205,.03) 50%,transparent 65%)}
+  .scroll-soft-overlay::before,.scroll-soft-overlay::after{height:28%}
 }
 @media(prefers-reduced-motion:reduce){
+  .scroll-soft-overlay,.scroll-soft-overlay::before,.scroll-soft-overlay::after{transition:none}
+}
   .scroll-soft-overlay,.scroll-soft-overlay::before{transition:none}
 }
