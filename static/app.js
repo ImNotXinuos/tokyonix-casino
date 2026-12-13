@@ -457,16 +457,79 @@ document.addEventListener("click",event=>{const b=event.target.closest("button")
 })();
 
 
-const APP_CACHE_VERSION=6;
+const APP_CACHE_VERSION=7;
 const APP_CACHE_ELEMENT_IDS=["gold","level","playerid","greeting","profileDisplayName","profilePublicId","profileAvatar","profileGold","profileLevel","profileTaskTitles","profileXp","profileVip","statGames","statWins","statWagered","statNet","statLosses","statWinRate","statBiggestWin","dailyTaskList","leaderList","recordLabel","marketItems","inventoryList","dailyItem","dailyLeaders","activityList","globalChatMessages"];
 function appCacheKey(){const id=tg?.initDataUnsafe?.user?.id;return id?"tokyonix-app-cache-v"+APP_CACHE_VERSION+":"+String(id):"";}
 function saveAppCache(){const key=appCacheKey();if(!key)return;try{const elements={};for(const id of APP_CACHE_ELEMENT_IDS){const el=$(id);if(el)elements[id]={html:el.innerHTML,className:el.className,style:el.getAttribute("style")};}localStorage.setItem(key,JSON.stringify({version:APP_CACHE_VERSION,savedAt:Date.now(),elements,marketItemsCache,recordType,activityCategory}));}catch{}}
 function restoreAppCache(){const key=appCacheKey();if(!key)return false;try{const s=JSON.parse(localStorage.getItem(key)||"null");if(!s||s.version!==APP_CACHE_VERSION||!s.elements||Date.now()-Number(s.savedAt||0)>7*24*60*60*1000)return false;for(const [id,v] of Object.entries(s.elements)){const el=$(id);if(!el||!v)continue;if(typeof v.html==="string")el.innerHTML=v.html;if(typeof v.className==="string")el.className=v.className;if(v.style===null)el.removeAttribute("style");else if(typeof v.style==="string")el.setAttribute("style",v.style);}if(Array.isArray(s.marketItemsCache))marketItemsCache=s.marketItemsCache;if(typeof s.recordType==="string")recordType=s.recordType;if(typeof s.activityCategory==="string")activityCategory=s.activityCategory;$("status").textContent="Показываю сохранённые данные · обновляю…";return true;}catch{return false;}}
-async function api(path, payload = {}) {
-  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...payload})});
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.detail || "Ошибка запроса");
+const API_CACHE_DB="tokyonix-local-data-v1";
+const API_CACHE_STORE="responses";
+const API_CACHE_MAX_AGE=7*24*60*60*1000;
+const API_CACHE_PATHS=new Set([
+  "/api/profile/stats","/api/activity","/api/inventory","/api/progress",
+  "/api/leaderboard","/api/player/profile","/api/market"
+]);
+const apiCacheRefreshBypass=new Set();
+let apiCacheDbPromise=null;
+function apiCacheAccount(){return String(tg?.initDataUnsafe?.user?.id||"");}
+function apiCacheKey(path,payload){
+  const clean={};Object.keys(payload||{}).sort().forEach(k=>{if(k!=="initData")clean[k]=payload[k];});
+  return apiCacheAccount()+"|"+path+"|"+JSON.stringify(clean);
+}
+function openApiCache(){
+  if(!("indexedDB" in window))return Promise.resolve(null);
+  if(apiCacheDbPromise)return apiCacheDbPromise;
+  apiCacheDbPromise=new Promise(resolve=>{
+    try{
+      const request=indexedDB.open(API_CACHE_DB,1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(API_CACHE_STORE))db.createObjectStore(API_CACHE_STORE,{keyPath:"key"});};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>resolve(null);
+      request.onblocked=()=>resolve(null);
+    }catch{resolve(null);}
+  });
+  return apiCacheDbPromise;
+}
+async function readApiCache(key){
+  const db=await openApiCache();if(!db)return null;
+  return new Promise(resolve=>{try{const request=db.transaction(API_CACHE_STORE,"readonly").objectStore(API_CACHE_STORE).get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>resolve(null);}catch{resolve(null);}});
+}
+async function writeApiCache(key,data){
+  const db=await openApiCache();if(!db)return;
+  await new Promise(resolve=>{try{const tx=db.transaction(API_CACHE_STORE,"readwrite");tx.objectStore(API_CACHE_STORE).put({key,data,savedAt:Date.now()});tx.oncomplete=tx.onerror=tx.onabort=()=>resolve();}catch{resolve();}});
+}
+async function clearApiCacheForAccount(){
+  const account=apiCacheAccount(),db=await openApiCache();if(!account||!db)return;
+  await new Promise(resolve=>{try{const store=db.transaction(API_CACHE_STORE,"readwrite").objectStore(API_CACHE_STORE),request=store.openCursor();request.onsuccess=()=>{const cursor=request.result;if(!cursor)return;if(String(cursor.key).startsWith(account+"|"))cursor.delete();cursor.continue();};request.onerror=()=>resolve();const tx=store.transaction;tx.oncomplete=tx.onerror=tx.onabort=()=>resolve();}catch{resolve();}});
+}
+async function requestApiNetwork(path,payload){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData,...payload})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.detail||"Ошибка запроса");
   return data;
+}
+async function api(path,payload={}){
+  const cacheable=API_CACHE_PATHS.has(path)&&!!apiCacheAccount();
+  const bypass=apiCacheRefreshBypass.delete(path);
+  const key=cacheable?apiCacheKey(path,payload):"";
+  const cached=cacheable&&!bypass?await readApiCache(key):null;
+  if(cached&&cached.data&&Date.now()-Number(cached.savedAt||0)<=API_CACHE_MAX_AGE){
+    requestApiNetwork(path,payload).then(async fresh=>{
+      const changed=JSON.stringify(fresh)!==JSON.stringify(cached.data);
+      await writeApiCache(key,fresh);
+      if(changed)window.dispatchEvent(new CustomEvent("tokyonix:api-cache-updated",{detail:{path,payload}}));
+    }).catch(()=>{});
+    return cached.data;
+  }
+  try{
+    const data=await requestApiNetwork(path,payload);
+    if(cacheable)await writeApiCache(key,data);
+    else if(path!=="/api/login"&&path!=="/api/crash/state"&&!path.startsWith("/api/admin/"))clearApiCacheForAccount();
+    return data;
+  }catch(error){
+    if(cached?.data)return cached.data;
+    throw error;
+  }
 }
 function showBalance(n) { try { currentGoldBalance=BigInt(String(n).replace(/^G/,"")); } catch { currentGoldBalance=0n; } $("gold").textContent = fmt(n); saveAppCache(); }
 function renderLevelProgress(xpValue, levelValue) {
@@ -1315,20 +1378,36 @@ function setScreen(screen) {
   );
 
   if(!reduced){
-    target.filter(el=>!el.hidden).forEach(el=>{
-      el.animate?.(
-        [
-          {opacity:0,transform:"translate3d(0,8px,0)"},
-          {opacity:1,transform:"translate3d(0,0,0)"}
-        ],
-        {duration:210,easing:"cubic-bezier(.22,1,.36,1)"}
-      );
+    const season=document.body.dataset.season||"default";
+    const motion={
+      winter:[{opacity:0,transform:"translate3d(0,13px,0) scale(.985)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}],
+      spring:[{opacity:0,transform:"translate3d(0,12px,0) scale(.975) rotate(-.35deg)"},{opacity:1,transform:"translate3d(0,0,0) scale(1) rotate(0)"}],
+      summer:[{opacity:0,transform:"translate3d(0,18px,0) scale(.98)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}],
+      autumn:[{opacity:0,transform:"translate3d(13px,0,0) scale(.985)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}],
+      default:[{opacity:0,transform:"translate3d(0,10px,0) scale(.99)"},{opacity:1,transform:"translate3d(0,0,0) scale(1)"}]
+    };
+    target.filter(el=>!el.hidden).forEach((el,index)=>{
+      el.animate?.(motion[season]||motion.default,{duration:season==="winter"?330:season==="spring"?360:season==="summer"?300:340,delay:Math.min(index*24,72),easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
     });
   }
 
   activeScreen=screen;
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
 }
+document.addEventListener("tokyonix:api-cache-updated",event=>{
+  const path=event.detail?.path;
+  const refreshers={
+    "/api/profile/stats":()=>{if(activeScreen==="profile"||activeScreen==="home")loadProfileFeatures();},
+    "/api/activity":()=>{if(activeScreen==="activity"||activeScreen==="settings")loadActivity();},
+    "/api/inventory":()=>{if(activeScreen==="profile"||activeScreen==="settings"||activeScreen==="market")loadInventory();},
+    "/api/progress":()=>{if(activeScreen==="tasks")loadProgress();},
+    "/api/leaderboard":()=>{if(activeScreen==="players")loadLeaders(recordType);},
+    "/api/market":()=>{if(activeScreen==="market")loadMarket();}
+  };
+  if(!refreshers[path])return;
+  apiCacheRefreshBypass.add(path);
+  refreshers[path]();
+});
 document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{setScreen(button.dataset.tab);if(button.dataset.tab==="tasks")loadProgress();if(button.dataset.tab==="market"){loadMarket();loadAuction();loadTrades();}if(button.dataset.tab==="players"){loadLeaders();loadDailyShowcase();}if(button.dataset.tab==="chat"){loadChat();}if(button.dataset.tab==="settings"){setSettingsTab("general");loadInventory();loadActivity();}}));
 $("marketItems").addEventListener("click",event=>{const b=event.target.closest("[data-buy-item]");if(b)buyMarketItem(b.dataset.buyItem,b);});
 $("inventoryList").addEventListener("click",event=>{const b=event.target.closest("[data-equip-item]");if(b)equipInventoryItem(b.dataset.equipItem,b);});
