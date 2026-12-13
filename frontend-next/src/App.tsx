@@ -198,11 +198,12 @@ export default function App() {
     const initData=getTelegramInitData(); if(!initData || profileSyncInFlight.current)return;
     profileSyncInFlight.current=true;
     try {
-      const [fresh,balance]=await Promise.all([
-        postApi<ProfileResponse>('/api/profile/stats',initData),
-        postApi<{balance:string}>('/api/balance',initData)
-      ]);
-      setProfile({...fresh,player:{...fresh.player,gold:balance.balance}});
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
+      setProfile(fresh);
+      try{
+        const balance=await postApi<{balance:string}>('/api/balance',initData);
+        setProfile(current=>current?({...current,player:{...current.player,gold:balance.balance}}):current);
+      }catch{ /* The full profile endpoint already contains the authoritative balance. */ }
     } catch { /* retain cached snapshot */ }
     finally { profileSyncInFlight.current=false; }
   }, []);
