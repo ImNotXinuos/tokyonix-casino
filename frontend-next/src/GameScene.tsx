@@ -56,14 +56,15 @@ export default function GameScene({game,busy,result,crash}:Props){
   let group=new THREE.Group();scene.add(group);
   const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];
   const fallbackParts:THREE.Object3D[]=[];
-  let die:THREE.Group|null=null,coin:THREE.Group|null=null,coinAsset:THREE.Group|null=null,coinMixer:THREE.AnimationMixer|null=null,coinSpin:THREE.AnimationAction|null=null,coinBob:THREE.AnimationAction|null=null,wheel:THREE.Object3D|null=null,crashLine:THREE.Line|null=null,rocket:THREE.Object3D|null=null;
+  let die:THREE.Group|null=null,coin:THREE.Group|null=null,coinAsset:THREE.Group|null=null,coinMixer:THREE.AnimationMixer|null=null,coinSpin:THREE.AnimationAction|null=null,coinBob:THREE.AnimationAction|null=null,wheel:THREE.Object3D|null=null,crashLine:THREE.Line|null=null,rocket:THREE.Object3D|null=null,slotLever:THREE.Object3D|null=null;
   const addFrame=(w:number,h:number,d:number)=>{const body=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,5,.12),dark);group.add(body);fallbackParts.push(body);return body;};
   if(game==='slots'){
    addFrame(3.25,2.8,.65);
    const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);fallbackParts.push(trim);
    const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);fallbackParts.push(screen);
    const loader=new GLTFLoader();
-   loader.load('./models/slot-machine.glb',g=>{if(disposed||game!=='slots')return;const model=g.scene;model.scale.setScalar(1.12);model.position.set(0,-.28,0);group.add(model);fallbackParts.forEach(part=>part.visible=false);},undefined,()=>{});
+   const addSlotModel=(g:THREE.Group,vinish:boolean)=>{if(disposed||game!=='slots')return;const model=g;model.scale.setScalar(vinish?1.25:1.12);model.position.set(0,vinish?-1.02:-.28,0);group.add(model);fallbackParts.forEach(part=>part.visible=false);if(vinish)slotLever=model.getObjectByName('Slot_Lever')||model.getObjectByName('lever');};
+   loader.load('./models/slot-machine-vinish.glb',g=>addSlotModel(g.scene,true),undefined,()=>loader.load('./models/slot-machine.glb',g=>addSlotModel(g.scene,false),undefined,()=>{}));
    for(let i=0;i<3;i++){const reel=makeReel();reel.group.scale.setScalar(.36);reel.group.position.set((i-1)*.255,.27,.68);group.add(reel.group);reels.push(reel);}
    const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);fallbackParts.push(top);
    const lever=new THREE.Group();lever.position.set(1.53,.1,.25);group.add(lever);
@@ -131,7 +132,8 @@ export default function GameScene({game,busy,result,crash}:Props){
     if(game==='roulette'&&wheel){const n=Number(state.result?.result?.number??state.result?.number??0);gsap.to(wheel.rotation,{y:Math.PI*12+(n/37)*Math.PI*2,duration:3.1,ease:'power4.out'});}
    }
    if(game==='slots'&&reels.length){
-    if(isBusy){const elapsed=(now-spinStart)/1000;reels.forEach((r,i)=>{r.group.rotation.x+=.22+(i*.035);r.group.position.y=.34+Math.sin(elapsed*18+i)*.025;});}
+    if(isBusy){const elapsed=(now-spinStart)/1000;reels.forEach((r,i)=>{r.group.rotation.x+=.22+(i*.035);r.group.position.y=.27+Math.sin(elapsed*18+i)*.018;});if(slotLever)slotLever.rotation.x=-.48+Math.sin(now*.025)*.12;}
+    else if(slotLever)slotLever.rotation.x=0;
     else if(lastBusy&&!stopped){stopped=true;const values=Array.isArray(state.result?.symbols)?state.result.symbols:[];reels.forEach((r,i)=>{const symbolIndex=Math.max(0,symbols.indexOf(String(values[i]??symbols[i])));const target=((symbolIndex/6)*Math.PI*2)+Math.PI*2*(8+i*2);gsap.to(r.group.rotation,{x:target,duration:1.1+i*.48,delay:i*.22,ease:'power4.out'});});}
    }
    if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
