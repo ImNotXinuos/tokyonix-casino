@@ -524,7 +524,7 @@ async function api(path,payload={}){
   try{
     const data=await requestApiNetwork(path,payload);
     if(cacheable)await writeApiCache(key,data);
-    else if(path!=="/api/login"&&path!=="/api/crash/state"&&!path.startsWith("/api/admin/"))clearApiCacheForAccount();
+    else if(path!=="/api/login"&&path!=="/api/crash/state")clearApiCacheForAccount();
     return data;
   }catch(error){
     if(cached?.data)return cached.data;
