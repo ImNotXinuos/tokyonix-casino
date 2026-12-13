@@ -1605,6 +1605,7 @@ document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("
   if(tab==="players")loadLeaders();
   if(tab==="chat")loadChat();
   if(tab==="settings")setSettingsTab("general");
+  if(tab==="updates"){}
 }));
 
 // Horizontal swipe navigation. Vertical scrolling and form controls remain untouched.
