@@ -9,7 +9,7 @@ import { readCache, readCacheSync, writeCache } from './dataCache';
 const screens = ['Главная', 'Кейсы', 'Коллекция', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [{ version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
-type AdminSection = 'home' | 'games' | 'promos' | 'players';
+type AdminSection = 'home' | 'games' | 'promos' | 'players' | 'cases';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
@@ -140,6 +140,8 @@ export default function App() {
   const [adminError, setAdminError] = useState('');
   const [adminMessage, setAdminMessage] = useState('');
   const [adminPromos,setAdminPromos]=useState<Record<string,any>[]>([]);
+  const [caseCatalogItems,setCaseCatalogItems]=useState<Record<string,any>[]>([]);
+  const [caseCatalogDraft,setCaseCatalogDraft]=useState({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'});
   const [promoDraft,setPromoDraft]=useState({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true});
   const [activityItems, setActivityItems] = useState<Record<string,any>[]>([]);
   const [activityCategory, setActivityCategory] = useState('all');
@@ -483,6 +485,26 @@ export default function App() {
     finally { setTaskBusy(false); }
   }, []);
   useEffect(() => { if(screen==='Задания' && loadState==='ready') void refreshProgress(); },[screen,loadState,refreshProgress]);
+  const refreshCaseCatalog=useCallback(async()=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'list'});setCaseCatalogItems((data.items||[]).filter((item:any)=>['weapon_skin','knife_skin','charm','sticker'].includes(item.type)));}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить каталог кейсов.');}
+    finally{setAdminBusy(false);}
+  },[isOwner]);
+  const saveCaseCatalogItem=async()=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    if(!caseCatalogDraft.name.trim()||!caseCatalogDraft.game_model.trim()||!caseCatalogDraft.skin_name.trim()||!caseCatalogDraft.image_url.trim()){setAdminError('Заполни название, модель, название скина и ссылку на изображение.');return;}
+    setAdminBusy(true);setAdminError('');setAdminMessage('');
+    try{
+      const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'save',...caseCatalogDraft,price_gold:0,price_stars:0,enabled:true,auctionable:false,tradable:false,drop_weight:Number(caseCatalogDraft.drop_weight||100)});
+      setCaseCatalogItems((data.items||[]).filter((item:any)=>['weapon_skin','knife_skin','charm','sticker'].includes(item.type)));
+      setCaseCatalogDraft({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'});
+      setAdminMessage('Предмет каталога сохранён.');void refreshCases();
+    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить предмет каталога.');}
+    finally{setAdminBusy(false);}
+  };
+  useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner)void refreshCaseCatalog();},[screen,adminSection,loadState,isOwner,refreshCaseCatalog]);
   const refreshAdmin = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData || !isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -794,7 +816,29 @@ export default function App() {
               <button className="admin-section-card" onClick={()=>setAdminSection('games')}><span>🎮</span><b>Игры и настройки</b><small>Доступность игровых режимов</small><em>Открыть →</em></button>
               <button className="admin-section-card" onClick={()=>setAdminSection('promos')}><span>🎟️</span><b>Промокоды</b><small>Создание, редактирование и активация</small><em>Открыть →</em></button>
               <button className="admin-section-card" onClick={()=>setAdminSection('players')}><span>👥</span><b>Игроки</b><small>Поиск, баланс, уровни и ограничения</small><em>Открыть →</em></button>
+              <button className="admin-section-card" onClick={()=>setAdminSection('cases')}><span>🔫</span><b>Каталог кейсов</b><small>Скины, ножи, брелоки и наклейки</small><em>Открыть →</em></button>
             </div>
+          </>}
+          {adminSection === 'cases' && <>
+            <div className="section-title"><span>Каталог Standoff 2</span><small>OWNER ONLY · 12 ITEMS PER CASE</small></div>
+            <div className="admin-edit-card">
+              <b>{caseCatalogDraft.id?'Редактирование предмета':'Добавить предмет в кейс'}</b>
+              <p className="admin-catalog-hint">Используй только проверенные изображения с прозрачным фоном PNG/WebP. Один предмет относится только к одному кейсу. В каждом кейсе должно быть ровно 12 предметов: скины оружия, ножи, брелоки и наклейки.</p>
+              <label>Название предмета<input value={caseCatalogDraft.name} onChange={e=>setCaseCatalogDraft(v=>({...v,name:e.target.value}))} placeholder='Например, AKR «Mirage Menace»'/></label>
+              <label>Модель оружия / ножа / предмета<input value={caseCatalogDraft.game_model} onChange={e=>setCaseCatalogDraft(v=>({...v,game_model:e.target.value}))} placeholder="AKR, Karambit, Charm…"/></label>
+              <label>Название скина<input value={caseCatalogDraft.skin_name} onChange={e=>setCaseCatalogDraft(v=>({...v,skin_name:e.target.value}))} placeholder="Mirage Menace"/></label>
+              <label>Категория<select value={caseCatalogDraft.item_type} onChange={e=>setCaseCatalogDraft(v=>({...v,item_type:e.target.value}))}><option value="weapon_skin">Скин оружия</option><option value="knife_skin">Скин ножа</option><option value="charm">Брелок</option><option value="sticker">Наклейка</option></select></label>
+              <label>Кейс<select value={caseCatalogDraft.case_id} onChange={e=>setCaseCatalogDraft(v=>({...v,case_id:e.target.value}))}><option value="starter">Первый шаг</option><option value="premium">Премиум</option><option value="elite">Элитный</option></select></label>
+              <label>Официальная редкость<select value={caseCatalogDraft.rarity} onChange={e=>setCaseCatalogDraft(v=>({...v,rarity:e.target.value}))}><option value="Rare">Rare</option><option value="Epic">Epic</option><option value="Legendary">Legendary</option><option value="Arcane">Arcane</option></select></label>
+              <label>Ссылка на прозрачное изображение<input value={caseCatalogDraft.image_url} onChange={e=>setCaseCatalogDraft(v=>({...v,image_url:e.target.value}))} placeholder="https://…/skin.webp"/></label>
+              <label>Вес внутри редкости<input type="number" min="1" max="100000" value={caseCatalogDraft.drop_weight} onChange={e=>setCaseCatalogDraft(v=>({...v,drop_weight:e.target.value}))}/></label>
+              <label>Описание<input value={caseCatalogDraft.description} onChange={e=>setCaseCatalogDraft(v=>({...v,description:e.target.value}))} placeholder="Необязательно"/></label>
+              <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseCatalogItem()}>{caseCatalogDraft.id?'Сохранить предмет':'Добавить в каталог'}</button>
+              {caseCatalogDraft.id>0&&<button className="small-action" onClick={()=>setCaseCatalogDraft({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'})}>Отменить редактирование</button>}
+            </div>
+            <div className="section-title"><span>Добавленные предметы</span><small>{caseCatalogItems.length} В КАТАЛОГЕ</small></div>
+            <div className="admin-promo-list">{caseCatalogItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.skin_name||item.name}</b><small>{item.game_model} · {item.rarity} · {item.case_id} · {({weapon_skin:'Оружие',knife_skin:'Нож',charm:'Брелок',sticker:'Наклейка'} as Record<string,string>)[item.type]||item.type}</small></div><button className="small-action" onClick={()=>setCaseCatalogDraft({id:Number(item.id),name:item.name,description:item.description||'',rarity:item.rarity||'Rare',item_type:item.type,case_id:item.case_id||'starter',game_model:item.game_model||'',skin_name:item.skin_name||'',image_url:item.image_url||'',drop_weight:String(item.drop_weight||100)})}>Изменить</button></article>)}</div>
+            <button className="small-action" onClick={()=>void refreshCaseCatalog()}>Обновить каталог</button>
           </>}
           {adminSection === 'games' && <>
             <div className="section-title"><span>Доступность игр</span><small>SERVER SETTINGS</small></div>
