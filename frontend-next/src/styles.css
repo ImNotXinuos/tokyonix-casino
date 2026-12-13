@@ -795,3 +795,14 @@
 @keyframes intro-card-enter{from{opacity:0;transform:translateY(22px) scale(.97);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @keyframes app-content-enter{from{opacity:0;transform:translateY(16px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){.case-card.selected{animation:none}.intro-emblem img,.intro-ring,.screen-content:has(> h1)>h1,.screen-content:has(> h1)>.lead,.screen-content:has(> h1)>.balance-card,.screen-content:has(> h1)>.home-release-card{animation:none}}
+
+
+/* Live online player indicator replaces the development FPS readout. */
+.online-counter{display:inline-flex;align-items:center;justify-self:end;gap:9px;min-height:34px;padding:8px 12px;border:1px solid #65d69a38;border-radius:30px;background:linear-gradient(120deg,#10251fdd,#111a23e8);color:#c9f8dc;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:inset 0 1px #ffffff0b,0 5px 18px #0003}
+.online-counter i{position:relative;display:block;width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#58e69a;box-shadow:0 0 8px #58e69a,0 0 16px #58e69a88}
+.online-counter i:after{position:absolute;inset:-4px;border:1px solid #58e69a66;border-radius:50%;content:"";animation:online-dot-pulse 2s ease-out infinite}
+@keyframes online-dot-pulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.8);opacity:0}}
+.app-shell.theme-winter .online-counter{border-color:#8bd5ff55;background:linear-gradient(120deg,#102b3cdd,#111e2be8);color:#d7f2ff}
+.app-shell.theme-winter .online-counter i{background:#8bd5ff;box-shadow:0 0 8px #8bd5ff,0 0 16px #8bd5ff88}
+.app-shell.theme-winter .online-counter i:after{border-color:#8bd5ff77}
+@media(prefers-reduced-motion:reduce){.online-counter i:after{animation:none}}
