@@ -1898,7 +1898,7 @@ async def market_buy(request: Request):
                 UPDATE players p
                 SET gold='G'||(ps.balance-ps.price)::text
                 FROM purchase_state ps
-                WHERE p.telegram_id=$1 AND NOT ps.owned AND ps.balance>=ps.price
+                WHERE p.telegram_id=$1 AND NOT ps.owned AND ps.price>0 AND ps.balance>=ps.price
                 RETURNING p.gold
             ),
             added AS (
