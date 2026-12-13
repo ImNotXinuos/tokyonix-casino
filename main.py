@@ -200,14 +200,14 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
-        await db.execute("""DO $
+        await db.execute("""DO $market_migration$
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM runtime_settings WHERE key='market_trade_auction_defaults_v1') THEN
                 UPDATE market_items SET auctionable=TRUE,tradable=TRUE;
                 INSERT INTO runtime_settings(key,value) VALUES('market_trade_auction_defaults_v1','done')
                 ON CONFLICT(key) DO NOTHING;
             END IF;
-        END $""")
+        END $market_migration$""")
         await db.execute("""CREATE TABLE IF NOT EXISTS auction_listings (
             id BIGSERIAL PRIMARY KEY, seller_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id),
             starting_price TEXT NOT NULL, current_bid TEXT NOT NULL DEFAULT '0', highest_bidder BIGINT,
