@@ -3025,3 +3025,28 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
     backdrop-filter:none!important;
   }
 }
+
+
+/* Scroll blur is activated only while the profile is moving; no permanent backdrop-filter. */
+body.profile-scroll-mode .profile-tools[data-screen="profile"],
+body.profile-scroll-mode .profile-tools[data-screen="player-profile"]{
+  transition:filter 105ms linear;
+}
+body.profile-scroll-blur.profile-scroll-mode .profile-tools[data-screen="profile"],
+body.profile-scroll-blur.profile-scroll-mode .profile-tools[data-screen="player-profile"]{
+  filter:blur(.65px);
+  will-change:filter;
+}
+body.profile-scroll-mode .tokyonix-moving-bg,
+body.profile-scroll-mode .season-effects{
+  transition:filter 105ms linear;
+}
+body.profile-scroll-blur.profile-scroll-mode .tokyonix-moving-bg{
+  filter:blur(1.15px);
+  transform:translateZ(0) scale(1.012);
+  will-change:filter;
+}
+body.profile-scroll-blur.profile-scroll-mode .season-effects{
+  filter:blur(.8px);
+  will-change:filter;
+}
