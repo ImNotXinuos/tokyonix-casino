@@ -29,7 +29,9 @@ export default function App() {
   const [choice, setChoice] = useState('red');
   const [gameBusy, setGameBusy] = useState(false);
   const [gameError, setGameError] = useState('');
-  const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);\n  const [crashState, setCrashState] = useState<Record<string,any>|null>(null);\n  const crashAnchor = useRef(0);
+  const [gameResult, setGameResult] = useState<Record<string, any> | null>(null);
+  const [crashState, setCrashState] = useState<Record<string,any>|null>(null);
+  const crashAnchor = useRef(0);
   const [marketTab, setMarketTab] = useState<'market' | 'inventory'>('market');
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>([]);
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>([]);
@@ -377,7 +379,8 @@ export default function App() {
             {game==='roulette' && <><label className="game-label">Выбор</label><div className="choice-row">{[['red','Красное'],['black','Чёрное'],['green','Зелёное']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div><div className="number-choice"><label className="game-label">Или точное число 0–36</label><input className="game-input" type="number" min="0" max="36" placeholder="Номер" onChange={e=>{if(e.target.value!=='' && Number(e.target.value)>=0 && Number(e.target.value)<=36)setChoice(e.target.value);}}/></div></>}
             {game==='dice' && <div className="choice-row">{[['low','1–3'],['high','4–6']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div>}
             {game==='coin' && <div className="choice-row">{[['heads','Орёл'],['tails','Решка']].map(([v,l])=><button key={v} className={choice===v?'choice active':'choice'} onClick={()=>setChoice(v)}>{l}</button>)}</div>}
-            {game==='blackjack' && <p className="game-hint">Карты игрока и дилера раздаются автоматически на сервере. Натуральный Blackjack учитывается сервером.</p>}\n            {game==='crash' && <p className="game-hint">Поставь до старта раунда, затем выведи ставку до краша. Множитель и момент вывода проверяет сервер.</p>}
+            {game==='blackjack' && <p className="game-hint">Карты игрока и дилера раздаются автоматически на сервере. Натуральный Blackjack учитывается сервером.</p>}
+            {game==='crash' && <p className="game-hint">Поставь до старта раунда, затем выведи ставку до краша. Множитель и момент вывода проверяет сервер.</p>}
             {game==='slots' && <p className="game-hint">Три одинаковых символа дают выигрыш по коэффициенту символа. Выпадение определяется сервером.</p>}
             {game==='crash' ? <button className="primary-action game-play" disabled={gameBusy || !!crashState?.bet && crashState.bet.status==='pending' || crashState?.status!=='betting'} onClick={()=>void placeCrashBet()}>{gameBusy?'Обрабатываем…':crashState?.status==='betting'?'Поставить · '+formatGold(bet||0)+' GOLD':'Ожидание следующего раунда'}</button> : <button className="primary-action game-play" disabled={gameBusy} onClick={()=>void playGame()}>{gameBusy?'Обрабатываем ставку…':'Играть · '+formatGold(bet||0)+' GOLD'}</button>}
             {gameError && <p className="game-error">{gameError}</p>}
