@@ -12,7 +12,7 @@ const palette = {
 };
 const colors = [0xf3c66e,0x77dfc4,0xa88bff,0xf08d76,0x75b8ff,0xf1d88a];
 const addText = (parent:Container, value:string, x:number, y:number, size:number, color:number, weight='700') => {
-  const item = new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:Number(weight),fill:color,letterSpacing:1}});
+  const item = new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight as '700',fill:color,letterSpacing:1}});
   item.anchor.set(0.5); item.x=x; item.y=y; parent.addChild(item); return item;
 };
 const rounded = (parent:Container,x:number,y:number,w:number,h:number,r:number,fill:number,alpha=1,stroke?:number) => {
