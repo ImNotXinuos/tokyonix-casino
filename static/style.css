@@ -2414,3 +2414,20 @@ html.reduce-motion .crash-stage *::after{
 .admin-moderation-tools{margin:0 0 16px;padding:13px;border:1px solid var(--season-line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--season-a) 12%,var(--season-c)),#100d19)}
 .admin-moderation-tools h4{margin:0 0 10px;color:var(--season-a);font-size:13px}
 .admin-moderation-tools[hidden],#admOwnerPlayerTools[hidden]{display:none!important}
+
+
+/* Market items: each cosmetic keeps its own identity instead of inheriting one generic accent. */
+.market-item{position:relative;border-color:color-mix(in srgb,var(--market-accent,var(--season-line)) 58%,transparent);background:
+  radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--market-accent,var(--season-a)) 15%,transparent),transparent 58%),
+  linear-gradient(145deg,var(--season-c),#100d19)}
+.market-item-preview{border:1px solid color-mix(in srgb,var(--market-accent,var(--season-a)) 68%,transparent);background:
+  radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--market-accent,var(--season-a)) 38%,transparent),transparent 72%),
+  linear-gradient(145deg,#ffffff0d,#080610)}
+.market-item .rarity-label,.market-item .market-price{color:var(--market-accent,var(--season-a))}
+.effect-avatar.frame-demo{position:relative;overflow:visible;border:3px solid var(--frame-color,var(--season-a));border-radius:12px;
+  background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--frame-color,var(--season-a)) 35%,#fff),#171020 72%);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--frame-color,var(--season-a)) 22%,transparent),0 0 13px color-mix(in srgb,var(--frame-color,var(--season-a)) 72%,transparent),inset 0 0 8px color-mix(in srgb,var(--frame-color,var(--season-a)) 38%,transparent)}
+.effect-avatar.frame-demo::before{content:"";position:absolute;inset:-5px;border:1px solid color-mix(in srgb,var(--frame-color,var(--season-a)) 70%,transparent);border-radius:15px;pointer-events:none}
+.effect-avatar.frame-demo::after{content:"";position:absolute;inset:3px;border:1px solid color-mix(in srgb,var(--frame-color,var(--season-a)) 48%,transparent);border-radius:7px;pointer-events:none}
+.nickname-color-preview>span:first-child{filter:drop-shadow(0 0 7px currentColor);font-weight:1000;letter-spacing:.4px}
+.market-item .prefix-badge{filter:saturate(1.2);box-shadow:0 0 12px #ffffff18,0 2px 6px #0007}
