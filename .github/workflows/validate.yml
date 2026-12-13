@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/major-game-systems]
+    branches: [main, 'feature/**']
 jobs:
   syntax:
     runs-on: ubuntu-latest
