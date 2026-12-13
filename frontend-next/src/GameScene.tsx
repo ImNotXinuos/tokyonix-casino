@@ -56,13 +56,15 @@ export default function GameScene({game,busy,result,crash}:Props){
   let group=new THREE.Group();scene.add(group);
   const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];
   const fallbackParts:THREE.Object3D[]=[];
-  let die:THREE.Group|null=null,coin:THREE.Group|null=null,coinAsset:THREE.Group|null=null,coinMixer:THREE.AnimationMixer|null=null,coinSpin:THREE.AnimationAction|null=null,coinBob:THREE.AnimationAction|null=null,wheel:THREE.Group|null=null,crashLine:THREE.Line|null=null;
+  let die:THREE.Group|null=null,coin:THREE.Group|null=null,coinAsset:THREE.Group|null=null,coinMixer:THREE.AnimationMixer|null=null,coinSpin:THREE.AnimationAction|null=null,coinBob:THREE.AnimationAction|null=null,wheel:THREE.Object3D|null=null,crashLine:THREE.Line|null=null,rocket:THREE.Object3D|null=null;
   const addFrame=(w:number,h:number,d:number)=>{const body=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,5,.12),dark);group.add(body);fallbackParts.push(body);return body;};
   if(game==='slots'){
    addFrame(3.25,2.8,.65);
    const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);fallbackParts.push(trim);
    const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);fallbackParts.push(screen);
-   for(let i=0;i<3;i++){const reel=makeReel();reel.group.position.set((i-1)*.86,.34,.62);group.add(reel.group);reels.push(reel);}
+   const loader=new GLTFLoader();
+   loader.load('./models/slot-machine.glb',g=>{if(disposed||game!=='slots')return;const model=g.scene;model.scale.setScalar(1.12);model.position.set(0,-.28,0);group.add(model);fallbackParts.forEach(part=>part.visible=false);},undefined,()=>{});
+   for(let i=0;i<3;i++){const reel=makeReel();reel.group.scale.setScalar(.36);reel.group.position.set((i-1)*.255,.27,.68);group.add(reel.group);reels.push(reel);}
    const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);fallbackParts.push(top);
    const lever=new THREE.Group();lever.position.set(1.53,.1,.25);group.add(lever);
    const rod=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.95,16),gold);rod.position.y=.35;lever.add(rod);
@@ -71,9 +73,11 @@ export default function GameScene({game,busy,result,crash}:Props){
   }
   if(game==='dice'){
    die=new THREE.Group();group.add(die);
-   const cube=new THREE.Mesh(new RoundedBoxGeometry(1.7,1.7,1.7,8,.18),ivory);die.add(cube);
-   for(let v=1;v<=6;v++){const face=pipFace(v);const e=orientDie(v);face.rotation.copy(e);face.position.set(0,0,0);die.add(face);}
+   const fallbackDie=new THREE.Group();die.add(fallbackDie);
+   const cube=new THREE.Mesh(new RoundedBoxGeometry(1.7,1.7,1.7,8,.18),ivory);fallbackDie.add(cube);
+   for(let v=1;v<=6;v++){const face=pipFace(v);const e=orientDie(v);face.rotation.copy(e);face.position.set(0,0,0);fallbackDie.add(face);}
    die.rotation.set(.5,.7,.2);
+   new GLTFLoader().load('./models/die.glb',g=>{if(disposed||game!=='dice'||!die)return;g.scene.scale.setScalar(.82);die.add(g.scene);fallbackDie.visible=false;},undefined,()=>{});
   }
   if(game==='coin'){
    coin=new THREE.Group();group.add(coin);
@@ -95,14 +99,17 @@ export default function GameScene({game,busy,result,crash}:Props){
    },undefined,()=>{});
   }
   if(game==='roulette'){
-   wheel=new THREE.Group();group.add(wheel);
-   const base=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,.22,96),dark);wheel.add(base);
-   for(let i=0;i<37;i++){const a=i*Math.PI*2/37;const wedge=new THREE.Mesh(new THREE.BoxGeometry(.23,.035,1.2),i===0?green:(i%2?red:dark));wedge.position.set(Math.sin(a)*.78,.13,Math.cos(a)*.78);wedge.rotation.y=a;wheel.add(wedge);}
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.4,.48,.28,48),gold);hub.position.y=.2;wheel.add(hub);
-   const ball=new THREE.Mesh(new THREE.SphereGeometry(.07,20,16),ivory);ball.position.set(0,.3,1.25);wheel.add(ball);
+   const fallbackWheel=new THREE.Group();group.add(fallbackWheel);wheel=fallbackWheel;
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,.22,96),dark);fallbackWheel.add(base);
+   for(let i=0;i<37;i++){const a=i*Math.PI*2/37;const wedge=new THREE.Mesh(new THREE.BoxGeometry(.23,.035,1.2),i===0?green:(i%2?red:dark));wedge.position.set(Math.sin(a)*.78,.13,Math.cos(a)*.78);wedge.rotation.y=a;fallbackWheel.add(wedge);}
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.4,.48,.28,48),gold);hub.position.y=.2;fallbackWheel.add(hub);
+   const ball=new THREE.Mesh(new THREE.SphereGeometry(.07,20,16),ivory);ball.position.set(0,.3,1.25);fallbackWheel.add(ball);
+   new GLTFLoader().load('./models/roulette-wheel.glb',g=>{if(disposed||game!=='roulette')return;const model=g.scene;model.scale.setScalar(1.75);model.position.y=-.55;group.add(model);fallbackWheel.visible=false;wheel=model.getObjectByName('Roulette_Wheel_Rotor')||model.getObjectByName('rotor')||model;},undefined,()=>{});
   }
   if(game==='blackjack'){
-   const table=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,.18,64),green);table.scale.z=.66;table.position.y=-.25;group.add(table);
+   const fallbackTable=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,.18,64),green);fallbackTable.scale.z=.66;fallbackTable.position.y=-.25;group.add(fallbackTable);
+   new GLTFLoader().load('./models/blackjack-table.glb',g=>{if(disposed||game!=='blackjack')return;g.scene.scale.setScalar(.82);g.scene.position.y=-.75;group.add(g.scene);fallbackTable.visible=false;},undefined,()=>{});
+   new GLTFLoader().load('./models/card-shoe-and-cards.glb',g=>{if(disposed||game!=='blackjack')return;g.scene.scale.setScalar(1.7);g.scene.position.set(1.35,.05,.35);group.add(g.scene);},undefined,()=>{});
    for(let i=0;i<5;i++){const card=new THREE.Mesh(new RoundedBoxGeometry(.65,.94,.045,4,.04),ivory);card.position.set((i-2)*.73,.35,.1);card.rotation.y=(i-2)*-.12;group.add(card);gsap.fromTo(card.position,{y:-1.2},{y:.35,duration:.55,delay:i*.12,ease:'back.out(1.5)'});}
   }
   if(game==='crash'){
@@ -110,6 +117,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    const geo=new THREE.BufferGeometry().setFromPoints(pts);crashLine=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x61e5bd,linewidth:3}));group.add(crashLine);
    const orb=new THREE.Mesh(new THREE.SphereGeometry(.12,24,16),new THREE.MeshBasicMaterial({color:0x9ffff0}));orb.position.copy(pts[pts.length-1]);group.add(orb);
    gsap.to(orb.scale,{x:1.55,y:1.55,z:1.55,duration:.65,repeat:-1,yoyo:true,ease:'sine.inOut'});
+   new GLTFLoader().load('./models/rocket.glb',g=>{if(disposed||game!=='crash')return;rocket=g.scene;rocket.scale.setScalar(.58);rocket.rotation.z=-.68;rocket.position.set(-2.2,-.8,.22);group.add(rocket);},undefined,()=>{});
   }
   const resize=()=>{const w=element.clientWidth,h=element.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
   const observer=new ResizeObserver(resize);observer.observe(element);
@@ -129,7 +137,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
    if(game==='coin'&&coin&&isBusy){if(coinAsset){coinBob?.stop();coinSpin?.play();}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
    if(game==='roulette'&&wheel&&isBusy)wheel.rotation.y+=.13;
-   if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;}
+   if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;if(rocket){const progress=Math.min(.96,Math.log(mult)/Math.log(25));rocket.position.set(-2.2+progress*4.3,-.8+Math.pow(progress,1.8)*Math.min(2.5,mult/2)+.18,.22);if(isBusy)rocket.rotation.z=-.68+Math.sin(now*.009)*.035;}}
    coinMixer?.update(delta);lastBusy=isBusy;renderer.render(scene,camera);
   };
   frame=requestAnimationFrame(tick);
