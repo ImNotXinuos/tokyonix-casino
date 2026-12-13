@@ -3299,3 +3299,39 @@ body[data-season] .season-effects::after{
 [data-screen]{
   animation:none!important;
 }
+
+
+/* SPRING LEAF RESTORE — recognizable botanical leaves, not colored oval particles.
+   This intentionally re-enables ambient foliage only for Spring; other themes stay calm. */
+body[data-season="spring"] .season-effects{
+  display:block!important;opacity:1!important;overflow:hidden!important;
+}
+body[data-season="spring"] .season-effects::before{
+  content:""!important;display:block!important;position:absolute!important;
+  inset:-22% -10% -8%!important;pointer-events:none!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='360' viewBox='0 0 340 360'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(28 34) rotate(-18 34 36)'%3E%3Cpath d='M34 4 C25 14 17 20 12 29 L5 27 L10 37 L3 42 L15 46 C19 59 27 68 34 76 C42 66 50 56 54 44 L66 39 L58 34 L62 25 L51 28 C46 18 40 10 34 4Z' fill='%2379ad70' fill-opacity='.78' stroke='%23b5d69a' stroke-opacity='.8' stroke-width='1.5'/%3E%3Cpath d='M34 72 Q34 39 34 8 M34 49L16 34 M34 57L51 39 M34 37L24 23 M34 43L46 25' fill='none' stroke='%23d8e9b9' stroke-opacity='.82' stroke-width='1.3'/%3E%3C/g%3E%3Cg transform='translate(178 105) rotate(24 30 30) scale(.78)'%3E%3Cpath d='M30 3 C22 13 14 18 10 28 L2 27 L8 36 L1 43 L13 47 C17 60 24 68 30 76 C38 66 45 56 49 44 L61 39 L53 34 L57 25 L46 28 C41 18 36 10 30 3Z' fill='%2392bd78' fill-opacity='.78' stroke='%23c7dfa8' stroke-opacity='.8' stroke-width='1.7'/%3E%3Cpath d='M30 72L30 8 M30 49L12 34 M30 57L47 39 M30 37L20 23 M30 43L42 25' fill='none' stroke='%23e3edc6' stroke-opacity='.8' stroke-width='1.4'/%3E%3C/g%3E%3Cg transform='translate(90 248) rotate(-35 30 30) scale(.62)'%3E%3Cpath d='M30 3 C22 13 14 18 10 28 L2 27 L8 36 L1 43 L13 47 C17 60 24 68 30 76 C38 66 45 56 49 44 L61 39 L53 34 L57 25 L46 28 C41 18 36 10 30 3Z' fill='%236f9f68' fill-opacity='.76' stroke='%23b5d69a' stroke-opacity='.8' stroke-width='1.7'/%3E%3Cpath d='M30 72L30 8 M30 49L12 34 M30 57L47 39 M30 37L20 23 M30 43L42 25' fill='none' stroke='%23d6e8b8' stroke-opacity='.8' stroke-width='1.4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")!important;
+  background-repeat:repeat!important;background-size:340px 360px!important;
+  opacity:.46!important;filter:drop-shadow(0 3px 4px #07100966)!important;
+  animation:springRealLeavesFall 34s linear infinite!important;
+}
+body[data-season="spring"] .season-effects::after{
+  content:""!important;display:block!important;position:absolute!important;
+  inset:-18% -12% -10%!important;pointer-events:none!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='480' viewBox='0 0 440 480'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(70 80) rotate(32 28 32) scale(.58)'%3E%3Cpath d='M28 3 C20 13 13 19 9 29 L1 28 L7 37 L1 44 L12 48 C16 60 22 68 28 76 C36 66 43 56 47 44 L59 39 L51 34 L55 25 L44 28 C39 18 34 10 28 3Z' fill='%23a5c987' fill-opacity='.68' stroke='%23d5e8b7' stroke-opacity='.8' stroke-width='1.8'/%3E%3Cpath d='M28 72L28 8 M28 49L11 34 M28 57L45 39 M28 37L18 23 M28 43L40 25' fill='none' stroke='%23e9f1d2' stroke-opacity='.82' stroke-width='1.5'/%3E%3C/g%3E%3Cg transform='translate(300 260) rotate(-22 28 32) scale(.72)'%3E%3Cpath d='M28 3 C20 13 13 19 9 29 L1 28 L7 37 L1 44 L12 48 C16 60 22 68 28 76 C36 66 43 56 47 44 L59 39 L51 34 L55 25 L44 28 C39 18 34 10 28 3Z' fill='%2379ad70' fill-opacity='.68' stroke='%23c5dfa6' stroke-opacity='.8' stroke-width='1.8'/%3E%3Cpath d='M28 72L28 8 M28 49L11 34 M28 57L45 39 M28 37L18 23 M28 43L40 25' fill='none' stroke='%23e2edc8' stroke-opacity='.82' stroke-width='1.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")!important;
+  background-repeat:repeat!important;background-size:440px 480px!important;
+  opacity:.28!important;filter:drop-shadow(0 4px 5px #07100955)!important;
+  animation:springRealLeavesDrift 46s ease-in-out infinite alternate!important;
+}
+@keyframes springRealLeavesFall{
+  0%{transform:translate3d(-1%,-5%,0) rotate(-1deg)}
+  50%{transform:translate3d(2%,18%,0) rotate(2deg)}
+  100%{transform:translate3d(-2%,42%,0) rotate(-2deg)}
+}
+@keyframes springRealLeavesDrift{
+  0%{transform:translate3d(1%,-2%,0) rotate(1deg)}
+  100%{transform:translate3d(-2%,9%,0) rotate(-2deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-season="spring"] .season-effects::before,
+  body[data-season="spring"] .season-effects::after{animation:none!important}
+}
