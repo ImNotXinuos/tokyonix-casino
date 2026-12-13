@@ -21,9 +21,9 @@ const formatDate = (value: string) => {
 };
 
 const RADIO_GENRES = [
-  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
-  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
+  {id:'hardcore',label:'Uptempo / Hardcore',names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
@@ -294,7 +294,7 @@ export default function App() {
       : genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)
     ).slice(0,12);
     setRadioStations(playable);
-    if(!playable.length)setRadioError(sourceErrors===servers.length*(terms.length+names.length)
+    if(!playable.length)setRadioError(sourceErrors===servers.length*names.length
       ?'Каталог радиостанций временно недоступен. Попробуй обновить список.'
       :query?'Совпадений пока нет. Попробуй другое название или жанр.':'В этой категории пока не найдено HTTPS-потоков. Попробуй обновить список.');
     else if(sourceErrors)setRadioError('Часть зеркал каталога недоступна. Показаны найденные станции.');
