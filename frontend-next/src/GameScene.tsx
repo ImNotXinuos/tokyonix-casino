@@ -7,7 +7,6 @@ type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<s
 
 const K={bg:0x080d0c,deep:0x101715,panel:0x171f1b,edge:0x80602f,gold:0xd9b66f,bright:0xf4dfa0,cream:0xf4efdf,green:0x07513b,green2:0x0b684b,red:0x9b263c,black:0x111719,muted:0x9aa99e};
 const SYMBOLS=['7','◆','♛','●','★','✦'];
-const suits=['♠','♥','♣','♦'];
 
 function label(value:string,size:number,color=K.cream,weight:'400'|'500'|'600'|'700'|'800'|'900'='700'){
  const t=new Text({text:value,style:{fontFamily:'Georgia, Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',letterSpacing:size>20?1:0,dropShadow:{color:0x000000,alpha:.5,blur:3,distance:2}}});
