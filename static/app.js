@@ -874,22 +874,64 @@ function hideLaunchSplash(){
 
 
 function initLightScrollEffects(){
-  let stopTimer=0;
   const body=document.body;
+  const overlay=document.querySelector(".scroll-soft-overlay");
+  if(!overlay)return;
+  let lastY=window.scrollY||0;
+  let lastTime=performance.now();
+  let frame=0;
+  let releaseTimer=0;
+  let currentBlur=0;
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const clearMotion=()=>{
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    if(releaseTimer){clearTimeout(releaseTimer);releaseTimer=0;}
+    body.classList.remove("scroll-motion-up","scroll-motion-down");
+    overlay.style.setProperty("--motion-blur","0px");
+    overlay.style.setProperty("--motion-trail-opacity","0");
+    overlay.style.setProperty("--motion-trail-shift","0px");
+    currentBlur=0;
+  };
   const onScroll=()=>{
-    if(!body.classList.contains("scroll-soft-active")) body.classList.add("scroll-soft-active");
-    if(stopTimer) clearTimeout(stopTimer);
-    stopTimer=window.setTimeout(()=>{
-      stopTimer=0;
-      body.classList.remove("scroll-soft-active");
-    },160);
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      const now=performance.now();
+      const y=window.scrollY||0;
+      const delta=y-lastY;
+      const elapsed=Math.max(8,now-lastTime);
+      lastY=y;
+      lastTime=now;
+      if(Math.abs(delta)<.25)return;
+      const speed=clamp(Math.abs(delta)/elapsed,0,2.4);
+      const strength=clamp(speed/1.35,0,1);
+      const direction=delta>0?"scroll-motion-down":"scroll-motion-up";
+      body.classList.toggle("scroll-motion-down",delta>0);
+      body.classList.toggle("scroll-motion-up",delta<0);
+      const blur=window.matchMedia("(max-width:700px)").matches
+        ? .12+strength*.72
+        : .16+strength*.95;
+      currentBlur=Math.max(currentBlur*.72,blur);
+      overlay.style.setProperty("--motion-blur",currentBlur.toFixed(2)+"px");
+      overlay.style.setProperty("--motion-trail-opacity",(strength*.52).toFixed(2));
+      overlay.style.setProperty("--motion-trail-shift",(delta>0?-1:1)*(2+strength*5)+"px");
+      if(releaseTimer)clearTimeout(releaseTimer);
+      releaseTimer=window.setTimeout(()=>{
+        releaseTimer=0;
+        overlay.style.setProperty("--motion-blur","0px");
+        overlay.style.setProperty("--motion-trail-opacity","0");
+        overlay.style.setProperty("--motion-trail-shift","0px");
+        body.classList.remove("scroll-motion-up","scroll-motion-down");
+        currentBlur=0;
+      },110);
+    });
   };
   document.addEventListener("scroll",onScroll,{passive:true,capture:true});
   document.addEventListener("visibilitychange",()=>{
-    if(!document.hidden)return;
-    if(stopTimer){clearTimeout(stopTimer);stopTimer=0;}
-    body.classList.remove("scroll-soft-active");
+    if(document.hidden)clearMotion();
+    else{lastY=window.scrollY||0;lastTime=performance.now();}
   });
+  window.addEventListener("pagehide",clearMotion,{passive:true});
 }
 
 async function boot() {

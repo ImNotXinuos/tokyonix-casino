@@ -3026,25 +3026,33 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
   }
 }
 
-/* Real scroll blur: one transparent backdrop layer; no white veil and no filters on app content. */
+/* Velocity-based motion softness: transparent backdrop blur plus a subtle directional trail. */
 .scroll-soft-overlay{
   position:fixed;
   inset:0;
   z-index:2;
   pointer-events:none;
-  visibility:hidden;
   background:transparent;
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
+  -webkit-backdrop-filter:blur(var(--motion-blur,0px));
+  backdrop-filter:blur(var(--motion-blur,0px));
+  transition:backdrop-filter 190ms cubic-bezier(.2,.7,.25,1),-webkit-backdrop-filter 190ms cubic-bezier(.2,.7,.25,1);
+  will-change:backdrop-filter;
 }
-body.scroll-soft-active .scroll-soft-overlay{
-  visibility:visible;
-  -webkit-backdrop-filter:blur(1.35px);
-  backdrop-filter:blur(1.35px);
+.scroll-soft-overlay::before{
+  content:"";
+  position:absolute;
+  inset:-12% 0;
+  opacity:var(--motion-trail-opacity,0);
+  transform:translate3d(0,var(--motion-trail-shift,0px),0);
+  background:linear-gradient(180deg,transparent 34%,rgba(150,180,205,.045) 49%,rgba(150,180,205,.018) 53%,transparent 68%);
+  transition:opacity 190ms ease,transform 190ms ease;
 }
+body.scroll-motion-down .scroll-soft-overlay::before{background:linear-gradient(180deg,transparent 25%,rgba(150,180,205,.045) 50%,rgba(150,180,205,.018) 55%,transparent 76%)}
+body.scroll-motion-up .scroll-soft-overlay::before{background:linear-gradient(0deg,transparent 25%,rgba(150,180,205,.045) 50%,rgba(150,180,205,.018) 55%,transparent 76%)}
 @media(max-width:700px){
-  body.scroll-soft-active .scroll-soft-overlay{
-    -webkit-backdrop-filter:blur(1.1px);
-    backdrop-filter:blur(1.1px);
-  }
+  .scroll-soft-overlay{transition:backdrop-filter 220ms cubic-bezier(.2,.7,.25,1),-webkit-backdrop-filter 220ms cubic-bezier(.2,.7,.25,1)}
+  .scroll-soft-overlay::before{background:linear-gradient(180deg,transparent 38%,rgba(150,180,205,.03) 50%,transparent 65%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .scroll-soft-overlay,.scroll-soft-overlay::before{transition:none}
 }
