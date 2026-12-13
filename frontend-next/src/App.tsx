@@ -349,7 +349,7 @@ export default function App() {
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData);
       const cases=data.cases||[];setCaseList(cases);
       const selected=cases.find((item:any)=>item.id==='starter')||cases[0];
-      setCaseContents(selected?.contents||[]);setCaseRecent(data.recent||[]);
+      setCaseContents(current=>current.length?current:(selected?.contents||[]));setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
