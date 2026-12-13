@@ -1475,9 +1475,17 @@ async def admin_players(request: Request):
                 FROM players ORDER BY last_seen DESC LIMIT $1 OFFSET $2""", limit+1, offset)
     has_more=len(rows)>limit
     rows=rows[:limit]
-    return {"players":[{"id":r["telegram_id"],"player_id":r["player_id"],"username":r["username"],"first_name":r["first_name"],
-        "gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"banned":r["is_banned"],"vip":r["is_vip"],"warning_count":r["warning_count"],"ban_reason":r["ban_reason"],"ban_until":r["ban_until"].isoformat() if r["ban_until"] else None,
-        "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat(),"is_admin":bool(r["is_admin"])} for r in rows],"has_more":has_more,"next_offset":offset+len(rows)}
+    is_owner = str(admin_id) == OWNER_TELEGRAM_ID
+    result_players=[]
+    for r in rows:
+        player_data={"id":r["telegram_id"],"player_id":r["player_id"],"username":r["username"],"first_name":r["first_name"],
+            "banned":bool(r["is_banned"]),"warning_count":int(r["warning_count"]),"is_admin":bool(r["is_admin"])}
+        if is_owner:
+            player_data.update({"gold":str(gold_to_int(r["gold"])),"xp":r["xp"],"level":r["level"],"vip":r["is_vip"],
+                "ban_reason":r["ban_reason"],"ban_until":r["ban_until"].isoformat() if r["ban_until"] else None,
+                "created_at":r["created_at"].isoformat(),"last_seen":r["last_seen"].isoformat()})
+        result_players.append(player_data)
+    return {"players":result_players,"has_more":has_more,"next_offset":offset+len(rows)}
 
 
 @app.post("/api/admin/player/update")
