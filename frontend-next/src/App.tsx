@@ -997,7 +997,7 @@ export default function App() {
             <div className="case-item-grid">
               {caseContents.slice(0,12).map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity}</small>
+                <b>{item.name}</b><small>{item.rarity}{item.type==='knife_skin'&&Number(item.drop_chance)>0?' · '+Number(item.drop_chance).toFixed(3)+'% шанс':''}</small>
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
