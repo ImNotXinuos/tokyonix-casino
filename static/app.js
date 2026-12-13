@@ -1675,15 +1675,28 @@ setScreen("home");
 
 
 $("dailyClaim").addEventListener("click",async()=>{
-  $("dailyClaim").disabled=true;
+  const button=$("dailyClaim");
+  button.disabled=true;
+  let refreshAfterClaim=false;
   try {
     const d=await api("/api/daily/claim");
     showBalance(d.balance);
     $("dailyStatus").textContent=d.message+(d.claimed?" · +"+fmt(d.amount)+" GOLD":"");
-    await loadProfileFeatures(); await loadTransactions(); await loadProgress(); await loadLeaders();
-    showLevelRewards(d.level_rewards);
+    if(d.claimed){
+      if($("profileXp")&&d.xp!=null)$("profileXp").textContent=fmt(d.xp);
+      if(d.level!=null){
+        if($("profileLevel"))$("profileLevel").textContent=fmt(d.level);
+        if($("level"))$("level").textContent=fmt(d.level);
+        renderLevelProgress(d.xp??0,d.level);
+      }
+      showLevelRewards(d.level_rewards);
+      refreshAfterClaim=true;
+    }
   } catch(e) { $("dailyStatus").textContent=e.message; }
-  finally { $("dailyClaim").disabled=false; }
+  finally { button.disabled=false; }
+  if(refreshAfterClaim){
+    void Promise.allSettled([loadProfileFeatures(),loadTransactions(),loadProgress(),loadLeaders()]);
+  }
 });
 $("loadLeaders").addEventListener("click",()=>loadLeaders());
 document.querySelectorAll("[data-record-type]").forEach(b=>b.addEventListener("click",()=>loadLeaders(b.dataset.recordType)));
