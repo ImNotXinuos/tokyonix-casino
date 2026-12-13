@@ -2972,3 +2972,28 @@ body[data-season="autumn"] .brand-mark::before{
   background:linear-gradient(135deg,#ffe1a3,#ffb45c 55%,#e46d3c);
   filter:drop-shadow(0 1px 2px #2b120b) drop-shadow(0 0 8px #f4a45caa);
 }
+
+/* Consistent seasonal logo treatment across all four themes. */
+body[data-season="winter"] .brand-mark{
+  background:linear-gradient(145deg,#102b43,#1b4964)!important;
+  border:1px solid #a9eaffaa!important;
+  box-shadow:0 0 0 2px #e8fbff18,0 5px 16px #0007,0 0 22px #75dffff0!important;
+}
+body[data-season="winter"] .brand-mark::before{
+  background:linear-gradient(135deg,#ffffff,#c8f5ff 48%,#76c9f0);
+  filter:drop-shadow(0 1px 2px #09283a) drop-shadow(0 0 9px #8ce4ffcc);
+}
+body[data-season="summer"] .brand-mark{
+  background:linear-gradient(145deg,#07515c,#087f83)!important;
+  border:1px solid #9af4d6aa!important;
+  box-shadow:0 0 0 2px #fff4d018,0 5px 16px #002c35aa,0 0 22px #27d6c6aa!important;
+}
+body[data-season="summer"] .brand-mark::before{
+  background:linear-gradient(135deg,#fff1a8,#ffe078 48%,#7ef1d2);
+  filter:drop-shadow(0 1px 2px #06343a) drop-shadow(0 0 9px #9fffe0cc);
+}
+/* Avoid repainting a blur layer for every market card on mobile GPUs. */
+@media(max-width:700px){
+  .market-item{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .market-preview-slot{min-height:52px;contain:layout paint}
+}
