@@ -3025,7 +3025,3 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
     backdrop-filter:none!important;
   }
 }
-
-
-/* Experimental scroll-direction convolution: market catalogue only. */
-#marketItems{transform:translateZ(0)}
