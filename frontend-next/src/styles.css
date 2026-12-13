@@ -433,3 +433,7 @@
 .account-management-card .account-management-copy p{display:block;width:100%;max-width:100%;margin:0;color:#c5b4be;font-size:11px;line-height:1.65;overflow-wrap:anywhere;white-space:normal;text-align:left}
 .account-management-card .danger-action{width:100%;min-height:43px;white-space:normal}
 @media(prefers-reduced-motion:reduce){.case-reel-track,.case-opening-status i{animation-duration:12s}}
+
+.case-box.case-model:before{display:none}
+.case-box.case-model .case-case-lock{position:absolute;z-index:5;left:calc(50% - 7px);top:27px;width:14px;height:22px;border:2px solid #f1d38b;border-radius:4px;background:linear-gradient(90deg,#6b542d,#e6c77e,#6b542d);box-shadow:0 2px 5px #000b}
+.case-box.case-model .case-case-lock:before{content:"";position:absolute;left:2px;top:-9px;width:6px;height:9px;border:2px solid #e9ca7d;border-bottom:0;border-radius:7px 7px 0 0}
