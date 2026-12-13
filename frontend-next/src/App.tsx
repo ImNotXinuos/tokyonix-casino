@@ -348,10 +348,10 @@ export default function App() {
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData);
       const cases=data.cases||[];setCaseList(cases);
-      const selected=cases.find((item:any)=>item.id===selectedCase)||cases[0];
+      const selected=cases.find((item:any)=>item.id==='starter')||cases[0];
       setCaseContents(selected?.contents||[]);setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
-  },[selectedCase]);
+  },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy)return;
@@ -380,9 +380,7 @@ export default function App() {
       const balance=String(result.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
       await refreshCases();
-      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData).catch(()=>null);
-      if(fresh)setProfile(fresh);
-      void refreshMarket();
+      void refreshCollection();
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');setCaseRolling(false);}
     finally{setCaseBusy(false);}
   };
@@ -951,7 +949,7 @@ export default function App() {
           <div className="case-detail">
             <div className="section-title"><span>Шансы выпадения</span><small>DROP RATES</small></div>
             <div className="case-odds">
-              {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}
+              {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
             </div>
             <div className="section-title"><span>Предметы в пуле</span><small>DROP POOL</small></div>
             <div className="case-item-grid">
