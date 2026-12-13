@@ -54,7 +54,8 @@ export default function GameScene({game,busy,result,crash}:Props){
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshBasicMaterial({color:0x151a29,transparent:true,opacity:.78}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.05;scene.add(floor);
   const gold=mat(GOLD,.82,.22), dark=mat(0x171b29,.55,.3), ivory=mat(0xf4ead8,.08,.28), red=mat(0xa92d49,.25,.3), green=mat(0x0d7357,.35,.32);
   let group=new THREE.Group();scene.add(group);
-  const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];\n  const fallbackParts:THREE.Object3D[]=[];
+  const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];
+  const fallbackParts:THREE.Object3D[]=[];
   let die:THREE.Group|null=null,coin:THREE.Group|null=null,wheel:THREE.Group|null=null,crashLine:THREE.Line|null=null;
   const addFrame=(w:number,h:number,d:number)=>{const body=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,5,.12),dark);group.add(body);fallbackParts.push(body);return body;};
   if(game==='slots'){
