@@ -188,7 +188,7 @@ export default function App() {
       },0);
       return Math.max(direct,related);
     };
-    const playable=unique.map(st=>({...st,url_resolved:st.url_resolved||st.url||''})).filter(st=>{
+    const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
       const stream=String(st.url_resolved||'');
       if(!/^https:\/\//i.test(stream))return false;
       if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
@@ -197,7 +197,7 @@ export default function App() {
         return normalizeWords(query).every(word=>(' '+combined+' ').includes(' '+word+' '));
       }
       return genreScore(st)>0;
-    }).sort((a,b)=>query
+    }).sort((a:Record<string,any>,b:Record<string,any>)=>query
       ? Number(b.clickcount||0)-Number(a.clickcount||0)
       : genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)
     ).slice(0,12);
