@@ -133,8 +133,8 @@ export default function GameScene({game,busy,result,crash}:Props){
    }
    if(game==='slots'&&reels.length){
     if(isBusy){const elapsed=(now-spinStart)/1000;reels.forEach((r,i)=>{r.group.rotation.x+=.22+(i*.035);r.group.position.y=.27+Math.sin(elapsed*18+i)*.018;});if(slotLever)slotLever.rotation.x=-.48+Math.sin(now*.025)*.12;}
-    else if(slotLever)slotLever.rotation.x=0;
     else if(lastBusy&&!stopped){stopped=true;const values=Array.isArray(state.result?.symbols)?state.result.symbols:[];reels.forEach((r,i)=>{const symbolIndex=Math.max(0,symbols.indexOf(String(values[i]??symbols[i])));const target=((symbolIndex/6)*Math.PI*2)+Math.PI*2*(8+i*2);gsap.to(r.group.rotation,{x:target,duration:1.1+i*.48,delay:i*.22,ease:'power4.out'});});}
+    if(!isBusy&&slotLever)slotLever.rotation.x=0;
    }
    if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
    if(game==='coin'&&coin&&isBusy){if(coinAsset){coinBob?.stop();coinSpin?.play();}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
