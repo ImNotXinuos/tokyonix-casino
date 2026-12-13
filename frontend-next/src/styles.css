@@ -257,3 +257,64 @@
 .pixi-game-stage canvas{display:block;width:100%;height:100%;max-width:100%;outline:none}
 @media(max-width:390px){.pixi-game-stage{height:238px;min-height:238px}}
 @media(prefers-reduced-motion:reduce){.pixi-game-stage *{animation:none!important;transition:none!important}}
+
+
+/* Seasonal art direction refresh: spring, summer and autumn get distinct surfaces, not palette swaps. */
+.app-shell.theme-spring{
+ background:
+  radial-gradient(ellipse at 12% 8%,#244f3b 0,transparent 42%),
+  radial-gradient(ellipse at 92% 38%,#174b3b 0,transparent 38%),
+  linear-gradient(155deg,#101f1b 0%,#0b1715 48%,#101d18 100%);
+}
+.theme-spring .app-shell,
+.theme-spring .game-panel,.theme-spring .profile-card,.theme-spring .daily-reward-card{
+ border-color:#79d99a55;
+ background-image:linear-gradient(145deg,#193a2feF,#101e1beF 55%,#12291feF);
+ box-shadow:inset 0 1px #d4ffe51a,0 16px 38px #020b0755;
+}
+.theme-spring .primary-action,.theme-spring .bottom-nav button.active,.theme-spring .market-tabs button.active{
+ background:linear-gradient(115deg,#4caa75,#247252 55%,#1d5b48);
+ box-shadow:0 7px 22px #2c9b6640,inset 0 1px #e4ffeb55;
+}
+.theme-spring .theme-choice.selected,.theme-spring .game-choice.active{border-color:#81e6a8;background:linear-gradient(135deg,#245b43,#183b32);box-shadow:0 0 25px #49b87926}
+.theme-spring .brand-mark{background:linear-gradient(145deg,#b4e8a4,#37875e);color:#123324;box-shadow:0 0 34px #5ad28c55}
+.theme-spring .section-title span,.theme-spring .eyebrow{color:#a7e8b6}
+.theme-spring .app-shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;background-image:radial-gradient(ellipse 18px 48px at 12% 24%,#a7e8b6 0 35%,transparent 38%),radial-gradient(ellipse 14px 38px at 84% 61%,#73d99a 0 35%,transparent 38%),radial-gradient(ellipse 12px 30px at 70% 12%,#d1f2a0 0 35%,transparent 38%);background-size:190px 230px,230px 270px,270px 310px}
+.app-shell.theme-summer{
+ background:
+  radial-gradient(ellipse at 80% 0%,#24546a 0,transparent 45%),
+  radial-gradient(ellipse at 5% 48%,#6a3d32 0,transparent 40%),
+  linear-gradient(155deg,#10212c 0%,#0d1924 52%,#1c2028 100%);
+}
+.theme-summer .game-panel,.theme-summer .profile-card,.theme-summer .daily-reward-card,.theme-summer .market-item{
+ border-color:#e6ad6c55;background:linear-gradient(145deg,#1c3540f2,#172630f2 54%,#302329eF);
+ box-shadow:inset 0 1px #fff0d21a,0 18px 42px #050d1455;
+}
+.theme-summer .primary-action,.theme-summer .bottom-nav button.active,.theme-summer .market-tabs button.active{
+ background:linear-gradient(110deg,#e9ad5b,#d77849 52%,#a84f4b);box-shadow:0 7px 22px #e1844c3b,inset 0 1px #fff0cf66;
+}
+.theme-summer .theme-choice.selected,.theme-summer .game-choice.active{border-color:#f1bd76;background:linear-gradient(135deg,#315467,#633c36);box-shadow:0 0 26px #e99b5540}
+.theme-summer .brand-mark{background:linear-gradient(145deg,#ffe09a,#e18a4d 60%,#a64f52);color:#3a2521;box-shadow:0 0 34px #e99b5555}
+.theme-summer .section-title span,.theme-summer .eyebrow{color:#ffd18b}
+.theme-summer .app-shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;background:radial-gradient(ellipse at 20% 14%,#ffdb8d 0 2px,transparent 3px),radial-gradient(ellipse at 78% 27%,#f7a76c 0 2px,transparent 3px),linear-gradient(110deg,transparent 48%,#8bd9e522 49%,transparent 51%);background-size:83px 97px,117px 139px,100% 100%}
+.app-shell.theme-autumn{
+ background:
+  radial-gradient(ellipse at 18% 0%,#693b2c 0,transparent 43%),
+  radial-gradient(ellipse at 92% 42%,#563328 0,transparent 38%),
+  linear-gradient(155deg,#211514 0%,#160f13 48%,#241713 100%);
+}
+.theme-autumn .game-panel,.theme-autumn .profile-card,.theme-autumn .daily-reward-card,.theme-autumn .market-item{
+ border-color:#d58b594d;background:linear-gradient(145deg,#3b241ff0,#211719f2 58%,#2d1c18f0);
+ box-shadow:inset 0 1px #ffe0bd18,0 18px 44px #08040366;
+}
+.theme-autumn .primary-action,.theme-autumn .bottom-nav button.active,.theme-autumn .market-tabs button.active{
+ background:linear-gradient(115deg,#d58b50,#a95138 55%,#713a32);box-shadow:0 7px 23px #b85e3b40,inset 0 1px #ffe2bd55;
+}
+.theme-autumn .theme-choice.selected,.theme-autumn .game-choice.active{border-color:#e2a36a;background:linear-gradient(135deg,#603728,#35201f);box-shadow:0 0 26px #cf78402e}
+.theme-autumn .brand-mark{background:linear-gradient(145deg,#f0bd78,#c36c43 58%,#743c32);color:#2e1b17;box-shadow:0 0 34px #c46b3e55}
+.theme-autumn .section-title span,.theme-autumn .eyebrow{color:#eab07b}
+.theme-autumn .app-shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.15;background:radial-gradient(ellipse 8px 17px at 12% 18%,#e6a15f 0 65%,transparent 70%),radial-gradient(ellipse 7px 15px at 83% 44%,#a94e37 0 65%,transparent 70%),radial-gradient(ellipse 8px 17px at 55% 78%,#d68a4a 0 65%,transparent 70%);background-size:160px 180px,210px 230px,250px 270px}
+.theme-spring .app-shell:before,.theme-summer .app-shell:before,.theme-autumn .app-shell:before{z-index:0}
+.theme-spring .app-shell>*,.theme-summer .app-shell>*,.theme-autumn .app-shell>*{position:relative;z-index:1}
+.pixi-game-stage{min-height:250px;overflow:hidden;border-radius:17px;touch-action:pan-y}
+.pixi-game-stage canvas{display:block;width:100%;height:100%;min-height:250px;touch-action:pan-y}
