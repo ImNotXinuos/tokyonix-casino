@@ -633,7 +633,7 @@ export default function App() {
             <div className="section-title"><span>Управление аккаунтом</span><small>ACCOUNT</small></div>
             {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
           </>}
-          </>}>}
+          </>}
         </>}
 
         {screen === 'Профиль' && player && <>
