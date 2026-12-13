@@ -6,7 +6,7 @@ import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
-const screens = ['Главная', 'Кейсы', 'Коллекция', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
+const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [{ version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'games' | 'promos' | 'players' | 'cases';
@@ -30,7 +30,6 @@ function NavIcon({name}:{name:string}) {
   const paths:Record<string,string> = {
     'Главная':'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9 21v-7h6v7',
     'Кейсы':'M4 5h16v15H4zM4 9h16M8 5v4m8-4v4M8 13h3m2 0h3',
-    'Коллекция':'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
     'Рынок':'M3 8h18l-2 12H5L3 8Zm3 0 2-5h8l2 5M9 12v4m6-4v4',
     'Игроки':'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 7m2 4a4 4 0 0 1 3 4v1',
     'Чат':'M4 5h16v12H9l-5 4V5Zm4 4h8m-8 4h5',
@@ -104,7 +103,6 @@ export default function App() {
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
   const caseReelTrackRef=useRef<HTMLDivElement|null>(null);
-  const [collectionSelected,setCollectionSelected]=useState<Record<string,any>|null>(null);
   const [caseRecent,setCaseRecent]=useState<Record<string,any>[]>([]);
   const [caseBusy,setCaseBusy]=useState(false);
   const [caseRolling,setCaseRolling]=useState(false);
@@ -783,24 +781,6 @@ export default function App() {
           <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button className="release-more" onClick={()=>setScreen('Обновления')}>Вся история версий →</button></article>
         </>}
 
-        {screen === 'Коллекция' && <>
-          <p className="lead">Твоя коллекция предметов. Здесь хранятся все полученные скины оружия, ножей, брелоки и наклейки.</p>
-          <div className="collection-summary"><div><small>ПРЕДМЕТОВ В КОЛЛЕКЦИИ</small><b>{inventoryItems.length}</b></div><span>STANDOFF 2 · ITEM STORAGE</span></div>
-          {marketError && <p className="game-error">{marketError}</p>}
-          <div className="collection-grid">{inventoryItems.length ? inventoryItems.map(item=><button type="button" className={'collection-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} onClick={()=>setCollectionSelected(item)}>
-            <span className="collection-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<i>✦</i>}</span>
-            <span className="collection-copy"><small>{item.rarity||'Предмет'} · {item.game_category||item.type||'Коллекционный предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет коллекции'}</em></span>
-          </button>) : <div className="empty-card">Коллекция пока пуста. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
-          {collectionSelected && <div className="collection-detail" role="dialog" aria-modal="true" aria-label="Предмет коллекции">
-            <button className="back-link" onClick={()=>setCollectionSelected(null)}>← Назад к коллекции</button>
-            {collectionSelected.image_url?<img src={collectionSelected.image_url} alt="" loading="lazy" decoding="async"/>:<div className="case-win-art">✦</div>}
-            <small>{collectionSelected.rarity||'Предмет'} · {collectionSelected.game_category||collectionSelected.type}</small>
-            <b>{collectionSelected.skin_name||collectionSelected.name}</b>
-            <span>{collectionSelected.game_model||collectionSelected.description}</span>
-            <button className="primary-action" onClick={()=>setCollectionSelected(null)}>Закрыть</button>
-          </div>}
-        </>}
-
         {screen === 'Игроки' && <>
           <div className="community-tabs"><button className="active" onClick={()=>setScreen('Игроки')}>Игроки</button><button onClick={()=>setScreen('Чат')}>Глобальный чат</button></div>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
@@ -990,6 +970,13 @@ export default function App() {
             <div><span className="profile-progress-icon">◇</span><small>КОЛЛЕКЦИЯ</small><b>{formatGold(inventoryItems.length)}</b><em>Собрано предметов</em></div>
             <div><span className="profile-progress-icon">♧</span><small>ТИТУЛЫ</small><b>{formatGold(player.task_titles?.length||0)}</b><em>Открыто титулов</em></div>
           </div>
+          <div className="section-title"><span>Инвентарь</span><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div>
+          {marketError && <p className="game-error">{marketError}</p>}
+          <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}>
+            <div className="profile-inventory-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
+            <div className="profile-inventory-copy"><small>{item.rarity||'Предмет'} · {item.type||'Коллекционный предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет TOKYONIX PROJECT'}</em></div>
+            <button className={item.equipped?'market-action owned':'market-action'} disabled={marketBusy||item.equipped} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
+          </article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
 
 
