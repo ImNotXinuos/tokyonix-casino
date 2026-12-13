@@ -1603,7 +1603,7 @@ function setScreen(screen) {
 
   activeScreen=screen;
   if(screen!=="market")clearMarketGhostTrail();
-  marketBlurLastTarget=null;marketBlurLastY=window.scrollY;marketBlurLastTime=performance.now();
+  marketGhostLastTarget=null;marketGhostLastY=window.scrollY;marketGhostLastTime=performance.now();
   document.body.classList.toggle("profile-scroll-mode",screen==="profile"||screen==="player-profile");
   if(!sameScreen)window.scrollTo({top:0,behavior:"instant"});
   if(screen==="profile"||screen==="home"){
