@@ -882,7 +882,7 @@ function initLightScrollEffects(){
     stopTimer=window.setTimeout(()=>{
       stopTimer=0;
       body.classList.remove("scroll-soft-active");
-    },140);
+    },160);
   };
   document.addEventListener("scroll",onScroll,{passive:true,capture:true});
   document.addEventListener("visibilitychange",()=>{
