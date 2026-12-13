@@ -147,13 +147,9 @@
       <div class="market-hero"><div class="market-orb">✦</div><h3>Твой стиль. Твои правила.</h3><p>Покупай предметы за GOLD, открывай аукцион и обменивайся с игроками.</p></div>
       <div class="market-filter-row">
         <button class="market-filter active" data-market-filter="all">Все</button>
-        <button class="market-filter" data-market-filter="avatar">Аватары</button>
-        <button class="market-filter" data-market-filter="decoration">Украшения</button>
         <button class="market-filter" data-market-filter="frame">Рамки</button>
         <button class="market-filter" data-market-filter="collectible">Предметы</button>
         <button class="market-filter" data-market-filter="nickname_color">Цвет ника</button>
-        
-        <button class="market-filter" data-market-filter="nickname_effect">Эффекты</button>
         <button class="market-filter" data-market-filter="prefix">Префиксы</button>
       </div>
       <div id="marketItems" class="market-items"><p class="muted">Загружаем каталог…</p></div>
@@ -206,13 +202,13 @@
         <span class="admin-secure">OWNER / ADMIN</span>
       </div>
       <nav class="admin-tabs">
-        <button class="admin-tab active" data-admin-tab="overview">Обзор</button>
-        <button class="admin-tab" data-admin-tab="players">Карточка игрока</button>
+        <button class="admin-tab active" data-admin-tab="overview" data-owner-only>Обзор</button>
+        <button class="admin-tab" data-admin-tab="players">Модерация игрока</button>
         <button class="admin-tab" data-admin-tab="player-list">Список игроков</button>
-        <button class="admin-tab" data-admin-tab="economy">Экономика</button>
-        <button class="admin-tab" data-admin-tab="market">Рынок</button><button class="admin-tab" data-admin-tab="accounts">Удалённые</button><button class="admin-tab" data-admin-tab="promos">Промокоды</button>
-        <button class="admin-tab" data-admin-tab="games">Игры</button>
-        <button class="admin-tab" data-admin-tab="settings">Настройки</button>
+        <button class="admin-tab" data-admin-tab="economy" data-owner-only>Экономика</button>
+        <button class="admin-tab" data-admin-tab="market" data-owner-only>Рынок</button><button class="admin-tab" data-admin-tab="accounts" data-owner-only>Удалённые</button><button class="admin-tab" data-admin-tab="promos" data-owner-only>Промокоды</button>
+        <button class="admin-tab" data-admin-tab="games" data-owner-only>Игры</button>
+        <button class="admin-tab" data-admin-tab="settings" data-owner-only>Настройки</button>
       </nav>
       <p class="admin-message" id="adminMessage">Проверка прав владельца…</p>
       <div class="admin-section" data-admin-section="overview">
@@ -232,6 +228,22 @@
 
           <h3>Карточка игрока</h3><p class="muted" id="admSelectedPlayer">Выбери игрока из списка.</p>
           <input id="admTargetId" type="hidden">
+          <div id="admModeratorTools" class="admin-moderation-tools">
+            <h4>🛡️ Управление участником</h4>
+            <label>Причина действия<input id="admModerationReason" maxlength="300" placeholder="Причина нарушения"></label>
+            <div class="admin-form-grid">
+              <label>Бан, часов (0 — навсегда)<input id="admModerationBanHours" type="number" min="0" value="0"></label>
+              <label>Мут чата, минут<input id="admModerationMuteMinutes" type="number" min="1" max="43200" value="60"></label>
+            </div>
+            <div class="admin-actions">
+              <button class="small-action admin-danger-button" id="admModerationBan">ЗАБАНИТЬ</button>
+              <button class="small-action" id="admModerationMute">ВЫДАТЬ МУТ</button>
+              <button class="small-action" id="admModerationUnmute">СНЯТЬ МУТ</button>
+            </div>
+            <button class="small-action" id="admAddWarning">ВЫДАТЬ ПРЕДУПРЕЖДЕНИЕ</button>
+            <p class="muted">Мут блокирует отправку сообщений в глобальный чат. Администратор может мутить другого администратора, но не может его забанить.</p>
+          </div>
+          <div id="admOwnerPlayerTools">
           <label>Баланс GOLD<input id="admGoldInput" type="number" min="0" inputmode="numeric"></label>
           <label>Опыт XP<input id="admXpInput" type="number" min="0" inputmode="numeric"></label>
           <label>Уровень<input id="admLevelInput" type="number" min="1" inputmode="numeric"></label>
@@ -244,9 +256,10 @@
           <button class="small-action" id="admViewInventory">🎒 Просмотреть инвентарь игрока</button>
           <button class="small-action admin-danger-button" id="admClearInventory">🗑 ПОЛНОСТЬЮ ОЧИСТИТЬ ИНВЕНТАРЬ</button>
           <div id="admPlayerInventory" class="history-list"></div>
-          <button class="small-action" id="admAddWarning">Выдать предупреждение</button><button class="small-action" id="admPlayerTransactions">История операций игрока</button><button class="small-action admin-danger-button" id="admResetPlayer" hidden>♻️ ОБНУЛИТЬ АККАУНТ ИГРОКА</button>
+          <button class="small-action" id="admPlayerTransactions">История операций игрока</button><button class="small-action admin-danger-button" id="admResetPlayer" hidden>♻️ ОБНУЛИТЬ АККАУНТ ИГРОКА</button>
           <div id="admPlayerTxList" class="history-list"></div>
           <button class="spin" id="admSavePlayer">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
+          </div>
         </div>
       </div>
       <div class="admin-section" data-admin-section="player-list" hidden>
@@ -278,14 +291,14 @@
           <label>Цена GOLD<input id="admItemGold" type="number" min="0"></label>
           <label>Цена Stars<input id="admItemStars" type="number" min="0"></label>
           <label>Редкость<input id="admItemRarity" maxlength="40" value="Обычный"></label>
-          <label>Тип предмета<select id="admItemType"><option value="collectible">Обычный предмет</option><option value="avatar">Кастомный аватар</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет ника (HEX)</option><option value="nickname_font">Шрифт ника</option><option value="nickname_effect">Эффект ника</option><option value="decoration">Украшение аватара</option><option value="prefix">Префикс (символ + значение)</option></select></label>
+          <label>Тип предмета<select id="admItemType"><option value="collectible">Коллекционный предмет</option><option value="frame">Цвет рамки (HEX)</option><option value="nickname_color">Цвет / эффект ника</option><option value="prefix">Префикс (текстовая метка)</option></select></label>
           <label>Значение эффекта<input id="admItemEffect" maxlength="120" placeholder="Шрифт: default/serif/rounded/mono/display; эффект: gold/fire/ice/neon/rainbow"></label>
           <label>Ссылка на изображение<input id="admItemImage" maxlength="1000" placeholder="https://..."></label>
         </div>
         <label class="admin-check"><input id="admItemEnabled" type="checkbox" checked> Предмет доступен</label>
         <label class="admin-check"><input id="admItemAuctionable" type="checkbox" checked> Разрешить аукцион</label>
         <label class="admin-check"><input id="admItemTradable" type="checkbox" checked> Разрешить обмены</label>
-        <p class="muted">Для кастомного аватара добавь прямую ссылку на изображение. Предметы разрешены для обмена и аукциона по умолчанию — это можно отключить ниже.</p>
+        <p class="muted">Цвет ника задаётся HEX-кодом, эффекты: gold, fire, ice, neon или rainbow. Префикс — текст в квадратных скобках. Предметы можно разрешить для обмена и аукциона.</p>
         <div class="admin-actions"><button class="spin" id="admSaveItem">СОХРАНИТЬ ПРЕДМЕТ</button><button class="small-action" id="admNewItem">Новый предмет</button></div>
         <div id="admMarketList" class="history-list"><p class="muted">Загрузка рынка…</p></div>
       </div>
