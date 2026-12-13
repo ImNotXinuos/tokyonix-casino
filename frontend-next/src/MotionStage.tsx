@@ -3,13 +3,10 @@ import { Application, BlurFilter, Container, Graphics } from 'pixi.js';
 import { MotionBlurFilter } from 'pixi-filters';
 import { gsap } from 'gsap';
 
-type Theme='default'|'winter'|'spring'|'summer'|'autumn';
+type Theme='default'|'winter';
 const PALETTES:Record<Theme,number[]> = {
   default:[0x8065ff,0x31c8b7,0xb36cff,0x5c82ff],
   winter:[0x79cfff,0xc8f4ff,0x6d9fff,0xe5fbff],
-  spring:[0x7be39b,0xb6ed79,0x53c9a5,0xd1f2a0],
-  summer:[0xffd166,0x42d6c5,0xff9f5a,0x8be0ff],
-  autumn:[0xe58b45,0xc65d38,0xf0b65c,0x9d633f],
 };
 type MovingParticle={node:Container;blur:MotionBlurFilter|null;lastX:number;lastY:number;phase:number};
 
@@ -26,17 +23,6 @@ function createMotif(theme:Theme,index:number,color:number,size:number){
       }
     }
     g.circle(0,0,size*.12).fill({color,alpha:.9});
-  }else if(theme==='spring'||theme==='autumn'){
-    g.ellipse(0,0,size*.48,size).fill({color,alpha:.76}).stroke({color:0xffffff,alpha:.25,width:1});
-    g.moveTo(0,-size*.78).lineTo(0,size*.78).stroke({color:0xffffff,alpha:.42,width:1});
-    g.moveTo(0,-size*.1).lineTo(size*.25,-size*.34).stroke({color:0xffffff,alpha:.25,width:.8});
-    g.moveTo(0,size*.22).lineTo(-size*.24,size*.02).stroke({color:0xffffff,alpha:.25,width:.8});
-  }else if(theme==='summer'){
-    for(let p=0;p<8;p++){
-      const a=p*Math.PI/4;
-      g.moveTo(Math.cos(a)*size*.18,Math.sin(a)*size*.18).lineTo(Math.cos(a)*size,Math.sin(a)*size).stroke({color,alpha:p%2?.45:.9,width:p%2?1:2,cap:'round'});
-    }
-    g.circle(0,0,size*.2).fill({color,alpha:.85});
   }else{
     g.moveTo(0,-size).lineTo(size*.72,0).lineTo(0,size).lineTo(-size*.72,0).closePath().fill({color,alpha:.68});
     g.circle(0,0,size*.22).fill({color:0xffffff,alpha:.7});

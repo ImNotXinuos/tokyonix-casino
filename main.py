@@ -238,6 +238,12 @@ async def init_db():
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
         await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
+        await db.execute("""CREATE TABLE IF NOT EXISTS case_openings (
+            id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
+            telegram_id BIGINT NOT NULL, case_id TEXT NOT NULL,
+            paid_gold NUMERIC NOT NULL, item_id BIGINT REFERENCES market_items(id),
+            result_json JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("CREATE INDEX IF NOT EXISTS case_openings_user_idx ON case_openings(telegram_id,created_at DESC)")
         await db.execute("""CREATE TABLE IF NOT EXISTS player_records (
             telegram_id BIGINT PRIMARY KEY, gold_balance NUMERIC NOT NULL DEFAULT 0,
             games_played BIGINT NOT NULL DEFAULT 0, wins BIGINT NOT NULL DEFAULT 0,
@@ -2063,6 +2069,100 @@ async def admin_games(request: Request):
 
 
 
+
+
+CASE_DEFINITIONS = {
+    "starter": {"name":"Первый шаг","price":2500,"odds":{"Обычный":7000,"Редкий":2300,"Эпический":650,"Легендарный":50}},
+    "premium": {"name":"Премиум","price":12000,"odds":{"Обычный":4200,"Редкий":3600,"Эпический":1800,"Легендарный":400}},
+    "elite": {"name":"Элитный","price":50000,"odds":{"Обычный":1800,"Редкий":3900,"Эпический":3100,"Легендарный":1100,"Мифический":100}},
+}
+
+@app.post("/api/cases")
+async def cases_list(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url
+            FROM market_items m WHERE m.enabled=TRUE AND m.tradable=TRUE
+            AND m.item_type NOT IN ('avatar','nickname_font')
+            ORDER BY m.id DESC LIMIT 300""")
+        recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
+            FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
+    contents = [{"id":int(r["id"]),"name":r["name"],"description":r["description"],
+        "rarity":r["rarity"],"type":r["item_type"],"image_url":r["image_url"]} for r in rows]
+    return {"cases":[{"id":key,"name":value["name"],"price_gold":str(value["price"]),
+        "odds":value["odds"],"items_count":len(contents)} for key,value in CASE_DEFINITIONS.items()],
+        "contents":contents,
+        "recent":[{"case_id":r["case_id"],"result":dict(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
+
+@app.post("/api/cases/open")
+async def case_open(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    case_id = str(body.get("case_id",""))
+    request_id = str(body.get("requestId",""))[:100]
+    if case_id not in CASE_DEFINITIONS:
+        raise HTTPException(400,"Неизвестный кейс")
+    if not request_id:
+        raise HTTPException(400,"Не указан идентификатор открытия")
+    definition = CASE_DEFINITIONS[case_id]
+    async with pool.acquire() as db:
+        async with db.transaction():
+            previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
+            if previous:
+                if int(previous["telegram_id"]) != int(telegram_id):
+                    raise HTTPException(409,"Идентификатор открытия уже использован")
+                return dict(previous["result_json"])
+            player = await db.fetchrow("SELECT gold,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            if not player:
+                raise HTTPException(404,"Профиль не найден")
+            balance = gold_to_int(player["gold"])
+            price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
+            if balance < price:
+                raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
+            rows = await db.fetch("""SELECT id,name,description,rarity,item_type,effect_value,image_url,auctionable,tradable
+                FROM market_items WHERE enabled=TRUE AND tradable=TRUE
+                AND item_type NOT IN ('avatar','nickname_font')
+                ORDER BY id DESC LIMIT 500""")
+            if not rows:
+                raise HTTPException(503,"Пока нет предметов для наполнения кейсов")
+            odds = definition["odds"]
+            roll = secrets.randbelow(10000)
+            cursor = 0
+            selected_rarity = next(iter(odds))
+            for rarity,weight in odds.items():
+                cursor += weight
+                if roll < cursor:
+                    selected_rarity = rarity
+                    break
+            pool_rows = [r for r in rows if str(r["rarity"]) == selected_rarity]
+            if not pool_rows:
+                pool_rows = list(rows)
+            reward = pool_rows[secrets.randbelow(len(pool_rows))]
+            inserted = await db.fetchval("""INSERT INTO player_inventory(telegram_id,item_id)
+                VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id""",telegram_id,reward["id"])
+            duplicate = inserted is None
+            refund = int(price * 0.25) if duplicate else 0
+            new_balance = balance - price + refund
+            await db.execute("UPDATE players SET gold='G'||$2::text WHERE telegram_id=$1",telegram_id,str(new_balance))
+            if refund:
+                await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                    VALUES($1,'case_duplicate',$2,'G'||$3::text,'Компенсация за повторный предмет',$4)""",
+                    telegram_id,str(refund),str(new_balance),"case:"+request_id+":refund")
+            await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES($1,'case_open', $2,'G'||$3::text,$4,$5)""",
+                telegram_id,str(-price),"G"+str(new_balance),"Открытие кейса: "+definition["name"],"case:"+request_id)
+            result = {"success":True,"case_id":case_id,"case_name":definition["name"],
+                "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
+                "compensation":str(refund),"item":{"id":int(reward["id"]),"name":reward["name"],
+                "description":reward["description"],"rarity":reward["rarity"],"type":reward["item_type"],
+                "effect_value":reward["effect_value"],"image_url":reward["image_url"],
+                "auctionable":bool(reward["auctionable"]),"tradable":bool(reward["tradable"])}}
+            await db.execute("""INSERT INTO case_openings(request_id,telegram_id,case_id,paid_gold,item_id,result_json)
+                VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
+    return result
 
 @app.post("/api/market")
 async def market_list(request: Request):

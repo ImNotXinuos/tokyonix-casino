@@ -6,12 +6,12 @@ import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
+const screens = ['Главная', 'Кейсы', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [{ version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }];
-type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
+type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'games' | 'promos' | 'players';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
-type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
+type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
@@ -34,7 +34,7 @@ export default function App() {
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
-  const [theme, setTheme] = useState<ThemeKey>(() => { try { return (localStorage.getItem('tokyonix-next-theme') as ThemeKey) || 'default'; } catch { return 'default'; } });
+  const [theme, setTheme] = useState<ThemeKey>(() => { try { return localStorage.getItem('tokyonix-next-theme') === 'winter' ? 'winter' : 'default'; } catch { return 'default'; } });
   const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
   const [radioStations,setRadioStations]=useState<Record<string,any>[]>([]);
@@ -85,6 +85,13 @@ export default function App() {
   const [crashState, setCrashState] = useState<Record<string,any>|null>(null);
   const crashAnchor = useRef(0);
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>(() => readCacheSync('market', []));
+  const [caseList,setCaseList]=useState<Record<string,any>[]>([]);
+  const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
+  const [caseRecent,setCaseRecent]=useState<Record<string,any>[]>([]);
+  const [caseBusy,setCaseBusy]=useState(false);
+  const [caseError,setCaseError]=useState('');
+  const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
+  const [selectedCase,setSelectedCase]=useState('starter');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
   const [marketSearch, setMarketSearch] = useState('');
   const [marketCategory, setMarketCategory] = useState('all');
@@ -331,6 +338,32 @@ export default function App() {
     else{audio.pause();setRadioPlaying(false);setRadioStatus('Пауза');}
   };
   const stopRadio = () => {const audio=audioRef.current;if(audio){audio.pause();audio.currentTime=0;}setRadioPlaying(false);setRadioStatus('Остановлено');};
+
+  const refreshCases=useCallback(async()=>{
+    const initData=getTelegramInitData();if(!initData)return;
+    setCaseError('');
+    try{
+      const data=await postApi<{ cases: Record<string, any>[]; contents: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData);
+      setCaseList(data.cases||[]);setCaseContents(data.contents||[]);setCaseRecent(data.recent||[]);
+    }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
+  },[]);
+  useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
+  const openCase=async()=>{
+    const initData=getTelegramInitData();if(!initData||caseBusy)return;
+    setCaseBusy(true);setCaseError('');setCaseResult(null);
+    const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+    try{
+      const result=await postApi<Record<string,any>>('/api/cases/open',initData,{case_id:selectedCase,requestId});
+      setCaseResult(result);
+      const balance=String(result.balance||'').replace(/^G/,'');
+      setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
+      await refreshCases();
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData).catch(()=>null);
+      if(fresh)setProfile(fresh);
+      void refreshMarket();
+    }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');}
+    finally{setCaseBusy(false);}
+  };
   const refreshMarket = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
@@ -784,10 +817,10 @@ export default function App() {
         {screen === 'Настройки' && <>
           <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Внешний вид</button><button className={settingsTab==='audio'?'active':''} onClick={()=>setSettingsTab('audio')}>Звуки и музыка</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
           {settingsTab==='general' && <>
-          <p className="lead">Выбирай сезон оформления и настраивай визуальные эффекты NEXT. Выбор сохраняется на этом устройстве.</p>
+          <p className="lead">Выбери обычное или зимнее оформление. Другие сезонные темы отключены.</p>
           <div className="section-title"><span>Сезон оформления</span><small>MANUAL THEME</small></div>
           <div className="theme-grid">
-            {([['default','Классическая','Тёмная базовая тема','◈'],['winter','Зима','Холодные ледяные оттенки','❄'],['spring','Весна','Свежие зелёные акценты','❀'],['summer','Лето','Тёплые яркие цвета','☀'],['autumn','Осень','Тёплые медные оттенки','🍂']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
+            {([['default','Обычная','Классическое оформление TOKYONIX','◈'],['winter','Зима','Зимняя атмосфера и снег','❄']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
           </div>
           <div className="section-title"><span>Анимации и эффекты</span><small>VISUAL SETTINGS</small></div>
           <div className="setting-row"><div><b>Motion Blur</b><small>Направленный след при прокрутке экрана</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
@@ -862,6 +895,47 @@ export default function App() {
           </div>
         </>}
 
+
+        {screen === 'Кейсы' && <>
+          <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
+          <div className="case-hero">
+            <div className="case-hero-copy"><small>TOKYONIX CASES</small><b>Охота за редкостью</b><span>Три уровня кейсов. Один шанс получить особенный предмет.</span></div>
+            <div className="case-hero-art"><div className="case-glow"></div><div className="case-box"><i></i><b>✦</b><small>T</small></div></div>
+          </div>
+          <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСА</small></div>
+          <div className="case-grid">
+            {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseResult(null);}}>
+              <span className="case-card-tag">{index===0?'STARTER':index===1?'PREMIUM':'ELITE'}</span>
+              <div className="case-card-art"><div className="case-box"><i></i><b>{index===0?'✦':index===1?'◆':'♛'}</b><small>T</small></div></div>
+              <b className="case-card-name">{item.name}</b>
+              <span className="case-card-count">{item.items_count||0} предметов в пуле</span>
+              <strong>{formatGold(item.price_gold)} <em>GOLD</em></strong>
+            </button>)}
+          </div>
+          <div className="case-detail">
+            <div className="section-title"><span>Шансы выпадения</span><small>DROP RATES</small></div>
+            <div className="case-odds">
+              {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}
+            </div>
+            <div className="section-title"><span>Предметы в пуле</span><small>DROP POOL</small></div>
+            <div className="case-item-grid">
+              {caseContents.slice(0,12).map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+                <b>{item.name}</b><small>{item.rarity}</small>
+              </article>)}
+              {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
+            </div>
+            <button className="case-open-button" disabled={caseBusy||!caseList.length} onClick={()=>void openCase()}>{caseBusy?'ОТКРЫВАЕМ КЕЙС…':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            {caseError&&<p className="case-error">{caseError}</p>}
+            {caseResult&&<div className="case-win">
+              <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
+              {caseResult.item?.image_url?<img src={caseResult.item.image_url} alt="" />:<div className="case-win-art">✦</div>}
+              <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
+              {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} GOLD</em>}
+            </div>}
+          </div>
+          {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
+        </>}
         {screen === 'Игры' && <>
           <p className="lead">Игры подключены к действующему серверу. Ставки, результаты и начисления рассчитываются backend-ом TOKYONIX.</p>
           <div className="game-picker">
@@ -933,7 +1007,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
+    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={(item==='Сообщество'?(screen==='Игроки'||screen==='Чат'):screen===item)?'active':''} onClick={() => setScreen(item==='Сообщество'?'Игроки':item)}><span className="nav-icon">{({ 'Главная':'⌂','Кейсы':'▣','Игры':'♧','Задания':'✓','Рынок':'◇','Сообщество':'♙','Профиль':'◈','Настройки':'⚙','Обновления':'↻' } as Record<string,string>)[item]}</span><small>{item==='Сообщество'?'Люди':item}</small></button>)}</nav>}
     <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
