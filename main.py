@@ -1965,8 +1965,8 @@ async def admin_market(request: Request):
             if item_type=="nickname_color" and effect_value not in {"gold","fire","ice","neon","rainbow"} and not re.match(r"^#[0-9a-fA-F]{3,8}$",effect_value): raise HTTPException(400,"Для цвета/эффекта ника укажи HEX-код или gold/fire/ice/neon/rainbow")
             if item_type=="decoration" and not effect_value and not image_url: raise HTTPException(400,"Для украшения укажи символ или ссылку на изображение")
             if item_type=="prefix" and (not effect_value or not description): raise HTTPException(400,"Для префикса укажи символ в значении эффекта и пояснение в описании")
-            if item_type in {"frame","nickname_color"} and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
-                raise HTTPException(400,"Для рамки и цвета ника укажи HEX-цвет, например #ffcc66")
+            if item_type=="frame" and (len(effect_value) not in {4,7,9} or not effect_value.startswith("#") or any(ch not in "0123456789abcdefABCDEF" for ch in effect_value[1:])):
+                raise HTTPException(400,"Для рамки укажи HEX-цвет, например #ffcc66")
             try: gold=int(body.get("price_gold",0)); stars=int(body.get("price_stars",0))
             except (TypeError,ValueError): raise HTTPException(400,"Цена должна быть числом")
             enabled=bool(body.get("enabled",True))
