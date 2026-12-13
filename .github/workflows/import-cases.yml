@@ -1,0 +1,47 @@
+name: Temporary import case archive
+
+on:
+  push:
+    branches:
+      - tools/import-cases-from-swisstransfer
+    paths:
+      - .github/workflows/import-cases.yml
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch SwissTransfer metadata and download archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          TRANSFER_ID="01a27192-c1d0-77d7-99c9-93f710552b73"
+          mkdir -p incoming
+          curl --fail --silent --show-error --location \
+            -H "User-Agent: Mozilla/5.0" \
+            -H "Accept: application/json, text/plain, */*" \
+            "https://www.swisstransfer.com/api/links/${TRANSFER_ID}" \
+            -o /tmp/transfer.json
+          jq -e '.data.container.files | length > 0' /tmp/transfer.json >/dev/null
+          HOST="$(jq -r '.data.downloadHost' /tmp/transfer.json)"
+          LINK_UUID="$(jq -r '.data.linkUUID' /tmp/transfer.json)"
+          FILE_UUID="$(jq -r '.data.container.files[0].UUID' /tmp/transfer.json)"
+          FILE_NAME="$(jq -r '.data.container.files[0].fileName' /tmp/transfer.json)"
+          echo "Downloading: ${FILE_NAME}"
+          curl --fail --show-error --location --retry 3 \
+            "https://${HOST}/api/download/${LINK_UUID}/${FILE_UUID}" \
+            -o "incoming/${FILE_NAME}"
+          file "incoming/${FILE_NAME}"
+          test -s "incoming/${FILE_NAME}"
+          unzip -t "incoming/${FILE_NAME}"
+      - name: Upload archive as a temporary GitHub Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tokyonix-cases-archive
+          path: incoming/*
+          if-no-files-found: error
+          retention-days: 2
