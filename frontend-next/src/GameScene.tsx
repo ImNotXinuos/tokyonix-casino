@@ -6,7 +6,7 @@ import { gsap } from 'gsap';
 
 type Game='slots'|'roulette'|'dice'|'coin'|'blackjack'|'crash';
 type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<string,any>|null};
-const GOLD=0xe8c477, DARK=0x090d18, PALETTE=[0xffd36b,0x68e0c2,0xa88aff,0xf18b82,0x83bdff];
+const GOLD=0xe8c477;
 const symbols=['7','◆','★','●','✦','♛'];
 const mat=(color:number,metalness=.1,roughness=.45)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
 function labelTexture(text:string,color:string='#f8e7c2'){
@@ -83,10 +83,11 @@ export default function GameScene({game,busy,result,crash}:Props){
    const face=new THREE.Mesh(new THREE.CircleGeometry(.82,48),mat(0xe4b955,.72,.2));face.position.z=.09;coin.add(face);
    const back=new THREE.Mesh(new THREE.CircleGeometry(.82,48),mat(0xc18a35,.72,.22));back.position.z=-.09;back.rotation.y=Math.PI;coin.add(back);
    const t=new THREE.Mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({map:labelTexture('T','#70451a'),transparent:true}));t.position.z=.1;coin.add(t);
+   const fallbackCoin=coin;
    const loader=new GLTFLoader();
    loader.load('https://cdn.3dassets.dev/assets/19853/v1/model.glb',g=>{
     if(disposed||game!=='coin')return;
-    coinAsset=new THREE.Group();coinAsset.add(g.scene);coinAsset.scale.setScalar(3.2);group.add(coinAsset);coin.visible=false;
+    coinAsset=new THREE.Group();coinAsset.add(g.scene);coinAsset.scale.setScalar(3.2);group.add(coinAsset);fallbackCoin.visible=false;
     coinMixer=new THREE.AnimationMixer(g.scene);
     const spin=g.animations.find(a=>a.name.toLowerCase().includes('spin'));
     const bob=g.animations.find(a=>a.name.toLowerCase().includes('bob'));
@@ -130,7 +131,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
    if(game==='coin'&&coin&&isBusy){if(coinAsset){coinSpin?.play();coinBob?.stop();coinAsset.rotation.y+=.35;}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
    if(game==='roulette'&&wheel&&isBusy)wheel.rotation.y+=.13;
-   if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){const x=-2.3+i*.15;a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;}
+   if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;}
    coinMixer?.update(delta);lastBusy=isBusy;renderer.render(scene,camera);
   };
   frame=requestAnimationFrame(tick);
