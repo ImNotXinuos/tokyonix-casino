@@ -6,7 +6,6 @@ type Game='slots'|'roulette'|'dice'|'coin'|'blackjack'|'crash';
 type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<string,any>|null};
 const C={gold:0xe9c77d,gold2:0xb8873f,ink:0x080d12,panel:0x111a20,green:0x07533f,green2:0x0b7455,ivory:0xf5eddb,red:0x9d2945,muted:0x91a19a};
 const symbols=['7','◆','★','●','✦','♛'];
-const label=(value:any)=>String(value??'');
 function text(value:string,size:number,color= C.ivory,weight='700'){
  const t=new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',dropShadow:{color:0x000000,alpha:.35,blur:3,distance:2}}});
  t.anchor.set(.5);return t;
@@ -49,7 +48,6 @@ function makeDiceFace(root:Container,value:number,x:number,y:number,rotation=0){
  root.addChild(die);return die;
 }
 function buildScene(game:Game,root:Container){
- const animations:gsap.core.Tween[]=[];
  const items:Record<string,any>={};
  if(game==='slots'){
   const aura=new Graphics().roundRect(-210,-185,420,360,42).fill({color:0x9b6b27,alpha:.08});aura.filters=[new BlurFilter({strength:22,quality:2})];root.addChild(aura);
@@ -70,7 +68,6 @@ function buildScene(game:Game,root:Container){
   addLabel(root,'BET  •  SPIN  •  WIN',0,107,14,0xd7bd85);
   const lever=new Container();lever.position.set(178,-22);const rod=new Graphics().roundRect(-5,-52,10,75,5).fill(C.gold);const knob=new Graphics().circle(0,-56,15).fill(C.red).stroke({color:0xf0c977,width:3});lever.addChild(rod,knob);root.addChild(lever);
   items.reels=reels;items.lever=lever;
-  if(true){animations.push(gsap.to(lever,{rotation:.12,duration:.65,repeat:-1,yoyo:true,ease:'sine.inOut',paused:true}));}
  }
  if(game==='roulette'){
   makeTable(root);
@@ -128,7 +125,7 @@ export default function GameScene({game,busy,result,crash}:Props){
  state.current={busy,result,crash};
  useEffect(()=>{
   const element=host.current;if(!element)return;
-  let disposed=false,app:Application|undefined,root:Container|undefined,items:Record<string,any>={},lastBusy=false,lastTime=0;
+  let disposed=false,app:Application|undefined,root:Container|undefined,items:Record<string,any>={},lastBusy=false;
   const tweens:gsap.core.Tween[]=[];
   const init=async()=>{
    const instance=new Application();app=instance;
@@ -168,7 +165,7 @@ export default function GameScene({game,busy,result,crash}:Props){
      if(game==='blackjack'){const cards=items.cards||[];const val=String(s.result?.hand?.[0]?.rank??s.result?.result?.card??'A');if(cards[2]){cards[2].children.forEach((child:any)=>{if(child instanceof Text&&child.text==='?')child.text=val;});gsap.fromTo(cards[2],{y:-100,alpha:0},{y:-12,alpha:1,duration:.65,ease:'back.out(1.5)'});}}
     }
     if(game==='crash'){const m=Math.max(1,Number(s.crash?.multiplier||1));if(items.mult)items.mult.text=m.toFixed(2)+'×';}
-    lastBusy=active;lastTime=now;
+    lastBusy=active;
    };
    instance.ticker.add(tick);
    return ()=>observer.disconnect();
