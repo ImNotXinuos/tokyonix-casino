@@ -4,8 +4,8 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Профиль', 'Рынок'] as const;
-type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка' | 'Настройки';
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Настройки', 'Аккаунт'] as const;
+type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
@@ -24,8 +24,9 @@ const RADIO_GENRES = [
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
-  const [blur, setBlur] = useState(true);
-  const [particles, setParticles] = useState(true);
+  const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
+  const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return (localStorage.getItem('tokyonix-next-theme') as ThemeKey) || 'default'; } catch { return 'default'; } });
   const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
@@ -81,6 +82,11 @@ export default function App() {
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminError, setAdminError] = useState('');
   const [adminMessage, setAdminMessage] = useState('');
+  const [activityItems, setActivityItems] = useState<Record<string,any>[]>([]);
+  const [activityCategory, setActivityCategory] = useState('all');
+  const [activityBusy, setActivityBusy] = useState(false);
+  const [activityError, setActivityError] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const loadAccount = useCallback(async () => {
     setLoadState('loading');
@@ -153,6 +159,24 @@ export default function App() {
   },[radioGenre]);
 
   useEffect(()=>{if(screen==='Настройки' && loadState==='ready')void loadRadioStations();},[screen,loadState,radioGenre,loadRadioStations]);
+  const refreshActivity = useCallback(async () => {
+    const initData=getTelegramInitData(); if(!initData)return;
+    setActivityBusy(true); setActivityError('');
+    try { const data=await postApi<{items:Record<string,any>[]}>('/api/activity',initData,{category:activityCategory}); setActivityItems(data.items||[]); }
+    catch(err) { setActivityError(err instanceof Error?err.message:'Не удалось загрузить историю активности.'); }
+    finally { setActivityBusy(false); }
+  },[activityCategory]);
+  useEffect(()=>{if(screen==='Аккаунт' && loadState==='ready')void refreshActivity();},[screen,loadState,refreshActivity]);
+  const deleteAccount = async () => {
+    if(deleteBusy || isOwner)return;
+    const confirmed=window.confirm('Удалить аккаунт TOKYONIX PROJECT? Профиль будет деактивирован, а для восстановления понадобится обратиться к владельцу проекта. Это действие нельзя отменить самостоятельно.');
+    if(!confirmed)return;
+    const initData=getTelegramInitData(); if(!initData)return;
+    setDeleteBusy(true);
+    try { await postApi<{success:boolean}>('/api/account/delete',initData); setLoadState('error'); setError('Аккаунт удалён. Для восстановления обратись к владельцу TOKYONIX PROJECT.'); }
+    catch(err) { setActivityError(err instanceof Error?err.message:'Не удалось удалить аккаунт.'); }
+    finally { setDeleteBusy(false); }
+  };
   useEffect(()=>{if(audioRef.current)audioRef.current.volume=radioVolume/100;try{localStorage.setItem('tokyonix-radio-volume',String(radioVolume));}catch{}},[radioVolume]);
   const selectRadioStation = async (station:Record<string,any>) => {
     const audio=audioRef.current;if(!audio)return;
@@ -191,6 +215,9 @@ export default function App() {
   }, []);
   useEffect(() => { void loadAccount(); }, [loadAccount]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-theme', theme); } catch { /* storage may be unavailable in Telegram WebView */ } }, [theme]);
+  useEffect(() => { try { localStorage.setItem('tokyonix-next-blur', blur ? '1' : '0'); } catch {} }, [blur]);
+  useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
+  useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') void refreshMarket(); }, [screen, loadState, refreshMarket]);
   const refreshProgress = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
@@ -406,7 +433,7 @@ export default function App() {
 
   return <main className={'app-shell theme-' + theme}>
     <ScrollMotionBlur enabled={blur} />
-    <MotionStage enabled={blur && particles} />
+    <MotionStage enabled={particles} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark">T</span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="fps"><i />{fps} FPS</div>
@@ -425,7 +452,7 @@ export default function App() {
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
           <div className="section-title"><span>Твой аккаунт</span><small>SERVER CONNECTED</small></div>
           <div className="quick-grid">
-            <button className="quick-card" onClick={() => setScreen('Профиль')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
+            <button className="quick-card" onClick={() => setScreen('Аккаунт')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
             <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
             <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
           </div>
@@ -437,11 +464,6 @@ export default function App() {
           <div className="quick-grid">
             <button className="quick-card" onClick={()=>setScreen('Игроки')}><span>♙</span><b>Игроки</b><small>Рейтинг и профили</small></button>
             <button className="quick-card" onClick={()=>setScreen('Чат')}><span>◉</span><b>Глобальный чат</b><small>Общение игроков</small></button>
-          </div>
-          <div className="section-title"><span>Движок интерфейса</span><small>VISUAL SETTINGS</small></div>
-          <div className="lab-grid">
-            <button className={blur ? 'lab-card selected' : 'lab-card'} onClick={() => setBlur(v => !v)}><span className="lab-icon">◈</span><b>Motion Blur</b><small>{blur ? 'Включено' : 'Выключено'}</small></button>
-            <button className={particles ? 'lab-card selected' : 'lab-card'} onClick={() => setParticles(v => !v)}><span className="lab-icon">✧</span><b>GPU-сцена</b><small>{particles ? 'Анимация включена' : 'Анимация выключена'}</small></button>
           </div>
         </>}
 
@@ -512,10 +534,12 @@ export default function App() {
           <div className="theme-grid">
             {([['default','Классическая','Тёмная базовая тема','◈'],['winter','Зима','Холодные ледяные оттенки','❄'],['spring','Весна','Свежие зелёные акценты','❀'],['summer','Лето','Тёплые яркие цвета','☀'],['autumn','Осень','Тёплые медные оттенки','🍂']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
           </div>
-          <div className="section-title"><span>Производительность и эффекты</span><small>DEVICE SETTINGS</small></div>
-          <div className="setting-row"><div><b>Motion Blur</b><small>Лёгкий направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
-          <div className="setting-row"><div><b>GPU-сцена</b><small>Фоновая Pixi-анимация</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
-          <div className="notice"><b>Совет для слабых телефонов:</b> отключи GPU-сцену и Motion Blur, если хочешь снизить нагрузку. Игровая логика и серверные данные от этих настроек не зависят.</div>
+          <div className="section-title"><span>Анимации и эффекты</span><small>VISUAL SETTINGS</small></div>
+          <div className="setting-row"><div><b>Motion Blur</b><small>Отключает направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
+          <div className="setting-row"><div><b>Фоновые анимации</b><small>Отключает движущуюся GPU-сцену для экономии ресурсов</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
+          <div className="notice"><b>Производительность:</b> настройки сохраняются на этом устройстве. Для максимальной плавности можно отключить оба эффекта.</div>
+          <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
+          <div className="setting-row"><div><b>Звуки интерфейса</b><small>Короткий звук при переключении разделов</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
           <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
           <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск жанра или станции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
@@ -532,7 +556,7 @@ export default function App() {
           <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
         </>}
-        {screen === 'Профиль' && player && <>
+        {screen === 'Аккаунт' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
@@ -555,6 +579,12 @@ export default function App() {
           </div>
           <div className="section-title"><span>История операций</span><small>ПОСЛЕДНИЕ 6</small></div>
           {recent.length ? <div className="transaction-list">{recent.map((item, index) => <article className="transaction-row" key={item.created_at + index}><div><b>{item.description || item.kind}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount) >= 0 ? 'positive' : 'negative'}>{Number(item.amount) > 0 ? '+' : ''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">Операций пока нет.</div>}
+          <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
+          <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
+          {activityError && <p className="game-error">{activityError}</p>}
+          {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
+          <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
+          {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
         </>}
 
         {screen === 'Игры' && <>
@@ -607,7 +637,7 @@ export default function App() {
         </>}
 
         <div className="section-title"><span>Разделы TOKYONIX</span><small>НАВИГАЦИЯ</small></div>
-        <nav className="bottom-nav">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => setScreen(item)}>{item}</button>)}</nav>
+        <nav className="bottom-nav">{screens.map(item => <button key={item} className={screen === item ? 'active' : ''} onClick={() => { if(soundEnabled){try{const C=window.AudioContext||((window as any).webkitAudioContext);if(C){const ctx=new C();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type='sine';osc.frequency.value=520;gain.gain.setValueAtTime(.035,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.045);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.05);osc.onended=()=>void ctx.close();}}catch{}} setScreen(item); }}>{item}</button>)}</nav>
         <div className="notice"><b>Перенос выполняется поэтапно.</b> Старый клиент остаётся доступен через /start. Новый интерфейс использует реальные данные аккаунта, а не демонстрационный баланс.</div>
       </>}
     </section>
