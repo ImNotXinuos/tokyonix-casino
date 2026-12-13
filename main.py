@@ -2089,9 +2089,9 @@ async def admin_games(request: Request):
 
 # knife_weight is stored in basis points: 100 = 1.00%; total knife chance is always below 2%.
 CASE_DEFINITIONS = {
-    "starter": {"name":"Nebula","art_key":"nebula","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
-    "premium": {"name":"Anubis","art_key":"anubis","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1},"enabled":True},
-    "elite": {"name":"Golden","art_key":"golden","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
+    "premium": {"name":"Anubis","legacy_name":"Премиум","art_key":"anubis","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1},"enabled":True},
+    "elite": {"name":"Golden","legacy_name":"Элитный","art_key":"golden","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "abyss": {"name":"Abyss","art_key":"abyss","price":0,"knife_weight":0,"odds":{},"enabled":False},
     "frost": {"name":"Frost","art_key":"frost","price":0,"knife_weight":0,"odds":{},"enabled":False},
     "phantom": {"name":"Phantom","art_key":"phantom","price":0,"knife_weight":0,"odds":{},"enabled":False},
@@ -2151,9 +2151,12 @@ async def load_case_definitions(db):
 async def cases_list(request: Request):
     if not BOT_TOKEN:
         raise HTTPException(503, "Bot is not configured")
-    _, telegram_id = await authenticated_user(request)
+    body, telegram_id = await authenticated_user(request)
+    is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
         definitions = await load_case_definitions(db)
+        if not is_next_engine:
+            definitions = {key: value for key, value in definitions.items() if key in {"starter", "premium", "elite"}}
         rows = await db.fetch("""WITH ranked AS (
                 SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight,
                     ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
@@ -2177,7 +2180,7 @@ async def cases_list(request: Request):
                 item["drop_chance"] = round(knife_budget * case_item_weight(item) / knife_total_weight, 4) if knife_total_weight else 0
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
-    return {"cases":[{"id":key,"name":value["name"],"art_key":value["art_key"],
+    return {"cases":[{"id":key,"name":value["name"] if is_next_engine else value.get("legacy_name", value["name"]),"art_key":value["art_key"],
         "image_url":"/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
@@ -2292,10 +2295,11 @@ async def case_open(request: Request):
                 await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                     VALUES($1,'case_duplicate',$2,'G'||$3::text,'Компенсация за повторный предмет',$4)""",
                     telegram_id,str(refund),str(new_balance),"case:"+request_id+":refund")
+            case_name = definition["name"] if str(body.get("engine", "")) == "next" else definition.get("legacy_name", definition["name"])
             await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES($1,'case_open', $2,'G'||$3::text,$4,$5)""",
-                telegram_id,str(-price),"G"+str(new_balance),"Открытие кейса: "+definition["name"],"case:"+request_id)
-            result = {"success":True,"case_id":case_id,"case_name":definition["name"],
+                telegram_id,str(-price),"G"+str(new_balance),"Открытие кейса: "+case_name,"case:"+request_id)
+            result = {"success":True,"case_id":case_id,"case_name":case_name,
                 "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
                 "compensation":str(refund),"item":{"id":int(reward["id"]),"name":reward["name"],
                 "skin_name":reward["skin_name"],"game_model":reward["game_model"],
