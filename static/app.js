@@ -1394,7 +1394,7 @@ async function openAdminPanel(){
   }catch(e){
     let message=e.message||"Не удалось проверить доступ.";
     if(message.includes("ADMIN_TELEGRAM_ID"))message="Render не настроен: добавь в Environment переменную ADMIN_TELEGRAM_ID со своим числовым Telegram ID и перезапусти сервис.";
-    else if(message.includes("Недостаточно прав"))message="Сервер отклонил доступ: Telegram ID аккаунта не совпадает с ADMIN_TELEGRAM_ID в Render. Проверь, что указан именно твой числовой ID.";
+    else if(message.includes("Роль администратора не найдена"))message="Сервер пока не видит выданную этому аккаунту роль. Попроси владельца снять и повторно выдать права админа, затем полностью перезапусти Mini App.";
     else if(message.includes("Не удалось подтвердить Telegram-профиль"))message="Telegram не передал данные авторизации. Закрой Mini App, заново открой её через бота и повтори вход.";
     adminMessage(message,true);
   }finally{if(entry)entry.disabled=false;}
