@@ -880,17 +880,18 @@ function initLightScrollEffects(){
   let lastY=window.scrollY||0;
   let lastTime=performance.now();
   let frame=0;
-  let releaseTimer=0;
-  let currentBlur=0;
+  let idleTimer=0;
+  let fadeTimer=0;
+  let active=false;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const clearMotion=()=>{
+  const stop=()=>{
     if(frame){cancelAnimationFrame(frame);frame=0;}
-    if(releaseTimer){clearTimeout(releaseTimer);releaseTimer=0;}
-    body.classList.remove("scroll-motion-up","scroll-motion-down");
-    overlay.style.setProperty("--motion-blur","0px");
+    if(idleTimer){clearTimeout(idleTimer);idleTimer=0;}
+    if(fadeTimer){clearTimeout(fadeTimer);fadeTimer=0;}
+    body.classList.remove("scroll-motion-active","scroll-motion-moving","scroll-motion-up","scroll-motion-down");
     overlay.style.setProperty("--motion-trail-opacity","0");
     overlay.style.setProperty("--motion-trail-shift","0px");
-    currentBlur=0;
+    active=false;
   };
   const onScroll=()=>{
     if(frame)return;
@@ -902,37 +903,43 @@ function initLightScrollEffects(){
       const elapsed=Math.max(8,now-lastTime);
       lastY=y;
       lastTime=now;
-      if(Math.abs(delta)<.25)return;
-      const speed=clamp(Math.abs(delta)/elapsed,0,2.4);
-      const strength=clamp(speed/1.35,0,1);
-      const direction=delta>0?"scroll-motion-down":"scroll-motion-up";
+      if(Math.abs(delta)<.4)return;
+      const speed=clamp(Math.abs(delta)/elapsed,0,2.2);
+      const strength=clamp(speed/1.05,0,1);
+      if(fadeTimer){clearTimeout(fadeTimer);fadeTimer=0;}
+      if(!active){
+        active=true;
+        body.classList.add("scroll-motion-active");
+      }
+      body.classList.add("scroll-motion-moving");
       body.classList.toggle("scroll-motion-down",delta>0);
       body.classList.toggle("scroll-motion-up",delta<0);
-      const blur=window.matchMedia("(max-width:700px)").matches
-        ? .12+strength*.72
-        : .16+strength*.95;
-      currentBlur=Math.max(currentBlur*.72,blur);
-      overlay.style.setProperty("--motion-blur",currentBlur.toFixed(2)+"px");
-      overlay.style.setProperty("--motion-trail-opacity",(strength*.52).toFixed(2));
-      overlay.style.setProperty("--motion-trail-shift",(delta>0?-1:1)*(2+strength*5)+"px");
-      if(releaseTimer)clearTimeout(releaseTimer);
-      releaseTimer=window.setTimeout(()=>{
-        releaseTimer=0;
-        overlay.style.setProperty("--motion-blur","0px");
+      overlay.style.setProperty("--motion-trail-opacity",(0.18+strength*.48).toFixed(2));
+      overlay.style.setProperty("--motion-trail-opacity-secondary",(0.11+strength*.30).toFixed(2));
+      overlay.style.setProperty("--motion-trail-shift",(delta>0?1:-1)*(5+strength*14).toFixed(1)+"px");
+      if(idleTimer)clearTimeout(idleTimer);
+      idleTimer=window.setTimeout(()=>{
+        idleTimer=0;
         overlay.style.setProperty("--motion-trail-opacity","0");
+        overlay.style.setProperty("--motion-trail-opacity-secondary","0");
         overlay.style.setProperty("--motion-trail-shift","0px");
-        body.classList.remove("scroll-motion-up","scroll-motion-down");
-        currentBlur=0;
-      },110);
+        body.classList.remove("scroll-motion-moving");
+        fadeTimer=window.setTimeout(()=>{
+          fadeTimer=0;
+          body.classList.remove("scroll-motion-active","scroll-motion-up","scroll-motion-down");
+          active=false;
+        },280);
+      },70);
     });
   };
   document.addEventListener("scroll",onScroll,{passive:true,capture:true});
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden)clearMotion();
+    if(document.hidden)stop();
     else{lastY=window.scrollY||0;lastTime=performance.now();}
   });
-  window.addEventListener("pagehide",clearMotion,{passive:true});
+  window.addEventListener("pagehide",stop,{passive:true});
 }
+
 
 async function boot() {
   if (!tg) { $("status").textContent="Открой приложение через Telegram, чтобы войти в аккаунт."; return; }
