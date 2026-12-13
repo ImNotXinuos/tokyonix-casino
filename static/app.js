@@ -1491,29 +1491,26 @@ $("gameBetAmount").addEventListener("change",()=>{$("gameBetAmount").value=Math.
 document.querySelectorAll("[data-game-bet]").forEach(button=>button.addEventListener("click",()=>{$("gameBetAmount").value=button.dataset.gameBet;updateGameOddsPreview();}));
 selectGame("roulette",false);boot();
 let activeScreen = "";
-// Lightweight market-only motion trail using short-lived visual card echoes.
-let marketGhostOverlay=null,marketGhostLastY=0,marketGhostLastTime=0,marketGhostLastTarget=null,marketGhostLastFrame=0,marketGhostDirection=1;
-function ensureMarketGhostOverlay(){
-  if(marketGhostOverlay?.isConnected)return marketGhostOverlay;
-  marketGhostOverlay=document.createElement("div");
-  marketGhostOverlay.setAttribute("aria-hidden","true");
-  marketGhostOverlay.style.cssText="position:fixed;inset:0;z-index:850;overflow:hidden;pointer-events:none;contain:strict;";
-  document.body.appendChild(marketGhostOverlay);return marketGhostOverlay;
-}
+// Reusable single-card echo: no repeated subtree cloning during scrolling.
+let marketGhostOverlay=null,marketGhostElement=null,marketGhostAnimation=null,marketGhostLastY=0,marketGhostLastTime=0,marketGhostLastTarget=null,marketGhostLastFrame=0;
 function clearMarketGhostTrail(){
-  if(marketGhostOverlay){marketGhostOverlay.replaceChildren();marketGhostOverlay.remove();marketGhostOverlay=null;}
-  marketGhostLastFrame=0;marketGhostLastTarget=null;
+  if(marketGhostAnimation){marketGhostAnimation.cancel();marketGhostAnimation=null;}
+  marketGhostOverlay?.remove();marketGhostOverlay=null;marketGhostElement=null;marketGhostLastFrame=0;marketGhostLastTarget=null;
 }
-function addMarketGhost(card,rect,direction,layer){
-  const overlay=ensureMarketGhostOverlay(),ghost=card.cloneNode(true);
-  ghost.removeAttribute("id");ghost.setAttribute("aria-hidden","true");
-  ghost.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
-  const startOffset=direction*(layer===0?7:15),endOffset=direction*(layer===0?25:39),opacity=layer===0?0.17:0.09;
-  ghost.style.cssText="position:fixed!important;display:block!important;visibility:visible!important;left:"+rect.left+"px!important;top:"+rect.top+"px!important;width:"+rect.width+"px!important;height:"+rect.height+"px!important;margin:0!important;z-index:1;pointer-events:none!important;opacity:"+opacity+";transform:translate3d(0,"+startOffset+"px,0);will-change:transform,opacity;box-shadow:none!important;";
-  ghost.querySelectorAll("button,a,input,select,textarea").forEach(node=>{node.disabled=true;node.tabIndex=-1;});
-  overlay.appendChild(ghost);
-  const animation=ghost.animate([{transform:"translate3d(0,"+startOffset+"px,0)",opacity:opacity},{transform:"translate3d(0,"+endOffset+"px,0)",opacity:0}],{duration:145,easing:"cubic-bezier(.18,.65,.25,1)",fill:"forwards"});
-  animation.onfinish=()=>ghost.remove();
+function getMarketGhostCard(host,viewportHeight){
+  const cards=host.querySelectorAll(".market-item");
+  for(let i=0;i<Math.min(cards.length,5);i++){const card=cards[i],rect=card.getBoundingClientRect();if(rect.bottom>0&&rect.top<viewportHeight&&rect.width>0&&rect.height>0)return {card,rect};}
+  return null;
+}
+function prepareMarketGhost(card){
+  if(marketGhostElement)return;
+  marketGhostOverlay=document.createElement("div");marketGhostOverlay.setAttribute("aria-hidden","true");
+  marketGhostOverlay.style.cssText="position:fixed;inset:0;z-index:10;overflow:hidden;pointer-events:none;contain:strict;";
+  marketGhostElement=card.cloneNode(true);marketGhostElement.removeAttribute("id");marketGhostElement.setAttribute("aria-hidden","true");
+  marketGhostElement.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
+  marketGhostElement.querySelectorAll("button,a,input,select,textarea,.market-preview-slot").forEach(node=>node.remove());
+  marketGhostElement.style.cssText="position:fixed!important;display:flex!important;visibility:visible!important;margin:0!important;pointer-events:none!important;opacity:0;z-index:1;box-shadow:none!important;will-change:transform,opacity;";
+  marketGhostOverlay.appendChild(marketGhostElement);document.body.appendChild(marketGhostOverlay);
 }
 function handleMarketGhostScroll(event){
   if(activeScreen!=="market"||document.hidden||userReducedMotion)return;
@@ -1523,13 +1520,15 @@ function handleMarketGhostScroll(event){
   if(!isDocumentTarget&&!(target instanceof Element&&(target.contains(host)||host.contains(target))))return;
   const y=isDocumentTarget?window.scrollY:Number(target.scrollTop||0),now=performance.now();
   if(target!==marketGhostLastTarget){marketGhostLastTarget=target;marketGhostLastY=y;marketGhostLastTime=now;return;}
-  const delta=y-marketGhostLastY;marketGhostLastY=y;marketGhostLastTime=now;if(!delta)return;
-  marketGhostDirection=delta>0?1:-1;if(now-marketGhostLastFrame<46)return;marketGhostLastFrame=now;
-  const viewportHeight=window.innerHeight||document.documentElement.clientHeight;
-  const cards=[...host.querySelectorAll(".market-item")].slice(0,12);let emitted=0;
-  for(const card of cards){const rect=card.getBoundingClientRect();if(rect.bottom<0||rect.top>viewportHeight||rect.width<1||rect.height<1)continue;
-    addMarketGhost(card,rect,marketGhostDirection,0);addMarketGhost(card,rect,marketGhostDirection,1);if(++emitted>=3)break;
-  }
+  const delta=y-marketGhostLastY;marketGhostLastY=y;marketGhostLastTime=now;if(!delta||now-marketGhostLastFrame<90)return;
+  marketGhostLastFrame=now;
+  const visible=getMarketGhostCard(host,window.innerHeight||document.documentElement.clientHeight);if(!visible)return;
+  prepareMarketGhost(visible.card);
+  const rect=visible.rect,direction=delta>0?1:-1;
+  marketGhostElement.style.left=rect.left+"px";marketGhostElement.style.top=rect.top+"px";marketGhostElement.style.width=rect.width+"px";marketGhostElement.style.height=rect.height+"px";
+  if(marketGhostAnimation)marketGhostAnimation.cancel();
+  const start=direction*5,end=direction*22;
+  marketGhostAnimation=marketGhostElement.animate([{transform:"translate3d(0,"+start+"px,0)",opacity:.13},{transform:"translate3d(0,"+end+"px,0)",opacity:0}],{duration:170,easing:"ease-out",fill:"forwards"});
 }
 document.addEventListener("scroll",handleMarketGhostScroll,{passive:true,capture:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMarketGhostTrail();else{marketGhostLastTarget=null;marketGhostLastY=window.scrollY;marketGhostLastTime=performance.now();}});
