@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
-import { readCacheSync, writeCache } from './dataCache';
+import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Сообщество', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [{ version: 'v1.0.0', date: '13.12.2026' }];
@@ -174,10 +174,23 @@ export default function App() {
 
   useEffect(() => {
     const syncVisibility = () => setAppActive(document.visibilityState === 'visible');
+    const pauseOnHide = () => setAppActive(false);
     document.addEventListener('visibilitychange', syncVisibility);
     window.addEventListener('pageshow', syncVisibility);
-    window.addEventListener('pagehide', syncVisibility);
-    return () => { document.removeEventListener('visibilitychange', syncVisibility); window.removeEventListener('pageshow', syncVisibility); window.removeEventListener('pagehide', syncVisibility); };
+    window.addEventListener('pagehide', pauseOnHide);
+    return () => { document.removeEventListener('visibilitychange', syncVisibility); window.removeEventListener('pageshow', syncVisibility); window.removeEventListener('pagehide', pauseOnHide); };
+  }, []);
+  useEffect(() => {
+    let cancelled=false;
+    void Promise.all([readCache<ProfileResponse|null>('profile',null),readCache<Transaction[]>('transactions',[]),readCache<Record<string,any>[]>('market',[]),readCache<Record<string,any>[]>('inventory',[]),readCache<Record<string,any>[]>('leaderboard',[])]).then(([cachedProfile,cachedTransactions,cachedMarket,cachedInventory,cachedLeaders])=>{
+      if(cancelled)return;
+      if(cachedProfile)setProfile(current=>current||cachedProfile);
+      if(cachedTransactions.length)setTransactions(current=>current.length?current:cachedTransactions);
+      if(cachedMarket.length)setMarketItems(current=>current.length?current:cachedMarket);
+      if(cachedInventory.length)setInventoryItems(current=>current.length?current:cachedInventory);
+      if(cachedLeaders.length)setLeaderboard(current=>current.length?current:cachedLeaders);
+    });
+    return ()=>{cancelled=true;};
   }, []);
   useEffect(() => { if(profile) writeCache('profile', profile); }, [profile]);
   useEffect(() => { writeCache('transactions', transactions); }, [transactions]);
@@ -397,7 +410,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-blur', blur ? '1' : '0'); } catch {} }, [blur]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
-  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready') { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, refreshMarket, refreshEconomy]);
+  useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
   const refreshProgress = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setTaskBusy(true); setTaskError('');
