@@ -2089,9 +2089,9 @@ async def admin_games(request: Request):
 
 CASE_DEFINITIONS = {
     # knife_weight is measured in basis points: 100 = 1.00%, 150 = 1.50%, 180 = 1.80%.
-    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5300,"Epic":3000,"Legendary":1500,"Arcane":200}},
-    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5300,"Epic":3000,"Legendary":1500,"Arcane":200}},
-    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5300,"Epic":3000,"Legendary":1500,"Arcane":200}},
+    "starter": {"name":"Первый шаг","price":2500,"knife_weight":80,"odds":{"Rare":5258,"Epic":2976,"Legendary":1488,"Arcane":198}},
+    "premium": {"name":"Премиум","price":12000,"knife_weight":120,"odds":{"Rare":5236,"Epic":2964,"Legendary":1482,"Arcane":198}},
+    "elite": {"name":"Элитный","price":50000,"knife_weight":180,"odds":{"Rare":5205,"Epic":2946,"Legendary":1473,"Arcane":196}},
 }
 CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
 
