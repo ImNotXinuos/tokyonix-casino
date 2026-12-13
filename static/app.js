@@ -863,6 +863,26 @@ function drawCrashFrame(now=performance.now()) {
 function startCrashAnimation(){
   if(crashAnimationFrame===null)crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
 }
+
+// Stop visual work while the Mini App is in the background. This pauses CSS/WAAPI
+// effects together and suspends the live chart RAF; both resume when the app returns.
+let pausedAppAnimations=[];
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    pausedAppAnimations=document.getAnimations().filter(animation=>animation.playState==="running");
+    pausedAppAnimations.forEach(animation=>{try{animation.pause();}catch{}});
+    if(crashAnimationFrame!==null){
+      cancelAnimationFrame(crashAnimationFrame);
+      crashAnimationFrame=null;
+    }
+    return;
+  }
+  pausedAppAnimations.forEach(animation=>{
+    try{if(animation.playState==="paused")animation.play();}catch{}
+  });
+  pausedAppAnimations=[];
+  if(selectedGame==="crash")startCrashAnimation();
+});
 function renderCrashState(data) {
   const now=performance.now();
   const sameRound=crashCurrentState&&String(crashCurrentState.round_id)===String(data.round_id)&&crashCurrentState.status===data.status;
