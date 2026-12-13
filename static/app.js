@@ -877,65 +877,74 @@ function initLightScrollEffects(){
   const body=document.body;
   const overlay=document.querySelector(".scroll-soft-overlay");
   if(!overlay)return;
-  let lastY=window.scrollY||0;
+  let lastY=window.scrollY||document.documentElement.scrollTop||0;
   let lastTime=performance.now();
   let frame=0;
   let idleTimer=0;
   let fadeTimer=0;
   let active=false;
+  let latestTarget=null;
+  const positions=new WeakMap();
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const readY=(target)=>{
+    if(target===document||target===document.documentElement||target===document.body)
+      return window.scrollY||document.documentElement.scrollTop||0;
+    return target&&typeof target.scrollTop==="number"?target.scrollTop:(window.scrollY||0);
+  };
   const stop=()=>{
     if(frame){cancelAnimationFrame(frame);frame=0;}
     if(idleTimer){clearTimeout(idleTimer);idleTimer=0;}
     if(fadeTimer){clearTimeout(fadeTimer);fadeTimer=0;}
     body.classList.remove("scroll-motion-active","scroll-motion-moving","scroll-motion-up","scroll-motion-down");
     overlay.style.setProperty("--motion-trail-opacity","0");
+    overlay.style.setProperty("--motion-trail-opacity-secondary","0");
     overlay.style.setProperty("--motion-trail-shift","0px");
     active=false;
   };
-  const onScroll=()=>{
+  const onScroll=(event)=>{
+    latestTarget=event.target||document;
     if(frame)return;
     frame=requestAnimationFrame(()=>{
       frame=0;
       const now=performance.now();
-      const y=window.scrollY||0;
-      const delta=y-lastY;
+      const target=latestTarget||document;
+      const y=readY(target);
+      const previous=positions.has(target)?positions.get(target):(target===document?lastY:y);
+      positions.set(target,y);
       const elapsed=Math.max(8,now-lastTime);
+      const delta=y-previous;
       lastY=y;
       lastTime=now;
-      if(Math.abs(delta)<.4)return;
-      const speed=clamp(Math.abs(delta)/elapsed,0,2.2);
-      const strength=clamp(speed/1.05,0,1);
+      if(Math.abs(delta)<.25)return;
+      const speed=clamp(Math.abs(delta)/elapsed,0,2.8);
+      const strength=clamp(speed/1.35,0,1);
       if(fadeTimer){clearTimeout(fadeTimer);fadeTimer=0;}
-      if(!active){
-        active=true;
-        body.classList.add("scroll-motion-active");
-      }
+      if(!active){active=true;body.classList.add("scroll-motion-active");}
       body.classList.add("scroll-motion-moving");
       body.classList.toggle("scroll-motion-down",delta>0);
       body.classList.toggle("scroll-motion-up",delta<0);
-      overlay.style.setProperty("--motion-trail-opacity",(0.18+strength*.48).toFixed(2));
-      overlay.style.setProperty("--motion-trail-opacity-secondary",(0.11+strength*.30).toFixed(2));
-      overlay.style.setProperty("--motion-trail-shift",(delta>0?1:-1)*(5+strength*14).toFixed(1)+"px");
+      overlay.style.setProperty("--motion-trail-opacity",(0.34+strength*.48).toFixed(2));
+      overlay.style.setProperty("--motion-trail-opacity-secondary",(0.22+strength*.36).toFixed(2));
+      overlay.style.setProperty("--motion-trail-shift",((delta>0?1:-1)*(10+strength*28)).toFixed(1)+"px");
       if(idleTimer)clearTimeout(idleTimer);
       idleTimer=window.setTimeout(()=>{
         idleTimer=0;
+        body.classList.remove("scroll-motion-moving");
         overlay.style.setProperty("--motion-trail-opacity","0");
         overlay.style.setProperty("--motion-trail-opacity-secondary","0");
         overlay.style.setProperty("--motion-trail-shift","0px");
-        body.classList.remove("scroll-motion-moving");
         fadeTimer=window.setTimeout(()=>{
           fadeTimer=0;
           body.classList.remove("scroll-motion-active","scroll-motion-up","scroll-motion-down");
           active=false;
-        },280);
-      },70);
+        },360);
+      },90);
     });
   };
   document.addEventListener("scroll",onScroll,{passive:true,capture:true});
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden)stop();
-    else{lastY=window.scrollY||0;lastTime=performance.now();}
+    else{lastY=window.scrollY||document.documentElement.scrollTop||0;lastTime=performance.now();}
   });
   window.addEventListener("pagehide",stop,{passive:true});
 }
