@@ -12,18 +12,13 @@ const palette = {
 };
 const colors = [0xf3c66e,0x77dfc4,0xa88bff,0xf08d76,0x75b8ff,0xf1d88a];
 const addText = (parent:Container, value:string, x:number, y:number, size:number, color:number, weight='700') => {
-  const item = new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,letterSpacing:1}});
+  const item = new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:Number(weight),fill:color,letterSpacing:1}});
   item.anchor.set(0.5); item.x=x; item.y=y; parent.addChild(item); return item;
 };
 const rounded = (parent:Container,x:number,y:number,w:number,h:number,r:number,fill:number,alpha=1,stroke?:number) => {
   const g=new Graphics().roundRect(x,y,w,h,r).fill({color:fill,alpha});
   if(stroke!==undefined)g.stroke({color:stroke,width:1.5,alpha:.8});
   parent.addChild(g); return g;
-};
-const glow = (target:Graphics|Container,color:number,blur=14) => {
-  target.filters=[new BlurFilter({strength:blur,quality:2})];
-  target.alpha=1;
-  return color;
 };
 const addOrnament = (parent:Container,w:number,h:number) => {
   const bg=new Graphics().roundRect(0,0,w,h,22).fill({color:0x0b1020,alpha:.97}).stroke({color:0x7d70aa,alpha:.28,width:1});
@@ -73,11 +68,9 @@ export default function GameScene({game,busy,result,crash}:Props){
         const reelGroup=new Container();cabinet.addChild(reelGroup);
         const serverSymbols=Array.isArray(result?.symbols)?result.symbols:[];
         const symbols=busy?['7','◆','✦']:serverSymbols.length?serverSymbols.map(String):['7','◆','✦'];
-        const reelItems:Text[]=[];
         for(let i=0;i<3;i++){
           rounded(reelGroup,-w*.31+i*w*.21,-28,w*.18,82,9,0xf0e7d4,1,palette.gold);
           const sym=addText(reelGroup,symbols[i]||'✦',-w*.22+i*w*.21,11,30,i===1?0x9e2948:0x9a6a22,'900');
-          reelItems.push(sym);
           if(busy){const blur=addMotion(sym);let last=0;timeline??=gsap.timeline({repeat:-1});timeline.to(sym,{y:18,duration:.12,repeat:-1,yoyo:true,ease:'none',onUpdate:()=>{const v=sym.y-last;last=sym.y;blur.velocity={x:0,y:v*2.5};}},0);}
         }
         const shine=new Graphics().roundRect(-w*.31,-28,w*.6,5,3).fill({color:0xffffff,alpha:.45});reelGroup.addChild(shine);
