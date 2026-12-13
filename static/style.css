@@ -2365,6 +2365,15 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{
 }
 html.reduce-motion .tokyonix-moving-bg::before,html.reduce-motion .tokyonix-moving-bg::after,
 html.reduce-motion .tokyonix-moving-bg i{animation:none!important;transform:none!important}
+/* Crash is an active game visualization, not decorative motion: keep its graph animated. */
+html.reduce-motion .crash-stage,
+html.reduce-motion .crash-stage *,
+html.reduce-motion .crash-stage *::before,
+html.reduce-motion .crash-stage *::after{
+  animation:revert!important;
+  transition:revert!important;
+  scroll-behavior:revert!important;
+}
 @media(max-width:360px){
   .game-catalog{gap:7px}
   .game-card{grid-template-columns:34px minmax(0,1fr);gap:4px 7px;padding:9px;min-height:104px}

@@ -719,19 +719,33 @@ function drawCrashFrame(now=performance.now()) {
     if(multiplierEl.textContent!==label)multiplierEl.textContent=label;
     statusEl.textContent="РАУНД ЗАВЕРШЁН";
   }
-  if(data.status!=="crashed"&&!GAME_MOTION_REDUCED()) crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  // Crash chart animation is gameplay feedback and stays smooth even when decorative motion is disabled.
+  if(data.status!=="crashed") crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
   else crashAnimationFrame=null;
 }
 function startCrashAnimation(){
   if(crashAnimationFrame===null)crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
 }
 function renderCrashState(data) {
+  const now=performance.now();
+  const sameRound=crashCurrentState&&String(crashCurrentState.round_id)===String(data.round_id)&&crashCurrentState.status===data.status;
+  if(sameRound&&crashAnchor){
+    // Poll responses arrive every 500 ms; never rewind the live graph to an older server sample.
+    const shownElapsed=crashAnchor.elapsed+(now-crashAnchor.receivedAt)/1000;
+    const shownBetting=crashAnchor.bettingRemaining-(now-crashAnchor.receivedAt)/1000;
+    crashAnchor={
+      receivedAt:now,
+      elapsed:data.status==="running"?Math.max(shownElapsed,Number(data.elapsed||0)):Number(data.elapsed||0),
+      bettingRemaining:data.status==="betting"?Math.min(shownBetting,Number(data.betting_remaining||0)):Number(data.betting_remaining||0)
+    };
+  }else{
+    crashAnchor={
+      receivedAt:now,
+      elapsed:Number(data.elapsed||0),
+      bettingRemaining:Number(data.betting_remaining||0)
+    };
+  }
   crashCurrentState=data;
-  crashAnchor={
-    receivedAt:performance.now(),
-    elapsed:Number(data.elapsed||0),
-    bettingRemaining:Number(data.betting_remaining||0)
-  };
   showBalance(data.balance);
   const stage=$("crashStage");
   const crashed=data.status==="crashed";
