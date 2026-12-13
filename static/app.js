@@ -1559,7 +1559,6 @@ function setScreen(screen) {
         clearScreenAnimation(el);
       }).catch(()=>{});
     });
-    const season=document.body.dataset.season||"default";
     const duration=450;
     target.forEach((el,index)=>{
       el.style.willChange="transform, opacity, filter";
