@@ -2402,14 +2402,15 @@ html.reduce-motion .crash-stage *::after{
 /* Clearly visible gradient role labels beside player nicknames. */
 .prefix-badge{
   display:inline-flex!important;align-items:center;justify-content:center;
-  min-width:0;min-height:21px;padding:3px 7px;margin:0 5px 0 0;
-  border:1px solid #ffffff55!important;border-radius:7px!important;
+  min-width:0!important;min-height:0!important;
+  padding:2px 5px!important;margin:0 4px 0 0!important;
+  border:1px solid #ffffff66!important;border-radius:5px!important;
   background:var(--prefix-gradient,linear-gradient(100deg,#8fe7ff,#b69aff,#f5c2ff))!important;
   background-clip:border-box!important;-webkit-background-clip:border-box!important;
   color:#160f22!important;-webkit-text-fill-color:#160f22!important;
-  font-size:10px;font-weight:1000;letter-spacing:.5px;line-height:1.15;
+  font-size:9px!important;font-weight:950;letter-spacing:.3px;line-height:1!important;
   vertical-align:middle;cursor:pointer;opacity:1!important;
-  text-shadow:0 1px 0 #ffffff66;box-shadow:0 0 10px #9d8bfa55;
+  text-shadow:0 1px 0 #ffffff66;box-shadow:0 1px 4px #0005;
 }
 .admin-moderation-tools{margin:0 0 16px;padding:13px;border:1px solid var(--season-line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--season-a) 12%,var(--season-c)),#100d19)}
 .admin-moderation-tools h4{margin:0 0 10px;color:var(--season-a);font-size:13px}
