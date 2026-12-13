@@ -6,7 +6,7 @@ type Game='slots'|'roulette'|'dice'|'coin'|'blackjack'|'crash';
 type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<string,any>|null};
 const C={gold:0xe9c77d,gold2:0xb8873f,ink:0x080d12,panel:0x111a20,green:0x07533f,green2:0x0b7455,ivory:0xf5eddb,red:0x9d2945,muted:0x91a19a};
 const symbols=['7','◆','★','●','✦','♛'];
-function text(value:string,size:number,color= C.ivory,weight='700'){
+function text(value:string,size:number,color= C.ivory,weight:'400'|'500'|'600'|'700'|'800'|'900'='700'){
  const t=new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',dropShadow:{color:0x000000,alpha:.35,blur:3,distance:2}}});
  t.anchor.set(.5);return t;
 }
@@ -143,11 +143,11 @@ export default function GameScene({game,busy,result,crash}:Props){
     topGlow.position.set(w/2,h*.33);topGlow.scale.set(w/900,h/520);
    };
    resize();const observer=new ResizeObserver(resize);observer.observe(element);
-   const tick=(ticker:any)=>{
-    if(disposed)return;const now=performance.now(),s=state.current,active=!!s.busy;
+   const tick=()=>{
+    if(disposed)return;const s=state.current,active=!!s.busy;
     if(active&&!lastBusy){
      if(game==='slots'){items.reels?.forEach((strip:Container,i:number)=>{tweens.push(gsap.to(strip,{y:-900,duration:1.1+i*.16,repeat:-1,ease:'none'}));});}
-     if(game==='roulette'){tweens.push(gsap.to(items.wheel.rotation,{z:Math.PI*14,duration:6,ease:'power1.out'}));tweens.push(gsap.to(items.ball,{rotation:Math.PI*16,duration:5,ease:'power2.out'}));}
+     if(game==='roulette'){tweens.push(gsap.to(items.wheel,{rotation:Math.PI*14,duration:6,ease:'power1.out'}));tweens.push(gsap.to(items.ball,{rotation:Math.PI*16,duration:5,ease:'power2.out'}));}
      if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>tweens.push(gsap.to(d.rotation,{z:d.rotation+(i?9:-11),duration:1.4,repeat:-1,yoyo:true,ease:'sine.inOut'})));}
      if(game==='coin'){tweens.push(gsap.to(items.coin.scale,{x:.05,duration:.22,repeat:7,yoyo:true,ease:'sine.inOut'}));}
      if(game==='blackjack'){items.cards?.forEach((c:Container,i:number)=>tweens.push(gsap.to(c,{y:c.y-18,duration:.2,repeat:3,yoyo:true,delay:i*.08}))); }
@@ -159,8 +159,8 @@ export default function GameScene({game,busy,result,crash}:Props){
       const values=Array.isArray(s.result?.symbols)?s.result.symbols:[];
       items.reels?.forEach((strip:Container,i:number)=>{strip.y=0;const symbolsText=strip.children.filter((v:any)=>v instanceof Text) as Text[];const wanted=String(values[i]??symbols[i]);symbolsText.forEach((v:Text,j:number)=>v.text=j===1?wanted:symbols[(i+j)%symbols.length]);const target=-(68*(Math.max(0,symbols.indexOf(wanted))+1));gsap.fromTo(strip,{y:-600},{y:target,duration:.8+i*.18,ease:'back.out(1.2)'});});
      }
-     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);gsap.to(items.wheel.rotation,{z:Math.PI*14+(n/37)*Math.PI*2,duration:2.4,ease:'power4.out'});}
-     if(game==='dice'){const value=Number(s.result?.result?.roll??s.result?.roll??1);items.dice?.forEach((d:Container,i:number)=>gsap.to(d.rotation,{z:(i?1:-1)*.08,duration:.45,ease:'back.out(2)'}));}
+     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);gsap.to(items.wheel,{rotation:Math.PI*14+(n/37)*Math.PI*2,duration:2.4,ease:'power4.out'});}
+     if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>gsap.to(d,{rotation:(i?1:-1)*.08,duration:.45,ease:'back.out(2)'}));}
      if(game==='coin'){const side=String(s.result?.result?.side??s.result?.side??'heads').toLowerCase();gsap.to(items.coin.scale,{x:1,y:1,duration:.25,ease:'back.out(2)'});items.coin.rotation=Math.PI*(side==='tails'?1:0);}
      if(game==='blackjack'){const cards=items.cards||[];const val=String(s.result?.hand?.[0]?.rank??s.result?.result?.card??'A');if(cards[2]){cards[2].children.forEach((child:any)=>{if(child instanceof Text&&child.text==='?')child.text=val;});gsap.fromTo(cards[2],{y:-100,alpha:0},{y:-12,alpha:1,duration:.65,ease:'back.out(1.5)'});}}
     }
