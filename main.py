@@ -1173,13 +1173,20 @@ async def profile_stats(request: Request):
                 await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,developer_prefix_id)
                 await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",developer_prefix_id,telegram_id)
         else:
-            is_admin_role = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",telegram_id)
+            is_admin_role = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)",telegram_id)
             if is_admin_role:
                 admin_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
                 if admin_prefix_id:
                     await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,admin_prefix_id)
                     await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",admin_prefix_id,telegram_id)
-        player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at, mi.effect_value AS prefix_value,mi.description AS prefix_description, deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id) WHERE p.telegram_id=$1""", telegram_id)
+        player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at,
+            CASE WHEN p.telegram_id::text=$2 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
+            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description,
+            deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
+            FROM players p LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
+            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
+            LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id)
+            WHERE p.telegram_id=$1""", telegram_id, OWNER_TELEGRAM_ID)
         if not player:
             raise HTTPException(404, "Профиль не найден")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
@@ -1210,9 +1217,13 @@ async def public_player_profile(request: Request):
     if public_id <= 0:
         raise HTTPException(400, "Некорректный ID игрока")
     async with pool.acquire() as db:
-        player = await db.fetchrow("""SELECT p.player_id,p.username,p.first_name,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at, mi.effect_value AS prefix_value,mi.description AS prefix_description,deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
-            FROM players p LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id) WHERE p.player_id=$1""", public_id)
+        player = await db.fetchrow("""SELECT p.player_id,p.username,p.first_name,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at,
+            CASE WHEN p.telegram_id::text=$2 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
+            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description,
+            deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
+            FROM players p LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
+            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
+            LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id) WHERE p.player_id=$1""", public_id, OWNER_TELEGRAM_ID)
         if not player:
             raise HTTPException(404, "Игрок не найден")
         target_telegram_id=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1",public_id)
@@ -1279,10 +1290,13 @@ async def leaderboard(request: Request):
         FROM players p LEFT JOIN game_totals g ON g.telegram_id=p.telegram_id WHERE p.is_deleted=FALSE
         ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,games_played=EXCLUDED.games_played,
             wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
-        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,r.gold_balance,r.biggest_win,r.wins,r.games_played,mi.effect_value AS prefix_value,mi.description AS prefix_description
+        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,r.gold_balance,r.biggest_win,r.wins,r.games_played,
+            CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
+            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+            LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 10""")
+            WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 10""",OWNER_TELEGRAM_ID)
         place=await db.fetchval(f"""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             WHERE p.is_deleted=FALSE AND r.{column}>(SELECT {column} FROM player_records WHERE telegram_id=$1)""",telegram_id)
     labels={"gold":"GOLD на балансе","biggest_win":"Крупнейший выигрыш","wins":"Количество побед","games":"Сыграно игр"}
@@ -1480,12 +1494,12 @@ async def admin_players(request: Request):
     async with pool.acquire() as db:
         if query:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen,
-                EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id) AS is_admin
+                (players.is_admin OR EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id)) AS is_admin
                 FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR COALESCE(first_name,'') ILIKE $1
                 ORDER BY last_seen DESC LIMIT $2 OFFSET $3""", "%"+query+"%", limit+1, offset)
         else:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen,
-                EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id) AS is_admin
+                (players.is_admin OR EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id)) AS is_admin
                 FROM players ORDER BY last_seen DESC LIMIT $1 OFFSET $2""", limit+1, offset)
     has_more=len(rows)>limit
     rows=rows[:limit]
@@ -2471,8 +2485,13 @@ async def global_chat(request: Request):
             last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
             if last and (datetime.now(timezone.utc)-last).total_seconds()<2: raise HTTPException(429,"Подожди немного перед следующим сообщением")
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
-        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,mi.effect_value AS prefix_value,mi.description AS prefix_description FROM global_chat_messages c
-            JOIN players p ON p.telegram_id=c.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
+        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
+            CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
+            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX CASINO' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX CASINO' ELSE COALESCE(mi.description,'') END AS prefix_description
+            FROM global_chat_messages c JOIN players p ON p.telegram_id=c.telegram_id
+            LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
+            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
+            WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""",OWNER_TELEGRAM_ID)
         mute_state=await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1 AND muted_until>NOW()",tid)
     return {"muted_until":mute_state["muted_until"].isoformat() if mute_state else None,
         "messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
