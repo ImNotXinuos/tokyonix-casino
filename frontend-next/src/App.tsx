@@ -343,7 +343,7 @@ export default function App() {
     const initData=getTelegramInitData();if(!initData)return;
     setCaseError('');
     try{
-      const data=await postApi<{cases:Record<string,any>[],contents:Record<string,any>[],recent:Record<string,any>[]>}>('/api/cases',initData);
+      const data=await postApi<{ cases: Record<string, any>[]; contents: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData);
       setCaseList(data.cases||[]);setCaseContents(data.contents||[]);setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
