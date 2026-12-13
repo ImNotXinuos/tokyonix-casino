@@ -2388,3 +2388,12 @@ html.reduce-motion .crash-stage *::after{
 #profileTaskTitles{display:flex;flex-wrap:wrap;gap:7px}
 .profile-task-title{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid color-mix(in srgb,var(--season-a) 50%,transparent);border-radius:999px;background:color-mix(in srgb,var(--season-a) 14%,transparent);color:var(--season-a);font-size:10px;font-weight:850}
 .inventory-item>.inventory-artwork{flex:0 0 44px}
+
+/* Account reset controls: destructive actions are visually distinct and owner-only. */
+.admin-danger-zone{margin-top:22px;padding:14px;border:1px solid #d94b6255;border-radius:15px;background:linear-gradient(145deg,#5b17251c,#160d16)}
+.admin-danger-zone h3{color:#ff9aaa}
+.admin-danger-zone p{font-size:11px;line-height:1.55;color:var(--season-muted)}
+.admin-danger-zone label{display:grid;gap:7px;margin:12px 0;font-size:11px;color:var(--season-ink)}
+.admin-danger-zone input{width:100%;min-height:44px;box-sizing:border-box;padding:10px 12px;border:1px solid #d94b6277;border-radius:10px;background:#100b15;color:#fff}
+.admin-danger-button{border:1px solid #d94b62!important;color:#ffb4c0!important;background:#501a29!important}
+.admin-danger-button:active{background:#762438!important}
