@@ -3026,55 +3026,62 @@ body.profile-scroll-mode .app-shell::after{box-shadow:none!important}
   }
 }
 
-/* Lightweight directional motion trails: compositor-only transforms, no blur filters. */
+/* Visible directional motion trails, animated only with compositor transforms/opacity. */
 .scroll-soft-overlay{
   position:fixed;
-  inset:0;
-  z-index:15;
+  inset:-12% 0;
+  z-index:900;
   pointer-events:none;
   overflow:hidden;
   opacity:0;
-  transition:opacity 260ms cubic-bezier(.2,.7,.25,1);
+  transition:opacity 360ms cubic-bezier(.2,.7,.25,1);
+  contain:strict;
 }
 .scroll-soft-overlay::before,
 .scroll-soft-overlay::after{
   content:"";
   position:absolute;
-  left:-8%;
-  width:116%;
-  height:34%;
+  left:-12%;
+  width:124%;
+  height:100%;
   opacity:0;
-  transform:translate3d(0,0,0) scaleY(.72);
+  transform:translate3d(0,0,0) scaleY(.88);
+  will-change:transform,opacity;
   background:
-    linear-gradient(180deg,transparent 0%,rgba(180,205,230,.025) 28%,rgba(180,205,230,.13) 49%,rgba(180,205,230,.045) 58%,transparent 100%);
-  transition:opacity 260ms ease,transform 260ms cubic-bezier(.2,.7,.25,1);
+    linear-gradient(180deg,transparent 0%,rgba(130,185,235,.02) 12%,rgba(150,205,250,.24) 24%,transparent 34%,transparent 44%,rgba(175,210,245,.18) 54%,transparent 64%,transparent 76%,rgba(130,185,235,.20) 86%,transparent 100%),
+    repeating-linear-gradient(180deg,transparent 0 34px,rgba(165,205,245,.11) 38px,transparent 45px);
+  transition:opacity 360ms ease,transform 360ms cubic-bezier(.2,.7,.25,1);
 }
-.scroll-soft-overlay::before{top:22%}
-.scroll-soft-overlay::after{top:54%;background:linear-gradient(180deg,transparent 0%,rgba(180,205,230,.018) 34%,rgba(180,205,230,.09) 51%,transparent 100%)}
+.scroll-soft-overlay::before{top:0}
+.scroll-soft-overlay::after{
+  top:0;
+  background:
+    linear-gradient(180deg,transparent 4%,rgba(195,220,250,.14) 19%,transparent 32%,transparent 57%,rgba(135,190,235,.22) 72%,transparent 88%),
+    repeating-linear-gradient(180deg,transparent 0 52px,rgba(190,220,250,.09) 57px,transparent 65px);
+}
 body.scroll-motion-active .scroll-soft-overlay{opacity:1}
 body.scroll-motion-moving .scroll-soft-overlay::before,
 body.scroll-motion-moving .scroll-soft-overlay::after{transition:none}
 body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::before{
   opacity:var(--motion-trail-opacity,0);
-  transform:translate3d(0,var(--motion-trail-shift,10px),0) scaleY(1.18);
+  transform:translate3d(0,var(--motion-trail-shift,18px),0) scaleY(1.12);
 }
 body.scroll-motion-active.scroll-motion-down .scroll-soft-overlay::after{
   opacity:var(--motion-trail-opacity-secondary,0);
-  transform:translate3d(0,var(--motion-trail-shift,10px),0) scaleY(1.08);
+  transform:translate3d(0,calc(var(--motion-trail-shift,18px) * -0.55),0) scaleY(1.06);
 }
 body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::before{
   opacity:var(--motion-trail-opacity,0);
-  transform:translate3d(0,var(--motion-trail-shift,-10px),0) scaleY(1.18);
+  transform:translate3d(0,var(--motion-trail-shift,-18px),0) scaleY(1.12);
 }
 body.scroll-motion-active.scroll-motion-up .scroll-soft-overlay::after{
   opacity:var(--motion-trail-opacity-secondary,0);
-  transform:translate3d(0,var(--motion-trail-shift,-10px),0) scaleY(1.08);
+  transform:translate3d(0,calc(var(--motion-trail-shift,-18px) * -0.55),0) scaleY(1.06);
 }
 @media(max-width:700px){
-  .scroll-soft-overlay::before,.scroll-soft-overlay::after{height:28%}
+  .scroll-soft-overlay{inset:-8% 0}
+  .scroll-soft-overlay::before,.scroll-soft-overlay::after{background-size:100% 100%,100% 100%}
 }
 @media(prefers-reduced-motion:reduce){
   .scroll-soft-overlay,.scroll-soft-overlay::before,.scroll-soft-overlay::after{transition:none}
-}
-  .scroll-soft-overlay,.scroll-soft-overlay::before{transition:none}
 }
