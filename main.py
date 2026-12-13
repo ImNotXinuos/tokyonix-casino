@@ -36,7 +36,7 @@ WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DB_PATH = os.getenv("DB_PATH", "/var/data/tokyonix.db")
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
-OWNER_TELEGRAM_ID = os.getenv("OWNER_TELEGRAM_ID", "9050682855").strip()
+OWNER_TELEGRAM_ID = os.getenv("OWNER_TELEGRAM_ID", os.getenv("ADMIN_TELEGRAM_ID", "9050682855")).strip()
 MIN_BET = 10
 MAX_BET = 1_000_000_000
 
@@ -302,9 +302,8 @@ async def init_db():
         await db.execute("""INSERT INTO player_inventory(telegram_id,item_id)
             SELECT au.telegram_id,mi.id FROM admin_users au CROSS JOIN market_items mi
             WHERE mi.name='Префикс · Администратор' ON CONFLICT DO NOTHING""")
-        await db.execute("""UPDATE players p SET profile_prefix_item_id=mi.id
-            FROM market_items mi JOIN admin_users au ON au.telegram_id=p.telegram_id
-            WHERE mi.name='Префикс · Администратор' AND p.profile_prefix_item_id IS NULL""")
+        await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1)
+            WHERE telegram_id IN (SELECT telegram_id FROM admin_users) AND profile_prefix_item_id IS NULL""")
         await db.execute("UPDATE market_items SET enabled=FALSE WHERE item_type IN ('avatar','decoration')")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
@@ -2435,7 +2434,7 @@ async def global_chat(request: Request):
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
         rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,mi.effect_value AS prefix_value,mi.description AS prefix_description FROM global_chat_messages c
             JOIN players p ON p.telegram_id=c.telegram_id LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id) WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
-    mute_state=await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1 AND muted_until>NOW()",tid)
+        mute_state=await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1 AND muted_until>NOW()",tid)
     return {"muted_until":mute_state["muted_until"].isoformat() if mute_state else None,
         "messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
         "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
