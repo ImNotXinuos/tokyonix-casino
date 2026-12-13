@@ -1,5 +1,6 @@
 import os
 import json
+import html
 import hmac
 import hashlib
 import logging
@@ -37,6 +38,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DB_PATH = os.getenv("DB_PATH", "/var/data/tokyonix.db")
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 OWNER_TELEGRAM_ID = os.getenv("OWNER_TELEGRAM_ID", os.getenv("ADMIN_TELEGRAM_ID", "9050682855")).strip()
+ADMIN_LOG_CHANNEL = os.getenv("ADMIN_LOG_CHANNEL", "@c0nsc10usn3ss").strip()
 MIN_BET = 10
 MAX_BET = 1_000_000_000
 
@@ -489,6 +491,124 @@ async def runtime_setting(key: str, default: str):
     return default if value is None else str(value)
 
 
+ADMIN_ACTION_LABELS = {
+    "player_update": "Изменение данных игрока",
+    "inventory_manage": "Управление инвентарём",
+    "admin_role_change": "Изменение роли администратора",
+    "player_warning": "Предупреждение игроку",
+    "player_ban": "Блокировка игрока",
+    "chat_mute": "Выдача или снятие мута",
+    "settings_update": "Изменение настроек экономики",
+    "game_toggle": "Изменение доступности игры",
+    "market_delete": "Удаление предмета рынка",
+    "market_save": "Сохранение предмета рынка",
+    "broadcast": "Рассылка игрокам",
+    "account_deleted": "Удаление аккаунта",
+    "account_restored": "Восстановление аккаунта",
+    "account_reset": "Сброс аккаунта",
+    "accounts_reset_all": "Сброс всех аккаунтов",
+    "promo_save": "Создание промокода",
+    "promo_toggle": "Изменение промокода",
+}
+ADMIN_DETAIL_LABELS = {
+    "gold": "Баланс GOLD", "xp": "Опыт XP", "level": "Уровень",
+    "banned": "Заблокирован", "vip": "VIP", "reason": "Причина",
+    "hours": "Срок (часы)", "minutes": "Срок (минуты)",
+    "warning_count": "Количество предупреждений", "blocked": "Автоблокировка",
+    "action": "Действие", "item_id": "ID предмета", "item_type": "Тип предмета",
+    "items_removed": "Удалено предметов", "enabled": "Включено",
+    "game": "Игра", "archived": "Предмет архивирован", "name": "Название",
+    "sent": "Отправлено", "failed": "Ошибок", "message": "Текст рассылки",
+    "accounts": "Количество аккаунтов", "scope": "Область сброса",
+    "code": "Промокод", "reward": "Награда GOLD", "max_uses": "Лимит активаций",
+    "preserved": "Сохранённые данные",
+}
+
+
+def format_admin_log(row):
+    admin_name = row["admin_name"] or "Неизвестный администратор"
+    target_name = row["target_name"] or ""
+    action = ADMIN_ACTION_LABELS.get(row["action"], row["action"])
+    lines = [
+        "<b>🛡️ ДЕЙСТВИЕ АДМИНИСТРАТОРА</b>",
+        "<b>Действие:</b> " + html.escape(action),
+        "<b>Администратор:</b> " + html.escape(admin_name) + " <code>(" + str(row["admin_id"]) + ")</code>",
+    ]
+    if row["target_id"] is not None:
+        target_label = "Игрок / объект"
+        if row["action"] in ("market_delete", "promo_toggle"):
+            target_label = "ID объекта"
+        target = (html.escape(target_name) + " " if target_name else "") + "<code>(" + str(row["target_id"]) + ")</code>"
+        lines.append("<b>" + target_label + ":</b> " + target)
+    details = row["details"] or {}
+    if isinstance(details, str):
+        try:
+            details = json.loads(details)
+        except Exception:
+            details = {"details": details}
+    if details:
+        rendered = []
+        for key, value in details.items():
+            label = ADMIN_DETAIL_LABELS.get(str(key), str(key))
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, ensure_ascii=False)
+            rendered.append(label + ": " + str(value))
+        detail_text = "\n".join(rendered)
+        if len(detail_text) > 2500:
+            detail_text = detail_text[:2490] + "…"
+        lines.append("<b>Подробности:</b>\n<pre>" + html.escape(detail_text) + "</pre>")
+    created_at = row["created_at"]
+    lines.append("<b>Время:</b> " + created_at.strftime("%d.%m.%Y %H:%M:%S UTC"))
+    lines.append("<code>Запись #" + str(row["id"]) + "</code>")
+    return "\n".join(lines)[:3900]
+
+
+async def admin_log_forwarder():
+    if not bot or not ADMIN_LOG_CHANNEL:
+        return
+    try:
+        stored_id = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='admin_log_last_id'")
+        if stored_id is None:
+            current_id = await pool.fetchval("SELECT COALESCE(MAX(id),0) FROM admin_actions")
+            await pool.execute("""INSERT INTO runtime_settings(key,value) VALUES('admin_log_last_id',$1)
+                ON CONFLICT(key) DO NOTHING""", str(current_id))
+            last_id = int(current_id or 0)
+        else:
+            last_id = int(stored_id)
+    except Exception:
+        log.exception("Could not initialize Telegram admin log cursor")
+        return
+
+    while True:
+        try:
+            rows = await pool.fetch("""SELECT a.id,a.admin_id,a.action,a.target_id,a.details,a.created_at,
+                COALESCE(NULLIF(ad.first_name,''),NULLIF(ad.username,''),'') AS admin_name,
+                COALESCE(NULLIF(t.first_name,''),NULLIF(t.username,''),'') AS target_name
+                FROM admin_actions a
+                LEFT JOIN players ad ON ad.telegram_id=a.admin_id
+                LEFT JOIN players t ON t.telegram_id=a.target_id
+                WHERE a.id>$1 ORDER BY a.id ASC LIMIT 20""", last_id)
+            if not rows:
+                await asyncio.sleep(2)
+                continue
+            for row in rows:
+                await bot.send_message(
+                    chat_id=ADMIN_LOG_CHANNEL,
+                    text=format_admin_log(row),
+                    disable_web_page_preview=True,
+                )
+                last_id = int(row["id"])
+                await pool.execute("""INSERT INTO runtime_settings(key,value,updated_at)
+                    VALUES('admin_log_last_id',$1,NOW())
+                    ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
+                    str(last_id))
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Telegram admin log delivery failed; will retry")
+            await asyncio.sleep(15)
+
+
 @dp.message(CommandStart())
 async def start_handler(message: Message):
     if not WEBAPP_URL:
@@ -502,6 +622,7 @@ async def start_handler(message: Message):
 async def lifespan(app: FastAPI):
     await init_db()
     task = asyncio.create_task(dp.start_polling(bot)) if bot else None
+    admin_log_task = asyncio.create_task(admin_log_forwarder()) if bot and ADMIN_LOG_CHANNEL else None
     auction_task = asyncio.create_task(auction_settlement_loop())
     if not bot:
         log.warning("BOT_TOKEN is not set; bot polling is disabled.")
@@ -509,6 +630,12 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         auction_task.cancel()
+        if admin_log_task:
+            admin_log_task.cancel()
+            try:
+                await admin_log_task
+            except asyncio.CancelledError:
+                pass
         try:
             await auction_task
         except asyncio.CancelledError:
@@ -1480,12 +1607,10 @@ async def admin_overview(request: Request):
             COALESCE(SUM(substring(gold from 2)::numeric),0) AS gold FROM players""")
         slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(payout::numeric),0) AS payouts FROM slot_games")
         casino = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(payout::numeric),0) AS payouts FROM casino_games")
-        recent = await db.fetch("SELECT action,target_id,details,created_at FROM admin_actions ORDER BY id DESC LIMIT 8")
     return {"players": int(players["total"]), "active": int(players["active"]),
         "gold": str(int(players["gold"])), "games": int(slot["games"])+int(casino["games"]),
         "wagered": str(int(slot["wagered"])+int(casino["wagered"])),
-        "payouts": str(int(slot["payouts"])+int(casino["payouts"])),
-        "recent": [{"action":r["action"],"target_id":r["target_id"],"details":r["details"],"created_at":r["created_at"].isoformat()} for r in recent]}
+        "payouts": str(int(slot["payouts"])+int(casino["payouts"]))}
 
 
 @app.post("/api/admin/players")
@@ -2048,14 +2173,6 @@ async def admin_broadcast(request: Request):
         await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'broadcast',$2::jsonb)",
             admin_id, json.dumps({"message":message_text[:500],"sent":sent,"failed":failed}))
     return {"sent":sent,"failed":failed,"total":len(ids)}
-
-
-@app.post("/api/admin/audit")
-async def admin_audit(request: Request):
-    _, admin_id = await require_owner(request)
-    async with pool.acquire() as db:
-        rows=await db.fetch("SELECT action,target_id,details,created_at FROM admin_actions ORDER BY id DESC LIMIT 100")
-    return {"actions":[{"action":r["action"],"target_id":r["target_id"],"details":r["details"],"created_at":r["created_at"].isoformat()} for r in rows]}
 
 
 
