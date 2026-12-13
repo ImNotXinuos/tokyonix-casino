@@ -25,6 +25,7 @@ const RADIO_GENRES = [
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
+  const [accountSection, setAccountSection] = useState<'transactions'|'activity'|'management'>('transactions');
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
@@ -133,17 +134,36 @@ export default function App() {
     const config=RADIO_GENRES.find(x=>x.id===radioGenre)||RADIO_GENRES[0];
     setRadioLoading(true);setRadioError('');setRadioShowAll(false);setRadioStations([]);
     const servers=['https://de1.api.radio-browser.info/json','https://nl1.api.radio-browser.info/json','https://all.api.radio-browser.info/json'];
-    let rows:Record<string,any>[]=[];let lastError='';
+    let rows:Record<string,any>[]=[];let sourceErrors=0;
+    const fetchList=async(base:string,path:string,params:URLSearchParams)=>{
+      const response=await fetch(base+path+'?'+params.toString(),{
+        headers:{Accept:'application/json'},
+        signal:AbortSignal.timeout(9000),
+        cache:'no-store'
+      });
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.json();
+      return Array.isArray(data)?data:[];
+    };
+    const terms=query?[query]:[...config.tags];
+    const names=query?[query]:[...config.names];
     for(const base of servers){
-      try{
-        const tags=query?query.split(/\s+/).filter(Boolean):[...config.tags];
-        const names=query?[query]:[...config.names];
-        const requests=[
-          ...tags.map(async tag=>{const p=new URLSearchParams({tag,tagExact:'true',hidebroken:'true',limit:'30',order:'clickcount',reverse:'true'});const r=await fetch(base+'/stations/search?'+p,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('Каталог радиостанций недоступен');return await r.json();}),
-          ...names.map(async name=>{const p=new URLSearchParams({name,hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'});const r=await fetch(base+'/stations/search?'+p,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('Каталог радиостанций недоступен');return await r.json();})
-        ];
-        const batches=await Promise.all(requests);rows=batches.flat().filter(Array.isArray).flat();break;
-      }catch(err){lastError=err instanceof Error?err.message:'Ошибка каталога';}
+      const jobs=[
+        ...terms.map(tag=>{
+          const params=new URLSearchParams({tag,tagExact:'false',hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'});
+          return fetchList(base,'/stations/search',params);
+        }),
+        ...names.map(name=>{
+          const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
+          return fetchList(base,'/stations/search',params);
+        })
+      ];
+      const settled=await Promise.allSettled(jobs);
+      for(const result of settled){
+        if(result.status==='fulfilled')rows.push(...result.value);
+        else sourceErrors++;
+      }
+      if(rows.length)break;
     }
     const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
     const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
@@ -166,25 +186,26 @@ export default function App() {
         if(phraseMatch(name,tag))return Math.max(best,45);
         return best;
       },0);
-      const chillOnly=/(^|,| )(chill|chillout|lofi|lo-fi|ambient)(,| |$)/i.test(tagText);
-      if(chillOnly&&direct<100)return 0;
       return Math.max(direct,related);
     };
-    const playable=unique.filter(st=>{
-      if(!st.url_resolved || !String(st.url_resolved).startsWith('https://') || Number(st.lastcheckok)!==1)return false;
-      if(Number(st.bitrate)>0 && Number(st.bitrate)<32)return false;
+    const playable=unique.map(st=>({...st,url_resolved:st.url_resolved||st.url||''})).filter(st=>{
+      const stream=String(st.url_resolved||'');
+      if(!/^https:\/\//i.test(stream))return false;
+      if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
       if(query){
         const combined=normalizeWords(String(st.name||'')+' '+String(st.tags||'')).join(' ');
         return normalizeWords(query).every(word=>(' '+combined+' ').includes(' '+word+' '));
       }
       return genreScore(st)>0;
-    }).sort((a,b)=>{
-      if(query)return Number(b.clickcount||0)-Number(a.clickcount||0);
-      return genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0);
-    }).slice(0,6);
+    }).sort((a,b)=>query
+      ? Number(b.clickcount||0)-Number(a.clickcount||0)
+      : genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)
+    ).slice(0,12);
     setRadioStations(playable);
-    if(!playable.length)setRadioError(query?'Точных совпадений не найдено. Попробуй другое название.':'Не удалось найти проверенные HTTPS-станции для этой категории.');
-    else if(lastError)setRadioError('Некоторые источники каталога недоступны; показаны найденные станции.');
+    if(!playable.length)setRadioError(sourceErrors===servers.length*(terms.length+names.length)
+      ?'Каталог радиостанций временно недоступен. Попробуй обновить список.'
+      :query?'Совпадений пока нет. Попробуй другое название или жанр.':'В этой категории пока не найдено HTTPS-потоков. Попробуй обновить список.');
+    else if(sourceErrors)setRadioError('Часть зеркал каталога недоступна. Показаны найденные станции.');
     setRadioLoading(false);
   },[radioGenre]);
 
@@ -459,7 +480,6 @@ export default function App() {
     finally { setGameBusy(false); }
   };
   const stats = profile?.stats;
-  const recent = transactions.slice(0, 6);
 
   return <main className={'app-shell theme-' + theme}>
     <ScrollMotionBlur enabled={blur} />
@@ -591,14 +611,29 @@ export default function App() {
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
           </>}
           {settingsTab==='account' && player && <>
-          <p className="lead">Управление аккаунтом: история активности и действия с учётной записью.</p>
-          <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
-          <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
-          {activityError && <p className="game-error">{activityError}</p>}
-          {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
-          <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
-          {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
+          <p className="lead">Все данные учётной записи собраны здесь: операции с GOLD, история действий и управление аккаунтом.</p>
+          <div className="account-tabs">
+            <button className={accountSection==='transactions'?'active':''} onClick={()=>setAccountSection('transactions')}>История операций</button>
+            <button className={accountSection==='activity'?'active':''} onClick={()=>setAccountSection('activity')}>История активности</button>
+            <button className={accountSection==='management'?'active':''} onClick={()=>setAccountSection('management')}>Управление</button>
+          </div>
+          {accountSection==='transactions' && <>
+            <div className="section-title"><span>История операций</span><small>GOLD · ВСЕ ОПЕРАЦИИ</small></div>
+            {transactions.length ? <div className="transaction-list">{transactions.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.kind||'Операция'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">Операций пока нет.</div>}
+            <button className="small-action" onClick={()=>void loadAccount()}>Обновить операции</button>
           </>}
+          {accountSection==='activity' && <>
+            <div className="section-title"><span>История активности</span><small>СОБЫТИЯ АККАУНТА</small></div>
+            <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
+            {activityError && <p className="game-error">{activityError}</p>}
+            {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
+            <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить активность</button>
+          </>}
+          {accountSection==='management' && <>
+            <div className="section-title"><span>Управление аккаунтом</span><small>ACCOUNT</small></div>
+            {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
+          </>}
+          </>}>}
         </>}
 
         {screen === 'Профиль' && player && <>
@@ -622,8 +657,6 @@ export default function App() {
             <div><small>Всего поставлено</small><b>{formatGold(stats?.wagered || 0)} G</b></div>
             <div><small>Крупнейший выигрыш</small><b>{formatGold(stats?.biggest_win || 0)} G</b></div>
           </div>
-          <div className="section-title"><span>История операций</span><small>ПОСЛЕДНИЕ 6</small></div>
-          {recent.length ? <div className="transaction-list">{recent.map((item, index) => <article className="transaction-row" key={item.created_at + index}><div><b>{item.description || item.kind}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount) >= 0 ? 'positive' : 'negative'}>{Number(item.amount) > 0 ? '+' : ''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">Операций пока нет.</div>}
         </>}
 
         {screen === 'Игры' && <>
