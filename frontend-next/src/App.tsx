@@ -933,7 +933,7 @@ export default function App() {
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСА</small></div>
           <div className="case-grid">
-            {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseResult(null);}}>
+            {caseList.map((item,index)=><button key={item.id} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')} onClick={()=>{setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReelItems([]);}}>
               <span className="case-card-tag">{index===0?'STARTER':index===1?'PREMIUM':'ELITE'}</span>
               <div className="case-card-art"><div className="case-box case-model">
                 <div className="case-case-lid"></div><div className="case-case-body"></div>
@@ -944,7 +944,7 @@ export default function App() {
                 <span className="case-case-bolt bolt-c"></span><span className="case-case-bolt bolt-d"></span>
               </div></div>
               <b className="case-card-name">{item.name}</b>
-              <span className="case-card-count">{item.items_count||0} предметов в пуле</span>
+              <span className="case-card-count">{item.items_count||0} / 12 предметов в пуле</span>
               <strong>{formatGold(item.price_gold)} <em>GOLD</em></strong>
             </button>)}
           </div>
@@ -961,7 +961,7 @@ export default function App() {
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={caseBusy||!caseList.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={caseBusy||!caseList.length||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':caseContents.length!==12?'КЕЙС НАСТРАИВАЕТСЯ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {caseRolling&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
