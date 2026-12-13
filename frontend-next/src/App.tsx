@@ -16,11 +16,29 @@ const formatDate = (value: string) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 
+const RADIO_GENRES = [
+  {id:'hardcore',label:'Uptempo / Hardcore',tags:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno','terror','speedcore','terrorcore'],names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno']},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',tags:['jumpstyle','hardstyle','frenchcore'],names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore']},
+  {id:'phonk',label:'Phonk',tags:['phonk','drift phonk','house phonk'],names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk']}
+] as const;
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
   const [blur, setBlur] = useState(true);
   const [particles, setParticles] = useState(true);
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return (localStorage.getItem('tokyonix-next-theme') as ThemeKey) || 'default'; } catch { return 'default'; } });
+  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'phonk'>('hardcore');
+  const [radioQuery,setRadioQuery]=useState('');
+  const [radioStations,setRadioStations]=useState<Record<string,any>[]>([]);
+  const [radioSelected,setRadioSelected]=useState<Record<string,any>|null>(null);
+  const [radioShowAll,setRadioShowAll]=useState(false);
+  const [radioLoading,setRadioLoading]=useState(false);
+  const [radioError,setRadioError]=useState('');
+  const [radioStatus,setRadioStatus]=useState('Выбери радиостанцию');
+  const [radioTrack,setRadioTrack]=useState('');
+  const [radioVolume,setRadioVolume]=useState<number>(()=>{try{const n=Number(localStorage.getItem('tokyonix-radio-volume'));return Number.isFinite(n)&&n>=0&&n<=100?n:65;}catch{return 65;}});
+  const [radioPlaying,setRadioPlaying]=useState(false);
+  const audioRef=useRef<HTMLAudioElement|null>(null);
   const [fps, setFps] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
@@ -103,6 +121,60 @@ export default function App() {
     }
   }, []);
 
+  const loadRadioStations = useCallback(async (customQuery='') => {
+    const query=customQuery.trim().toLowerCase();
+    const config=RADIO_GENRES.find(x=>x.id===radioGenre)||RADIO_GENRES[0];
+    setRadioLoading(true);setRadioError('');setRadioShowAll(false);setRadioStations([]);
+    const servers=['https://de1.api.radio-browser.info/json','https://nl1.api.radio-browser.info/json','https://all.api.radio-browser.info/json'];
+    let rows:Record<string,any>[]=[];let lastError='';
+    for(const base of servers){
+      try{
+        const tags=query?query.split(/\s+/).filter(Boolean):[...config.tags];
+        const names=query?[query]:[...config.names];
+        const requests=[
+          ...tags.map(async tag=>{const p=new URLSearchParams({tag,tagExact:'true',hidebroken:'true',limit:'30',order:'clickcount',reverse:'true'});const r=await fetch(base+'/stations/search?'+p,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('Каталог радиостанций недоступен');return await r.json();}),
+          ...names.map(async name=>{const p=new URLSearchParams({name,hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'});const r=await fetch(base+'/stations/search?'+p,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('Каталог радиостанций недоступен');return await r.json();})
+        ];
+        const batches=await Promise.all(requests);rows=batches.flat().filter(Array.isArray).flat();break;
+      }catch(err){lastError=err instanceof Error?err.message:'Ошибка каталога';}
+    }
+    const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
+    const playable=unique.filter(st=>{
+      if(!st.url_resolved || !String(st.url_resolved).startsWith('https://') || Number(st.lastcheckok)!==1)return false;
+      if(Number(st.bitrate)>0 && Number(st.bitrate)<32)return false;
+      const text=(String(st.name||'')+' '+String(st.tags||'')).toLowerCase();
+      if(query)return query.split(/\s+/).filter(Boolean).every(word=>text.includes(word));
+      return config.match.some(tag=>text.includes(tag));
+    }).sort((a,b)=>Number(b.clickcount||0)-Number(a.clickcount||0)).slice(0,6);
+    setRadioStations(playable);
+    if(!playable.length)setRadioError(query?'Точных совпадений не найдено. Попробуй другое название.':'Не удалось найти проверенные HTTPS-станции для этой категории.');
+    else if(lastError)setRadioError('Некоторые источники каталога недоступны; показаны найденные станции.');
+    setRadioLoading(false);
+  },[radioGenre]);
+
+  useEffect(()=>{if(screen==='Настройки' && loadState==='ready')void loadRadioStations();},[screen,loadState,radioGenre,loadRadioStations]);
+  useEffect(()=>{if(audioRef.current)audioRef.current.volume=radioVolume/100;try{localStorage.setItem('tokyonix-radio-volume',String(radioVolume));}catch{}},[radioVolume]);
+  const selectRadioStation = async (station:Record<string,any>) => {
+    const audio=audioRef.current;if(!audio)return;
+    const url=String(station.url_resolved||'');
+    if(!url.startsWith('https://')){setRadioStatus('Станция не поддерживает защищённый поток.');return;}
+    setRadioSelected(station);setRadioTrack('Проверяем текущий трек…');setRadioStatus('Подключаем эфир…');
+    try{localStorage.setItem('tokyonix-radio-station',JSON.stringify({id:station.stationuuid,name:station.name,url,genre:radioGenre}));}catch{}
+    audio.pause();audio.src=url;audio.load();audio.volume=radioVolume/100;
+    try{await audio.play();setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}
+    catch{setRadioPlaying(false);setRadioStatus('Нажми ▶, чтобы начать воспроизведение.');}
+    try{
+      const data=await postApi<Record<string,any>>('/api/radio/track',getTelegramInitData(),{stationuuid:String(station.stationuuid)});
+      if(data.status==='ok')setRadioTrack('♫ '+(data.artist?data.artist+' — ':'')+data.title+(data.genre?' · '+data.genre:''));
+      else setRadioTrack(data.message||'Текущий трек не удалось определить.');
+    }catch{setRadioTrack('Проверка текущего трека временно недоступна.');}
+  };
+  const toggleRadioPlayback = async () => {
+    const audio=audioRef.current;if(!audio || !radioSelected){setRadioStatus('Сначала выбери станцию.');return;}
+    if(audio.paused){try{await audio.play();setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}catch{setRadioStatus('Не удалось запустить поток. Попробуй другую станцию.');}}
+    else{audio.pause();setRadioPlaying(false);setRadioStatus('Пауза');}
+  };
+  const stopRadio = () => {const audio=audioRef.current;if(audio){audio.pause();audio.currentTime=0;}setRadioPlaying(false);setRadioStatus('Остановлено');};
   const refreshMarket = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
@@ -444,6 +516,21 @@ export default function App() {
           <div className="setting-row"><div><b>Motion Blur</b><small>Лёгкий направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
           <div className="setting-row"><div><b>GPU-сцена</b><small>Фоновая Pixi-анимация</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
           <div className="notice"><b>Совет для слабых телефонов:</b> отключи GPU-сцену и Motion Blur, если хочешь снизить нагрузку. Игровая логика и серверные данные от этих настроек не зависят.</div>
+          <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
+          <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
+          <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск жанра или станции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
+          {radioLoading && <div className="market-loading">Ищем станции…</div>}
+          {radioError && <p className="game-error">{radioError}</p>}
+          <div className="radio-station-list">{(radioShowAll?radioStations:radioStations.slice(0,3)).map(st=><button key={st.stationuuid} className={radioSelected?.stationuuid===st.stationuuid?'radio-station selected':'radio-station'} onClick={()=>void selectRadioStation(st)}><span className="radio-station-icon">{radioSelected?.stationuuid===st.stationuuid?'♫':'▶'}</span><span className="radio-station-copy"><b>{st.name}</b><small>{[st.country,(st.tags||'').split(',').slice(0,3).join(' · '),st.bitrate?st.bitrate+' kbps':''].filter(Boolean).join(' · ')}</small></span><span className="radio-station-action">{radioSelected?.stationuuid===st.stationuuid?'ВЫБРАНО':'СЛУШАТЬ'}</span></button>)}</div>
+          {radioStations.length>3 && <button className="radio-show-more" onClick={()=>setRadioShowAll(v=>!v)}>{radioShowAll?'Скрыть':'Показать ещё ('+(radioStations.length-3)+')'}</button>}
+          <div className="radio-player">
+            <div className="radio-player-top"><div><small>СЕЙЧАС ИГРАЕТ</small><b>{radioSelected?.name||'Радиостанция не выбрана'}</b><span>{radioStatus}</span></div><div className={radioPlaying?'radio-playing':'radio-idle'}>♫</div></div>
+            <p className="radio-track">{radioTrack||'Информация о треке появится после выбора станции.'}</p>
+            <div className="radio-controls"><button onClick={()=>void toggleRadioPlayback()}>{radioPlaying?'Пауза':'Играть'}</button><button onClick={stopRadio}>Стоп</button></div>
+            <label className="radio-volume">Громкость <input type="range" min="0" max="100" value={radioVolume} onChange={e=>setRadioVolume(Number(e.target.value))}/><b>{radioVolume}%</b></label>
+          </div>
+          <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
+          <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
         </>}
         {screen === 'Профиль' && player && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
