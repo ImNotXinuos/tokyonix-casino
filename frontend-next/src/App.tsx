@@ -4,7 +4,7 @@ import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 
-const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Настройки'] as const;
+const screens = ['Главная', 'Игры', 'Задания', 'Рынок', 'Профиль', 'Настройки'] as const;
 type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
@@ -453,7 +453,7 @@ export default function App() {
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
           <div className="section-title"><span>Твой аккаунт</span><small>SERVER CONNECTED</small></div>
           <div className="quick-grid">
-            <button className="quick-card" onClick={() => {setSettingsTab('account');setScreen('Настройки');}}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
+            <button className="quick-card" onClick={() => setScreen('Профиль')}><span>◈</span><b>Профиль</b><small>Статистика и операции</small></button>
             <button className="quick-card" onClick={() => setScreen('Игры')}><span>♧</span><b>Игры</b><small>Игровой раздел</small></button>
             <button className="quick-card" onClick={() => setScreen('Рынок')}><span>◇</span><b>Рынок</b><small>Предметы и коллекция</small></button>
           </div>
@@ -560,6 +560,17 @@ export default function App() {
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
           </>}
           {settingsTab==='account' && player && <>
+          <p className="lead">Управление аккаунтом: история активности и действия с учётной записью.</p>
+          <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
+          <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
+          {activityError && <p className="game-error">{activityError}</p>}
+          {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
+          <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
+          {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
+          </>}
+        </>}
+
+        {screen === 'Профиль' && <>
           <p className="lead">Профиль загружен из действующей базы TOKYONIX. Изменения баланса и прогресса остаются в старой экономике.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
@@ -582,13 +593,6 @@ export default function App() {
           </div>
           <div className="section-title"><span>История операций</span><small>ПОСЛЕДНИЕ 6</small></div>
           {recent.length ? <div className="transaction-list">{recent.map((item, index) => <article className="transaction-row" key={item.created_at + index}><div><b>{item.description || item.kind}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount) >= 0 ? 'positive' : 'negative'}>{Number(item.amount) > 0 ? '+' : ''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">Операций пока нет.</div>}
-          <div className="section-title"><span>История активности</span><small>ПОСЛЕДНИЕ СОБЫТИЯ</small></div>
-          <div className="activity-filters">{[['all','Всё'],['purchases','Покупки'],['spending','Расходы'],['credits','Начисления'],['trades','Обмены'],['auction','Аукцион'],['wins','Выигрыши'],['losses','Проигрыши']].map(([key,label])=><button key={key} className={activityCategory===key?'active':''} onClick={()=>setActivityCategory(key)}>{label}</button>)}</div>
-          {activityError && <p className="game-error">{activityError}</p>}
-          {activityBusy ? <div className="market-loading">Загружаем историю…</div> : activityItems.length ? <div className="transaction-list">{activityItems.map((item,index)=><article className="transaction-row" key={String(item.created_at)+index}><div><b>{item.description||item.category||'Событие'}</b><small>{formatDate(item.created_at)}</small></div><strong className={Number(item.amount)>=0?'positive':'negative'}>{Number(item.amount)>0?'+':''}{formatGold(item.amount)} G</strong></article>)}</div> : <div className="empty-card">В этой категории пока нет событий.</div>}
-          <button className="small-action" disabled={activityBusy} onClick={()=>void refreshActivity()}>Обновить историю</button>
-          {!isOwner && <div className="danger-zone"><div><b>Удаление аккаунта</b><p>Профиль будет деактивирован. Для восстановления потребуется обратиться к владельцу проекта.</p></div><button className="danger-action" disabled={deleteBusy} onClick={()=>void deleteAccount()}>{deleteBusy?'Удаляем…':'Удалить аккаунт'}</button></div>}
-          </>}
         </>}
 
         {screen === 'Игры' && <>
