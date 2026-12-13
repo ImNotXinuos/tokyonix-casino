@@ -42,7 +42,7 @@ export default function GameScene({game,busy,result,crash}:Props){
  props.current={busy,result,crash};
  useEffect(()=>{
   const element=host.current;if(!element)return;
-  let disposed=false,frame=0,lastBusy=false,spinStart=0,stopped=false;
+  let disposed=false,frame=0,lastBusy=false,spinStart=0,stopped=false,lastTick=0;
   const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.FogExp2(0x090d18,.075);
   const camera=new THREE.PerspectiveCamera(36,1,.1,80);camera.position.set(0,1.35,6.6);camera.lookAt(0,.15,0);
   const renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
@@ -115,7 +115,7 @@ export default function GameScene({game,busy,result,crash}:Props){
   const resize=()=>{const w=element.clientWidth,h=element.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
   const observer=new ResizeObserver(resize);observer.observe(element);
   const tick=(now:number)=>{
-   if(disposed)return;frame=requestAnimationFrame(tick);
+   if(disposed)return;frame=requestAnimationFrame(tick);const delta=lastTick?Math.min((now-lastTick)/1000,.05):1/60;lastTick=now;
    const state=props.current;const isBusy=!!state.busy;
    if(isBusy&&!lastBusy){spinStart=now;stopped=false;}
    if(!isBusy&&lastBusy){stopped=false;
@@ -131,7 +131,7 @@ export default function GameScene({game,busy,result,crash}:Props){
    if(game==='coin'&&coin&&isBusy){if(coinAsset){coinSpin?.play();coinBob?.stop();coinAsset.rotation.y+=.35;}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
    if(game==='roulette'&&wheel&&isBusy)wheel.rotation.y+=.13;
    if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){const x=-2.3+i*.15;a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;}
-   coinMixer?.update(1/60);lastBusy=isBusy;renderer.render(scene,camera);
+   coinMixer?.update(delta);lastBusy=isBusy;renderer.render(scene,camera);
   };
   frame=requestAnimationFrame(tick);
   return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(v=>v.dispose());}});};
