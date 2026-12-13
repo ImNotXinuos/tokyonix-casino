@@ -27,7 +27,7 @@ export default function MotionStage({enabled}:{enabled:boolean}) {
         const dx=blobs[0].x-previousX,dy=blobs[0].y-previousY;
         previousX=blobs[0].x;previousY=blobs[0].y;
         const speed=Math.hypot(dx,dy);
-        blur.velocity.x=speed>.08?dx*1.35:0;\n        blur.velocity.y=speed>.08?dy*1.35:0;
+        blur.velocity={x:speed>.08?dx*1.35:0,y:speed>.08?dy*1.35:0};
       });
       timeline=gsap.timeline({repeat:-1,yoyo:true,defaults:{ease:'sine.inOut'}});
       blobs.forEach((blob,i)=>timeline!.to(blob,{x:blob.x+(i%2===0?100:-85),y:blob.y+(i%2===0?-38:52),duration:2.2+i*.35},0));
