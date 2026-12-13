@@ -14,11 +14,11 @@ export function getTelegramInitData(): string {
   return app?.initData || '';
 }
 
-export async function postApi<T>(path: string, initData: string): Promise<T> {
+export async function postApi<T>(path: string, initData: string, extra: Record<string, unknown> = {}): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData }),
+    body: JSON.stringify({ initData, ...extra }),
     credentials: 'same-origin'
   });
   const payload = await response.json().catch(() => ({}));
