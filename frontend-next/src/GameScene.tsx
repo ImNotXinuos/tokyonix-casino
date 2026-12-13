@@ -1,149 +1,181 @@
 import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Application, BlurFilter, Container, Graphics, Text } from 'pixi.js';
 import { gsap } from 'gsap';
 
 type Game='slots'|'roulette'|'dice'|'coin'|'blackjack'|'crash';
 type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<string,any>|null};
-const GOLD=0xe8c477;
+const C={gold:0xe9c77d,gold2:0xb8873f,ink:0x080d12,panel:0x111a20,green:0x07533f,green2:0x0b7455,ivory:0xf5eddb,red:0x9d2945,muted:0x91a19a};
 const symbols=['7','◆','★','●','✦','♛'];
-const mat=(color:number,metalness=.1,roughness=.45)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
-function labelTexture(text:string,color:string='#f8e7c2'){
- const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d')!;
- x.clearRect(0,0,256,256);x.fillStyle=color;x.font='900 130px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,132);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+const label=(value:any)=>String(value??'');
+function text(value:string,size:number,color= C.ivory,weight='700'){
+ const t=new Text({text:value,style:{fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',dropShadow:{color:0x000000,alpha:.35,blur:3,distance:2}}});
+ t.anchor.set(.5);return t;
 }
-function makeReel(){
- const group=new THREE.Group();
- const strip=document.createElement('canvas');strip.width=256;strip.height=1024;
- const c=strip.getContext('2d')!;c.fillStyle='#eee4ce';c.fillRect(0,0,256,1024);
- symbols.concat(symbols).forEach((s,i)=>{c.fillStyle=i%2?'#f4ead8':'#fff8e9';c.fillRect(4,i*128+4,248,120);c.fillStyle=['#a72f49','#a87924','#287c69','#334b88','#8a4c9c','#9b6b22'][i%6];c.font='900 82px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(s,128,i*128+64);});
- const texture=new THREE.CanvasTexture(strip);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1,1);
- const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.23,48,1,true),new THREE.MeshStandardMaterial({map:texture,metalness:.18,roughness:.28,side:THREE.DoubleSide}));
- cylinder.rotation.z=Math.PI/2;group.add(cylinder);
- const rim=mat(GOLD,.8,.2);
- for(const x of [-.12,.12]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.018,8,48),rim);ring.rotation.y=Math.PI/2;ring.position.x=x;group.add(ring);}
- return {group,cylinder,texture};
+function rounded(g:Graphics,x:number,y:number,w:number,h:number,r:number,fill:number,stroke?:number,width=1){
+ g.roundRect(x,y,w,h,r).fill(fill);
+ if(stroke!==undefined)g.roundRect(x,y,w,h,r).stroke({color:stroke,width,alpha:.9});
 }
-function pipFace(value:number){
- const g=new THREE.Group();const p=mat(0x9d2945,.05,.35);
- const coords:Record<number,number[][]>={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
- for(const [x,y] of coords[value]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),p);dot.position.set(x*.23,y*.23,.205);g.add(dot);}
- return g;
+function line(g:Graphics,points:number[],color:number,width=2,alpha=1){
+ g.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);g.stroke({color,width,alpha,cap:'round',join:'round'});
 }
-function orientDie(value:number){
- // Face 1 is +Z, 6 is -Z, 2/5 are +Y/-Y, 3/4 are +X/-X.
- const map:Record<number,THREE.Euler>={1:new THREE.Euler(0,0,0),6:new THREE.Euler(Math.PI,0,0),2:new THREE.Euler(-Math.PI/2,0,0),5:new THREE.Euler(Math.PI/2,0,0),3:new THREE.Euler(0,Math.PI/2,0),4:new THREE.Euler(0,-Math.PI/2,0)};
- return map[value]||map[1];
+function addLabel(parent:Container,value:string,x:number,y:number,size:number,color=C.ivory){
+ const t=text(value,size,color);t.position.set(x,y);parent.addChild(t);return t;
+}
+function makeTable(root:Container){
+ const glow=new Graphics().ellipse(0,36,385,210).fill({color:0x17a06f,alpha:.08});glow.filters=[new BlurFilter({strength:24,quality:2})];root.addChild(glow);
+ const g=new Graphics();
+ g.ellipse(0,36,360,190).fill({color:0x07100f}).stroke({color:C.gold2,width:5});
+ g.ellipse(0,36,348,179).fill({color:C.green}).stroke({color:0x4c9a72,width:1.5,alpha:.8});
+ g.ellipse(0,36,325,157).stroke({color:0xc9a45d,width:1,alpha:.26});
+ g.ellipse(0,36,305,140).stroke({color:0xffffff,width:1,alpha:.07});
+ root.addChild(g);
+}
+function makeCard(root:Container,value:string,suit:string,x:number,y:number,rotation=0){
+ const card=new Container();card.position.set(x,y);card.rotation=rotation;
+ const shadow=new Graphics().roundRect(-38,-54,76,108,8).fill({color:0x000000,alpha:.42});shadow.position.set(3,5);card.addChild(shadow);
+ const face=new Graphics();rounded(face,-38,-54,76,108,8,0xf5efdf,0xd3c5a6,1.4);card.addChild(face);
+ const red=suit==='♥'||suit==='♦';const ink=red?C.red:0x17232a;
+ const a=addLabel(card,value,-23,-34,19,ink);a.anchor.set(.5);
+ addLabel(card,suit,0,1,37,ink);
+ const b=addLabel(card,value,23,35,18,ink);b.rotation=Math.PI;
+ root.addChild(card);return card;
+}
+function makeDiceFace(root:Container,value:number,x:number,y:number,rotation=0){
+ const die=new Container();die.position.set(x,y);die.rotation=rotation;
+ const g=new Graphics();rounded(g,-57,-57,114,114,22,0xf4ead8,0xbda77f,3);
+ g.roundRect(-50,-50,100,100,17).stroke({color:0xffffff,width:1.2,alpha:.7});die.addChild(g);
+ const spots:Record<number,number[][]>={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+ for(const [px,py] of spots[value]||spots[1]){const p=new Graphics().circle(px*27,py*27,8).fill(C.red);die.addChild(p);}
+ root.addChild(die);return die;
+}
+function buildScene(game:Game,root:Container){
+ const animations:gsap.core.Tween[]=[];
+ const items:Record<string,any>={};
+ if(game==='slots'){
+  const aura=new Graphics().roundRect(-210,-185,420,360,42).fill({color:0x9b6b27,alpha:.08});aura.filters=[new BlurFilter({strength:22,quality:2})];root.addChild(aura);
+  const cabinet=new Graphics();rounded(cabinet,-194,-174,388,330,28,0x151b20,0x8e6a32,5);rounded(cabinet,-181,-160,362,302,22,0x222a2e,0xd8b66d,1.5);
+  cabinet.roundRect(-160,-143,320,38,12).fill({color:0x10171b});root.addChild(cabinet);
+  addLabel(root,'TOKYONIX  •  ROYAL REELS',0,-124,17,C.gold);
+  const screen=new Graphics();rounded(screen,-158,-88,316,155,15,0x070b0d,0xc39a4e,2);root.addChild(screen);
+  const reels:Container[]=[];
+  for(let i=0;i<3;i++){
+   const x=-103+i*103,window=new Container();window.position.set(x,0);
+   const mask=new Graphics().roundRect(-43,-69,86,138,10).fill(0xffffff);window.addChild(mask);
+   const strip=new Container();window.addChild(strip);strip.mask=mask;
+   for(let j=0;j<12;j++){const sym=text(symbols[(j+i*2)%symbols.length],43,(j%2?C.gold:C.ivory));sym.position.set(0,j*68-110);strip.addChild(sym);}
+   root.addChild(window);reels.push(strip);
+   const bezel=new Graphics();bezel.roundRect(x-43,-69,86,138,10).stroke({color:C.gold,width:2,alpha:.85});root.addChild(bezel);
+  }
+  const foot=new Graphics();rounded(foot,-140,83,280,48,13,0x10171b,0x9b783e,2);root.addChild(foot);
+  addLabel(root,'BET  •  SPIN  •  WIN',0,107,14,0xd7bd85);
+  const lever=new Container();lever.position.set(178,-22);const rod=new Graphics().roundRect(-5,-52,10,75,5).fill(C.gold);const knob=new Graphics().circle(0,-56,15).fill(C.red).stroke({color:0xf0c977,width:3});lever.addChild(rod,knob);root.addChild(lever);
+  items.reels=reels;items.lever=lever;
+  if(true){animations.push(gsap.to(lever,{rotation:.12,duration:.65,repeat:-1,yoyo:true,ease:'sine.inOut',paused:true}));}
+ }
+ if(game==='roulette'){
+  makeTable(root);
+  const wheel=new Container();wheel.position.set(0,30);
+  const outer=new Graphics().circle(0,0,145).fill({color:0x090d10}).stroke({color:C.gold,width:8});
+  outer.circle(0,0,133).fill({color:0x9b7135}).stroke({color:0xe6c47b,width:2});
+  wheel.addChild(outer);
+  const count=37;
+  for(let i=0;i<count;i++){
+   const a=(i/count)*Math.PI*2-Math.PI/2,b=((i+1)/count)*Math.PI*2-Math.PI/2;
+   const wedge=new Graphics().moveTo(0,0).arc(0,0,125,a,b).lineTo(0,0).fill(i===0?0x08754f:i%2?0x9e263e:0x11191e);
+   wheel.addChild(wedge);
+   const mid=(a+b)/2,tx=Math.cos(mid)*108,ty=Math.sin(mid)*108;
+   const num=text(String(i===0?0:i),10,0xf4dfad);num.position.set(tx,ty);num.rotation=mid+Math.PI/2;wheel.addChild(num);
+  }
+  const hub=new Graphics().circle(0,0,45).fill({color:0x171c20}).stroke({color:C.gold,width:4});hub.circle(0,0,29).fill({color:0x98703a}).stroke({color:0xf0d58f,width:2});wheel.addChild(hub);
+  const ball=new Graphics().circle(0,-116,8).fill(0xffffff).stroke({color:0xe8d6a5,width:2});wheel.addChild(ball);
+  root.addChild(wheel);items.wheel=wheel;items.ball=ball;
+ }
+ if(game==='dice'){
+  makeTable(root);
+  const dice=[makeDiceFace(root,2,-105,10,-.12),makeDiceFace(root,5,45,-8,.14)];
+  addLabel(root,'LUCKY DICE',0,-145,16,C.gold);items.dice=dice;
+ }
+ if(game==='coin'){
+  makeTable(root);
+  const coin=new Container();coin.position.set(0,6);
+  const shadow=new Graphics().ellipse(0,69,105,24).fill({color:0x000000,alpha:.38});coin.addChild(shadow);
+  const rim=new Graphics().circle(0,0,94).fill({color:0x9b692b}).stroke({color:0xf4d58c,width:5});rim.circle(0,0,82).fill({color:0xd9a94c}).stroke({color:0xffe6a1,width:2});rim.circle(0,0,68).fill({color:0xb78332}).stroke({color:0x80521e,width:2});
+  coin.addChild(rim);addLabel(coin,'T',0,-2,76,0x70451d);addLabel(coin,'TOKYONIX',0,51,12,0xffe4a0);
+  root.addChild(coin);items.coin=coin;
+ }
+ if(game==='blackjack'){
+  makeTable(root);
+  addLabel(root,'BLACKJACK',0,-144,17,C.gold);
+  const cards=[makeCard(root,'A','♠',-115,8,-.12),makeCard(root,'K','♥',-25,-3,.03),makeCard(root,'?','♣',80,-12,.12)];
+  items.cards=cards;
+  addLabel(root,'PLAYER',-116,112,12,0xd7bd85);addLabel(root,'DEALER',110,112,12,0xd7bd85);
+ }
+ if(game==='crash'){
+  const bg=new Graphics();rounded(bg,-390,-190,780,380,25,0x09131a,0x29434b,1);root.addChild(bg);
+  for(let i=0;i<6;i++){const y=-130+i*48;line(bg,[-340,y,340,y],0x34535a,1,.35);}
+  for(let i=0;i<9;i++){const x=-320+i*80;line(bg,[x,-145,x,145],0x34535a,1,.25);}
+  const area=new Graphics();area.moveTo(-330,130).lineTo(-330,130).lineTo(330,-130).lineTo(330,130).closePath().fill({color:0x16b78b,alpha:.08});root.addChild(area);
+  const path=new Graphics();line(path,[-330,130,-260,112,-190,92,-120,65,-50,26,20,-28,90,-88,160,-140],0x4ce0b1,4,.95);root.addChild(path);
+  const glow=new Graphics().circle(160,-140,13).fill({color:0x4ce0b1,alpha:.22});glow.filters=[new BlurFilter({strength:14,quality:2})];root.addChild(glow);
+  const rocket=addLabel(root,'✦',160,-140,31,0xc7ffe9);items.path=path;items.rocket=rocket;items.area=area;
+  addLabel(root,'LIVE MULTIPLIER',-265,-153,12,0x8aa9a5);
+  const mult=addLabel(root,'1.00×',245,-150,22,C.gold);items.mult=mult;
+ }
+ return items;
 }
 export default function GameScene({game,busy,result,crash}:Props){
- const host=useRef<HTMLDivElement>(null),props=useRef({busy,result,crash});
- props.current={busy,result,crash};
+ const host=useRef<HTMLDivElement>(null),state=useRef({busy,result,crash});
+ state.current={busy,result,crash};
  useEffect(()=>{
   const element=host.current;if(!element)return;
-  let disposed=false,frame=0,lastBusy=false,spinStart=0,stopped=false,lastTick=0;
-  const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.FogExp2(0x090d18,.075);
-  const camera=new THREE.PerspectiveCamera(36,1,.1,80);camera.position.set(0,1.35,6.6);camera.lookAt(0,.15,0);
-  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.setSize(element.clientWidth,element.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;element.appendChild(renderer.domElement);
-  scene.add(new THREE.HemisphereLight(0xb8c9ff,0x17101d,2.1));
-  const key=new THREE.DirectionalLight(0xffe0ad,3.2);key.position.set(-3,5,5);scene.add(key);
-  const rim=new THREE.PointLight(0x8a6cff,18,9);rim.position.set(3,2,-2);scene.add(rim);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshBasicMaterial({color:0x151a29,transparent:true,opacity:.78}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.05;scene.add(floor);
-  const gold=mat(GOLD,.82,.22), dark=mat(0x171b29,.55,.3), ivory=mat(0xf4ead8,.08,.28), red=mat(0xa92d49,.25,.3), green=mat(0x0d7357,.35,.32);
-  let group=new THREE.Group();scene.add(group);
-  const reels:{group:THREE.Group;cylinder:THREE.Mesh;texture:THREE.CanvasTexture}[]=[];
-  const fallbackParts:THREE.Object3D[]=[];
-  let die:THREE.Group|null=null,coin:THREE.Group|null=null,coinAsset:THREE.Group|null=null,coinMixer:THREE.AnimationMixer|null=null,coinSpin:THREE.AnimationAction|null=null,coinBob:THREE.AnimationAction|null=null,wheel:THREE.Object3D|null=null,crashLine:THREE.Line|null=null,rocket:THREE.Object3D|null=null,slotLever:THREE.Object3D|null=null;
-  const addFrame=(w:number,h:number,d:number)=>{const body=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,5,.12),dark);group.add(body);fallbackParts.push(body);return body;};
-  if(game==='slots'){
-   addFrame(3.25,2.8,.65);
-   const trim=new THREE.Mesh(new RoundedBoxGeometry(2.82,1.22,.12,4,.09),gold);trim.position.set(0,.35,.4);group.add(trim);fallbackParts.push(trim);
-   const screen=new THREE.Mesh(new RoundedBoxGeometry(2.68,1.05,.08,4,.05),mat(0x090b13,.2,.2));screen.position.set(0,.35,.48);group.add(screen);fallbackParts.push(screen);
-   const loader=new GLTFLoader();
-   const addSlotModel=(g:THREE.Group,vinish:boolean)=>{if(disposed||game!=='slots')return;const model=g;model.scale.setScalar(vinish?1.25:1.12);model.position.set(0,vinish?-1.02:-.28,0);group.add(model);fallbackParts.forEach(part=>part.visible=false);if(vinish)slotLever=model.getObjectByName('Slot_Lever')||model.getObjectByName('lever')||null;};
-   loader.load('./models/slot-machine-vinish.glb',g=>addSlotModel(g.scene,true),undefined,()=>loader.load('./models/slot-machine.glb',g=>addSlotModel(g.scene,false),undefined,()=>{}));
-   for(let i=0;i<3;i++){const reel=makeReel();reel.group.scale.setScalar(.36);reel.group.position.set((i-1)*.255,.27,.68);group.add(reel.group);reels.push(reel);}
-   const top=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.1),gold);top.position.set(0,1.17,.43);group.add(top);fallbackParts.push(top);
-   const lever=new THREE.Group();lever.position.set(1.53,.1,.25);group.add(lever);
-   const rod=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.95,16),gold);rod.position.y=.35;lever.add(rod);
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.15,24,16),red);knob.position.y=.86;lever.add(knob);fallbackParts.push(lever);
-   gsap.to(lever.rotation,{z:-.4,duration:.32,repeat:-1,yoyo:true,paused:true});
-  }
-  if(game==='dice'){
-   die=new THREE.Group();group.add(die);
-   const fallbackDie=new THREE.Group();die.add(fallbackDie);
-   const cube=new THREE.Mesh(new RoundedBoxGeometry(1.7,1.7,1.7,8,.18),ivory);fallbackDie.add(cube);
-   for(let v=1;v<=6;v++){const face=pipFace(v);const e=orientDie(v);face.rotation.copy(e);face.position.set(0,0,0);fallbackDie.add(face);}
-   die.rotation.set(.5,.7,.2);
-   new GLTFLoader().load('./models/die.glb',g=>{if(disposed||game!=='dice'||!die)return;g.scene.scale.setScalar(.82);die.add(g.scene);fallbackDie.visible=false;},undefined,()=>{});
-  }
-  if(game==='coin'){
-   coin=new THREE.Group();group.add(coin);
-   const body=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,.16,48),gold);body.rotation.x=Math.PI/2;coin.add(body);
-   const face=new THREE.Mesh(new THREE.CircleGeometry(.82,48),mat(0xe4b955,.72,.2));face.position.z=.09;coin.add(face);
-   const back=new THREE.Mesh(new THREE.CircleGeometry(.82,48),mat(0xc18a35,.72,.22));back.position.z=-.09;back.rotation.y=Math.PI;coin.add(back);
-   const t=new THREE.Mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({map:labelTexture('T','#70451a'),transparent:true}));t.position.z=.1;coin.add(t);
-   const fallbackCoin=coin;
-   const loader=new GLTFLoader();
-   loader.load('./models/coin.glb',g=>{
-    if(disposed||game!=='coin')return;
-    coinAsset=new THREE.Group();coinAsset.add(g.scene);coinAsset.scale.setScalar(3.2);group.add(coinAsset);fallbackCoin.visible=false;
-    coinMixer=new THREE.AnimationMixer(g.scene);
-    const spin=g.animations.find(a=>a.name.toLowerCase().includes('spin'));
-    const bob=g.animations.find(a=>a.name.toLowerCase().includes('bob'));
-    if(spin)coinSpin=coinMixer.clipAction(spin);
-    if(bob)coinBob=coinMixer.clipAction(bob);
-    if(props.current.busy)coinSpin?.play();else coinBob?.play();
-   },undefined,()=>{});
-  }
-  if(game==='roulette'){
-   const fallbackWheel=new THREE.Group();group.add(fallbackWheel);wheel=fallbackWheel;
-   const base=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,.22,96),dark);fallbackWheel.add(base);
-   for(let i=0;i<37;i++){const a=i*Math.PI*2/37;const wedge=new THREE.Mesh(new THREE.BoxGeometry(.23,.035,1.2),i===0?green:(i%2?red:dark));wedge.position.set(Math.sin(a)*.78,.13,Math.cos(a)*.78);wedge.rotation.y=a;fallbackWheel.add(wedge);}
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.4,.48,.28,48),gold);hub.position.y=.2;fallbackWheel.add(hub);
-   const ball=new THREE.Mesh(new THREE.SphereGeometry(.07,20,16),ivory);ball.position.set(0,.3,1.25);fallbackWheel.add(ball);
-   new GLTFLoader().load('./models/roulette-wheel.glb',g=>{if(disposed||game!=='roulette')return;const model=g.scene;model.scale.setScalar(1.75);model.position.y=-.55;group.add(model);fallbackWheel.visible=false;wheel=model.getObjectByName('Roulette_Wheel_Rotor')||model.getObjectByName('rotor')||model;},undefined,()=>{});
-  }
-  if(game==='blackjack'){
-   const fallbackTable=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,.18,64),green);fallbackTable.scale.z=.66;fallbackTable.position.y=-.25;group.add(fallbackTable);
-   new GLTFLoader().load('./models/blackjack-table.glb',g=>{if(disposed||game!=='blackjack')return;g.scene.scale.setScalar(.82);g.scene.position.y=-.75;group.add(g.scene);fallbackTable.visible=false;},undefined,()=>{});
-   new GLTFLoader().load('./models/card-shoe-and-cards.glb',g=>{if(disposed||game!=='blackjack')return;g.scene.scale.setScalar(1.7);g.scene.position.set(1.35,.05,.35);group.add(g.scene);},undefined,()=>{});
-   for(let i=0;i<5;i++){const card=new THREE.Mesh(new RoundedBoxGeometry(.65,.94,.045,4,.04),ivory);card.position.set((i-2)*.73,.35,.1);card.rotation.y=(i-2)*-.12;group.add(card);gsap.fromTo(card.position,{y:-1.2},{y:.35,duration:.55,delay:i*.12,ease:'back.out(1.5)'});}
-  }
-  if(game==='crash'){
-   const pts:THREE.Vector3[]=[];for(let i=0;i<32;i++){const x=-2.3+i*.15;pts.push(new THREE.Vector3(x,-.8+Math.pow(i/31,1.8)*1.8,0));}
-   const geo=new THREE.BufferGeometry().setFromPoints(pts);crashLine=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x61e5bd,linewidth:3}));group.add(crashLine);
-   const orb=new THREE.Mesh(new THREE.SphereGeometry(.12,24,16),new THREE.MeshBasicMaterial({color:0x9ffff0}));orb.position.copy(pts[pts.length-1]);group.add(orb);
-   gsap.to(orb.scale,{x:1.55,y:1.55,z:1.55,duration:.65,repeat:-1,yoyo:true,ease:'sine.inOut'});
-   new GLTFLoader().load('./models/rocket.glb',g=>{if(disposed||game!=='crash')return;rocket=g.scene;rocket.scale.setScalar(.58);rocket.rotation.z=-.68;rocket.position.set(-2.2,-.8,.22);group.add(rocket);},undefined,()=>{});
-  }
-  const resize=()=>{const w=element.clientWidth,h=element.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
-  const observer=new ResizeObserver(resize);observer.observe(element);
-  const tick=(now:number)=>{
-   if(disposed)return;frame=requestAnimationFrame(tick);const delta=lastTick?Math.min((now-lastTick)/1000,.05):1/60;lastTick=now;
-   const state=props.current;const isBusy=!!state.busy;
-   if(isBusy&&!lastBusy){spinStart=now;stopped=false;}
-   if(!isBusy&&lastBusy){stopped=false;
-    if(game==='dice'&&die){const value=Math.max(1,Math.min(6,Number(state.result?.result?.roll??state.result?.roll??1)||1));const target=orientDie(value);gsap.to(die.rotation,{x:target.x+Math.PI*4,y:target.y+Math.PI*4,z:target.z+Math.PI*4,duration:1.25,ease:'power4.out'});}
-    if(game==='coin'&&coin){const tails=String(state.result?.result?.side??state.result?.side).toLowerCase()==='tails';coinSpin?.stop();coinBob?.reset().play();gsap.to((coinAsset||coin).rotation,{x:0,y:(tails?Math.PI:0)+Math.PI*12,z:0,duration:1.6,ease:'power3.out'});}
-    if(game==='roulette'&&wheel){const n=Number(state.result?.result?.number??state.result?.number??0);gsap.to(wheel.rotation,{y:Math.PI*12+(n/37)*Math.PI*2,duration:3.1,ease:'power4.out'});}
-   }
-   if(game==='slots'&&reels.length){
-    if(isBusy){const elapsed=(now-spinStart)/1000;reels.forEach((r,i)=>{r.group.rotation.x+=.22+(i*.035);r.group.position.y=.27+Math.sin(elapsed*18+i)*.018;});if(slotLever)slotLever.rotation.x=-.48+Math.sin(now*.025)*.12;}
-    else if(lastBusy&&!stopped){stopped=true;const values=Array.isArray(state.result?.symbols)?state.result.symbols:[];reels.forEach((r,i)=>{const symbolIndex=Math.max(0,symbols.indexOf(String(values[i]??symbols[i])));const target=((symbolIndex/6)*Math.PI*2)+Math.PI*2*(8+i*2);gsap.to(r.group.rotation,{x:target,duration:1.1+i*.48,delay:i*.22,ease:'power4.out'});});}
-    if(!isBusy&&slotLever)slotLever.rotation.x=0;
-   }
-   if(game==='dice'&&die&&isBusy){die.rotation.x+=.17;die.rotation.y+=.21;die.rotation.z+=.13;}
-   if(game==='coin'&&coin&&isBusy){if(coinAsset){coinBob?.stop();coinSpin?.play();}else{coin.rotation.y+=.35;coin.rotation.x=Math.sin(now*.012)*.12;}}
-   if(game==='roulette'&&wheel&&isBusy)wheel.rotation.y+=.13;
-   if(game==='crash'&&crashLine){const mult=Math.max(1,Number(state.crash?.multiplier||1));const a=crashLine.geometry.getAttribute('position') as THREE.BufferAttribute;for(let i=0;i<a.count;i++){a.setY(i,-.8+Math.pow(i/31,1.8)*Math.min(2.5,mult/2));}a.needsUpdate=true;if(rocket){const progress=Math.min(.96,Math.log(mult)/Math.log(25));rocket.position.set(-2.2+progress*4.3,-.8+Math.pow(progress,1.8)*Math.min(2.5,mult/2)+.18,.22);if(isBusy)rocket.rotation.z=-.68+Math.sin(now*.009)*.035;}}
-   coinMixer?.update(delta);lastBusy=isBusy;renderer.render(scene,camera);
+  let disposed=false,app:Application|undefined,root:Container|undefined,items:Record<string,any>={},lastBusy=false,lastTime=0;
+  const tweens:gsap.core.Tween[]=[];
+  const init=async()=>{
+   const instance=new Application();app=instance;
+   await instance.init({resizeTo:element,backgroundAlpha:0,antialias:true,autoDensity:true,resolution:Math.min(window.devicePixelRatio||1,1.5),preference:'webgl',powerPreference:'high-performance'});
+   if(disposed){instance.destroy({removeView:true},{children:true,texture:true});return;}
+   element.appendChild(instance.canvas);
+   const backdrop=new Graphics();backdrop.roundRect(0,0,900,520,30).fill({color:0x0a1015});instance.stage.addChild(backdrop);
+   const topGlow=new Graphics().ellipse(450,165,360,200).fill({color:0x1d624b,alpha:.1});topGlow.filters=[new BlurFilter({strength:45,quality:2})];instance.stage.addChild(topGlow);
+   root=new Container();root.position.set(450,260);instance.stage.addChild(root);
+   items=buildScene(game,root);
+   const resize=()=>{
+    if(!app||!root)return;const w=app.screen.width,h=app.screen.height;
+    const scale=Math.min(w/900,h/520);root.scale.set(scale);root.position.set(w/2,h/2);
+    backdrop.clear().roundRect(0,0,w,h,22).fill({color:0x0a1015});
+    topGlow.position.set(w/2,h*.33);topGlow.scale.set(w/900,h/520);
+   };
+   resize();const observer=new ResizeObserver(resize);observer.observe(element);
+   const tick=(ticker:any)=>{
+    if(disposed)return;const now=performance.now(),s=state.current,active=!!s.busy;
+    if(active&&!lastBusy){
+     if(game==='slots'){items.reels?.forEach((strip:Container,i:number)=>{tweens.push(gsap.to(strip,{y:-900,duration:1.1+i*.16,repeat:-1,ease:'none'}));});}
+     if(game==='roulette'){tweens.push(gsap.to(items.wheel.rotation,{z:Math.PI*14,duration:6,ease:'power1.out'}));tweens.push(gsap.to(items.ball,{rotation:Math.PI*16,duration:5,ease:'power2.out'}));}
+     if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>tweens.push(gsap.to(d.rotation,{z:d.rotation+(i?9:-11),duration:1.4,repeat:-1,yoyo:true,ease:'sine.inOut'})));}
+     if(game==='coin'){tweens.push(gsap.to(items.coin.scale,{x:.05,duration:.22,repeat:7,yoyo:true,ease:'sine.inOut'}));}
+     if(game==='blackjack'){items.cards?.forEach((c:Container,i:number)=>tweens.push(gsap.to(c,{y:c.y-18,duration:.2,repeat:3,yoyo:true,delay:i*.08}))); }
+     if(game==='crash'){tweens.push(gsap.to(items.rocket,{x:245,y:-185,duration:7,ease:'power1.in'}));}
+    }
+    if(!active&&lastBusy){
+     tweens.splice(0).forEach(t=>t.kill());
+     if(game==='slots'){
+      const values=Array.isArray(s.result?.symbols)?s.result.symbols:[];
+      items.reels?.forEach((strip:Container,i:number)=>{strip.y=0;const symbolsText=strip.children.filter((v:any)=>v instanceof Text) as Text[];const wanted=String(values[i]??symbols[i]);symbolsText.forEach((v:Text,j:number)=>v.text=j===1?wanted:symbols[(i+j)%symbols.length]);const target=-(68*(Math.max(0,symbols.indexOf(wanted))+1));gsap.fromTo(strip,{y:-600},{y:target,duration:.8+i*.18,ease:'back.out(1.2)'});});
+     }
+     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);gsap.to(items.wheel.rotation,{z:Math.PI*14+(n/37)*Math.PI*2,duration:2.4,ease:'power4.out'});}
+     if(game==='dice'){const value=Number(s.result?.result?.roll??s.result?.roll??1);items.dice?.forEach((d:Container,i:number)=>gsap.to(d.rotation,{z:(i?1:-1)*.08,duration:.45,ease:'back.out(2)'}));}
+     if(game==='coin'){const side=String(s.result?.result?.side??s.result?.side??'heads').toLowerCase();gsap.to(items.coin.scale,{x:1,y:1,duration:.25,ease:'back.out(2)'});items.coin.rotation=Math.PI*(side==='tails'?1:0);}
+     if(game==='blackjack'){const cards=items.cards||[];const val=String(s.result?.hand?.[0]?.rank??s.result?.result?.card??'A');if(cards[2]){cards[2].children.forEach((child:any)=>{if(child instanceof Text&&child.text==='?')child.text=val;});gsap.fromTo(cards[2],{y:-100,alpha:0},{y:-12,alpha:1,duration:.65,ease:'back.out(1.5)'});}}
+    }
+    if(game==='crash'){const m=Math.max(1,Number(s.crash?.multiplier||1));if(items.mult)items.mult.text=m.toFixed(2)+'×';}
+    lastBusy=active;lastTime=now;
+   };
+   instance.ticker.add(tick);
+   return ()=>observer.disconnect();
   };
-  frame=requestAnimationFrame(tick);
-  return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(v=>v.dispose());}});};
+  let cleanupObserver:(()=>void)|undefined;
+  void init().then(fn=>{cleanupObserver=fn;});
+  return ()=>{disposed=true;cleanupObserver?.();tweens.forEach(t=>t.kill());if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
  },[game]);
- return <div className="pixi-game-stage" ref={host} role="img" aria-label={'3D-сцена игры: '+game}/>;
+ return <div className="pixi-game-stage" ref={host} role="img" aria-label={'Казино-сцена игры: '+game}/>;
 }
