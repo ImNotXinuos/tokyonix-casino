@@ -3335,3 +3335,11 @@ body[data-season="spring"] .season-effects::after{
   body[data-season="spring"] .season-effects::before,
   body[data-season="spring"] .season-effects::after{animation:none!important}
 }
+
+
+/* Spring foliage stays visible but completely static: no falling or drifting. */
+body[data-season="spring"] .season-effects::before,
+body[data-season="spring"] .season-effects::after{
+  animation:none!important;
+  transform:none!important;
+}
