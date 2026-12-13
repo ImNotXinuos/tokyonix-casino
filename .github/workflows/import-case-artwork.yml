@@ -42,9 +42,7 @@ jobs:
               outer_bytes = response.read()
           with zipfile.ZipFile(io.BytesIO(outer_bytes)) as outer:
               nested_names = [n for n in outer.namelist() if n.lower().endswith(".zip")]
-              if not nested_names:
-                  raise RuntimeError("Original archive ZIP not found inside transfer")
-              nested_bytes = outer.read(nested_names[0])
+              nested_bytes = outer.read(nested_names[0]) if nested_names else outer_bytes
           with zipfile.ZipFile(io.BytesIO(nested_bytes)) as archive:
               names = [n for n in archive.namelist() if n.lower().endswith(".png")]
               if len(names) != 20:
