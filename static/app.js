@@ -84,7 +84,7 @@ document.addEventListener("click", event => {
 function prefixBadge(prefix,description){
   if(!prefix)return "";
   const info=cleanItemText(description,"Особое обозначение игрока");
-  const tag=cleanItemText(prefix,"✦");
+  const tag=cleanItemText(prefix,"✦").replace(/^\[+|\]+$/g,"").trim()||"✦";
   const palettes={
     ADMIN:"linear-gradient(100deg,#ff9aa8,#e11d48,#ff6b81)",
     DEVELOPER:"linear-gradient(100deg,#67e8f9,#8b5cf6,#ec4899)",
