@@ -83,7 +83,7 @@ export default function App() {
       oscillator.start(now);oscillator.stop(now+0.08);
     }catch{}
   };
-  const [fps, setFps] = useState(0);
+  const [onlinePlayers, setOnlinePlayers] = useState<number | null>(null);
   const profileSyncInFlight = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [appActive, setAppActive] = useState<boolean>(() => typeof document === 'undefined' || document.visibilityState === 'visible');
@@ -647,16 +647,18 @@ export default function App() {
     } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось применить предмет.'); setMarketBusy(false); }
   };
   useEffect(() => {
-    if(!appActive)return;
-    let frames = 0, last = performance.now(), raf = 0;
-    const tick = (now: number) => {
-      frames++;
-      if (now - last >= 1000) { setFps(Math.round(frames * 1000 / (now - last))); frames = 0; last = now; }
-      raf = requestAnimationFrame(tick);
+    if(loadState!=='ready' || !appActive)return;
+    let cancelled=false;
+    const refreshPresence=async()=>{
+      try{
+        const result=await postApi<{online:number}>('/api/presence',getTelegramInitData());
+        if(!cancelled && Number.isFinite(Number(result.online)))setOnlinePlayers(Math.max(0,Number(result.online)));
+      }catch{ /* Keep the last known online count during temporary network loss. */ }
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [appActive]);
+    void refreshPresence();
+    const timer=window.setInterval(()=>void refreshPresence(),30000);
+    return ()=>{cancelled=true;window.clearInterval(timer);};
+  },[loadState,appActive]);
   useEffect(() => {
     gsap.fromTo('.screen-content', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' });
   }, [screen, loadState]);
@@ -740,7 +742,7 @@ export default function App() {
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="fps"><i />{fps} FPS</div>
+      <div className="online-counter"><i />{onlinePlayers===null?'Подключаемся…':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
     </header>
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
     {radioSelected && screen!=='Настройки' && <div className="radio-dock">
