@@ -24,7 +24,7 @@ const RADIO_GENRES = [
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
-  const [settingsTab, setSettingsTab] = useState<'general'|'account'>('general');
+  const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
@@ -159,7 +159,7 @@ export default function App() {
     setRadioLoading(false);
   },[radioGenre]);
 
-  useEffect(()=>{if(screen==='Настройки' && settingsTab==='general' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
+  useEffect(()=>{if(screen==='Настройки' && settingsTab==='audio' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
   const refreshActivity = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData)return;
     setActivityBusy(true); setActivityError('');
@@ -530,7 +530,7 @@ export default function App() {
           </div>}
         </>}
         {screen === 'Настройки' && <>
-          <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Основные настройки</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
+          <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Внешний вид</button><button className={settingsTab==='audio'?'active':''} onClick={()=>setSettingsTab('audio')}>Звуки и музыка</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
           {settingsTab==='general' && <>
           <p className="lead">Выбирай сезон оформления и настраивай визуальные эффекты NEXT. Выбор сохраняется на этом устройстве.</p>
           <div className="section-title"><span>Сезон оформления</span><small>MANUAL THEME</small></div>
@@ -541,6 +541,8 @@ export default function App() {
           <div className="setting-row"><div><b>Motion Blur</b><small>Отключает направленный след при прокрутке</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
           <div className="setting-row"><div><b>Фоновые анимации</b><small>Отключает движущуюся GPU-сцену для экономии ресурсов</small></div><button className={particles?'setting-toggle on':'setting-toggle'} onClick={()=>setParticles(v=>!v)}>{particles?'Вкл':'Выкл'}</button></div>
           <div className="notice"><b>Производительность:</b> настройки сохраняются на этом устройстве. Для максимальной плавности можно отключить оба эффекта.</div>
+          </>}
+          {settingsTab==='audio' && <>
           <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
           <div className="setting-row"><div><b>Звуки интерфейса</b><small>Короткий звук при переключении разделов</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
@@ -558,6 +560,7 @@ export default function App() {
           </div>
           <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
+          </>}
           </>}
           {settingsTab==='account' && player && <>
           <p className="lead">Управление аккаунтом: история активности и действия с учётной записью.</p>
