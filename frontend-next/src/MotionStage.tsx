@@ -3,13 +3,10 @@ import { Application, BlurFilter, Container, Graphics } from 'pixi.js';
 import { MotionBlurFilter } from 'pixi-filters';
 import { gsap } from 'gsap';
 
-type Theme='default'|'winter'|'spring'|'summer'|'autumn';
+type Theme='default'|'winter';
 const PALETTES:Record<Theme,number[]> = {
   default:[0x8065ff,0x31c8b7,0xb36cff,0x5c82ff],
   winter:[0x79cfff,0xc8f4ff,0x6d9fff,0xe5fbff],
-  spring:[0x7be39b,0xb6ed79,0x53c9a5,0xd1f2a0],
-  summer:[0xffd166,0x42d6c5,0xff9f5a,0x8be0ff],
-  autumn:[0xe58b45,0xc65d38,0xf0b65c,0x9d633f],
 };
 type MovingParticle={node:Container;blur:MotionBlurFilter|null;lastX:number;lastY:number;phase:number};
 
