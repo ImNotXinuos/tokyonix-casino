@@ -9,7 +9,6 @@ let crashPolling = false;
 let crashActionBusy = false;
 let crashCurrentState = null;
 let currentPlayerId = null;
-let currentPublicPlayerId = null;
 let currentTradeTargetPlayerId = null;
 let userReducedMotion = false;
 try { userReducedMotion = localStorage.getItem("tokyonix-reduce-motion")==="1"; } catch {}
@@ -547,7 +546,6 @@ async function openPlayerProfile(playerId) {
   try {
     const data=await api("/api/player/profile",{player_id:Number(playerId)});
     const p=data.player, s=data.stats, date=new Date(p.created_at).toLocaleDateString("ru-RU");
-    currentPublicPlayerId=Number(p.id);
     currentTradeTargetPlayerId=Number(p.id);
     const publicAvatar=(safeImageUrl(p.avatar)?'<img src="'+safeImageUrl(p.avatar)+'" alt="Аватар">':esc(p.avatar||((p.first_name||"И").slice(0,1).toUpperCase())))+decorationMarkup(p);
     let own={items:[]}, ownInventoryLoaded=true;
@@ -713,7 +711,7 @@ function drawCrashFrame(now=performance.now()) {
     if(multiplierEl.textContent!==label)multiplierEl.textContent=label;
     statusEl.textContent="РАУНД ЗАВЕРШЁН";
   }
-  if(data.status!=="crashed") crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
+  if(data.status!=="crashed"&&!GAME_MOTION_REDUCED()) crashAnimationFrame=requestAnimationFrame(drawCrashFrame);
   else crashAnimationFrame=null;
 }
 function startCrashAnimation(){
