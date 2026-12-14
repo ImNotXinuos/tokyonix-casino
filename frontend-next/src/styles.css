@@ -1131,3 +1131,8 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .profile-balance .gold-currency-icon{width:1.08em;height:1.08em}
 .case-card>strong .gold-currency-icon,.market-item-info>strong .gold-currency-icon{width:1.25em;height:1.25em}
 
+
+/* Lightweight artwork slot for future 2D item cutouts. */
+.profile-inventory-art{display:flex;align-items:center;justify-content:center;width:100%;height:104px;margin-bottom:8px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#6551a52a,transparent 70%)}
+.profile-inventory-art img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:480px){.profile-inventory-art{height:92px}}
