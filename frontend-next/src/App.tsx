@@ -1140,7 +1140,7 @@ export default function App() {
             </button>)}
           </div>
 
-          {selectedCase ? createPortal(<div className="case-detail-backdrop" onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
+          {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme} onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
             <div className="case-detail-hero"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt=""/><div><small>ВЫБРАННЫЙ КЕЙС</small><b>{caseList.find(x=>x.id===selectedCase)?.name}</b><span>{caseContents.length} предметов · {formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)} GOLD</span></div></div>
             <div className="section-title"><span>Шансы выпадения</span><small>{caseList.find(x=>x.id===selectedCase)?.ready?'DROP RATES · 100%':'ПРЕДВАРИТЕЛЬНЫЕ ШАНСЫ'}</small></div>
@@ -1169,7 +1169,7 @@ export default function App() {
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
-            {(caseRolling||caseReveal)&&createPortal(<div className="case-opening-stage" role="dialog" aria-modal="true" aria-label="Открытие кейса">
+            {(caseRolling||caseReveal)&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Открытие кейса">
               <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':caseResult?'Открываем контейнер…':'Подготавливаем рулетку…'}</b></div>
               {!caseReveal&&caseResult&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
