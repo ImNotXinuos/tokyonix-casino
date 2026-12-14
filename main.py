@@ -2209,7 +2209,7 @@ CASE_DEFINITIONS = {
 }
 CASE_DISPLAY_ORDER = ("abyss", "frost", "phantom", "blaze", "starter", "blood", "blizzard", "relic", "apex", "ronin", "pharaoh", "cosmic", "carbon", "premium", "shadow", "leviathan", "cyber", "reactor", "venom", "elite")
 CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
-CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
+CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "glove_skin", "charm", "sticker")
 CASE_RARITY_FACTORS = {
     "rare": 1000, "uncommon": 1500, "common": 2000, "epic": 500,
     "legendary": 200, "arcane": 50, "nameless": 5,
@@ -2868,8 +2868,8 @@ async def admin_market(request: Request):
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://","/static/items/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным файлом каталога предметов")
-            if item_type not in {"weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
-            if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
+            if item_type not in {"weapon_skin","knife_skin","glove_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
+            if item_type in {"weapon_skin","knife_skin","glove_skin","charm","sticker"}:
                 known_cases = await load_case_definitions(db)
                 if case_id not in known_cases: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
                 if not game_model or not skin_name or not image_url: raise HTTPException(400,"Для предмета Standoff 2 нужны модель, название скина и ссылка на изображение")
