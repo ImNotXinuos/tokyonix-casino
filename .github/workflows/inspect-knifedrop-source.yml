@@ -1,0 +1,67 @@
+name: Inspect public KnifeDrop frontend metadata
+
+on:
+  push:
+    branches:
+      - inspect-knifedrop-source
+    paths:
+      - .github/workflows/inspect-knifedrop-source.yml
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Capture public upgrade page and referenced frontend assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p knifedrop-source/assets
+          curl --fail --location --retry 3 --user-agent "Mozilla/5.0 (compatible; TOKYONIX metadata audit)" https://knifedrop.win/upgrade -o knifedrop-source/upgrade.html
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin, urlparse
+          from urllib.request import Request, urlopen
+          from pathlib import Path
+          import hashlib, json, re
+
+          root = Path("knifedrop-source")
+          html = (root / "upgrade.html").read_text(encoding="utf-8", errors="replace")
+          class Assets(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.urls = set()
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == "script" and a.get("src"):
+                      self.urls.add(urljoin("https://knifedrop.win/upgrade", a["src"]))
+                  if tag == "link" and a.get("href") and ("stylesheet" in a.get("rel", "") or a["href"].endswith(".css")):
+                      self.urls.add(urljoin("https://knifedrop.win/upgrade", a["href"]))
+          parser = Assets()
+          parser.feed(html)
+          manifest = []
+          for url in sorted(parser.urls):
+              p = urlparse(url)
+              if p.scheme != "https" or p.hostname not in {"knifedrop.win", "assets.knifedrop.win"}:
+                  continue
+              try:
+                  req = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; TOKYONIX metadata audit)"})
+                  with urlopen(req, timeout=30) as response:
+                      data = response.read()
+                  suffix = Path(p.path).suffix or ".bin"
+                  name = hashlib.sha256(url.encode()).hexdigest()[:16] + suffix
+                  (root / "assets" / name).write_bytes(data)
+                  manifest.append({"url": url, "file": "assets/" + name, "bytes": len(data)})
+              except Exception as exc:
+                  manifest.append({"url": url, "error": str(exc)})
+          (root / "assets.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          print("Captured", len(manifest), "referenced assets")
+          PY
+      - name: Upload source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: knifedrop-public-source
+          path: knifedrop-source/
+          retention-days: 7
