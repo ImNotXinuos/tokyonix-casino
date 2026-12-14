@@ -2447,7 +2447,7 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,m.price_gold,
                 m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
             FROM market_items m
             LEFT JOIN case_item_assignments a ON a.item_id=m.id
@@ -2459,7 +2459,7 @@ async def cases_list(request: Request):
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
-                "type":r["item_type"],"image_url":r["image_url"],"drop_weight":int(r["drop_weight"] or 1)})
+                "type":r["item_type"],"image_url":r["image_url"],"price_gold":str(gold_to_int(r["price_gold"])),"drop_weight":int(r["drop_weight"] or 1)})
         for case_id, contents in case_contents.items():
             knife_items = [item for item in contents if item["type"] == "knife_skin"]
             knife_total_weight = sum(case_item_weight(item) for item in knife_items)
@@ -3331,7 +3331,6 @@ async def dynamic_skin_price_loop():
                     due = await db.fetch("""SELECT id,price_gold,base_price_gold,price_min_gold,price_max_gold
                         FROM market_items
                         WHERE item_type=ANY($1::text[])
-                          AND enabled=TRUE
                           AND regexp_replace(price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*$'
                           AND next_price_change_at<=NOW()
                         ORDER BY next_price_change_at
