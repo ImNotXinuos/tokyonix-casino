@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: fandom-case-skins-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   import-fandom-assets:
     runs-on: ubuntu-latest
