@@ -939,7 +939,7 @@ export default function App() {
           <div className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>ID · #{drop.player_id||'—'}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></div>
         </article>) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
       </div>
-    </section>
+    </section>}
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
     {radioSelected && screen!=='Настройки' && <div className="radio-dock">
       <div className="radio-dock-copy"><small>ТОКИОНИКС RADIO</small><b>{radioSelected.name}</b><span>{radioStatus}</span></div>
