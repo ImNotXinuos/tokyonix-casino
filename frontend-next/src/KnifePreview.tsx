@@ -118,7 +118,10 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
     scene.add(new THREE.HemisphereLight(0xffffff,0x35354a,2.1));
     const key = new THREE.DirectionalLight(0xffffff,3.2); key.position.set(3,5,6); scene.add(key);
     const fill = new THREE.DirectionalLight(0xaac2ff,1.2); fill.position.set(-4,1,-3); scene.add(fill);
-    try {
+    let resizeObserver: ResizeObserver | null = null;
+    const initialize = () => {
+      if (disposed || renderer) return;
+      try {
       renderer = new THREE.WebGLRenderer({canvas:target,alpha:true,antialias:true,powerPreference:'low-power'});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -130,8 +133,8 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
       const w=Math.max(1,node.clientWidth),h=Math.max(1,node.clientHeight);
       renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.render(scene,camera);
     };
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
-    observer?.observe(node); window.addEventListener('resize',draw);
+    resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
+    resizeObserver?.observe(node); window.addEventListener('resize',draw);
     Promise.all([
       createMaterial(asset.material),
       new Promise<THREE.Group>((resolve,reject)=>new OBJLoader().load('/assets/standknife/'+asset.file,resolve,undefined,reject))
@@ -147,8 +150,17 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
       draw();
     }).catch(()=>{ /* Keep the existing catalog artwork if WebGL or an asset is unavailable. */ });
     draw();
+      } catch { renderer?.dispose(); renderer = null; }
+    };
+    let visibilityObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      visibilityObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) { initialize(); visibilityObserver?.disconnect(); }
+      }, { rootMargin: '160px' });
+      visibilityObserver.observe(node);
+    } else initialize();
     return () => {
-      disposed=true; observer?.disconnect(); window.removeEventListener('resize',draw);
+      disposed=true; visibilityObserver?.disconnect(); resizeObserver?.disconnect(); window.removeEventListener('resize',draw);
       object?.traverse(child=>{if((child as THREE.Mesh).isMesh)(child as THREE.Mesh).geometry.dispose();});
       material?.dispose(); renderer?.dispose();
     };
