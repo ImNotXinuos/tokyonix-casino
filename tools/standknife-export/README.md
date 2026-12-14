@@ -19,7 +19,7 @@ The browser viewer uses Three.js + OBJLoader and the original material manifest.
 - M9 Bayonet — Ancient, Blue Blood, Galaxy, Graffiti, Dragon Glass, Poison, Rings, Scratch, Snow Ice, Universe
 - Scorpion — Camouflage, Green, Neon, Scratch, Sky, Cold Flame, Holiday Frost, default
 - Butterfly — default, Blue Shadow, Bubblegum, Christmas Blood, Dragon Glass, Gold, Hologram, Malachite, New1, Red, Starfall, Cold Flame, Kumo
-- Jagdkommando — original base material
+- Jagdkommando — default, Ancient, Reaper, Luxury, Frozen, Augustite, Floral, Neon (the seven named skins are matched to the original material GUIDs in `PlayerController.prefab`).
 
 The viewer defers WebGL context creation and model/texture downloads until a preview approaches the viewport, then releases its renderer and geometry when unmounted. This reduces simultaneous GPU contexts on long mobile lists.
 
