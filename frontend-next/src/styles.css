@@ -337,7 +337,14 @@
 .case-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
 .case-card{position:relative;display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;padding:13px 8px 14px;overflow:hidden;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(155deg,#1b211e,#101512 75%);text-align:center;transition:transform .18s,border-color .18s,box-shadow .18s}
 .case-card:active{transform:scale(.97)}
-.case-card.selected{border-color:#d6b66eaa;box-shadow:0 0 0 1px #d6b66e24,inset 0 0 25px #d6b66e12}
+.case-card.selected{position:relative;z-index:1;border-color:var(--case-accent);animation:case-selected-pulse 2.35s ease-in-out infinite}
+.case-card.selected::after{content:"";position:absolute;inset:2px;z-index:0;pointer-events:none;border-radius:14px;background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--case-accent) 20%,transparent),transparent 72%);opacity:.42;animation:case-selected-aura 2.35s ease-in-out infinite}
+.case-card.selected>*{position:relative;z-index:1}
+.case-card-art{background:radial-gradient(ellipse,color-mix(in srgb,var(--case-accent) 25%,transparent),transparent 68%)}
+.theme-default .case-card.selected{border-color:var(--case-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 48%,transparent),0 0 18px color-mix(in srgb,var(--case-accent) 38%,transparent),inset 0 0 24px color-mix(in srgb,var(--case-accent) 16%,transparent)}
+.theme-winter .case-card.selected{border-color:var(--case-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 48%,transparent),0 0 20px color-mix(in srgb,var(--case-accent) 42%,transparent),inset 0 0 26px color-mix(in srgb,var(--case-accent) 18%,transparent)}
+@keyframes case-selected-pulse{0%,100%{transform:translateZ(0) scale(1);filter:brightness(1)}50%{transform:translateZ(0) scale(1.018);filter:brightness(1.12)}}
+@keyframes case-selected-aura{0%,100%{opacity:.28;transform:scale(.985)}50%{opacity:.72;transform:scale(1.015)}}
 .case-card-tag{align-self:stretch;color:#b9a16c;font-size:8px;font-weight:900;letter-spacing:.15em}
 .case-card-art{display:grid;place-items:center;width:100%;height:105px;border-radius:12px;background:radial-gradient(ellipse,#ad8a4a2b,transparent 68%)}
 .case-card-art .case-box{transform:scale(.72) rotate(-7deg)}
