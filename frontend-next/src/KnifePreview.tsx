@@ -114,14 +114,23 @@ async function createMaterial(name: string) {
     roughness: Math.max(.18,Math.min(.9,1-(record.smoothness ?? .55))),
     side: THREE.DoubleSide
   });
-  const [map,normal,metal] = await Promise.all([
+  const [map,normal,metal,occlusion,emission] = await Promise.all([
     maps._MainTex ? getTexture(maps._MainTex) : null,
     maps._BumpMap ? getTexture(maps._BumpMap) : null,
-    maps._MetallicGlossMap ? getTexture(maps._MetallicGlossMap) : null
+    maps._MetallicGlossMap ? getTexture(maps._MetallicGlossMap) : null,
+    maps._OcclusionMap ? getTexture(maps._OcclusionMap) : null,
+    maps._EmissionMap ? getTexture(maps._EmissionMap) : null
   ]);
   if (map) { map.colorSpace = THREE.SRGBColorSpace; material.map = map; }
   if (normal) material.normalMap = normal;
   if (metal) material.metalnessMap = metal;
+  if (occlusion) { material.aoMap = occlusion; material.aoMapIntensity = 1; }
+  if (emission) {
+    emission.colorSpace = THREE.SRGBColorSpace;
+    material.emissive = new THREE.Color(0xffffff);
+    material.emissiveMap = emission;
+    material.emissiveIntensity = 1;
+  }
   material.needsUpdate = true;
   return material;
 }
@@ -144,6 +153,20 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
       if (!renderer || disposed) return;
       const w=Math.max(1,node.clientWidth),h=Math.max(1,node.clientHeight);
       renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.render(scene,camera);
+    };
+    const releaseRenderer = () => {
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      window.removeEventListener('resize',draw);
+      object?.traverse(child=>{if((child as THREE.Mesh).isMesh)(child as THREE.Mesh).geometry.dispose();});
+      object = null;
+      material?.dispose();
+      material = null;
+      if (renderer) {
+        renderer.forceContextLoss();
+        renderer.dispose();
+        renderer = null;
+      }
     };
     const initialize = () => {
       if (disposed || renderer) return;
@@ -182,14 +205,17 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
     let visibilityObserver: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== 'undefined') {
       visibilityObserver = new IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) { initialize(); visibilityObserver?.disconnect(); }
-      }, { rootMargin: '160px' });
+        for (const entry of entries) {
+          if (entry.isIntersecting) initialize();
+          else releaseRenderer();
+        }
+      }, { rootMargin: '100px' });
       visibilityObserver.observe(node);
     } else initialize();
     return () => {
-      disposed=true; visibilityObserver?.disconnect(); resizeObserver?.disconnect(); window.removeEventListener('resize',draw);
-      object?.traverse(child=>{if((child as THREE.Mesh).isMesh)(child as THREE.Mesh).geometry.dispose();});
-      material?.dispose(); renderer?.dispose();
+      disposed=true;
+      visibilityObserver?.disconnect();
+      releaseRenderer();
     };
   },[item.game_model,item.skin_name,item.type]);
   return <div ref={host} className={`standknife-preview ${className}`} aria-label={`${item.game_model || 'Нож'} — ${item.skin_name || ''}`}><canvas ref={canvas}/></div>;
