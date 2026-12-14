@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
   "source": "KnifeDrop archived public case catalogue with upgrader-page refresh",
-  "generated_at_utc": "2026-12-14T15:26:34Z",
+  "generated_at_utc": "2026-12-14T15:37:26Z",
   "pages_scanned": 57,
+  "refresh_pages_scanned": 1,
   "items_count": 587,
   "items": [
     {
@@ -6701,7 +6702,7 @@
       "model": "M4A1",
       "skin_name": "Impact StatTrack",
       "item_type": "weapon_skin",
-      "image_url": "/skins/weapon_skin/m4a1-impact-7856fbd2c7.webp",
+      "image_url": "/skins/weapon_skin/m4a1-impact-stattrack-7856fbd2c7.webp",
       "source_image_url": "https://assets.knifedrop.win/assets/items/240210.9356ecd8.webp",
       "source_pages": [
         "https://knifedrop.win/cases/elements-blue-depth",
