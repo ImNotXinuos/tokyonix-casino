@@ -299,10 +299,10 @@ export default function App() {
     const requestId=++radioRequestRef.current;
     const query=customQuery.trim().toLowerCase();
     const config=RADIO_GENRES.find(x=>x.id===radioGenre)||RADIO_GENRES[0];
-    const cacheKey='tokyonix-radio-stations-v3:'+radioGenre+':'+(query||'default');
+    const cacheKey='tokyonix-radio-stations-v4:'+radioGenre+':'+(query||'default');
     let cached:Record<string,any>[]=[];
     try {
-      const raw=localStorage.getItem(cacheKey)||localStorage.getItem('tokyonix-radio-stations-v2:'+radioGenre+':'+(query||'default'));
+      const raw=localStorage.getItem(cacheKey);
       if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.stations))cached=parsed.stations;}
     } catch {}
     if(requestId!==radioRequestRef.current)return;
@@ -369,6 +369,7 @@ export default function App() {
         setRadioStations([]);setRadioError(sourceErrors>0&&sourceSuccesses===0?'Каталог временно недоступен. Проверь соединение и попробуй ещё раз.':query?'Совпадений пока нет. Попробуй другое название.':'Подходящие HTTPS-станции пока не найдены. Попробуй обновить список позже.');
       }
     }catch{
+      if(requestId!==radioRequestRef.current)return;
       if(cached.length){setRadioStations(cached);setRadioError('Нет соединения с каталогом. Показан сохранённый список станций.');}
       else{setRadioStations([]);setRadioError('Каталог радиостанций временно недоступен. Попробуй позже.');}
     }finally{if(requestId===radioRequestRef.current)setRadioLoading(false);}
@@ -1040,7 +1041,7 @@ export default function App() {
           <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
           <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
-          <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{radioRequestRef.current++;setRadioGenre(item.id);setRadioQuery('');setRadioStations([]);setRadioShowAll(false);setRadioError('');setRadioSelected(null);setRadioTrack('');}}>{item.label}</button>)}</div>
+          <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{radioRequestRef.current++;audioRef.current?.pause();setRadioPlaying(false);setRadioStatus('Выбери станцию для воспроизведения.');setRadioGenre(item.id);setRadioQuery('');setRadioStations([]);setRadioShowAll(false);setRadioError('');setRadioSelected(null);setRadioTrack('');}}>{item.label}</button>)}</div>
           <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск по названию радиостанции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
           {radioLoading && <div className="market-loading">Ищем станции…</div>}
           {radioError && <p className="game-error">{radioError}</p>}
