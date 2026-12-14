@@ -1101,7 +1101,7 @@ export default function App() {
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
-              <span className="case-card-count">{item.ready?'12 предметов + 60 ножей':(item.items_count||0)+' предметов'}</span>
+              <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
               <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
             </button>)}
           </div>
@@ -1110,14 +1110,28 @@ export default function App() {
             <div className="case-odds">
               {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
             </div>
-            <div className="section-title"><span>Обычные предметы · 12</span><small>REGULAR DROP POOL</small></div>
+            <div className="section-title"><span>Оружие</span><small>{caseContents.filter(item=>item.type==='weapon_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type!=='knife_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+              {caseContents.filter(item=>item.type==='weapon_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
                 <b>{item.name}</b><small>{item.rarity}</small>
               </article>)}
             </div>
-            <div className="section-title"><span>Оригинальные ножи · 60</span><small>DROP POOL</small></div>
+            <div className="section-title"><span>Наклейки</span><small>{caseContents.filter(item=>item.type==='sticker').length} ПРЕДМЕТОВ</small></div>
+            <div className="case-item-grid">
+              {caseContents.filter(item=>item.type==='sticker').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+                <b>{item.name}</b><small>{item.rarity}</small>
+              </article>)}
+            </div>
+            <div className="section-title"><span>Брелоки</span><small>{caseContents.filter(item=>item.type==='charm').length} ПРЕДМЕТОВ</small></div>
+            <div className="case-item-grid">
+              {caseContents.filter(item=>item.type==='charm').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+                <b>{item.name}</b><small>{item.rarity}</small>
+              </article>)}
+            </div>
+            <div className="section-title"><span>Ножи</span><small>{caseContents.filter(item=>item.type==='knife_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
               {caseContents.filter(item=>item.type==='knife_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <div className="case-item-placeholder">✦</div>}
@@ -1125,7 +1139,7 @@ export default function App() {
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||caseContents.filter(item=>item.type!=='knife_skin').length!==12||caseContents.filter(item=>item.type==='knife_skin').length!==60} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.filter(item=>item.type!=='knife_skin').length!==12||caseContents.filter(item=>item.type==='knife_skin').length!==60?'НУЖНО 12 ПРЕДМЕТОВ И 60 НОЖЕЙ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {caseRolling&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
