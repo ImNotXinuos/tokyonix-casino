@@ -59,13 +59,13 @@
       "id": "starter-p350-poison",
       "case_id": "starter",
       "collection": "Project Z9",
-      "game_model": "P350",
+      "game_model": "Five-Seven",
       "skin_name": "Poison",
       "type": "weapon_skin",
       "rarity": "Legendary",
       "drop_weight": 100,
       "wiki_page": "Project_Z9_Collection",
-      "wiki_search": "P350 Poison"
+      "wiki_search": "Five-Seven Poison"
     },
     {
       "id": "starter-kunai-bone",
