@@ -939,9 +939,9 @@ export default function App() {
     {loadState==='ready' && <section className="global-live-drops" aria-label="Последние дропы">
       <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ПРЕДМЕТЫ</small></div>
       <div className="global-live-drops-track">
-        {liveDrops.length ? liveDrops.map((drop,index)=><article className="global-live-drop-card" key={String(drop.id||drop.created_at||index)}>
-          <div className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
-          <div className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>{drop.player_name||('Игрок #'+(drop.player_id||'—'))}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></div>
+        {liveDrops.length ? liveDrops.map((drop,index)=><article className="global-live-drop-card" key={String(drop.id||drop.created_at||index)} data-tooltip={`Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'} · Игрок: ${drop.player_name||'Игрок'}`} aria-label={`Дроп: ${drop.item?.name||'Предмет'}, ID участника ${drop.player_id||'—'}, ${formatGold(drop.item?.price_gold||0)} GOLD. Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок: ${drop.player_name||'Игрок'}`}>
+          <div className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt={drop.item?.name||'Скин'} loading="lazy" decoding="async"/>:<span>✦</span>}</div>
+          <div className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>ID · #{drop.player_id||'—'}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></div>
         </article>) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
       </div>
     </section>
