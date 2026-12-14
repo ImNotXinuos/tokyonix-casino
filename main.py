@@ -6635,7 +6635,6 @@ async def config():
                         base_price = max(1, int(re.sub(r"[^0-9]", "", str(item["base_price_gold"] or "0")) or old_price))
                         minimum = max(1, int(re.sub(r"[^0-9]", "", str(item["price_min_gold"] or "0")) or max(1, base_price // 2)))
                         maximum = max(minimum, int(re.sub(r"[^0-9]", "", str(item["price_max_gold"] or "0")) or base_price * 5 // 2))
-                        # 90% of movements are 1–4%; occasional movements are 4–7%.
                         magnitude = rng.uniform(1.0, 4.0) if rng.randrange(100) < 90 else rng.uniform(4.0, 7.0)
                         direction = 1 if rng.randrange(2) == 1 else -1
                         delta = max(1, round(old_price * magnitude / 100))
