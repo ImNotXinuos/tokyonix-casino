@@ -66,6 +66,8 @@ function NavIcon({name}:{name:string}) {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Кейсы');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileJumpTarget, setProfileJumpTarget] = useState<'profile-balance'|'profile-promo'|null>(null);
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
   const [adminCaseTab, setAdminCaseTab] = useState<AdminCaseTab>('availability');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
@@ -111,29 +113,8 @@ export default function App() {
   const [onlinePlayers, setOnlinePlayers] = useState<number | null>(null);
   const profileSyncInFlight = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
-  const [introVisible,setIntroVisible]=useState(false);
-  const introOverlayRef=useRef<HTMLDivElement|null>(null);
-  const introPlayedRef=useRef(false);
-  const introTimelineRef=useRef<gsap.core.Timeline|null>(null);
   const [appActive, setAppActive] = useState<boolean>(() => typeof document === 'undefined' || document.visibilityState === 'visible');
   const [error, setError] = useState('');
-  useEffect(()=>{
-    if(loadState!=='ready'||introPlayedRef.current)return;
-    setIntroVisible(true);
-    const frame=requestAnimationFrame(()=>{
-      const overlay=introOverlayRef.current;
-      if(!overlay){setIntroVisible(false);return;}
-      introPlayedRef.current=true;
-      introTimelineRef.current?.kill();
-      introTimelineRef.current=gsap.timeline({onComplete:()=>setIntroVisible(false)})
-        .fromTo(overlay,{autoAlpha:0},{autoAlpha:1,duration:.28,ease:'power2.out'})
-        .fromTo(overlay.querySelector('.app-intro-logo'),{autoAlpha:0,scale:.78,y:18,filter:'blur(10px)'},{autoAlpha:1,scale:1,y:0,filter:'blur(0px)',duration:.62,ease:'back.out(1.55)'},'-=.08')
-        .fromTo(overlay.querySelector('.app-intro-wordmark'),{autoAlpha:0,y:12},{autoAlpha:1,y:0,duration:.38,ease:'power2.out'},'-=.22')
-        .fromTo(overlay.querySelector('.app-intro-progress i'),{scaleX:0},{scaleX:1,duration:.85,ease:'power2.inOut'},'-=.1')
-        .to(overlay,{autoAlpha:0,duration:.62,delay:.28,ease:'power2.inOut'});
-    });
-    return ()=>{cancelAnimationFrame(frame);introTimelineRef.current?.kill();};
-  },[loadState]);
   const [profile, setProfile] = useState<ProfileResponse | null>(() => readCacheSync('profile', null));
   const [transactions, setTransactions] = useState<Transaction[]>(() => readCacheSync('transactions', []));
   const [game, setGame] = useState<GameKey>('slots');
@@ -851,6 +832,22 @@ export default function App() {
 
   const player = profile?.player;
   useEffect(()=>{setPrefixSelection(null);setPrefixMessage('');},[player?.id]);
+  useEffect(()=>{
+    if(screen!=='Профиль'||!profileJumpTarget||!player)return;
+    const frame=requestAnimationFrame(()=>{
+      document.getElementById(profileJumpTarget)?.scrollIntoView({behavior:'smooth',block:'center'});
+      setProfileJumpTarget(null);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[screen,profileJumpTarget,player?.id]);
+  const openProfileMenuDestination=(destination:'profile'|'balance'|'promo'|'settings'|'updates')=>{
+    setProfileMenuOpen(false);
+    if(destination==='settings'){setScreen('Настройки');return;}
+    if(destination==='updates'){setScreen('Обновления');return;}
+    if(destination==='profile'){setScreen('Профиль');return;}
+    setProfileJumpTarget(destination==='balance'?'profile-balance':'profile-promo');
+    setScreen('Профиль');
+  };
   const marketCategories = [...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort();
   const filteredMarketItems = marketItems.filter(item => {
     if(!['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||'')))return false;
@@ -924,17 +921,28 @@ export default function App() {
     finally { setGameBusy(false); }
   };
 
-  return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
-    {introVisible && <div className="app-intro-overlay" ref={introOverlayRef} aria-hidden="true">
-      <div className="app-intro-logo"><span/><span/><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt=""/></div>
-      <div className="app-intro-wordmark"><b>TOKYONIX</b><small>PROJECT</small></div>
-      <div className="app-intro-progress"><i/></div>
-    </div>}
+  return <main className={'app-shell app-enter theme-' + theme} onClickCapture={handleUiSound}>
     <ScrollMotionBlur enabled={blur && appActive} />
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="online-counter"><i />{onlinePlayers===null?'Подключаемся…':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
+      <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
+      <div className="profile-menu-wrap">
+        <button type="button" className="profile-menu-trigger" aria-expanded={profileMenuOpen} aria-haspopup="menu" onClick={()=>setProfileMenuOpen(v=>!v)}>
+          <span className="profile-menu-trigger-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span>Профиль</span><span className={'profile-menu-chevron'+(profileMenuOpen?' open':'')}>⌄</span>
+        </button>
+        {profileMenuOpen && <>
+          <button type="button" className="profile-menu-backdrop" aria-label="Закрыть меню профиля" onClick={()=>setProfileMenuOpen(false)}/>
+          <div className="profile-menu-panel" role="menu" aria-label="Меню аккаунта">
+            <div className="profile-menu-identity"><span className="profile-menu-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span><b>{player?.first_name||player?.username||'Твой профиль'}</b><small>{player?.id?`Игровой ID · ${player.id}`:'Аккаунт TOKYONIX'}</small></span></div>
+            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('profile')}><span>◉</span>Профиль</button>
+            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('balance')}><span>＋</span>Пополнить баланс</button>
+            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('promo')}><span>◇</span>Промокод</button>
+            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('settings')}><span>⚙</span>Настройки</button>
+            <button type="button" role="menuitem" className="profile-menu-updates" onClick={()=>openProfileMenuDestination('updates')}><span>↻</span>Обновления</button>
+          </div>
+        </>}
+      </div>
     </header>
     {loadState==='ready' && <section className="global-live-drops" aria-label="Последние дропы">
       <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ПРЕДМЕТЫ</small></div>
@@ -954,7 +962,7 @@ export default function App() {
     </div>}
 
     <section key={`${loadState}-${screen}`} className={blur ? 'screen-content scroll-blur-enabled' : 'screen-content'}>
-      {loadState === 'loading' && <div className="state-card"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
+      {loadState === 'loading' && <div className="app-loading-skeleton" aria-hidden="true"><span className="skeleton-heading"/><span className="skeleton-subheading"/><div className="skeleton-case-grid"><i/><i/><i/><i/></div></div>}
       {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
       {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
@@ -1123,7 +1131,7 @@ export default function App() {
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
             <div className="profile-identity"><b>{player.first_name || player.username || 'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix || (player.vip ? 'VIP' : 'Игрок')}</span></div>
             <div className="profile-level">LVL <b>{player.level}</b></div>
-            <div className="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
+            <div className="profile-balance" id="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             <div className="prefix-wardrobe">
@@ -1149,7 +1157,7 @@ export default function App() {
             
           </div>
           <div className="profile-inventory-launch"><div><b>Инвентарь TOKYONIX</b><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div><button className="primary-action" onClick={()=>setInventoryOpen(true)}>ОТКРЫТЬ ИНВЕНТАРЬ ↗</button></div>
-          <div className="promo-redeem-card"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
+          <div className="promo-redeem-card" id="profile-promo"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
           {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
             <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
             {marketError && <p className="game-error">{marketError}</p>}
@@ -1281,7 +1289,7 @@ export default function App() {
 
       </>}
     </section>
-    {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen===item?'active':''} onClick={() => setScreen(item)}><span className="nav-icon"><NavIcon name={item}/></span><small>{item}</small></button>)}</nav>}
+
   </main>;
 }
 
