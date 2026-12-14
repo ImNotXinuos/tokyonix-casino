@@ -130,7 +130,7 @@ export default function App() {
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
   const [inventoryOpen,setInventoryOpen]=useState(false);
-  const [titleSelection,setTitleSelection]=useState<string[]>([]);
+  const [titleSelection,setTitleSelection]=useState<string[]|null>(null);
   const [titlesBusy,setTitlesBusy]=useState(false);
   const [titlesMessage,setTitlesMessage]=useState('');
   const [marketBusy, setMarketBusy] = useState(false);
@@ -960,11 +960,11 @@ export default function App() {
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
             <div className="title-manager">
               <div className="title-manager-heading"><b>Активные титулы</b><small>Можно выбрать до 3 одновременно</small></div>
-              <div className="title-manager-options">{(player.unlocked_titles||player.task_titles||[]).map(title=><label key={title} className={(titleSelection.length?titleSelection:player.task_titles||[]).includes(title)?'chosen':''}>
-                <input type="checkbox" checked={(titleSelection.length?titleSelection:player.task_titles||[]).includes(title)} onChange={e=>{const current=titleSelection.length?titleSelection:[...(player.task_titles||[])];if(e.target.checked){if(current.length>=3){setTitlesMessage('Одновременно можно применить максимум 3 титула.');return;}setTitleSelection([...current,title]);}else{setTitleSelection(current.filter(t=>t!==title));}setTitlesMessage('');}}/>
+              <div className="title-manager-options">{(player.unlocked_titles||player.task_titles||[]).map(title=><label key={title} className={(titleSelection??player.task_titles??[]).includes(title)?'chosen':''}>
+                <input type="checkbox" checked={(titleSelection.length?titleSelection:player.task_titles||[]).includes(title)} onChange={e=>{const current=titleSelection??[...(player.task_titles||[])];if(e.target.checked){if(current.length>=3){setTitlesMessage('Одновременно можно применить максимум 3 титула.');return;}setTitleSelection([...current,title]);}else{setTitleSelection(current.filter(t=>t!==title));}setTitlesMessage('');}}/>
                 <span>{title}</span>
               </label>)}</div>
-              <button className="small-action" disabled={titlesBusy} onClick={async()=>{setTitlesBusy(true);setTitlesMessage('');try{const selected=titleSelection.length?titleSelection:player.task_titles||[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:selected});setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:result.titles}}):prev);setTitleSelection(result.titles);setTitlesMessage('Титулы применены');}catch(err){setTitlesMessage(err instanceof Error?err.message:'Не удалось применить титулы');}finally{setTitlesBusy(false);}}}>СОХРАНИТЬ ТИТУЛЫ</button>
+              <button className="small-action" disabled={titlesBusy} onClick={async()=>{setTitlesBusy(true);setTitlesMessage('');try{const selected=titleSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:selected});setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:result.titles}}):prev);setTitleSelection(result.titles);setTitlesMessage('Титулы применены');}catch(err){setTitlesMessage(err instanceof Error?err.message:'Не удалось применить титулы');}finally{setTitlesBusy(false);}}}>СОХРАНИТЬ ТИТУЛЫ</button>
               {titlesMessage&&<small className="title-manager-message">{titlesMessage}</small>}
             </div>
           {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
