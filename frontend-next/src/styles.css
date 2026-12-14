@@ -1620,3 +1620,17 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   .case-opening-stage .case-reel-window{width:100%;height:clamp(180px,27vh,230px)}
   .case-opening-stage .case-win{width:min(100%,430px);max-width:100%;box-sizing:border-box}
 }
+
+
+/* Keep the reel visibly moving while the authoritative opening request is in flight. */
+.case-opening-stage .case-reel-track.is-pending{
+  animation:case-pending-spin 2.8s linear infinite;
+  will-change:transform;
+}
+@keyframes case-pending-spin{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-50%,0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .case-opening-stage .case-reel-track.is-pending{animation-duration:8s}
+}
