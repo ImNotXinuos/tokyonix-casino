@@ -1510,6 +1510,9 @@ async def update_equipped_titles(request: Request):
             await db.execute("DELETE FROM player_equipped_titles WHERE telegram_id=$1", telegram_id)
             for position, title in enumerate(titles):
                 await db.execute("INSERT INTO player_equipped_titles(telegram_id,title,position) VALUES($1,$2,$3)",telegram_id,title,position)
+            prefix_value = " · ".join(titles)
+            prefix_description = "Префиксы участника" if titles else ""
+            await db.execute("UPDATE players SET prefix_value=$1,prefix_description=$2 WHERE telegram_id=$3",prefix_value,prefix_description,telegram_id)
     return {"success":True,"titles":titles,"message":"Префиксы обновлены"}
 
 @app.post("/api/player/profile")
