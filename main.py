@@ -2301,30 +2301,10 @@ async def load_case_definitions(db):
         except (TypeError, ValueError):
             stored = {}
     merged = json.loads(json.dumps(CASE_DEFINITIONS))
-    manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_catalog.json")
-    if os.path.isfile(manifest_path):
-        try:
-            with open(manifest_path, "r", encoding="utf-8") as handle:
-                catalog = json.load(handle)
-            for case in catalog.get("cases", []):
-                case_id = str(case.get("id", ""))
-                if not case_id.startswith("kd_"):
-                    continue
-                merged[case_id] = {
-                    "name": str(case.get("name", case_id)),
-                    "art_key": str(case.get("art_key", case_id)),
-                    "image_url": str(case.get("image_url", "")),
-                    "price": max(0, int(case.get("price", 0))),
-                    "knife_weight": max(0, min(199, int(case.get("knife_weight", 0)))),
-                    "odds": {str(k): int(v) for k, v in case.get("odds", {}).items()},
-                    "enabled": bool(case.get("enabled", False)),
-                    "source_url": str(case.get("source_url", "")),
-                }
-        except (OSError, ValueError, TypeError) as exc:
-            log.warning("Could not read KnifeDrop case definitions: %s", exc)
     for case_id, value in stored.items():
         if isinstance(value, dict):
-            merged.setdefault(case_id, {}).update(value)
+            if case_id in merged:
+                merged[case_id].update(value)
     return merged
 
 
@@ -2335,16 +2315,9 @@ async def cases_list(request: Request):
     body, telegram_id = await authenticated_user(request)
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
-        await sync_knifedrop_catalog(db)
         definitions = await load_case_definitions(db)
         if is_next_engine:
-            source_case_keys = [key for key in definitions if key.startswith("kd_")]
-            if source_case_keys:
-                definitions = {key: definitions[key] for key in source_case_keys}
-            else:
-                ordered_keys = [key for key in CASE_DISPLAY_ORDER if key in definitions]
-                ordered_keys.extend(sorted(key for key in definitions if key not in CASE_DISPLAY_ORDER))
-                definitions = {key: definitions[key] for key in ordered_keys}
+            definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
         rows = await db.fetch("""SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
@@ -2390,7 +2363,6 @@ async def case_open(request: Request):
     if not request_id:
         raise HTTPException(400,"Не указан идентификатор открытия")
     async with pool.acquire() as db:
-        await sync_knifedrop_catalog(db)
         async with db.transaction():
             previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
             if previous:
