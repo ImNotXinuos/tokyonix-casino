@@ -125,7 +125,13 @@ def extract_case(page_url: str, link_title: str) -> dict | None:
     case_price = extract_price(soup)
 
     items_by_url = {}
-    for img in soup.find_all("img"):
+    inside_heading = next((tag for tag in soup.find_all(["h2", "h3", "h4"])
+                           if tag.get_text(" ", strip=True).casefold().startswith("что внутри")), None)
+    inside_root = inside_heading
+    while inside_root is not None and len(inside_root.find_all("img")) < 5:
+        inside_root = inside_root.parent
+    source_images = inside_root.find_all("img") if inside_root is not None else soup.find_all("img")
+    for img in source_images:
         alt = img.get("alt", "").strip()
         parsed = parse_item_alt(alt)
         src = img.get("src") or img.get("data-src") or img.get("data-lazy-src")
@@ -157,6 +163,9 @@ def extract_case(page_url: str, link_title: str) -> dict | None:
     items = list(items_by_url.values())
     if not items:
         print(f"WARNING: no item cutouts parsed from {page_url}", file=sys.stderr)
+        return None
+    if not any(x["item_type"] != "knife_skin" for x in items):
+        print(f"WARNING: no non-knife items in {page_url}; skipping unsupported all-knife case", file=sys.stderr)
         return None
 
     # A knife pool remains below 2% in TOKYONIX. Individual knife weights retain
