@@ -2272,7 +2272,7 @@ async def cases_list(request: Request):
                   AND item_type=ANY($2::text[]) AND image_url<>''
             )
             SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
-            FROM ranked WHERE pool_rank<=13 ORDER BY case_id,id""",
+            FROM ranked ORDER BY case_id,id""",
             list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
@@ -2296,7 +2296,7 @@ async def cases_list(request: Request):
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
         "items_count":len(case_contents[key]),
-        "ready":bool(value.get("enabled",False) and len(case_contents[key])==12 and set(CASE_ITEM_TYPES).issubset({item["type"] for item in case_contents[key]})),
+        "ready":bool(value.get("enabled",False) and len(case_contents[key])>=30 and set(CASE_ITEM_TYPES).issubset({item["type"] for item in case_contents[key]})),
         "contents":case_contents[key]} for key,value in definitions.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
@@ -2339,9 +2339,9 @@ async def case_open(request: Request):
                 FROM market_items
                 WHERE enabled=TRUE AND case_id=$1
                   AND item_type=ANY($2::text[]) AND image_url<>''
-                ORDER BY id ASC LIMIT 13""",case_id,list(CASE_ITEM_TYPES))
-            if len(rows) != 12:
-                raise HTTPException(503,"Этот кейс ещё настраивается: в нём должно быть ровно 12 проверенных предметов.")
+                ORDER BY id ASC""",case_id,list(CASE_ITEM_TYPES))
+            if len(rows) < 30:
+                raise HTTPException(503,"Этот кейс ещё настраивается: в нём должно быть не менее 30 проверенных предметов.")
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
             required_categories = set(CASE_ITEM_TYPES)
