@@ -419,13 +419,14 @@ async def init_db():
             skin_manifest = json.load(skin_file)
         skin_items = skin_manifest.get("items", [])
         expected_cases = skin_manifest.get("cases", [])
-        if len(skin_items) == 36 and set(expected_cases) == {"starter", "premium", "elite"}:
+        if len(skin_items) > 100 and set(expected_cases) == {"starter", "premium", "elite"}:
             valid_items = []
             for skin in skin_items:
                 local_file = os.path.join("static", "next-engine", "skins", os.path.basename(str(skin.get("file", ""))))
                 if os.path.isfile(local_file) and skin.get("image_url", "").startswith("/static/next-engine/skins/"):
                     valid_items.append(skin)
-            if len(valid_items) == 36:
+            case_counts = {case_id: sum(1 for skin in valid_items if skin.get("case_id") == case_id) for case_id in expected_cases}
+            if len(valid_items) == len(skin_items) and all(case_counts.get(case_id, 0) >= 25 for case_id in expected_cases):
                 expected_keys = [f'{s["case_id"]}:{s["game_model"]}:{s["skin_name"]}' for s in valid_items]
                 async with pool.acquire() as db:
                     await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
@@ -452,9 +453,9 @@ async def init_db():
                             skin["rarity"],skin["type"],int(skin.get("drop_weight",100)),skin["image_url"])
                 log.info("Imported %s Fandom skin assets into the three enabled cases", len(valid_items))
             else:
-                log.warning("Fandom skin manifest exists but only %s/36 image files are present; case pools left unchanged", len(valid_items))
+                log.warning("Fandom skin manifest is incomplete: %s/%s image files present; case pools left unchanged", len(valid_items), len(skin_items))
         else:
-            log.warning("Fandom skin manifest is incomplete or has unexpected case IDs; case pools left unchanged")
+            log.warning("Fandom skin manifest is too small/incomplete or has unexpected case IDs; case pools left unchanged")
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
