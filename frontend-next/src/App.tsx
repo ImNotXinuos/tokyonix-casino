@@ -685,6 +685,7 @@ export default function App() {
   }, [screen, loadState]);
 
   const player = profile?.player;
+  useEffect(()=>{setTitleSelection(null);setTitlesMessage('');},[player?.id]);
   const marketCategories = [...new Set(marketItems.map(item=>String(item.type||'other')))].sort();
   const filteredMarketItems = marketItems.filter(item => {
     const name=String(item.name||'').toLocaleLowerCase('ru'); const price=Number(item.price_gold||0);
@@ -1000,7 +1001,7 @@ export default function App() {
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
           <div className="case-grid">
-            {caseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as React.CSSProperties} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+            {caseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
