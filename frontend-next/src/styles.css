@@ -880,3 +880,6 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .title-manager-message{display:block;margin-top:8px}
 .app-shell.theme-winter .title-manager{border-color:#8bd5ff35;background:#102536aa}
 .app-shell.theme-winter .title-manager-options label.chosen{border-color:#8bd5ff88;background:#438fc522;color:#e4f6ff}
+
+.chat-title-chip{display:inline-flex;align-items:center;padding:3px 7px;border:1px solid #a68cff55;border-radius:7px;background:#8b78ff16;color:#d9ceff;font-size:9px;font-weight:700;letter-spacing:.02em}
+.app-shell.theme-winter .chat-title-chip{border-color:#8bd5ff55;background:#438fc522;color:#d7efff}
