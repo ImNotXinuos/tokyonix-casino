@@ -288,62 +288,76 @@ export default function App() {
   const loadRadioStations = useCallback(async (customQuery='') => {
     const query=customQuery.trim().toLowerCase();
     const config=RADIO_GENRES.find(x=>x.id===radioGenre)||RADIO_GENRES[0];
-    const cacheKey='tokyonix-radio-stations-v2:'+radioGenre+':'+(query||'default');
+    const cacheKey='tokyonix-radio-stations-v3:'+radioGenre+':'+(query||'default');
     let cached:Record<string,any>[]=[];
     try {
-      const raw=localStorage.getItem(cacheKey);
-      if(raw){const parsed=JSON.parse(raw);if(parsed&&Date.now()-Number(parsed.savedAt)<6*60*60*1000&&Array.isArray(parsed.stations))cached=parsed.stations;}
+      const raw=localStorage.getItem(cacheKey)||localStorage.getItem('tokyonix-radio-stations-v2:'+radioGenre+':'+(query||'default'));
+      if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.stations))cached=parsed.stations;}
     } catch {}
-    if(cached.length){setRadioStations(cached);setRadioError('');setRadioLoading(false);}
-    else {setRadioLoading(true);setRadioError('');setRadioStations([]);}
-    setRadioShowAll(false);
-    const fetchList=async(params:URLSearchParams)=>{
-      const response=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+params.toString(),{
-        headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500),cache:'default'
+    if(cached.length){setRadioStations(cached);setRadioError('');}
+    else {setRadioStations([]);}
+    setRadioLoading(true);setRadioError('');setRadioShowAll(false);
+    const servers=['https://de1.api.radio-browser.info/json','https://nl1.api.radio-browser.info/json','https://all.api.radio-browser.info/json'];
+    const rows:Record<string,any>[]=[];
+    let sourceErrors=0;
+    const fetchList=async(base:string,path:string,params:URLSearchParams)=>{
+      const response=await fetch(base+path+(params.toString()?'?'+params.toString():''),{
+        headers:{Accept:'application/json'},signal:AbortSignal.timeout(7500),cache:'no-store'
       });
       if(!response.ok)throw new Error('HTTP '+response.status);
       const data=await response.json();return Array.isArray(data)?data:[];
     };
+    const names=query?[query]:[...config.names];
+    const tags=query?[query]:(radioGenre==='phonk'?['phonk','drift phonk','house phonk','drift-phonk','house-phonk','phonk house']:[]);
+    const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+    const phraseMatch=(source:string,phrase:string)=>{const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');return !!needle&&(' '+hay+' ').includes(' '+needle+' ');};
+    const searchable=(station:Record<string,any>)=>String(station.name||'')+' '+String(station.tags||'');
+    const genreScore=(station:Record<string,any>)=>{
+      const name=String(station.name||''),all=searchable(station);
+      if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
+      if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
+      const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(all,term)?Math.max(best,100):best,0);
+      const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(all,term)?Math.max(best,45):best,0);
+      return Math.max(direct,related);
+    };
     try {
-      const names=query?[query]:[...config.names];
-      const tags=query?[]:(radioGenre==='phonk'?['phonk','drift phonk']:[]);
-      const jobs=[
-        ...names.map(name=>fetchList(new URLSearchParams({name,hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'}))),
-        ...tags.map(tag=>fetchList(new URLSearchParams({tag,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'})))
-      ];
-      const batches=await Promise.all(jobs);
-      const unique=[...new Map(batches.flat().filter((st:Record<string,any>)=>st?.stationuuid).map((st:Record<string,any>)=>[String(st.stationuuid),st])).values()];
-      const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
-      const phraseMatch=(source:string,phrase:string)=>{const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');return !!needle&&(' '+hay+' ').includes(' '+needle+' ');};
-      const genreScore=(station:Record<string,any>)=>{
-        const name=String(station.name||''),searchable=name+' '+String(station.tags||'');
-        if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
-        if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
-        const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,100):best,0);
-        const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,45):best,0);
-        return Math.max(direct,related);
-      };
-      const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
+      for(const base of servers){
+        const jobs=[
+          ...names.map(name=>fetchList(base,'/stations/search',new URLSearchParams({name,limit:'100',order:'clickcount',reverse:'true'}))),
+          ...tags.flatMap(tag=>[
+            fetchList(base,'/stations/search',new URLSearchParams({tag,limit:'100',order:'clickcount',reverse:'true'})),
+            fetchList(base,'/stations/bytag/'+encodeURIComponent(tag),new URLSearchParams({limit:'100',order:'clickcount',reverse:'true'}))
+          ])
+        ];
+        const settled=await Promise.allSettled(jobs);
+        for(const result of settled){if(result.status==='fulfilled')rows.push(...result.value);else sourceErrors++;}
+        const interim=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
+        const relevant=interim.filter(st=>{
+          const stream=String(st.url_resolved||st.url||'');
+          return /^https:\/\//i.test(stream)&&Number(st.lastcheckok)!==0&&
+            (query?normalizeWords(searchable(st)).some(word=>normalizeWords(query).includes(word))||normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word)):genreScore(st)>0);
+        });
+        if(relevant.length>=8)break;
+      }
+      const unique=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
+      const playable:Record<string,any>[]=unique.map(st=>({...st,url_resolved:st.url_resolved||st.url||''})).filter(st=>{
         const stream=String(st.url_resolved||'');
         if(!/^https:\/\//i.test(stream)||Number(st.lastcheckok)===0)return false;
-        if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
-        if(query)return normalizeWords(String(st.name||'')).join(' ').includes(normalizeWords(query).join(' '));
+        if(query)return normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word));
         return genreScore(st)>0;
-      }).sort((x:Record<string,any>,y:Record<string,any>)=>query
-        ?Number(y.clickcount||0)-Number(x.clickcount||0)
-        :genreScore(y)-genreScore(x)||Number(y.clickcount||0)-Number(x.clickcount||0)).slice(0,30);
+      }).sort((a,b)=>query?Number(b.clickcount||0)-Number(a.clickcount||0):genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)).slice(0,40);
       if(playable.length){
         setRadioStations(playable);setRadioError('');
         try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),stations:playable}));}catch{}
-      } else if(!cached.length){
-        setRadioStations([]);setRadioError(query?'Совпадений пока нет. Попробуй другое название.':'Не удалось найти станции этого жанра. Попробуй обновить список позже.');
-      } else {
-        setRadioStations(cached);setRadioError('Не удалось обновить каталог. Показан сохранённый список станций.');
+      }else if(cached.length){
+        setRadioStations(cached);setRadioError('Новые станции не найдены. Показан последний сохранённый список.');
+      }else{
+        setRadioStations([]);setRadioError(sourceErrors?'Каталог временно недоступен. Проверь соединение и попробуй ещё раз.':query?'Совпадений пока нет. Попробуй другое название.':'Подходящие HTTPS-станции пока не найдены. Попробуй обновить список позже.');
       }
-    } catch {
-      if(!cached.length){setRadioStations([]);setRadioError('Каталог радиостанций временно недоступен. Попробуй позже.');}
-      else {setRadioStations(cached);setRadioError('Нет соединения с каталогом. Показан сохранённый список станций.');}
-    } finally {setRadioLoading(false);}
+    }catch{
+      if(cached.length){setRadioStations(cached);setRadioError('Нет соединения с каталогом. Показан сохранённый список станций.');}
+      else{setRadioStations([]);setRadioError('Каталог радиостанций временно недоступен. Попробуй позже.');}
+    }finally{setRadioLoading(false);}
   },[radioGenre]);
 
   useEffect(()=>{if(screen==='Настройки' && settingsTab==='audio' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
