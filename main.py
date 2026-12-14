@@ -527,8 +527,8 @@ async def init_db():
         for target_case, source_case in (("starter","premium"),("premium","elite"),("elite","starter")):
             await db.execute("""INSERT INTO market_items
                 (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                SELECT m.name,m.description,'0',0,m.rarity,TRUE,m.item_type,'',$1,m.game_model,m.skin_name,m.drop_weight,m.image_url,FALSE,FALSE
-                FROM market_items m WHERE m.enabled=TRUE AND m.case_id=$2 AND m.item_type<>'knife_skin' AND m.image_url<>''
+                SELECT m.name,'Case filler: '||m.description,'0',0,m.rarity,TRUE,m.item_type,'',$1,m.game_model,m.skin_name,m.drop_weight,m.image_url,FALSE,FALSE
+                FROM market_items m WHERE m.enabled=TRUE AND m.case_id=$2 AND m.item_type<>'knife_skin' AND m.image_url<>'' AND m.description NOT LIKE 'Case filler:%'
                   AND NOT EXISTS(SELECT 1 FROM market_items x WHERE x.case_id=$1 AND x.game_model=m.game_model AND x.skin_name=m.skin_name)
                 ORDER BY m.id ASC LIMIT 2""", target_case, source_case)
             for knife in STANDKNIFE_CASE_ITEMS:
