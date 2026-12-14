@@ -298,10 +298,14 @@ async def sync_case_skin_catalog(db):
             resolved_assignments
         )
         # Correct older market rows whose category was inferred incorrectly.
-        knife_models = ["Butterfly","Dual Daggers","Fang","Karambit","Kukri","Kunai","M9 Bayonet","Mantis","Scorpion","Stiletto","Sting","Tanto","jKommando"]
+        knife_models = ["Bayonet","Bowie Knife","Butterfly","Classic Knife","Dual Daggers","Falchion Knife","Fang","Flip Knife","Gut Knife","Huntsman Knife","Karambit","Kukri","Kunai","M9 Bayonet","Mantis","Navaja Knife","Nomad Knife","Paracord Knife","Scorpion","Shadow Daggers","Skeleton Knife","Stiletto","Survival Knife","Talon Knife","Tanto","Ursus Knife","jKommando"]
         await db.execute(
             """UPDATE market_items SET item_type='knife_skin'
-               WHERE item_type='weapon_skin' AND game_model=ANY($1::text[])""",
+               WHERE item_type='weapon_skin' AND (
+                 game_model=ANY($1::text[])
+                 OR LOWER(COALESCE(game_model,'')) ~ '(knife|bayonet|karambit|dagger|kukri|stiletto|navaja|ursus|falchion|bowie|skeleton|talon|nomad|survival|paracord|jkommando|flip)'
+                 OR LOWER(COALESCE(name,'')) ~ '(^| )(flip knife|gut knife|bayonet|karambit|daggers|kukri|stiletto|navaja|ursus|falchion|bowie|skeleton|talon|nomad|survival|paracord)( |$)'
+               )""",
             knife_models
         )
         await db.execute(
@@ -2751,6 +2755,64 @@ async def case_open(request: Request):
             await db.execute("""INSERT INTO case_openings(request_id,telegram_id,case_id,paid_gold,item_id,result_json)
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
     return result
+
+@app.post("/api/cases/sell")
+async def case_sell(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    try:
+        item_id = int(body.get("item_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный предмет")
+    request_id = str(body.get("request_id", ""))[:100]
+    if not item_id or not request_id:
+        raise HTTPException(400, "Не хватает данных о продаже")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            opening = await db.fetchrow(
+                """SELECT item_id,result_json FROM case_openings
+                   WHERE request_id=$1 AND telegram_id=$2 FOR UPDATE""",
+                request_id, telegram_id
+            )
+            if not opening or int(opening["item_id"] or 0) != item_id:
+                raise HTTPException(404, "Награда этого открытия не найдена")
+            result_data = jsonb_object(opening["result_json"])
+            if result_data.get("duplicate"):
+                raise HTTPException(409, "Повторный предмет уже компенсирован")
+            item = await db.fetchrow(
+                """SELECT m.name,m.price_gold FROM market_items m
+                   JOIN player_inventory i ON i.item_id=m.id
+                   WHERE i.telegram_id=$1 AND m.id=$2 FOR UPDATE OF i,m""",
+                telegram_id, item_id
+            )
+            if not item:
+                raise HTTPException(409, "Предмет уже забран, продан или отсутствует в инвентаре")
+            locked = await db.fetchval(
+                """SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
+                   OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending'
+                     AND (offered_item_id=$1 OR requested_item_id=$1))""",
+                item_id
+            )
+            if locked:
+                raise HTTPException(409, "Предмет участвует в обмене или аукционе")
+            amount = gold_to_int(item["price_gold"])
+            if amount <= 0:
+                raise HTTPException(400, "У предмета не настроена цена")
+            player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            if not player:
+                raise HTTPException(404, "Профиль не найден")
+            balance = gold_to_int(player["gold"]) + amount
+            await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, item_id)
+            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G"+str(balance), telegram_id)
+            await db.execute(
+                """INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                   VALUES($1,'case_sell',$2,$3,$4,$5)""",
+                telegram_id, str(amount), "G"+str(balance), "Продажа предмета из кейса: "+item["name"],
+                "case:sell:"+request_id
+            )
+    return {"success": True, "amount": str(amount), "balance": str(balance)}
+
 
 @app.post("/api/upgrade")
 async def skin_upgrade(request: Request):
