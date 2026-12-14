@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Application, BlurFilter, Container, Graphics } from 'pixi.js';
-import { MotionBlurFilter } from 'pixi-filters';
+import { Application, Container, Graphics } from 'pixi.js';
 import { gsap } from 'gsap';
 
 type Theme='default'|'winter';
@@ -8,7 +7,7 @@ const PALETTES:Record<Theme,number[]> = {
   default:[0x8065ff,0x31c8b7,0xb36cff,0x5c82ff],
   winter:[0x79cfff,0xc8f4ff,0x6d9fff,0xe5fbff],
 };
-type MovingParticle={node:Container;blur:MotionBlurFilter|null;lastX:number;lastY:number;phase:number};
+type MovingParticle={node:Container;phase:number;baseX:number;baseY:number;amplitudeX:number;amplitudeY:number};
 
 function createMotif(theme:Theme,index:number,color:number,size:number){
   const g=new Graphics();
@@ -27,7 +26,6 @@ function createMotif(theme:Theme,index:number,color:number,size:number){
     g.moveTo(0,-size).lineTo(size*.72,0).lineTo(0,size).lineTo(-size*.72,0).closePath().fill({color,alpha:.68});
     g.circle(0,0,size*.22).fill({color:0xffffff,alpha:.7});
   }
-  if(index%4===0)g.filters=[new BlurFilter({strength:2.5,quality:2})];
   return g;
 }
 
@@ -35,7 +33,7 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
   const host=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!enabled)return;
-    let app:Application|undefined,disposed=false,removeResize:(()=>void)|undefined;
+    let app:Application|undefined,disposed=false,resizeObserver:ResizeObserver|undefined;
     const tweens:gsap.core.Tween[]=[];
     const particles:MovingParticle[]=[];
     const start=async()=>{
@@ -47,48 +45,56 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
       element.appendChild(instance.canvas);
       const stage=new Container();instance.stage.addChild(stage);
       const w=instance.screen.width,h=instance.screen.height,colors=PALETTES[theme];
-      const atmosphere=new Graphics().ellipse(w*.5,h*.48,w*.52,h*.5).fill({color:colors[0],alpha:.055});
-      atmosphere.filters=[new BlurFilter({strength:62,quality:3})];stage.addChild(atmosphere);
-      const beam=new Graphics().moveTo(w*.08,h*.08).lineTo(w*.55,h*.08).lineTo(w*.82,h*.9).lineTo(w*.36,h*.9).closePath().fill({color:colors[1],alpha:.025});
-      beam.filters=[new BlurFilter({strength:32,quality:2})];stage.addChild(beam);
-      const count=22;
+      const atmosphere=new Graphics().ellipse(w*.5,h*.48,w*.52,h*.5).fill({color:colors[0],alpha:.035});stage.addChild(atmosphere);
+      const count=36;
+      const columns=Math.max(3,Math.ceil(w/150));
+      const rows=Math.ceil(count/columns);
+      const placeParticle=(index:number)=>{
+        const column=index%columns,row=Math.floor(index/columns);
+        const cellW=w/columns,cellH=h/rows;
+        const jitterX=((index*37+13)%61)/100,jitterY=((index*53+29)%67)/100;
+        return {x:(column+.18+jitterX*.64)*cellW,y:(row+.16+jitterY*.68)*cellH};
+      };
       for(let i=0;i<count;i++){
         const color=colors[i%colors.length],size=4+(i%5)*2.1;
         const node=new Container();
         const motif=createMotif(theme,i,color,size);
         node.addChild(motif);
-        const halo=new Graphics().circle(0,0,size*1.8).fill({color,alpha:.1});
-        halo.filters=[new BlurFilter({strength:10,quality:2})];node.addChildAt(halo,0);
-        node.x=(i*137+31)%Math.max(1,w);node.y=(i*89+47)%Math.max(1,h);
+        const halo=new Graphics().circle(0,0,size*1.45).fill({color,alpha:.055});node.addChildAt(halo,0);
+        const position=placeParticle(i);node.x=position.x;node.y=position.y;
         node.alpha=.28+(i%5)*.11;node.scale.set(.72+(i%4)*.17);
         stage.addChild(node);
-        const blur=i%5===0?new MotionBlurFilter({velocity:{x:0,y:0},kernelSize:5,offset:0}):null;
-        if(blur)node.filters=[blur];
-        particles.push({node,blur,lastX:node.x,lastY:node.y,phase:i});
-        const duration=8+(i%7)*2.2;
-        tweens.push(gsap.to(node,{x:node.x+((i%2)?1:-1)*(26+(i%4)*16),y:node.y-35-(i%6)*14,
-          rotation:(i%2?1:-1)*(.35+(i%5)*.16),alpha:.18+(i%4)*.12,
-          duration,ease:'sine.inOut',repeat:-1,yoyo:true,delay:(i%6)*.3}));
+        particles.push({node,phase:i,baseX:node.x,baseY:node.y,amplitudeX:12+(i%4)*5,amplitudeY:16+(i%5)*5});
       }
-      const rings=new Container();rings.x=w*.78;rings.y=h*.28;stage.addChild(rings);
-      for(let i=0;i<3;i++){
-        const ring=new Graphics().circle(0,0,22+i*16).stroke({color:colors[(i+1)%colors.length],alpha:.16-i*.035,width:1});
-        rings.addChild(ring);
-        tweens.push(gsap.to(ring.scale,{x:1.35+i*.08,y:1.35+i*.08,duration:3.8+i*.8,repeat:-1,yoyo:true,ease:'sine.inOut',delay:i*.25}));
-      }
-      instance.ticker.add(()=>{
+      let elapsed=0;
+      instance.ticker.add((ticker)=>{
+        elapsed+=ticker.deltaMS/1000;
         for(const p of particles){
-          if(!p.blur)continue;
-          const dx=p.node.x-p.lastX,dy=p.node.y-p.lastY;
-          p.lastX=p.node.x;p.lastY=p.node.y;
-          p.blur.velocity={x:Math.max(-7,Math.min(7,dx*2.2)),y:Math.max(-7,Math.min(7,dy*2.2))};
+          p.node.x=p.baseX+Math.sin(elapsed*.22+p.phase*1.7)*p.amplitudeX;
+          p.node.y=p.baseY+Math.cos(elapsed*.19+p.phase*1.3)*p.amplitudeY;
+          p.node.rotation=Math.sin(elapsed*.16+p.phase)*.12;
+          p.node.alpha=.24+(.5+.5*Math.sin(elapsed*.35+p.phase*1.9))*.22;
         }
       });
+      const resize=()=>{
+        if(!app||!host.current)return;
+        app.renderer.resize(host.current.clientWidth,host.current.clientHeight);
+        const nextW=app.screen.width,nextH=app.screen.height;
+        const nextColumns=Math.max(3,Math.ceil(nextW/150)),nextRows=Math.ceil(count/nextColumns);
+        particles.forEach((p,index)=>{
+          const column=index%nextColumns,row=Math.floor(index/nextColumns);
+          const cellW=nextW/nextColumns,cellH=nextH/nextRows;
+          const jitterX=((index*37+13)%61)/100,jitterY=((index*53+29)%67)/100;
+          p.baseX=(column+.18+jitterX*.64)*cellW;
+          p.baseY=(row+.16+jitterY*.68)*cellH;
+        });
+      };
+      resizeObserver=new ResizeObserver(resize);resizeObserver.observe(element);
       const resize=()=>{if(app&&host.current)app.renderer.resize(host.current.clientWidth,host.current.clientHeight);};
-      window.addEventListener('resize',resize,{passive:true});removeResize=()=>window.removeEventListener('resize',resize);
+      window.addEventListener('resize',resize,{passive:true});
     };
     void start();
-    return ()=>{disposed=true;removeResize?.();tweens.forEach(t=>t.kill());if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
+    return ()=>{disposed=true;resizeObserver?.disconnect();window.removeEventListener('resize',resize);tweens.forEach(t=>t.kill());if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
   },[enabled,theme]);
   if(!enabled)return null;
   return <div className="motion-stage" ref={host} aria-hidden="true"/>;
