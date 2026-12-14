@@ -428,9 +428,9 @@ export default function App() {
   const stopRadio = () => {const audio=audioRef.current;if(audio){audio.pause();audio.currentTime=0;}setRadioPlaying(false);setRadioStatus('Остановлено');};
 
   const sortCaseContents=(items:Record<string,any>[])=>items
-    .map((item,index)=>({...item,__originalOrder:index}))
-    .sort((a,b)=>(Number(b.price_gold)||0)-(Number(a.price_gold)||0)||a.__originalOrder-b.__originalOrder)
-    .map(({__originalOrder,...item})=>item);
+    .map((item,index):Record<string,any>=>({...item,__originalOrder:index}))
+    .sort((a:Record<string,any>,b:Record<string,any>)=>(Number(b.price_gold)||0)-(Number(a.price_gold)||0)||a.__originalOrder-b.__originalOrder)
+    .map(({__originalOrder,...item}:Record<string,any>)=>item);
   const refreshCases=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData)return;
     setCaseError('');
