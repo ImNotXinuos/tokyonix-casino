@@ -55,6 +55,63 @@ jobs:
                   action_pages.append({"page": page_no, "error": str(exc)})
                   break
           (root / "upgrade-action-pages.json").write_text(json.dumps(action_pages, ensure_ascii=False, indent=2), encoding="utf-8")
+          # Join the exact upgrader records to TOKYONIX's local catalogue by source image URL.
+          labels = {1:"Common", 2:"Uncommon", 3:"Rare", 4:"Epic", 5:"Legendary", 6:"Arcane", 7:"Nameless"}
+          colors = {1:"#8a8c99", 2:"#2fa8dc", 3:"#6f86ff", 4:"#9466f0", 5:"#d86cf0", 6:"#ef3f6b", 7:"#f0b21c"}
+          backgrounds = {
+              1:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(177,181,206,.2) 49.12%, rgba(202,208,246,.2) 97.22%)",
+              2:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(42,147,192,.2) 50.52%, rgba(0,179,255,.2))",
+              3:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(86,107,215,.2) 49.12%, rgba(52,85,255,.2) 97.22%)",
+              4:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(105,64,186,.2) 45.94%, rgba(135,75,255,.2))",
+              5:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(192,57,219,.2) 52.37%, rgba(213,0,255,.2))",
+              6:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(212,50,93,.2) 53.65%, rgba(255,0,66,.2))",
+              7:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(191,147,31,.2) 54.17%, rgba(255,185,0,.2))"
+          }
+          def norm_name(value):
+              import unicodedata
+              return " ".join(unicodedata.normalize("NFKC", str(value)).casefold().replace("’", "'").split())
+          upgrade_items = []
+          for action_file in sorted(root.glob("upgrade-action-*.txt")):
+              for line in action_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                  if line.startswith("1:"):
+                      try:
+                          payload = json.loads(line[2:])
+                          if payload.get("ok"):
+                              upgrade_items.extend(payload.get("data", {}).get("items", []))
+                      except Exception:
+                          pass
+          by_image = {}
+          by_name = {}
+          for item in upgrade_items:
+              image_path = urlparse(urljoin("https://assets.knifedrop.win", item.get("image", ""))).path
+              by_image[image_path] = item
+              by_name.setdefault(norm_name(item.get("name", "")), []).append(item)
+          catalog = json.loads(Path("frontend-next/public/skins/catalog.json").read_text(encoding="utf-8"))
+          matched = []
+          unmatched = []
+          for record in catalog.get("items", []):
+              source_path = urlparse(record.get("source_image_url", "")).path
+              source_item = by_image.get(source_path)
+              if source_item is None:
+                  candidates = by_name.get(norm_name(record.get("name", "")), [])
+                  source_item = candidates[0] if len(candidates) == 1 else None
+              if source_item is None:
+                  unmatched.append(record.get("external_key", record.get("name", "")))
+                  continue
+              rarity_id = int(source_item.get("rarity", 0))
+              if rarity_id not in labels:
+                  unmatched.append(record.get("external_key", record.get("name", "")))
+                  continue
+              record["rarity_id"] = rarity_id
+              record["rarity"] = labels[rarity_id]
+              record["rarity_color"] = colors[rarity_id]
+              record["rarity_background"] = backgrounds[rarity_id]
+              record["source_price_gold"] = int(source_item.get("price", 0))
+              matched.append(record["external_key"])
+          (root / "catalog-enriched.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          summary = {"catalog_items": len(catalog.get("items", [])), "matched": len(matched), "unmatched": unmatched, "upgrader_records": len(upgrade_items), "unique_upgrader_images": len(by_image)}
+          (root / "metadata-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print("Metadata join:", json.dumps({k:v for k,v in summary.items() if k != "unmatched"}))
           class Assets(HTMLParser):
               def __init__(self):
                   super().__init__()
