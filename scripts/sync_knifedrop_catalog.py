@@ -72,14 +72,15 @@ def fetch(url: str, timeout: int = 25) -> bytes:
 def parse_item_label(alt: str) -> tuple[str, str, str] | None:
     """Return (display name, model, skin name); ignore decorative images."""
     value = re.sub(r"\s+", " ", html.unescape(alt)).strip()
-    match = re.match(r'^(.+?)\s+["“](.+?)["”](?:\s+(?:StatTrack|ST))?$', value, re.I)
+    # Keep trailing item qualifiers, e.g. Sticker "FORZE" Major 2024 Shine.
+    match = re.match(r'^(.+?)\s+["“](.+?)["”](?:\s+(.+))?$', value, re.I)
     if not match:
         return None
-    model, skin = match.group(1).strip(), match.group(2).strip()
+    model = match.group(1).strip()
+    skin = " ".join(part for part in (match.group(2).strip(), (match.group(3) or "").strip()) if part)
     if not model or not skin:
         return None
     return value, model, skin
-
 
 def classify(model: str) -> str:
     key = re.sub(r"\s+", " ", model.casefold()).strip()
@@ -158,40 +159,18 @@ def main() -> int:
     if args.max_pages < 1 or args.delay < 0.2:
         parser.error("--max-pages must be positive and --delay must be at least 0.2 seconds")
 
-    print("Reading KnifeDrop public case index…")
-    case_links, upgrade_items = parse_page(urljoin(BASE, "upgrade"), args.delay)
-    home_links, home_items = parse_page(BASE, args.delay)
-    case_links |= home_links
-    pages = sorted(case_links)
-    if not pages:
-        raise RuntimeError("No public /cases/ pages were discovered; refusing to publish an empty catalogue.")
-    if len(pages) > args.max_pages:
-        print(f"Found {len(pages)} case pages; processing first {args.max_pages}.")
-        pages = pages[:args.max_pages]
-
+    # The upgrader is the canonical all-items catalogue. Do not crawl individual
+    # case pages: they contain overlapping subsets and can skew coverage/counts.
+    upgrade_url = urljoin(BASE, "upgrade")
+    print(f"Reading the complete item list from {upgrade_url}…")
+    _, upgrade_items = parse_page(upgrade_url, args.delay)
     by_url: dict[str, dict[str, object]] = {}
-    seen_pages = 2
-    for index, page_url in enumerate(pages, 1):
-        try:
-            discovered, items = parse_page(page_url, args.delay)
-            seen_pages += 1
-        except Exception as exc:
-            print(f"WARNING: skipped {page_url}: {exc}", file=sys.stderr)
-            continue
-        for item in items:
-            key = item["source_image_url"]
-            entry = by_url.setdefault(key, {**item, "source_pages": []})
-            source_pages = entry["source_pages"]
-            if page_url not in source_pages:
-                source_pages.append(page_url)
-        if index % 20 == 0:
-            print(f"Processed {index}/{len(pages)} case pages; unique images: {len(by_url)}")
-
-    for item in upgrade_items + home_items:
+    seen_pages = 1
+    for item in upgrade_items:
         key = item["source_image_url"]
         entry = by_url.setdefault(key, {**item, "source_pages": []})
-        if item["source_page"] not in entry["source_pages"]:
-            entry["source_pages"].append(item["source_page"])
+        if upgrade_url not in entry["source_pages"]:
+            entry["source_pages"].append(upgrade_url)
 
     if not by_url:
         raise RuntimeError("No item images were parsed. The source page layout may have changed; nothing was written.")
