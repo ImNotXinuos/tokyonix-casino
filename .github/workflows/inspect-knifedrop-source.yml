@@ -8,7 +8,7 @@ on:
       - .github/workflows/inspect-knifedrop-source.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   capture:
@@ -156,6 +156,117 @@ jobs:
           (root / "case-pages.json").write_text(json.dumps(page_manifest, ensure_ascii=False, indent=2), encoding="utf-8")
           print("Captured", len(manifest), "assets and", len(pages), "case pages")
           PY
+      - name: Build and publish complete local skin metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, re, statistics, hashlib, subprocess, os
+          from pathlib import Path
+          from urllib.parse import urlsplit, urljoin
+          from bs4 import BeautifulSoup
+          root = Path("knifedrop-source")
+          labels = {1:"Common",2:"Uncommon",3:"Rare",4:"Epic",5:"Legendary",6:"Arcane",7:"Nameless"}
+          colors = {1:"#8a8c99",2:"#2fa8dc",3:"#6f86ff",4:"#9466f0",5:"#d86cf0",6:"#ef3f6b",7:"#f0b21c"}
+          backgrounds = {
+              1:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(177,181,206,.2) 49.12%, rgba(202,208,246,.2) 97.22%)",
+              2:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(42,147,192,.2) 50.52%, rgba(0,179,255,.2))",
+              3:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(86,107,215,.2) 49.12%, rgba(52,85,255,.2) 97.22%)",
+              4:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(105,64,186,.2) 45.94%, rgba(135,75,255,.2))",
+              5:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(192,57,219,.2) 52.37%, rgba(213,0,255,.2))",
+              6:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(212,50,93,.2) 53.65%, rgba(255,0,66,.2))",
+              7:"linear-gradient(180deg, rgba(77,80,92,.2), rgba(191,147,31,.2) 54.17%, rgba(255,185,0,.2))"
+          }
+          color_to_id = {v:k for k,v in colors.items()}
+          def norm(v):
+              import unicodedata
+              return " ".join(unicodedata.normalize("NFKC",str(v)).casefold().replace("’","'").split())
+          upgrade=[]
+          for file in sorted(root.glob("upgrade-action-*.txt")):
+              for line in file.read_text(encoding="utf-8",errors="replace").splitlines():
+                  if line.startswith("1:"):
+                      try:
+                          data=json.loads(line[2:])
+                          if data.get("ok"): upgrade.extend(data.get("data",{}).get("items",[]))
+                      except Exception: pass
+          by_image={}
+          by_name={}
+          for item in upgrade:
+              path=urlsplit(urljoin("https://assets.knifedrop.win",item.get("image",""))).path
+              by_image[path]=item
+              by_name.setdefault(norm(item.get("name","")),[]).append(item)
+          case_data={}
+          pages=json.loads((root/"case-pages.json").read_text(encoding="utf-8"))
+          for entry in pages:
+              if not entry.get("file"): continue
+              page=entry["url"]
+              soup=BeautifulSoup((root/entry["file"]).read_text(encoding="utf-8",errors="replace"),"html.parser")
+              for img in soup.select("img[alt][src]"):
+                  path=urlsplit(urljoin(page,img.get("src",""))).path
+                  if "/assets/items/" not in path: continue
+                  card=img.find_parent("div",style=lambda v: bool(v and "background-image:linear-gradient" in v))
+                  if card is None: continue
+                  bar=card.select_one("span[style*=background-color]")
+                  m=re.search(r"background-color:\\s*(#[0-9a-fA-F]{6})",bar.get("style","") if bar else "")
+                  color=m.group(1).lower() if m else None
+                  text=list(card.stripped_strings)
+                  last=text[-1].strip() if text else ""
+                  price=int(re.sub(r"\\D","",last)) if re.fullmatch(r"[0-9\\u00a0 ]+",last) else 0
+                  case_data.setdefault(path,[]).append({"color":color,"price":price,"page":page})
+          catalog=json.loads(Path("frontend-next/public/skins/catalog.json").read_text(encoding="utf-8"))
+          exact=0; fallback=0; missing=[]; rarity_counts={x:0 for x in labels.values()}; methods={}
+          mismatches=[]
+          for record in catalog.get("items",[]):
+              path=urlsplit(record.get("source_image_url","")).path
+              api=by_image.get(path)
+              if api is None:
+                  cand=by_name.get(norm(record.get("name","")),[])
+                  api=cand[0] if len(cand)==1 else None
+              cases=case_data.get(path,[])
+              rarity_id=int(api.get("rarity",0)) if api else 0
+              if rarity_id not in labels:
+                  found=[color_to_id[x["color"]] for x in cases if x.get("color") in color_to_id]
+                  if not found:
+                      missing.append({"name":record.get("name"),"reason":"rarity missing"})
+                      continue
+                  rarity_id=max(set(found),key=found.count)
+              if api and cases:
+                  case_ids=[color_to_id[x["color"]] for x in cases if x.get("color") in color_to_id]
+                  if case_ids and rarity_id not in case_ids: mismatches.append(record.get("name"))
+              if api and int(api.get("price",0))>0:
+                  price=int(api["price"]); method="upgrade_exact"; exact+=1
+              else:
+                  prices=sorted(x["price"] for x in cases if int(x.get("price",0))>0)
+                  if not prices:
+                      missing.append({"name":record.get("name"),"reason":"price missing"})
+                      continue
+                  price=int(statistics.median(prices)); method="case_page_median"; fallback+=1
+              record["rarity_id"]=rarity_id
+              record["rarity"]=labels[rarity_id]
+              record["rarity_color"]=colors[rarity_id]
+              record["rarity_background"]=backgrounds[rarity_id]
+              record["source_price_gold"]=price
+              record["source_price_method"]=method
+              rarity_counts[labels[rarity_id]]+=1
+              methods[method]=methods.get(method,0)+1
+          if missing:
+              (root/"metadata-missing.json").write_text(json.dumps(missing,ensure_ascii=False,indent=2),encoding="utf-8")
+              raise SystemExit("Refusing partial import; missing metadata for %d catalogue items" % len(missing))
+          out=root/"catalog-enriched.json"
+          out.write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          summary={"catalog_items":len(catalog["items"]),"exact_upgrader_prices":exact,"case_price_fallbacks":fallback,"rarities":rarity_counts,"price_methods":methods,"rarity_conflicts":len(mismatches),"unmatched":0,"min_price":min(int(x["source_price_gold"]) for x in catalog["items"]),"max_price":max(int(x["source_price_gold"]) for x in catalog["items"])}
+          (root/"metadata-summary-final.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("COMPLETE METADATA:",json.dumps(summary,ensure_ascii=False))
+          Path("frontend-next/public/skins/catalog.json").write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          PY
+          BRANCH="generated-knifedrop-skin-metadata-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add frontend-next/public/skins/catalog.json
+          git commit -m "Import exact KnifeDrop skin rarity and prices"
+          git push origin "$BRANCH"
       - name: Upload source bundle
         uses: actions/upload-artifact@v4
         with:
