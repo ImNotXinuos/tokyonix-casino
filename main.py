@@ -524,13 +524,20 @@ async def init_db():
     # Seed original 3D knives into each active case. Keep exactly twelve regular drops.
     async with pool.acquire() as db:
         await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE case_id=ANY($1::text[]) AND item_type='knife_skin'", list(STANDKNIFE_CASES))
-        for target_case, source_case in (("starter","premium"),("premium","elite"),("elite","starter")):
-            await db.execute("""INSERT INTO market_items
-                (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                SELECT m.name,'Case filler: '||m.description,'0',0,m.rarity,TRUE,m.item_type,'',$1,m.game_model,m.skin_name,m.drop_weight,m.image_url,FALSE,FALSE
-                FROM market_items m WHERE m.enabled=TRUE AND m.case_id=$2 AND m.item_type<>'knife_skin' AND m.image_url<>'' AND m.description NOT LIKE 'Case filler:%'
-                  AND NOT EXISTS(SELECT 1 FROM market_items x WHERE x.case_id=$1 AND x.game_model=m.game_model AND x.skin_name=m.skin_name)
-                ORDER BY m.id ASC LIMIT 2""", target_case, source_case)
+        filler_sets = (
+            ("starter","premium",(("F/S","Enforcer"),("AKR12","Transistor"))),
+            ("premium","elite",(("M40","Daybreak"),("SM1014","Triton"))),
+            ("elite","starter",(("G22","White Carbon"),("TEC-9","Reactor"))),
+        )
+        for target_case, source_case, fillers in filler_sets:
+            for game_model, skin_name in fillers:
+                await db.execute("""INSERT INTO market_items
+                    (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
+                    SELECT m.name,'Case filler: '||m.description,'0',0,m.rarity,TRUE,m.item_type,'',$1,m.game_model,m.skin_name,m.drop_weight,m.image_url,FALSE,FALSE
+                    FROM market_items m WHERE m.enabled=TRUE AND m.case_id=$2 AND m.game_model=$3 AND m.skin_name=$4
+                      AND m.item_type<>'knife_skin' AND m.image_url<>''
+                      AND NOT EXISTS(SELECT 1 FROM market_items x WHERE x.case_id=$1 AND x.game_model=m.game_model AND x.skin_name=m.skin_name)
+                    LIMIT 1""",target_case,source_case,game_model,skin_name)
             for knife in STANDKNIFE_CASE_ITEMS:
                 await db.execute("""UPDATE market_items SET name=$4,description='Original StandKnife 3D model and material',
                     price_gold='0',price_stars=0,rarity=$5,enabled=TRUE,item_type='knife_skin',effect_value='',
