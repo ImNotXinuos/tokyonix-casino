@@ -347,10 +347,6 @@ async def init_db():
         await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1)
             WHERE telegram_id::text=$1""",OWNER_TELEGRAM_ID)
         await db.execute("UPDATE market_items SET enabled=FALSE WHERE item_type IN ('avatar','decoration')")
-        # Retire the previous cosmetic catalog (55 legacy entries): keep only the unified
-        # prefix system and Standoff 2 case drops. Existing ownership/history rows stay intact.
-        await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
-            WHERE item_type NOT IN ('prefix','weapon_skin','knife_skin','charm','sticker')""")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
             FROM (VALUES
@@ -402,6 +398,10 @@ async def init_db():
         # Retire old cosmetic catalogue entries without touching player ownership or transaction records.
         await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
             WHERE name IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Рамка · Императорская')""")
+        # Retire the previous cosmetic catalog (55 legacy entries): keep only the unified
+        # prefix system and Standoff 2 case drops. Existing ownership/history rows stay intact.
+        await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+            WHERE item_type NOT IN ('prefix','weapon_skin','knife_skin','charm','sticker')""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
