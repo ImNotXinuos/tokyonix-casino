@@ -419,12 +419,7 @@ export default function App() {
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
       const received=data.cases||[];
-      const artworkFallback=[
-        {id:'pharaoh',name:'Pharaoh',image_url:'/static/next-engine/cases/pharaoh.webp'},
-        {id:'cosmic',name:'Cosmic',image_url:'/static/next-engine/cases/cosmic.webp'},
-        {id:'carbon',name:'Carbon',image_url:'/static/next-engine/cases/carbon.webp'}
-      ];
-      const cases=received.length?received:artworkFallback.map(item=>({...item,enabled:false,ready:false,price_gold:'0',items_count:0,contents:[]}));
+      const cases=received.filter((item:any)=>!String(item.id||'').startsWith('kd_'));
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
@@ -1147,7 +1142,7 @@ export default function App() {
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
-            {caseRolling&&caseResult&&<div className="case-opening-stage">
+            {(caseRolling||caseReveal)&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
@@ -1155,7 +1150,7 @@ export default function App() {
                   <b>{item.name}</b><small>{item.rarity}</small>
                 </div>)}
               </div><i className="case-reel-pointer"></i></div>
-              <div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>
+              {caseRolling&&<div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>}
             </div>}
             {caseError&&<p className="case-error">{caseError}</p>}
             {caseResult&&caseReveal&&<div className="case-win">
