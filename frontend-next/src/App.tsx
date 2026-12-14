@@ -51,19 +51,6 @@ const RADIO_GENRES = [
   {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','Radio Record Phonk','PHONK RADIO','Phonk Nation Radio','Phonkio Radio','1.FM Full Throttle Phonk','Laut FM Phonk','S1lhoutte Phonk FM','DOPEPHONK'],match:['phonk','drift phonk','house phonk','aggressive phonk'],related:[],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
-function NavIcon({name}:{name:string}) {
-  const paths:Record<string,string> = {
-    'Кейсы':'M4 5h16v15H4zM4 9h16M8 5v4m8-4v4M8 13h3m2 0h3',
-    'Рынок':'M3 8h18l-2 12H5L3 8Zm3 0 2-5h8l2 5M9 12v4m6-4v4',
-    'Игроки':'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 7m2 4a4 4 0 0 1 3 4v1',
-    'Чат':'M4 5h16v12H9l-5 4V5Zm4 4h8m-8 4h5',
-    'Профиль':'M20 21v-2a7 7 0 0 0-14 0v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-    'Настройки':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64',
-    'Обновления':'M20 11a8 8 0 1 0 2 5m-2-5V5m0 6h-6m-2-5v6l4 2'
-  };
-  return <svg className="nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]||paths['Кейсы']}/></svg>;
-}
-
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Кейсы');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
