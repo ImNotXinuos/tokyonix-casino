@@ -33,9 +33,9 @@ const formatDate = (value: string) => {
 };
 
 const RADIO_GENRES = [
-  {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],match:[],related:[]},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],match:[],related:[]},
-  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house'],exclude:['cliamp','ncs phonk']}
+  {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],exclude:[],match:[],related:[]},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house'],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
