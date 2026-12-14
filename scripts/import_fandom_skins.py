@@ -152,8 +152,8 @@ def parse_collection_items(page_title, case_id):
     return found
 
 def expand_collection_catalog(source):
-    # Fandom collections are source catalogs only. Case assignment is based on
-    # rarity/value tier and is deliberately independent of the source collection.
+    # Fandom collections are shared source catalogs only. Every case receives
+    # the same proportional mix of all available rarity tiers.
     items = list(source.get("items", []))
     seen = {(normalize(x["game_model"]), normalize(x["skin_name"])) for x in items}
     for group in source.get("collection_sources", []):
@@ -173,14 +173,23 @@ def expand_collection_catalog(source):
             except Exception as exc:
                 print(f"[COLLECTION SOURCE] SKIP {page_title}: {exc}", file=sys.stderr, flush=True)
 
-    # Interleave source collections within each rarity. No case is a disguised
-    # single-collection case: each case is a rarity/value tier spanning sources.
+    # Normalize English and Russian source labels into canonical rarity tiers.
     rarity_order = ["Rare", "Epic", "Legendary", "Arcane", "Nameless"]
+    rarity_aliases = {
+        "rare":"Rare", "редкий":"Rare", "редкая":"Rare", "редкое":"Rare",
+        "epic":"Epic", "эпический":"Epic", "эпическая":"Epic", "эпическое":"Epic",
+        "legendary":"Legendary", "легендарный":"Legendary", "легендарная":"Legendary", "легендарное":"Legendary",
+        "arcane":"Arcane", "тайный":"Arcane", "тайная":"Arcane", "тайное":"Arcane",
+        "nameless":"Nameless", "mythical":"Nameless", "mythic":"Nameless",
+        "мифический":"Nameless", "мифическая":"Nameless", "мифическое":"Nameless",
+        "безымянный":"Nameless", "безымянная":"Nameless", "безымянное":"Nameless",
+    }
     grouped = {}
     for item in items:
-        rarity = str(item.get("rarity", "Rare")).title()
+        rarity = rarity_aliases.get(normalize(item.get("rarity", "Rare")))
         if rarity not in rarity_order:
             continue
+        item["rarity"] = rarity
         collection = str(item.get("collection") or item.get("wiki_page") or "Unknown")
         grouped.setdefault(rarity, {}).setdefault(collection, []).append(item)
 
@@ -197,13 +206,12 @@ def expand_collection_catalog(source):
                 if queue:
                     next_queues.append(queue)
             queues = next_queues
+        # Rotate the starting case by rarity so collection order cannot favor
+        # one case. Within each tier, case counts differ by at most one.
+        case_ids = list(source["cases"])
+        rarity_offset = rarity_order.index(rarity) % len(case_ids)
         for index, item in enumerate(sequence):
-            if rarity in {"Rare", "Epic"}:
-                case_id = "starter" if index % 3 != 2 else "premium"
-            elif rarity == "Legendary":
-                case_id = "premium" if index % 3 != 2 else "elite"
-            else:
-                case_id = "elite"
+            case_id = case_ids[(index + rarity_offset) % len(case_ids)]
             item["case_id"] = case_id
             slug = normalize(item["game_model"] + " " + item["skin_name"]).replace(" ", "-")
             item["id"] = f"{case_id}-{slug}"[:110].strip("-")
@@ -214,6 +222,15 @@ def expand_collection_catalog(source):
         _COLLECTION_CATALOG.setdefault(item["wiki_page"].replace("_", " "), []).append(item)
 
     counts = {case_id: sum(1 for item in assigned if item["case_id"] == case_id) for case_id in source["cases"]}
+    rarity_counts = {
+        case_id: {rarity: sum(1 for item in assigned if item["case_id"] == case_id and item["rarity"] == rarity)
+                  for rarity in rarity_order}
+        for case_id in source["cases"]
+    }
+    for rarity in rarity_order:
+        tier_counts = [rarity_counts[case_id][rarity] for case_id in source["cases"]]
+        if sum(tier_counts) >= len(source["cases"]) and max(tier_counts) - min(tier_counts) > 1:
+            raise SystemExit(f"Unbalanced {rarity} distribution across cases: {tier_counts}")
     minimums = source.get("minimum_case_items", {})
     for case_id in source["cases"]:
         minimum = int(minimums.get(case_id, 25))
@@ -223,8 +240,10 @@ def expand_collection_catalog(source):
         raise SystemExit(f"Only {len(assigned)} verified catalog entries found; refusing to publish a small catalog.")
 
     source["items"] = assigned
-    print("[MIXED CASE COUNTS] " + ", ".join(f"{key}={counts[key]}" for key in source["cases"]), flush=True)
-    print("[SOURCE COLLECTIONS] " + str(len(source.get("collection_sources", [{}])[0].get("pages", []))), flush=True)
+    print("[BALANCED CASE COUNTS] " + ", ".join(f"{key}={counts[key]}" for key in source["cases"]), flush=True)
+    for case_id in source["cases"]:
+        print("[RARITY DISTRIBUTION] " + case_id + ": " + ", ".join(f"{rarity}={rarity_counts[case_id][rarity]}" for rarity in rarity_order), flush=True)
+    print("[SOURCE COLLECTIONS] " + str(sum(len(group.get("pages", [])) for group in source.get("collection_sources", []))), flush=True)
     return source
 
 def find_file(item):
