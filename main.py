@@ -2533,7 +2533,14 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             priced_cases[case_id] = price
     if not priced_cases:
         return
-    signature = json.dumps(sorted(priced_cases.items()), separators=(",", ":"))
+    signature_payload = [
+        (case_id, price, [
+            int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
+            for rarity in CASE_RARITIES
+        ])
+        for case_id, price in priced_cases.items()
+    ]
+    signature = json.dumps(signature_payload, separators=(",", ":"))
     signature_row = await db.fetchrow(
         "SELECT value FROM runtime_settings WHERE key='case_item_price_assignment_signature_v1'"
     )
@@ -2580,20 +2587,30 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         if total_weight <= 0:
             weights = dict(CASE_DEFINITIONS["starter"]["odds"])
             total_weight = sum(weights.values())
+        # The five knife entries are selected separately by knife_weight.
+        # Only the remaining 30 entries follow the case's five rarity odds.
         rarity_counts = {rarity:1 for rarity in CASE_RARITIES}
-        remaining = 35-len(CASE_RARITIES)
+        remaining = 30-len(CASE_RARITIES)
         exact = {rarity:remaining*weights[rarity]/total_weight for rarity in CASE_RARITIES}
         for rarity in CASE_RARITIES:
             rarity_counts[rarity] += int(math.floor(exact[rarity]))
-        left = 35-sum(rarity_counts.values())
+        left = 30-sum(rarity_counts.values())
         for rarity in sorted(CASE_RARITIES,key=lambda v:exact[v]-math.floor(exact[v]),reverse=True)[:left]:
             rarity_counts[rarity] += 1
-        type_slots = [kind for kind,count in type_counts.items() for _ in range(count)]
-        rarity_slots = [rarity for rarity,count in rarity_counts.items() for _ in range(count)]
+        non_knife_types = [
+            kind for kind,count in type_counts.items() if kind != "knife_skin"
+            for _ in range(count)
+        ]
+        non_knife_rarities = [
+            rarity for rarity,count in rarity_counts.items() for _ in range(count)
+        ]
         rng = random.Random(f"{case_id}:{case_price}:{signature}")
-        rng.shuffle(type_slots)
-        rng.shuffle(rarity_slots)
-        slots = list(zip(type_slots,rarity_slots))
+        rng.shuffle(non_knife_types)
+        rng.shuffle(non_knife_rarities)
+        slots = list(zip(non_knife_types,non_knife_rarities))
+        knife_rarities = list(CASE_RARITIES)
+        rng.shuffle(knife_rarities)
+        slots.extend(("knife_skin",rarity) for rarity in knife_rarities)
         cheap_indices = set([
             i for i,(_,rarity) in enumerate(slots) if rarity in ("Rare","Epic")
         ][:2])
