@@ -34,6 +34,16 @@ KNIFE_MODELS = {
     "bayonet", "mantis", "j-kommando", "jkommando",
 }
 IMAGE_EXTENSIONS = {".webp", ".png", ".jpg", ".jpeg", ".avif"}
+UPGRADE_ACTION_ID = "40fcd4e5f8ce4cd75ac4424195a84bb35020b8cea4"
+RARITY_METADATA = {
+    1: ("Common", "#8a8c99", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(177,181,206,.2) 49.12%, rgba(202,208,246,.2) 97.22%)"),
+    2: ("Uncommon", "#2fa8dc", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(42,147,192,.2) 50.52%, rgba(0,179,255,.2))"),
+    3: ("Rare", "#6f86ff", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(86,107,215,.2) 49.12%, rgba(52,85,255,.2) 97.22%)"),
+    4: ("Epic", "#9466f0", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(105,64,186,.2) 45.94%, rgba(135,75,255,.2))"),
+    5: ("Legendary", "#d86cf0", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(192,57,219,.2) 52.37%, rgba(213,0,255,.2))"),
+    6: ("Arcane", "#ef3f6b", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(212,50,93,.2) 53.65%, rgba(255,0,66,.2))"),
+    7: ("Nameless", "#f0b21c", "linear-gradient(180deg, rgba(77,80,92,.2), rgba(191,147,31,.2) 54.17%, rgba(255,185,0,.2))"),
+}
 
 
 class PageParser(HTMLParser):
@@ -142,6 +152,57 @@ def parse_page(url: str, delay: float) -> tuple[set[str], list[dict[str, str]]]:
     return links, images
 
 
+def fetch_upgrader_metadata() -> tuple[dict[str, dict[str, object]], dict[str, list[dict[str, object]]]]:
+    """Read the same paginated public catalogue used by KnifeDrop's upgrader UI."""
+    by_image: dict[str, dict[str, object]] = {}
+    by_name: dict[str, list[dict[str, object]]] = defaultdict(list)
+    total = 0
+    for page in range(100):
+        body = json.dumps([{"q": "", "sort": "expensive", "min": None, "max": None, "page": page}]).encode("utf-8")
+        request = Request("https://knifedrop.win/upgrade", data=body, headers={
+            "User-Agent": USER_AGENT,
+            "Origin": "https://knifedrop.win",
+            "Referer": "https://knifedrop.win/upgrade",
+            "Next-Action": UPGRADE_ACTION_ID,
+            "Accept": "text/x-component",
+            "Content-Type": "text/plain;charset=UTF-8",
+        })
+        try:
+            with urlopen(request, timeout=30) as response:
+                response_text = response.read().decode("utf-8", errors="replace")
+        except (HTTPError, URLError, TimeoutError) as exc:
+            raise RuntimeError(f"KnifeDrop upgrader metadata request failed on page {page}: {exc}") from exc
+        payload_line = next((line[2:] for line in response_text.splitlines() if line.startswith("1:")), "")
+        if not payload_line:
+            raise RuntimeError(f"KnifeDrop upgrader returned no data on page {page}")
+        try:
+            payload = json.loads(payload_line)
+        except ValueError as exc:
+            raise RuntimeError(f"KnifeDrop upgrader returned invalid data on page {page}") from exc
+        if not payload.get("ok"):
+            raise RuntimeError(f"KnifeDrop upgrader rejected metadata page {page}")
+        data = payload.get("data") or {}
+        page_items = data.get("items") or []
+        if not isinstance(page_items, list):
+            raise RuntimeError(f"KnifeDrop upgrader returned an invalid item list on page {page}")
+        for item in page_items:
+            if not isinstance(item, dict):
+                continue
+            image_path = urlsplit(urljoin("https://assets.knifedrop.win", str(item.get("image", "")))).path
+            if image_path:
+                by_image[image_path] = item
+            name_key = re.sub(r"\\s+", " ", str(item.get("name", "")).casefold()).strip()
+            if name_key:
+                by_name[name_key].append(item)
+            total += 1
+        if not data.get("hasMore", False):
+            break
+        time.sleep(0.15)
+    if total == 0:
+        raise RuntimeError("KnifeDrop returned an empty upgrader catalogue")
+    return by_image, by_name
+
+
 def valid_image(data: bytes) -> bool:
     return (
         data.startswith(b"RIFF") and data[8:12] == b"WEBP"
@@ -210,6 +271,48 @@ def main() -> int:
     if not by_key:
         raise RuntimeError("No items were found. Existing catalogue was left untouched.")
 
+    print("Refreshing exact per-item prices and seven rarity tiers from the KnifeDrop upgrader…")
+    upgrader_by_image, upgrader_by_name = fetch_upgrader_metadata()
+    missing_metadata: list[str] = []
+    for item in by_key.values():
+        source_url = str(item.get("source_image_url", ""))
+        source_path = urlsplit(source_url).path
+        source_item = upgrader_by_image.get(source_path)
+        if source_item is None:
+            name_key = re.sub(r"\\s+", " ", str(item.get("name", "")).casefold()).strip()
+            candidates = upgrader_by_name.get(name_key, [])
+            source_item = candidates[0] if len(candidates) == 1 else None
+        if source_item is not None:
+            rarity_id = int(source_item.get("rarity", 0) or 0)
+            if rarity_id not in RARITY_METADATA:
+                missing_metadata.append(str(item.get("name", source_path)))
+                continue
+            rarity, color, background = RARITY_METADATA[rarity_id]
+            price = int(source_item.get("price", 0) or 0)
+            if price <= 0:
+                missing_metadata.append(str(item.get("name", source_path)))
+                continue
+            item.update({
+                "rarity_id": rarity_id,
+                "rarity": rarity,
+                "rarity_color": color,
+                "rarity_background": background,
+                "source_price_gold": price,
+                "source_price_method": "upgrade_exact",
+            })
+        if (
+            int(item.get("rarity_id", 0) or 0) not in RARITY_METADATA
+            or not str(item.get("rarity_color", "")).startswith("#")
+            or not str(item.get("rarity_background", "")).startswith("linear-gradient(")
+            or int(item.get("source_price_gold", 0) or 0) <= 0
+        ):
+            missing_metadata.append(str(item.get("name", source_path)))
+    if missing_metadata:
+        raise RuntimeError(
+            f"{len(missing_metadata)} catalogue items lack verified rarity/price metadata; "
+            "existing manifest was left untouched"
+        )
+
     PUBLIC.mkdir(parents=True, exist_ok=True)
     records: list[dict[str, object]] = []
     failures: list[str] = []
@@ -241,6 +344,12 @@ def main() -> int:
             "image_url": relative,
             "source_image_url": source_url,
             "source_pages": sorted(set(item.get("source_pages", []))),
+            "rarity_id": int(item["rarity_id"]),
+            "rarity": str(item["rarity"]),
+            "rarity_color": str(item["rarity_color"]),
+            "rarity_background": str(item["rarity_background"]),
+            "source_price_gold": int(item["source_price_gold"]),
+            "source_price_method": str(item.get("source_price_method", "case_page_median")),
             "enabled": False,
             "case_id": "",
         })
