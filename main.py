@@ -705,6 +705,49 @@ async def init_db():
           AND item_type='knife_skin' AND image_url='' AND external_key=''""")
     async with pool.acquire() as db:
         await sync_case_skin_catalog(db)
+
+        # One-time recovery for prices overwritten by the old case-price rebasing.
+        # source_price_gold was preserved by that migration.
+        await db.execute(
+            "ALTER TABLE market_items ADD COLUMN IF NOT EXISTS case_price_basis_gold TEXT NOT NULL DEFAULT '0'"
+        )
+        recovery_marker = await db.fetchval(
+            "SELECT value FROM runtime_settings WHERE key='case_price_rebase_recovery_source_v1'"
+        )
+        if recovery_marker != "done":
+            async with db.transaction():
+                restored = await db.execute(
+                    """UPDATE market_items
+                       SET price_gold=source_price_gold,
+                           base_price_gold=source_price_gold,
+                           price_min_gold=GREATEST(1,FLOOR(
+                               regexp_replace(source_price_gold,'[^0-9]','','g')::numeric*0.50
+                           ))::text,
+                           price_max_gold=GREATEST(1,CEIL(
+                               regexp_replace(source_price_gold,'[^0-9]','','g')::numeric*2.50
+                           ))::text,
+                           case_price_basis_gold='0',
+                           next_price_change_at=NOW()+(6+random()*6)*INTERVAL '1 hour',
+                           price_updated_at=NOW(),
+                           updated_at=NOW()
+                       WHERE case_price_basis_gold<>'0'
+                         AND regexp_replace(source_price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*$'"""
+                )
+                unrecoverable = await db.fetchval(
+                    """SELECT COUNT(*) FROM market_items
+                       WHERE case_price_basis_gold<>'0'
+                         AND regexp_replace(source_price_gold,'[^0-9]','','g') !~ '^[1-9][0-9]*$'"""
+                )
+                await db.execute(
+                    """INSERT INTO runtime_settings(key,value)
+                       VALUES('case_price_rebase_recovery_source_v1','done')
+                       ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()"""
+                )
+            log.warning(
+                "Recovered case-rebased skin prices from preserved source_price_gold: %s; rows without a valid source price: %s",
+                restored, unrecoverable
+            )
+
         await sync_case_item_assignments_by_price(db, await load_case_definitions(db), force=True)
     log.info("Connected to persistent Neon PostgreSQL database")
 
