@@ -157,6 +157,9 @@ export default function App() {
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
   const [inventoryOpen,setInventoryOpen]=useState(false);
+  const [prefixSelection,setPrefixSelection]=useState<string[]|null>(null);
+  const [prefixBusy,setPrefixBusy]=useState(false);
+  const [prefixMessage,setPrefixMessage]=useState('');
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
   const [marketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
