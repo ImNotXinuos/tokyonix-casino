@@ -258,6 +258,10 @@ async def init_db():
             telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_id,item_id))""")
         await db.execute("CREATE INDEX IF NOT EXISTS player_inventory_user_idx ON player_inventory(telegram_id)")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_equipped_case_items (
+            telegram_id BIGINT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
+            item_type TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY(telegram_id,item_type))""")
         await db.execute("""CREATE TABLE IF NOT EXISTS case_openings (
             id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
             telegram_id BIGINT NOT NULL, case_id TEXT NOT NULL,
@@ -2466,7 +2470,8 @@ async def inventory_list(request: Request):
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS auction_available,
             (m.tradable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS trade_available,
-            i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id,p.profile_nickname_font,p.profile_nickname_effect,p.profile_decoration_item_id
+            i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id,p.profile_nickname_font,p.profile_nickname_effect,p.profile_decoration_item_id,
+            EXISTS(SELECT 1 FROM player_equipped_case_items ei WHERE ei.telegram_id=i.telegram_id AND ei.item_id=m.id) AS case_equipped
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             JOIN players p ON p.telegram_id=i.telegram_id
             WHERE i.telegram_id=$1 AND m.name NOT IN ('Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Ледяной ник') ORDER BY i.acquired_at DESC""",telegram_id)
@@ -2479,7 +2484,8 @@ async def inventory_list(request: Request):
         if kind=="prefix": equipped=int(r["id"])==int(r["profile_prefix_item_id"] or 0)
         elif kind=="decoration": equipped=int(r["id"])==int(r["profile_decoration_item_id"] or 0)
         elif kind=="nickname_color": equipped=bool(r["effect_value"] and (r["effect_value"]==r["profile_nickname_effect"] or r["effect_value"]==r["nickname_color"]))
-        else: equipped=bool(r["effect_value"] and current==r["effect_value"])
+        elif kind in {"avatar","frame","nickname_font"}: equipped=bool(r["effect_value"] and current==r["effect_value"])
+        else: equipped=bool(r["case_equipped"])
         items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],"game_model":r["game_model"],"skin_name":r["skin_name"],
             "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"auction_available":bool(r["auction_available"]),"trade_available":bool(r["trade_available"]),"equipped":equipped,
             "acquired_at":r["acquired_at"].isoformat()})
@@ -2495,22 +2501,27 @@ async def inventory_equip(request: Request):
         item_id=int(body.get("item_id",0))
     except (TypeError,ValueError):
         raise HTTPException(400,"Некорректный предмет")
+    action=str(body.get("action","equip")).lower()
+    if action not in {"equip","unequip"}:
+        raise HTTPException(400,"Неизвестное действие")
     async with pool.acquire() as db:
         item=await db.fetchrow("""SELECT m.item_type,m.effect_value,m.image_url FROM market_items m
             JOIN player_inventory i ON i.item_id=m.id
             WHERE i.telegram_id=$1 AND m.id=$2""",telegram_id,item_id)
         if not item:
             raise HTTPException(404,"Предмет не найден в инвентаре")
-        columns={"avatar":"avatar","frame":"profile_frame","nickname_color":"nickname_color"}
-        if item["item_type"]=="decoration":
-            await db.execute("UPDATE players SET profile_decoration_item_id=$1 WHERE telegram_id=$2",item_id,telegram_id)
-            return {"success":True,"message":"Украшение установлено на аватар"}
-        if item["item_type"]=="nickname_font":
-            if item["effect_value"] not in {"default","serif","rounded","mono","display"}: raise HTTPException(400,"У предмета указан неизвестный шрифт")
-            await db.execute("UPDATE players SET profile_nickname_font=$1 WHERE telegram_id=$2",item["effect_value"],telegram_id)
-            return {"success":True,"message":"Шрифт ника установлен"}
-        if item["item_type"]=="nickname_color":
-            effect = item["effect_value"] if item["effect_value"] in {"gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"} else ""
+        kind=item["item_type"]
+        if kind=="decoration":
+            await db.execute("UPDATE players SET profile_decoration_item_id=$1 WHERE telegram_id=$2",None if action=="unequip" else item_id,telegram_id)
+            return {"success":True,"message":"Украшение снято" if action=="unequip" else "Украшение установлено на аватар"}
+        if kind=="nickname_font":
+            await db.execute("UPDATE players SET profile_nickname_font=$1 WHERE telegram_id=$2","default" if action=="unequip" else item["effect_value"],telegram_id)
+            return {"success":True,"message":"Шрифт сброшен" if action=="unequip" else "Шрифт ника установлен"}
+        if kind=="nickname_color":
+            if action=="unequip":
+                await db.execute("UPDATE players SET profile_nickname_effect='',nickname_color='' WHERE telegram_id=$1",telegram_id)
+                return {"success":True,"message":"Цвет ника снят"}
+            effect=item["effect_value"] if item["effect_value"] in {"gold","fire","ice","neon","rainbow","emerald","violet","crimson","ocean","aurora","silver","toxic","sunset"} else ""
             if effect:
                 await db.execute("UPDATE players SET profile_nickname_effect=$1,nickname_color='' WHERE telegram_id=$2",effect,telegram_id)
                 return {"success":True,"message":"Эффект ника установлен"}
@@ -2518,25 +2529,39 @@ async def inventory_equip(request: Request):
                 raise HTTPException(400,"Для цвета ника укажи корректный HEX-код")
             await db.execute("UPDATE players SET nickname_color=$1,profile_nickname_effect='' WHERE telegram_id=$2",item["effect_value"],telegram_id)
             return {"success":True,"message":"Цвет ника установлен"}
-        if item["item_type"]=="prefix":
-            if str(telegram_id) == OWNER_TELEGRAM_ID:
-                required_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1")
-                if required_prefix_id and item_id != int(required_prefix_id):
+        if kind=="prefix":
+            if action=="unequip":
+                if str(telegram_id)==OWNER_TELEGRAM_ID or await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",telegram_id):
+                    raise HTTPException(403,"Ролевой префикс нельзя снять")
+                await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1",telegram_id)
+                return {"success":True,"message":"Префикс снят"}
+            if str(telegram_id)==OWNER_TELEGRAM_ID:
+                required_prefix_id=await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1")
+                if required_prefix_id and item_id!=int(required_prefix_id):
                     raise HTTPException(403,"Префикс разработчика является постоянным")
             elif await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1)",telegram_id):
-                required_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
-                if required_prefix_id and item_id != int(required_prefix_id):
+                required_prefix_id=await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
+                if required_prefix_id and item_id!=int(required_prefix_id):
                     raise HTTPException(403,"Префикс администратора закреплён за ролью")
             await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",item_id,telegram_id)
             return {"success":True,"message":"Префикс установлен рядом с ником"}
-        column=columns.get(item["item_type"])
-        if not column:
-            raise HTTPException(400,"Этот предмет нельзя экипировать")
-        appearance=item["image_url"] if item["item_type"]=="avatar" and item["image_url"] else item["effect_value"]
-        if not appearance:
-            raise HTTPException(400,"У предмета не настроен внешний вид")
-        await db.execute(f"UPDATE players SET {column}=$1 WHERE telegram_id=$2",appearance,telegram_id)
-    return {"success":True,"message":"Предмет применён к профилю"}
+        if kind in {"avatar","frame"}:
+            column="avatar" if kind=="avatar" else "profile_frame"
+            if action=="unequip":
+                await db.execute(f"UPDATE players SET {column}='' WHERE telegram_id=$1",telegram_id)
+                return {"success":True,"message":"Предмет снят"}
+            appearance=item["image_url"] if kind=="avatar" and item["image_url"] else item["effect_value"]
+            if not appearance:
+                raise HTTPException(400,"У предмета не настроен внешний вид")
+            await db.execute(f"UPDATE players SET {column}=$1 WHERE telegram_id=$2",appearance,telegram_id)
+            return {"success":True,"message":"Предмет применён к профилю"}
+        if action=="unequip":
+            await db.execute("DELETE FROM player_equipped_case_items WHERE telegram_id=$1 AND item_id=$2",telegram_id,item_id)
+            return {"success":True,"message":"Предмет снят"}
+        await db.execute("""INSERT INTO player_equipped_case_items(telegram_id,item_id,item_type) VALUES($1,$2,$3)
+            ON CONFLICT(telegram_id,item_type) DO UPDATE SET item_id=EXCLUDED.item_id,created_at=NOW()""",telegram_id,item_id,kind)
+        return {"success":True,"message":"Предмет надет"}
+
 
 @app.post("/api/admin/cases")
 async def admin_cases(request: Request):
@@ -2774,7 +2799,7 @@ async def admin_reset_account(request: Request):
             player_tables = (
                 "slot_games", "casino_games", "crash_bets", "transactions",
                 "daily_claims", "progress_claims", "player_task_titles", "player_equipped_titles",
-                "player_inventory", "promo_code_claims", "global_chat_messages", "chat_mutes",
+                "player_inventory", "player_equipped_case_items", "promo_code_claims", "global_chat_messages", "chat_mutes",
             )
             for table in player_tables:
                 if scope == "all":
