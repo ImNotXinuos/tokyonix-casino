@@ -12,6 +12,8 @@ INPUT = ROOT / "scripts" / "fandom_case_items.json"
 OUT = ROOT / "static" / "next-engine" / "skins"
 API = "https://standoff-2.fandom.com/api.php"
 HEADERS = {"User-Agent": "TOKYONIX-PROJECT-SkinAssetImporter/1.0", "Accept": "application/json,image/*"}
+_COLLECTION_IMAGES = {}
+_REMBG_SESSION = None
 
 def request_json(params):
     url = API + "?" + urllib.parse.urlencode(params)
@@ -43,11 +45,12 @@ def find_file(item):
 
     candidates = {}
     collection_title = item["wiki_page"].replace("_", " ")
-    payload = request_json({"action":"query","titles":collection_title,"prop":"images",
-                            "imlimit":500,"format":"json"})
-    page = next(iter(payload.get("query", {}).get("pages", {}).values()), {})
-    for image in page.get("images", []):
-        title = image.get("title", "")
+    if collection_title not in _COLLECTION_IMAGES:
+        payload = request_json({"action":"query","titles":collection_title,"prop":"images",
+                                "imlimit":500,"format":"json"})
+        page = next(iter(payload.get("query", {}).get("pages", {}).values()), {})
+        _COLLECTION_IMAGES[collection_title] = [image.get("title","") for image in page.get("images", [])]
+    for title in _COLLECTION_IMAGES[collection_title]:
         if title.lower().startswith("file:"):
             score = score_title(title)
             if score >= 0:
@@ -115,8 +118,11 @@ def background_to_alpha(image):
     # Fandom also hosts renders on textured or gradient backdrops. Use a real
     # foreground segmentation model for those; never ship an opaque backdrop.
     try:
-        from rembg import remove
-        cutout = remove(image.convert("RGB")).convert("RGBA")
+        from rembg import remove, new_session
+        global _REMBG_SESSION
+        if _REMBG_SESSION is None:
+            _REMBG_SESSION = new_session("u2net")
+        cutout = remove(image.convert("RGB"), session=_REMBG_SESSION).convert("RGBA")
         cutout_alpha = cutout.getchannel("A")
         bbox = cutout_alpha.getbbox()
         if not bbox:
@@ -159,10 +165,10 @@ def main():
                 "source_page":"https://standoff-2.fandom.com/wiki/"+urllib.parse.quote(item["wiki_page"]),
                 "attribution":"Standoff 2 Wiki (Fandom community contributors)",
                 "license":source["license"]})
-            print(f'[{index}/{len(source["items"])}] OK {item["game_model"]} {item["skin_name"]} -> {file_title}')
+            print(f'[{index}/{len(source["items"])}] OK {item["game_model"]} {item["skin_name"]} -> {file_title}', flush=True)
         except Exception as exc:
             failures.append(f'{item["game_model"]} "{item["skin_name"]}": {exc}')
-            print(f'[{index}/{len(source["items"])}] FAIL {failures[-1]}', file=sys.stderr)
+            print(f'[{index}/{len(source["items"])}] FAIL {failures[-1]}', file=sys.stderr, flush=True)
     if failures:
         raise SystemExit("Fandom skin import incomplete; refusing partial case pools:\n- " + "\n- ".join(failures))
     manifest = {"source":source["source"],"license_note":source["license"],
