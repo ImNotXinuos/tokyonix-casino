@@ -3437,7 +3437,12 @@ async def activity_history(request: Request):
             ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
             AND ($3::date IS NULL OR created_at >= $3::date) AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
             ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
-    items=[{"category":r["category"],"amount":int(r["amount"]),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in list(tx)+list(games)]
+    case_rows=await db.fetch("""SELECT 'case_open' AS category,-paid_gold::numeric AS amount,
+        'Открытие кейса: '||case_id||COALESCE(' · '||result_json->'item'->>'name','') AS description,created_at
+        FROM case_openings WHERE telegram_id=$1
+        AND ($2='all' OR $2='spending')
+        ORDER BY created_at DESC LIMIT 100""",telegram_id,category)
+    items=[{"category":r["category"],"amount":int(r["amount"]),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in list(tx)+list(games)+list(case_rows)]
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return {"items":items[:150]}
 
