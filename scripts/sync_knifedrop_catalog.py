@@ -159,26 +159,62 @@ def main() -> int:
     if args.max_pages < 1 or args.delay < 0.2:
         parser.error("--max-pages must be positive and --delay must be at least 0.2 seconds")
 
-    # The upgrader is the canonical all-items catalogue. Do not crawl individual
-    # case pages: they contain overlapping subsets and can skew coverage/counts.
     upgrade_url = urljoin(BASE, "upgrade")
-    print(f"Reading the complete item list from {upgrade_url}…")
+    print(f"Refreshing the archived catalogue from {upgrade_url}…")
     _, upgrade_items = parse_page(upgrade_url, args.delay)
-    by_url: dict[str, dict[str, object]] = {}
-    seen_pages = 1
-    for item in upgrade_items:
-        key = item["source_image_url"]
-        entry = by_url.setdefault(key, {**item, "source_pages": []})
-        if upgrade_url not in entry["source_pages"]:
-            entry["source_pages"].append(upgrade_url)
 
-    if not by_url:
-        raise RuntimeError("No item images were parsed. The source page layout may have changed; nothing was written.")
+    by_key: dict[str, dict[str, object]] = {}
+    if MANIFEST.is_file():
+        try:
+            previous = json.loads(MANIFEST.read_text(encoding="utf-8"))
+            for record in previous.get("items", []):
+                source_url = str(record.get("source_image_url", ""))
+                key = str(record.get("external_key", ""))
+                if not key and source_url:
+                    key = "knifedrop:" + hashlib.sha256(source_url.encode("utf-8")).hexdigest()[:10]
+                if key:
+                    by_key[key] = dict(record)
+        except (OSError, ValueError, TypeError) as exc:
+            raise RuntimeError(f"Existing catalogue could not be read; refusing to replace it: {exc}") from exc
+
+    for item in upgrade_items:
+        source_url = item["source_image_url"]
+        digest = hashlib.sha256(source_url.encode("utf-8")).hexdigest()[:10]
+        key = "knifedrop:" + digest
+        existing = by_key.get(key)
+        if existing:
+            existing.update({
+                "name": item["display_name"],
+                "model": item["model"],
+                "skin_name": item["skin_name"],
+                "item_type": item["item_type"],
+                "source_image_url": source_url,
+            })
+            pages = set(existing.get("source_pages", []))
+            pages.add(upgrade_url)
+            existing["source_pages"] = sorted(pages)
+        else:
+            by_key[key] = {
+                "external_key": key,
+                "name": item["display_name"],
+                "model": item["model"],
+                "skin_name": item["skin_name"],
+                "item_type": item["item_type"],
+                "image_url": "",
+                "source_image_url": source_url,
+                "source_pages": [upgrade_url],
+                "enabled": False,
+                "case_id": "",
+            }
+
+    if not by_key:
+        raise RuntimeError("No items were found. Existing catalogue was left untouched.")
 
     PUBLIC.mkdir(parents=True, exist_ok=True)
     records: list[dict[str, object]] = []
     failures: list[str] = []
-    for index, item in enumerate(sorted(by_url.values(), key=lambda row: (str(row["item_type"]), str(row["display_name"]).casefold())), 1):
+    ordered = sorted(by_key.values(), key=lambda row: (str(row["item_type"]), str(row["name"]).casefold()))
+    for index, item in enumerate(ordered, 1):
         source_url = str(item["source_image_url"])
         digest = hashlib.sha256(source_url.encode("utf-8")).hexdigest()[:10]
         item_type = str(item["item_type"])
@@ -198,26 +234,39 @@ def main() -> int:
         relative = "/" + target.relative_to(ROOT / "frontend-next" / "public").as_posix()
         records.append({
             "external_key": "knifedrop:" + digest,
-            "name": item["display_name"],
-            "model": item["model"],
-            "skin_name": item["skin_name"],
+            "name": str(item["name"]),
+            "model": str(item["model"]),
+            "skin_name": str(item["skin_name"]),
             "item_type": item_type,
             "image_url": relative,
             "source_image_url": source_url,
-            "source_pages": sorted(set(item["source_pages"])),
+            "source_pages": sorted(set(item.get("source_pages", []))),
             "enabled": False,
             "case_id": "",
         })
         if index % 100 == 0:
-            print(f"Downloaded {index}/{len(by_url)} item images…")
+            print(f"Verified {index}/{len(ordered)} archived item images…")
 
-    if not records:
-        raise RuntimeError("All image downloads failed; existing catalogue was left untouched.")
+    if failures:
+        print("Image download failures (first 20):", file=sys.stderr)
+        for failure in failures[:20]:
+            print(" - " + failure, file=sys.stderr)
+        raise RuntimeError(f"{len(failures)} images could not be archived; existing manifest was left untouched.")
+    if len(records) != len(ordered):
+        raise RuntimeError("The archived manifest would be incomplete; existing manifest was left untouched.")
+
+    previous_pages = 0
+    if MANIFEST.is_file():
+        try:
+            previous_pages = int(json.loads(MANIFEST.read_text(encoding="utf-8")).get("pages_scanned", 0))
+        except (OSError, ValueError, TypeError):
+            previous_pages = 0
     manifest = {
         "schema_version": 1,
-        "source": "KnifeDrop public case pages and upgrade listing",
+        "source": "KnifeDrop archived public case catalogue with upgrader-page refresh",
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "pages_scanned": seen_pages,
+        "pages_scanned": max(previous_pages, 1),
+        "refresh_pages_scanned": 1,
         "items_count": len(records),
         "items": records,
     }
@@ -227,12 +276,9 @@ def main() -> int:
     counts: dict[str, int] = defaultdict(int)
     for record in records:
         counts[str(record["item_type"])] += 1
-    print(json.dumps({"items": len(records), "by_type": dict(counts), "download_failures": len(failures), "manifest": str(MANIFEST.relative_to(ROOT))}, ensure_ascii=False, indent=2))
-    if failures:
-        print("Download failures (first 20):", file=sys.stderr)
-        for failure in failures[:20]:
-            print(" - " + failure, file=sys.stderr)
-    return 0 if records else 1
+    print(json.dumps({"items": len(records), "by_type": dict(counts), "download_failures": 0,
+                      "manifest": str(MANIFEST.relative_to(ROOT))}, ensure_ascii=False, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
