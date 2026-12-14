@@ -365,6 +365,17 @@
 .case-item-placeholder{display:grid;place-items:center;width:78px;height:78px;border:1px solid #b89a5b66;border-radius:12px;background:#9c793322;color:#e2c47c;font-size:30px}
 .case-item>b{max-width:100%;overflow:hidden;font-size:10px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .case-item>small{color:#b6a477;font-size:9px}
+.case-item{position:relative;isolation:isolate;overflow:hidden}
+.case-item>img,.case-item>b,.case-item>small{position:relative;z-index:1}
+.case-item:after{content:"";position:absolute;z-index:2;bottom:0;left:50%;width:30%;height:4px;transform:translateX(-50%);border-radius:12px 12px 0 0;background:var(--rarity-color,#8a8c99);box-shadow:0 0 20px var(--rarity-color,#8a8c99)}
+.case-item.rarity-common{--rarity-color:#8a8c99;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(177,181,206,.2) 49.12%,rgba(202,208,246,.2) 97.22%)}
+.case-item.rarity-uncommon{--rarity-color:#2fa8dc;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(42,147,192,.2) 50.52%,rgba(0,179,255,.2))}
+.case-item.rarity-rare{--rarity-color:#6f86ff;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(86,107,215,.2) 49.12%,rgba(52,85,255,.2) 97.22%)}
+.case-item.rarity-epic{--rarity-color:#9466f0;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(105,64,186,.2) 45.94%,rgba(135,75,255,.2))}
+.case-item.rarity-legendary{--rarity-color:#d86cf0;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(192,57,219,.2) 52.37%,rgba(213,0,255,.2))}
+.case-item.rarity-arcane{--rarity-color:#ef3f6b;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(212,50,93,.2) 53.65%,rgba(255,0,66,.2))}
+.case-item.rarity-nameless{--rarity-color:#f0b21c;background-image:linear-gradient(180deg,rgba(77,80,92,.2),rgba(191,147,31,.2) 54.17%,rgba(255,185,0,.2))}
+
 @media(min-width:430px){.case-item-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.case-item img,.case-item-placeholder{width:82px;height:82px}}
 @media(min-width:700px){.case-item-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.case-item{min-height:164px}.case-item img,.case-item-placeholder{width:92px;height:92px}.case-item>b{font-size:11px}}
 @media(min-width:980px){.case-item-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.case-item img,.case-item-placeholder{width:100px;height:100px}}
