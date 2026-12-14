@@ -1244,3 +1244,48 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 .app-shell.theme-winter .home-release-card ul,
 .app-shell.theme-winter .release-detail-card ul{background:transparent}
+
+/* Case opening flow refresh */
+.case-back-button{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0 0 14px;padding:0 12px;border:1px solid var(--theme-accent,#a58aff66);border-radius:10px;background:transparent;color:var(--theme-accent,#c4b4ff);font-size:10px;font-weight:850;letter-spacing:.08em}
+.case-detail-hero{display:flex;align-items:center;gap:15px;margin:2px 0 20px;padding:16px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(120deg,#ffffff0a,#ffffff03)}
+.case-detail-hero img{width:102px;height:84px;object-fit:contain;filter:drop-shadow(0 10px 12px #0008)}
+.case-detail-hero div{display:flex;min-width:0;flex-direction:column;gap:6px}
+.case-detail-hero small{color:var(--theme-accent,#b9a7ff);font-size:8px;font-weight:900;letter-spacing:.16em}
+.case-detail-hero b{font-size:17px}
+.case-detail-hero span{color:#aaa7bd;font-size:10px}
+.case-opening-stage{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;margin:0;padding:24px 12px;background:radial-gradient(ellipse at 50% 45%,#25203ceF 0%,#10111cf7 50%,#070810fa 100%);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:case-overlay-in .35s ease both}
+.case-opening-head{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.case-opening-head small{color:#b6a5ff;font-size:9px;font-weight:900;letter-spacing:.2em}
+.case-opening-head b{font-size:clamp(18px,5vw,26px)}
+.case-reel-window{width:min(100%,760px);height:194px;border:1px solid #a58aff55;border-radius:20px;background:linear-gradient(180deg,#141625,#090b13);box-shadow:0 20px 70px #000a,0 0 40px #8065d933;overflow:hidden}
+.case-reel-track{height:100%;align-items:center;padding:0 16px}
+.case-reel-item{min-width:132px;height:158px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:14px}
+.case-reel-item img{width:94px;height:94px;object-fit:contain}
+.case-reel-item b{max-width:118px;overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.case-reel-item small{color:var(--rarity-color,#aaa);font-size:9px}
+.case-reel-pointer{top:0;bottom:0;left:50%;height:100%;width:2px;background:#d9c6ff;box-shadow:0 0 15px #b69aff}
+.case-win{width:min(100%,390px);margin:0;padding:24px 20px;border-color:#a58aff88;background:radial-gradient(ellipse at 50% 0%,#a58aff2c,transparent 70%),#10121e;box-shadow:0 24px 90px #000b}
+.case-win img,.case-win-art{width:132px;height:132px}
+.case-win-actions{display:grid;width:100%;grid-template-columns:1fr;gap:9px;margin-top:12px}
+.case-win-actions button{min-height:47px;border-radius:12px;font-size:11px;font-weight:950;letter-spacing:.08em}
+.case-claim-button{border:1px solid #a58affaa;background:linear-gradient(110deg,#8065d9,#5144a4);color:#fff}
+.case-sell-button{border:1px solid #ffffff2c;background:#ffffff0b;color:#eeeaff}
+.case-sell-button:disabled{opacity:.45}
+.case-error{margin:12px 0}
+@keyframes case-overlay-in{from{opacity:0}to{opacity:1}}
+/* Keep the bottom navigation neutral unless its destination is active. */
+.bottom-nav button:not(.active){border:0!important;outline:0;box-shadow:none!important;background:transparent!important;color:#aaa7bd}
+.bottom-nav button.active{border:1px solid var(--theme-accent,#a58aff66);box-shadow:0 5px 20px #6650bd35}
+.bottom-nav button:focus:not(:focus-visible){outline:none}
+/* Theme-aware online counter instead of the hard-coded green frame. */
+.online-counter{border-color:var(--theme-accent,#a58aff66)!important;box-shadow:0 0 16px color-mix(in srgb,var(--theme-accent,#a58aff) 14%,transparent)}
+.online-counter i{background:var(--theme-accent,#a58aff)!important;box-shadow:0 0 9px var(--theme-accent,#a58aff)!important}
+/* Small, low-cost transitions for settings and player subsections. */
+.settings-section,.settings-panel,.settings-group,.setting-section,.players-section,.player-section,.players-panel,.player-list,.players-list,.leader-list,.leader-row,.radio-station-list,.radio-station{animation:subsection-enter .24s ease both}
+.screen-content:has(.settings-tabs)>.settings-tabs~*{animation:subsection-enter .24s ease both}
+.leader-tabs button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.leader-tabs button:active{transform:scale(.97)}
+.settings-tabs button,.player-tabs button,.players-tabs button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.settings-tabs button:active,.player-tabs button:active,.players-tabs button:active{transform:scale(.97)}
+@keyframes subsection-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.case-opening-stage,.case-win,.settings-section,.settings-panel,.settings-group,.setting-section,.players-section,.player-section,.players-panel,.player-list,.players-list,.leader-list,.leader-row,.radio-station-list,.radio-station{animation:none!important}}

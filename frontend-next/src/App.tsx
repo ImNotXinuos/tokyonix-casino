@@ -156,6 +156,7 @@ export default function App() {
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [caseReveal,setCaseReveal]=useState(false);
+  const [caseSellBusy,setCaseSellBusy]=useState(false);
   const [selectedCase,setSelectedCase]=useState('');
   const selectedCaseRef=useRef('');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
@@ -421,14 +422,15 @@ export default function App() {
   };
   const stopRadio = () => {const audio=audioRef.current;if(audio){audio.pause();audio.currentTime=0;}setRadioPlaying(false);setRadioStatus('Остановлено');};
 
-  const sortCaseContents=(items:Record<string,any>[])=>[...items].sort((a,b)=>Number(a.price_gold||0)-Number(b.price_gold||0)||String(a.name||'').localeCompare(String(b.name||''),'ru'));
+  const CASE_RARITY_ORDER:Record<string,number>={common:0,uncommon:1,rare:2,epic:3,legendary:4,arcane:5,nameless:6};
+  const sortCaseContents=(items:Record<string,any>[])=>[...items].sort((a,b)=>(CASE_RARITY_ORDER[String(a.rarity||'').toLowerCase()]??99)-(CASE_RARITY_ORDER[String(b.rarity||'').toLowerCase()]??99)||String(a.name||'').localeCompare(String(b.name||''),'ru'));
   const refreshCases=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData)return;
     setCaseError('');
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
       const received=data.cases||[];
-      const cases=received.filter((item:any)=>!String(item.id||'').startsWith('kd_'));
+      const cases=received.filter((item:any)=>item.enabled===true&&!String(item.id||'').startsWith('kd_'));
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
@@ -437,6 +439,19 @@ export default function App() {
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
+  const sellCaseReward=async()=>{
+    const initData=getTelegramInitData(),item=caseResult?.item;
+    if(!initData||!item?.id||!caseResult?.request_id||caseResult.duplicate||caseSellBusy)return;
+    setCaseSellBusy(true);setCaseError('');
+    try{
+      const sold=await postApi<Record<string,any>>('/api/cases/sell',initData,{item_id:item.id,request_id:caseResult.request_id});
+      const balance=String(sold.balance||'').replace(/^G/,'');
+      setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
+      setCaseResult(null);setCaseReveal(false);setCaseError('Предмет продан · +'+formatGold(sold.amount)+' GOLD');
+      void refreshCollection();
+    }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось продать предмет.');}
+    finally{setCaseSellBusy(false);}
+  };
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy)return;
     setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);
@@ -447,7 +462,7 @@ export default function App() {
       for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
       const stopIndex=Math.min(27,pool.length);
       const reel=[...pool.slice(0,stopIndex),result.item,...pool.slice(stopIndex)];
-      setCaseReelItems(reel);setCaseResult(result);
+      setCaseReelItems(reel);setCaseResult({...result,request_id:requestId});
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
@@ -1104,6 +1119,7 @@ export default function App() {
 
         {screen === 'Кейсы' && <>
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
+          {!selectedCase && <>
           <div className="case-hero">
             <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
             <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
@@ -1118,7 +1134,11 @@ export default function App() {
               <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
             </button>)}
           </div>
+          </>}
+
           {selectedCase ? <div className="case-detail">
+            <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
+            <div className="case-detail-hero"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt=""/><div><small>ВЫБРАННЫЙ КЕЙС</small><b>{caseList.find(x=>x.id===selectedCase)?.name}</b><span>{caseContents.length} предметов · {formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)} GOLD</span></div></div>
             <div className="section-title"><span>Шансы выпадения</span><small>{caseList.find(x=>x.id===selectedCase)?.ready?'DROP RATES · 100%':'ПРЕДВАРИТЕЛЬНЫЕ ШАНСЫ'}</small></div>
             <div className="case-odds">
               {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
@@ -1146,22 +1166,26 @@ export default function App() {
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {(caseRolling||caseReveal)&&caseResult&&<div className="case-opening-stage">
-              <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
-              <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
+              <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'Открываем контейнер…'}</b></div>
+              {!caseReveal&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                   {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}
-                  <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
+                  <b>{item.name}</b><small>{item.rarity}</small>
                 </div>)}
-              </div><i className="case-reel-pointer"></i></div>
+              </div><i className="case-reel-pointer"></i></div>}
               {caseRolling&&<div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>}
+              {caseResult&&caseReveal&&<div className="case-win">
+                <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
+                {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" /> : <div className="case-win-art">✦</div>}
+                <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
+                {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
+                <div className="case-win-actions">
+                  <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
+                </div>
+              </div>}
             </div>}
             {caseError&&<p className="case-error">{caseError}</p>}
-            {caseResult&&caseReveal&&<div className="case-win">
-              <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
-              {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" /> : <div className="case-win-art">✦</div>}
-              <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
-              {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
-            </div>}
           </div> : <div className="empty-card case-select-hint">Выбери любой кейс выше, чтобы увидеть его шансы и предметы.</div>}
           {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.filter(entry=>!['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(entry.result?.item?.name||''))).map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
         </>}
