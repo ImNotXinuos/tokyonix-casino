@@ -29,7 +29,7 @@ type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
-const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#f2c65b',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#cbd3df',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#55e08a',venom:'#80c83e'};
+const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#43c9c5',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#7b202b',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#ff8738',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
 
 const formatDate = (value: string) => {
@@ -298,21 +298,22 @@ export default function App() {
     };
     // Search both station names and genre tags: many Phonk streams have generic names.
     const names=query?[query]:[...config.names];
-    const tags=query?[]:(radioGenre==='phonk'?['phonk','drift phonk','house phonk']:[]);
+    const tags=query?[]:(radioGenre==='phonk'?['phonk','drift phonk','house phonk','drift-phonk','house-phonk']:[]);
     for(const base of servers){
       const jobs=[...names.map(name=>{
         const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
         return fetchList(base,'/stations/search',params);
-      }),...tags.map(tag=>{
+      }),...tags.flatMap(tag=>{
         const params=new URLSearchParams({tag,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
-        return fetchList(base,'/stations/search',params);
+        const byTag=new URLSearchParams({hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
+        return [fetchList(base,'/stations/search',params),fetchList(base,'/stations/bytag/'+encodeURIComponent(tag),byTag)];
       })];
       const settled=await Promise.allSettled(jobs);
       for(const result of settled){
         if(result.status==='fulfilled')rows.push(...result.value);
         else sourceErrors++;
       }
-      if(rows.length)break;
+      if(rows.some(st=>/^https:\/\//i.test(String(st.url_resolved||st.url||''))))break;
     }
     const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
     const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
@@ -345,9 +346,9 @@ export default function App() {
       : genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)
     ).slice(0,12);
     setRadioStations(playable);
-    if(!playable.length)setRadioError(sourceErrors===servers.length*names.length
-      ?'Каталог радиостанций временно недоступен. Попробуй обновить список.'
-      :query?'Совпадений пока нет. Попробуй другое название или жанр.':'В этой категории пока не найдено HTTPS-потоков. Попробуй обновить список.');
+    if(!playable.length)setRadioError(sourceErrors>0
+      ?'Каталог радиостанций временно недоступен на доступных зеркалах. Попробуй обновить список позже.'
+      :query?'Совпадений пока нет. Попробуй другое название или жанр.':'Не удалось найти подходящие HTTPS-потоки. Каталог проверил несколько зеркал — попробуй обновить список позже.');
     else if(sourceErrors)setRadioError('Часть зеркал каталога недоступна. Показаны найденные станции.');
     setRadioLoading(false);
   },[radioGenre]);
@@ -706,14 +707,22 @@ export default function App() {
     finally { setChatBusy(false); }
   };
   const buyMarketItem = async (itemId:number) => {
-    const initData=getTelegramInitData(); if(!initData)return;
+    const initData=getTelegramInitData(); if(!initData||marketBusy)return;
     setMarketBusy(true); setMarketError('');
     try {
-      await postApi('/api/market/buy',initData,{item_id:itemId});
-      await refreshMarket();
-      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
-      setProfile(fresh);
-    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Покупка не выполнена.'); setMarketBusy(false); }
+      const result=await postApi<{balance:string}>('/api/market/buy',initData,{item_id:itemId});
+      const bought=marketItems.find(item=>Number(item.id)===itemId);
+      setMarketItems(current=>current.filter(item=>Number(item.id)!==itemId));
+      if(bought)setInventoryItems(current=>[...current.filter(item=>Number(item.id)!==itemId),{...bought,owned:true}]);
+      setProfile(current=>current?.player?({...current,player:{...current.player,gold:String(result.balance||current.player.gold).replace(/^G/, '')}}):current);
+      setMarketBusy(false);
+      void Promise.all([
+        postApi<{items:Record<string,any>[],enabled?:boolean}>('/api/market',initData).then(data=>{setMarketItems(data.items||[]);if(typeof data.enabled==='boolean')setMarketEnabled(data.enabled);}),
+        postApi<{items:Record<string,any>[]}>('/api/inventory',initData).then(data=>setInventoryItems(data.items||[])),
+        postApi<ProfileResponse>('/api/profile/stats',initData).then(setProfile)
+      ]).catch(()=>{});
+    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Покупка не выполнена.'); }
+    finally { setMarketBusy(false); }
   };
   const equipInventoryItem = async (itemId:number,action:'equip'|'unequip') => {
     const initData=getTelegramInitData(); if(!initData)return;
@@ -904,7 +913,7 @@ export default function App() {
             </>}
             {adminCaseTab==='odds' && <div className="admin-edit-card">
               <b>Шансы выпадения</b>
-              <label>Выбрать кейс<select value={caseConfigDraft?.case_id||''} onChange={e=>selectCaseConfig(e.target.value)}><option value="">Выбери кейс</option>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <div className="case-odds-picker"><span className="case-odds-picker-label">ВЫБЕРИ КЕЙС ДЛЯ НАСТРОЙКИ</span><div className="case-odds-picker-grid">{caseConfigList.map(item=><button type="button" key={item.id} className={'case-odds-choice'+(caseConfigDraft?.case_id===item.id?' active':'')} style={{'--case-accent':caseAccent(item.id)} as any} onClick={()=>selectCaseConfig(item.id)}><i/><b>{item.name}</b><small>{item.enabled?'АКТИВЕН':'ОТКЛЮЧЁН'}</small></button>)}</div></div>
               {caseConfigDraft && <>
                 <p className="admin-catalog-hint">Вводи значения вручную в процентах. Сумма всех редкостей и шанса ножа должна составлять 100%.</p>
                 {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(key=><label key={key}>{key} · %<input type="text" inputMode="decimal" pattern="[0-9]*[.,]?[0-9]*" value={caseConfigDraft.odds?.[key]??''} onChange={e=>setCaseConfigDraft(v=>v?({...v,odds:{...v.odds,[key]:e.target.value.replace(',','.')}}):v)}/></label>)}
@@ -1095,7 +1104,7 @@ export default function App() {
               {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} GOLD</em>}
             </div>}
           </div> : <div className="empty-card case-select-hint">Выбери любой кейс выше, чтобы увидеть его шансы и предметы.</div>}
-          {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
+          {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.filter(entry=>!['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(entry.result?.item?.name||''))).map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
         </>}
         {screen === 'Игры' && <>
           <p className="lead">Игры подключены к действующему серверу. Ставки, результаты и начисления рассчитываются backend-ом TOKYONIX.</p>
