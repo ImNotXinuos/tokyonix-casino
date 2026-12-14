@@ -1765,7 +1765,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .topbar-cases-link:hover i{transform:translate(2px,-2px)}
 @keyframes topbar-cases-pulse{0%,100%{box-shadow:0 0 0 color-mix(in srgb,var(--ui-accent) 0%,transparent)}50%{box-shadow:0 0 22px color-mix(in srgb,var(--ui-accent) 28%,transparent)}}
 .profile-menu-trigger{
-  width:52px;min-width:52px;height:48px;min-height:48px;padding:6px;
+  width:60px;min-width:60px;height:48px;min-height:48px;padding:6px;
   justify-content:center;gap:8px;border-color:var(--ui-border);
   background:var(--ui-panel);color:var(--ui-text);
 }
@@ -1949,7 +1949,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 @media(max-width:520px){
   .topbar{grid-template-columns:minmax(0,1fr) auto auto!important;gap:7px!important;margin-bottom:12px!important}
   .topbar-cases-link{min-height:39px;padding:0 11px;font-size:10px}
-  .profile-menu-trigger{width:46px;min-width:46px;height:44px;min-height:44px;padding:5px;gap:7px}
+  .profile-menu-trigger{width:56px;min-width:56px;height:44px;min-height:44px;padding:5px;gap:7px}
 }
 @media(prefers-reduced-motion:reduce){
   .topbar-cases-link:hover{animation:none}
