@@ -59,13 +59,13 @@
       "id": "starter-p350-poison",
       "case_id": "starter",
       "collection": "Project Z9",
-      "game_model": "Five-Seven",
+      "game_model": "P350",
       "skin_name": "Poison",
       "type": "weapon_skin",
       "rarity": "Legendary",
       "drop_weight": 100,
       "wiki_page": "Project_Z9_Collection",
-      "wiki_search": "Five-Seven Poison"
+      "wiki_search": "P350 Poison"
     },
     {
       "id": "starter-kunai-bone",
@@ -439,5 +439,50 @@
       "wiki_page": "FUN&SUN_Collection",
       "wiki_search": "Sticker Snapshot"
     }
-  ]
+  ],
+  "collection_sources": [
+    {
+      "case_id": "starter",
+      "pages": [
+        "Project_Z9_Collection",
+        "Origin_Collection",
+        "Assistance_Collection",
+        "Rival_Collection",
+        "2Years_Collection",
+        "Fable_Collection",
+        "Competitive_Collection"
+      ]
+    },
+    {
+      "case_id": "premium",
+      "pages": [
+        "Dragon_Rise_Collection",
+        "Cursed_Souls_Collection",
+        "Winter_Fun_2022_Collection",
+        "Sharp_Collection",
+        "Fireborn_Collection",
+        "Sunstrike_Collection",
+        "Subject_X_Collection",
+        "Frosty_Chaos_Collection"
+      ]
+    },
+    {
+      "case_id": "elite",
+      "pages": [
+        "FUN%26SUN_Collection",
+        "Reforged_Collection",
+        "Outcast_Collection",
+        "Prey_Collection",
+        "8_Years_Collection",
+        "Gambit_Collection",
+        "Rewind_Collection",
+        "Dia_de_Muertos_Collection"
+      ]
+    }
+  ],
+  "minimum_case_items": {
+    "starter": 30,
+    "premium": 35,
+    "elite": 35
+  }
 }
