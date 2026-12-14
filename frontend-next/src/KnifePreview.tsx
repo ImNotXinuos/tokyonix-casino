@@ -86,7 +86,7 @@ type MaterialRecord = { maps?: Record<string,string>; metallic?: number; smoothn
 let manifest: Promise<Record<string,MaterialRecord>> | undefined;
 const textures = new Map<string,Promise<THREE.Texture>>();
 function getManifest() {
-  manifest ||= fetch('/assets/standknife/materials.json').then(r => {
+  manifest ||= fetch('/static/next-engine/assets/standknife/materials.json').then(r => {
     if (!r.ok) throw new Error('Material manifest unavailable');
     return r.json();
   }).then(data => data.materials as Record<string,MaterialRecord>);
@@ -178,7 +178,7 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
     const parts = asset.parts || [{ file: asset.file, position: [0,0,0] as [number,number,number] }];
     Promise.all([
       createMaterial(asset.material),
-      Promise.all(parts.map(part => new Promise<THREE.Group>((resolve,reject)=>new OBJLoader().load('/assets/standknife/'+part.file,resolve,undefined,reject)).then(mesh => {
+      Promise.all(parts.map(part => new Promise<THREE.Group>((resolve,reject)=>new OBJLoader().load('/static/next-engine/assets/standknife/'+part.file,resolve,undefined,reject)).then(mesh => {
         mesh.position.set(...part.position);
         return mesh;
       })))
