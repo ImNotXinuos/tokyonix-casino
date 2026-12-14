@@ -299,7 +299,7 @@ export default function App() {
     setRadioLoading(true);setRadioError('');setRadioShowAll(false);
     const servers=['https://de1.api.radio-browser.info/json','https://nl1.api.radio-browser.info/json','https://all.api.radio-browser.info/json'];
     const rows:Record<string,any>[]=[];
-    let sourceErrors=0;
+    let sourceErrors=0,sourceSuccesses=0;
     const fetchList=async(base:string,path:string,params:URLSearchParams)=>{
       const response=await fetch(base+path+(params.toString()?'?'+params.toString():''),{
         headers:{Accept:'application/json'},signal:AbortSignal.timeout(7500),cache:'no-store'
@@ -330,7 +330,7 @@ export default function App() {
           ])
         ];
         const settled=await Promise.allSettled(jobs);
-        for(const result of settled){if(result.status==='fulfilled')rows.push(...result.value);else sourceErrors++;}
+        for(const result of settled){if(result.status==='fulfilled'){rows.push(...result.value);sourceSuccesses++;}else sourceErrors++;}
         const interim=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
         const relevant=interim.filter(st=>{
           const stream=String(st.url_resolved||st.url||'');
@@ -352,7 +352,7 @@ export default function App() {
       }else if(cached.length){
         setRadioStations(cached);setRadioError('Новые станции не найдены. Показан последний сохранённый список.');
       }else{
-        setRadioStations([]);setRadioError(sourceErrors?'Каталог временно недоступен. Проверь соединение и попробуй ещё раз.':query?'Совпадений пока нет. Попробуй другое название.':'Подходящие HTTPS-станции пока не найдены. Попробуй обновить список позже.');
+        setRadioStations([]);setRadioError(sourceErrors>0&&sourceSuccesses===0?'Каталог временно недоступен. Проверь соединение и попробуй ещё раз.':query?'Совпадений пока нет. Попробуй другое название.':'Подходящие HTTPS-станции пока не найдены. Попробуй обновить список позже.');
       }
     }catch{
       if(cached.length){setRadioStations(cached);setRadioError('Нет соединения с каталогом. Показан сохранённый список станций.');}
