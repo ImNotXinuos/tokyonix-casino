@@ -31,6 +31,30 @@ jobs:
 
           root = Path("knifedrop-source")
           html = (root / "upgrade.html").read_text(encoding="utf-8", errors="replace")
+          # Capture the public paginated catalogue used by the upgrader UI.
+          action_id = "40fcd4e5f8ce4cd75ac4424195a84bb35020b8cea4"
+          action_pages = []
+          for page_no in range(0, 100):
+              payload = json.dumps([{"q": "", "sort": "expensive", "min": None, "max": None, "page": page_no}]).encode()
+              req = Request("https://knifedrop.win/upgrade", data=payload, headers={
+                  "User-Agent": "Mozilla/5.0 (compatible; TOKYONIX metadata audit)",
+                  "Origin": "https://knifedrop.win",
+                  "Referer": "https://knifedrop.win/upgrade",
+                  "Next-Action": action_id,
+                  "Accept": "text/x-component",
+                  "Content-Type": "text/plain;charset=UTF-8"
+              })
+              try:
+                  with urlopen(req, timeout=30) as response:
+                      body = response.read().decode("utf-8", errors="replace")
+                  (root / ("upgrade-action-%03d.txt" % page_no)).write_text(body, encoding="utf-8")
+                  action_pages.append({"page": page_no, "bytes": len(body), "preview": body[:160]})
+                  if '"hasMore":false' in body or '"hasMore": false' in body or len(body) < 500:
+                      break
+              except Exception as exc:
+                  action_pages.append({"page": page_no, "error": str(exc)})
+                  break
+          (root / "upgrade-action-pages.json").write_text(json.dumps(action_pages, ensure_ascii=False, indent=2), encoding="utf-8")
           class Assets(HTMLParser):
               def __init__(self):
                   super().__init__()
