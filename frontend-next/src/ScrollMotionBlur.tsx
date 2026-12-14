@@ -31,9 +31,9 @@ export default function ScrollMotionBlur({enabled}:Props){
       velocity*=0.86;
       const speed=Math.abs(velocity);
       // Avoid the "everything is out of focus" look: blur stays below 1px.
-      const blur=Math.min(1.35,speed*0.72);
+      const blur=Math.min(2.1,speed*0.92);
       // A short directional offset carries most of the motion impression.
-      const trail=-Math.sign(velocity)*Math.min(8.5,speed*2.8);
+      const trail=-Math.sign(velocity)*Math.min(11,speed*3.2);
       content.style.setProperty('--scroll-blur',blur.toFixed(2)+'px');
       content.style.setProperty('--scroll-trail',trail.toFixed(2)+'px');
       if(speed>0.025)raf=requestAnimationFrame(frame);
@@ -60,11 +60,9 @@ export default function ScrollMotionBlur({enabled}:Props){
     };
 
     document.addEventListener('scroll',onScroll,{passive:true,capture:true});
-    window.addEventListener('scroll',onScroll,{passive:true});
     return ()=>{
       disposed=true;
       document.removeEventListener('scroll',onScroll,true);
-      window.removeEventListener('scroll',onScroll);
       if(raf)cancelAnimationFrame(raf);
       reset();
     };

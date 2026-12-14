@@ -358,12 +358,16 @@
 .case-odds span{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #ffffff15;border-radius:11px;background:#0d1210}
 .case-odds b{font-size:10px;color:#e5d7b6}
 .case-odds small{font-size:11px;color:#d9b96f}
-.case-item-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
-.case-item{display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 5px;border:1px solid #ffffff15;border-radius:12px;background:linear-gradient(145deg,#202723,#121815);text-align:center}
-.case-item img{width:50px;height:50px;object-fit:contain}
-.case-item-placeholder{display:grid;place-items:center;width:50px;height:50px;border:1px solid #b89a5b66;border-radius:12px;background:#9c793322;color:#e2c47c;font-size:25px}
-.case-item>b{max-width:100%;overflow:hidden;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
-.case-item>small{color:#b6a477;font-size:8px}
+.screen-content:has(.case-detail){max-width:1120px}
+.case-item-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+.case-item{display:flex;min-width:0;min-height:148px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 8px;border:1px solid #ffffff18;border-radius:14px;background:linear-gradient(145deg,#202723,#121815);text-align:center}
+.case-item img{width:78px;height:78px;object-fit:contain}
+.case-item-placeholder{display:grid;place-items:center;width:78px;height:78px;border:1px solid #b89a5b66;border-radius:12px;background:#9c793322;color:#e2c47c;font-size:30px}
+.case-item>b{max-width:100%;overflow:hidden;font-size:10px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.case-item>small{color:#b6a477;font-size:9px}
+@media(min-width:430px){.case-item-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.case-item img,.case-item-placeholder{width:82px;height:82px}}
+@media(min-width:700px){.case-item-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.case-item{min-height:164px}.case-item img,.case-item-placeholder{width:92px;height:92px}.case-item>b{font-size:11px}}
+@media(min-width:980px){.case-item-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.case-item img,.case-item-placeholder{width:100px;height:100px}}
 .case-open-button{width:100%;min-height:51px;border:1px solid #f1d58e;border-radius:13px;background:linear-gradient(110deg,#8e6b31,#d0aa5d 48%,#8b642a);color:#17130b;font-size:12px;font-weight:950;letter-spacing:.07em;box-shadow:0 8px 25px #b58b3b33,inset 0 1px #fff8}
 .case-open-button:disabled{opacity:.55}
 .case-error{color:#ff8797;font-size:11px}
@@ -379,7 +383,7 @@
 .case-history span,.case-history small{color:#a99b78;font-size:9px}
 .case-history b{overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 @keyframes case-reveal{from{opacity:0;transform:translateY(12px) scale(.96);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
-@media(max-width:390px){.case-grid{gap:7px}.case-card{padding:10px 5px}.case-card-art{height:88px}.case-item-grid{gap:6px}.case-hero{grid-template-columns:1fr 112px;padding:18px}.case-hero-art{transform:scale(.86)}}
+@media(max-width:390px){.case-grid{gap:7px}.case-card{padding:10px 5px}.case-card-art{height:88px}.case-item-grid{gap:8px}.case-item{min-height:138px;padding:10px 6px}.case-item img,.case-item-placeholder{width:72px;height:72px}.case-hero{grid-template-columns:1fr 112px;padding:18px}.case-hero-art{transform:scale(.86)}}
 
 
 /* TOKYONIX hard-case artwork: metal shell, raised lid, corner guards and locking clasp */
