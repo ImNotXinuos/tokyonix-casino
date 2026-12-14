@@ -1954,3 +1954,15 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 @media(prefers-reduced-motion:reduce){
   .topbar-cases-link:hover{animation:none}
 }
+
+/* Portal-rendered promo dialog receives its own theme tokens (it lives under body). */
+.promo-modal-backdrop{
+  --ui-accent:#a58aff;--ui-accent-strong:#8065d9;--ui-accent-soft:rgba(165,138,255,.16);
+  --ui-panel:rgba(19,21,34,.97);--ui-panel-soft:rgba(255,255,255,.045);
+  --ui-text:#f2efff;--ui-muted:#a6a2b9;--ui-border:rgba(165,138,255,.30);
+}
+.promo-modal-backdrop.theme-winter{
+  --ui-accent:#9bdfff;--ui-accent-strong:#438fc5;--ui-accent-soft:rgba(139,213,255,.16);
+  --ui-panel:rgba(10,27,43,.98);--ui-panel-soft:rgba(139,213,255,.055);
+  --ui-text:#eff9ff;--ui-muted:#a9c5d8;--ui-border:rgba(139,213,255,.34);
+}
