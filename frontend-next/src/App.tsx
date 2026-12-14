@@ -46,7 +46,8 @@ const formatDate = (value: string) => {
 
 const RADIO_GENRES = [
   {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],exclude:[],match:[],related:[]},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
+  {id:'jumpstyle',label:'Jumpstyle',names:['Jumpstyle','Jumpstyle Radio','Technolovers Jumpstyle','Jumpstyle FM'],allowed:['Jumpstyle','Jumpstyle Radio','Technolovers Jumpstyle','Jumpstyle FM'],exclude:[],match:[],related:[]},
+  {id:'hardstyle',label:'Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
   {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','Radio Record Phonk','PHONK RADIO','Phonk Nation Radio','Phonkio Radio','1.FM Full Throttle Phonk','Laut FM Phonk','S1lhoutte Phonk FM','DOPEPHONK'],match:['phonk','drift phonk','house phonk','aggressive phonk'],related:[],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
@@ -74,7 +75,7 @@ export default function App() {
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return localStorage.getItem('tokyonix-next-theme') === 'winter' ? 'winter' : 'default'; } catch { return 'default'; } });
-  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'phonk'>('hardcore');
+  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'hardstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
   const [radioStations,setRadioStations]=useState<Record<string,any>[]>([]);
   const [radioSelected,setRadioSelected]=useState<Record<string,any>|null>(null);
@@ -150,7 +151,6 @@ export default function App() {
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
   const caseReelTrackRef=useRef<HTMLDivElement|null>(null);
-  const [caseRecent,setCaseRecent]=useState<Record<string,any>[]>([]);
   const [caseBusy,setCaseBusy]=useState(false);
   const [caseRolling,setCaseRolling]=useState(false);
   const [caseError,setCaseError]=useState('');
@@ -293,15 +293,18 @@ export default function App() {
     return ()=>window.clearInterval(timer);
   }, [loadState, appActive, refreshProfile]);
 
+  const radioRequestRef=useRef(0);
   const loadRadioStations = useCallback(async (customQuery='') => {
+    const requestId=++radioRequestRef.current;
     const query=customQuery.trim().toLowerCase();
     const config=RADIO_GENRES.find(x=>x.id===radioGenre)||RADIO_GENRES[0];
-    const cacheKey='tokyonix-radio-stations-v3:'+radioGenre+':'+(query||'default');
+    const cacheKey='tokyonix-radio-stations-v4:'+radioGenre+':'+(query||'default');
     let cached:Record<string,any>[]=[];
     try {
-      const raw=localStorage.getItem(cacheKey)||localStorage.getItem('tokyonix-radio-stations-v2:'+radioGenre+':'+(query||'default'));
+      const raw=localStorage.getItem(cacheKey);
       if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.stations))cached=parsed.stations;}
     } catch {}
+    if(requestId!==radioRequestRef.current)return;
     if(cached.length){setRadioStations(cached);setRadioError('');}
     else {setRadioStations([]);}
     setRadioLoading(true);setRadioError('');setRadioShowAll(false);
@@ -348,6 +351,7 @@ export default function App() {
         });
         if(relevant.length>=8)break;
       }
+      if(requestId!==radioRequestRef.current)return;
       const unique=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
       const playable:Record<string,any>[]=unique.map(st=>({...st,url_resolved:st.url_resolved||st.url||''})).filter(st=>{
         const stream=String(st.url_resolved||'');
@@ -364,9 +368,10 @@ export default function App() {
         setRadioStations([]);setRadioError(sourceErrors>0&&sourceSuccesses===0?'Каталог временно недоступен. Проверь соединение и попробуй ещё раз.':query?'Совпадений пока нет. Попробуй другое название.':'Подходящие HTTPS-станции пока не найдены. Попробуй обновить список позже.');
       }
     }catch{
+      if(requestId!==radioRequestRef.current)return;
       if(cached.length){setRadioStations(cached);setRadioError('Нет соединения с каталогом. Показан сохранённый список станций.');}
       else{setRadioStations([]);setRadioError('Каталог радиостанций временно недоступен. Попробуй позже.');}
-    }finally{setRadioLoading(false);}
+    }finally{if(requestId===radioRequestRef.current)setRadioLoading(false);}
   },[radioGenre]);
 
   useEffect(()=>{if(screen==='Настройки' && settingsTab==='audio' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
@@ -430,15 +435,15 @@ export default function App() {
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
       const received=data.cases||[];
-      const cases=received.filter((item:any)=>item.enabled===true&&!String(item.id||'').startsWith('kd_'));
+      const cases=received.filter((item:any)=>!String(item.id||'').startsWith('kd_'));
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
       else setCaseContents(sortCaseContents(selected.contents||[]));
-      setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
+  useEffect(()=>{if(!selectedCase)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[selectedCase]);
   const sellCaseReward=async()=>{
     const initData=getTelegramInitData(),item=caseResult?.item;
     if(!initData||!item?.id||!caseResult?.request_id||caseResult.duplicate||caseSellBusy)return;
@@ -1034,7 +1039,7 @@ export default function App() {
           <div className="section-title"><span>Звуки интерфейса</span><small>AUDIO</small></div>
           <div className="setting-row"><div><b>Звуки интерфейса</b><small>Мягкий короткий щелчок на кнопках, вкладках и действиях</small></div><button className={soundEnabled?'setting-toggle on':'setting-toggle'} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'Вкл':'Выкл'}</button></div>
           <div className="section-title"><span>TOKYONIX Radio</span><small>ONLINE STREAMS</small></div>
-          <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{setRadioGenre(item.id);setRadioQuery('');}}>{item.label}</button>)}</div>
+          <div className="radio-genres">{RADIO_GENRES.map(item=><button key={item.id} className={radioGenre===item.id?'active':''} onClick={()=>{radioRequestRef.current++;audioRef.current?.pause();setRadioPlaying(false);setRadioStatus('Выбери станцию для воспроизведения.');setRadioGenre(item.id);setRadioQuery('');setRadioStations([]);setRadioShowAll(false);setRadioError('');setRadioSelected(null);setRadioTrack('');}}>{item.label}</button>)}</div>
           <div className="radio-search"><input value={radioQuery} onChange={e=>setRadioQuery(e.target.value)} placeholder="Поиск по названию радиостанции…"/><button onClick={()=>void loadRadioStations(radioQuery)}>Найти</button></div>
           {radioLoading && <div className="market-loading">Ищем станции…</div>}
           {radioError && <p className="game-error">{radioError}</p>}
@@ -1119,7 +1124,6 @@ export default function App() {
 
         {screen === 'Кейсы' && <>
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
-          {!selectedCase && <>
           <div className="case-hero">
             <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
             <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
@@ -1134,14 +1138,13 @@ export default function App() {
               <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
             </button>)}
           </div>
-          </>}
 
-          {selectedCase ? <div className="case-detail">
+          {selectedCase ? createPortal(<div className="case-detail-backdrop" onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
             <div className="case-detail-hero"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt=""/><div><small>ВЫБРАННЫЙ КЕЙС</small><b>{caseList.find(x=>x.id===selectedCase)?.name}</b><span>{caseContents.length} предметов · {formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)} GOLD</span></div></div>
             <div className="section-title"><span>Шансы выпадения</span><small>{caseList.find(x=>x.id===selectedCase)?.ready?'DROP RATES · 100%':'ПРЕДВАРИТЕЛЬНЫЕ ШАНСЫ'}</small></div>
             <div className="case-odds">
-              {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
+              {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(rarity=>{const odds=caseList.find(x=>x.id===selectedCase)?.odds||{};const weight=odds[rarity]??odds[rarity.toLowerCase()]??0;return <span key={rarity} className={'case-odds-rarity rarity-'+rarity.toLowerCase()}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>;})}
             </div>
             <div className="section-title"><span>Оружие</span><small>{caseContents.filter(item=>item.type==='weapon_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
@@ -1165,7 +1168,7 @@ export default function App() {
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
-            {(caseRolling||caseReveal)&&caseResult&&<div className="case-opening-stage">
+            {(caseRolling||caseReveal)&&caseResult&&createPortal(<div className="case-opening-stage">
               <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'Открываем контейнер…'}</b></div>
               {!caseReveal&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
@@ -1183,11 +1186,9 @@ export default function App() {
                   <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
                   <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
-              </div>}
-            </div>}
+              </div>}</div>,document.body)}
             {caseError&&<p className="case-error">{caseError}</p>}
-          </div> : <div className="empty-card case-select-hint">Выбери любой кейс выше, чтобы увидеть его шансы и предметы.</div>}
-          {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.filter(entry=>!['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(entry.result?.item?.name||''))).map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
+          </div></div>,document.body) : null}
         </>}
         {screen === 'Игры' && <>
           <p className="lead">Игры подключены к действующему серверу. Ставки, результаты и начисления рассчитываются backend-ом TOKYONIX.</p>
@@ -1256,3 +1257,4 @@ export default function App() {
     {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen===item?'active':''} onClick={() => setScreen(item)}><span className="nav-icon"><NavIcon name={item}/></span><small>{item}</small></button>)}</nav>}
   </main>;
 }
+
