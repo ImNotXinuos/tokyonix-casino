@@ -2301,6 +2301,59 @@ def case_item_weight(item):
     return max(1, int(item["drop_weight"] or 1)) * CASE_RARITY_FACTORS.get(rarity_key, 100)
 
 
+CATALOG_SYNCED = False
+
+async def sync_knifedrop_catalog(db):
+    """Idempotently load the checked-in KnifeDrop metadata manifest into PostgreSQL."""
+    global CATALOG_SYNCED
+    if CATALOG_SYNCED:
+        return
+    manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_catalog.json")
+    if not os.path.isfile(manifest_path):
+        CATALOG_SYNCED = True
+        return
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as handle:
+            manifest = json.load(handle)
+    except (OSError, ValueError) as exc:
+        log.warning("KnifeDrop catalogue manifest unavailable: %s", exc)
+        return
+    cases = manifest.get("cases", [])
+    if not isinstance(cases, list) or not cases:
+        log.warning("KnifeDrop catalogue manifest contains no cases; skipping sync")
+        return
+    for case in cases:
+        case_id = str(case.get("id", ""))[:60]
+        if not case_id.startswith("kd_"):
+            continue
+        for item in case.get("items", []):
+            image_url = str(item.get("image_url", "")).strip()
+            if not image_url.startswith("https://"):
+                continue
+            external_key = hashlib.sha256((case_id + "|" + image_url).encode("utf-8")).hexdigest()
+            await db.execute("""INSERT INTO market_items
+                (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,
+                 case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable,external_key)
+                VALUES($1,$2,'0',0,$3,TRUE,$4,'',$5,$6,$7,$8,$9,TRUE,TRUE,$10)
+                ON CONFLICT (external_key) WHERE external_key <> '' DO UPDATE SET
+                    name=EXCLUDED.name,description=EXCLUDED.description,rarity=EXCLUDED.rarity,
+                    enabled=TRUE,item_type=EXCLUDED.item_type,case_id=EXCLUDED.case_id,
+                    game_model=EXCLUDED.game_model,skin_name=EXCLUDED.skin_name,
+                    drop_weight=EXCLUDED.drop_weight,image_url=EXCLUDED.image_url,
+                    auctionable=TRUE,tradable=TRUE,updated_at=NOW()""",
+                str(item.get("name", "Предмет"))[:120],
+                "2D-изображение предмета из каталога KnifeDrop.",
+                str(item.get("rarity", "Rare"))[:40],
+                str(item.get("item_type", "weapon_skin")),
+                case_id, str(item.get("game_model", ""))[:100],
+                str(item.get("skin_name", ""))[:120],
+                max(1, min(100000, int(item.get("drop_weight", 1)))),
+                image_url[:1000], external_key)
+    CATALOG_SYNCED = True
+    log.info("KnifeDrop catalogue synced: %s cases, %s items",
+             len(cases), sum(len(x.get("items", [])) for x in cases))
+
+
 async def load_case_definitions(db):
     row = await db.fetchrow("SELECT value FROM runtime_settings WHERE key='case_definitions_v1'")
     if not row:
@@ -2315,9 +2368,30 @@ async def load_case_definitions(db):
     except (TypeError, ValueError):
         stored = {}
     merged = json.loads(json.dumps(CASE_DEFINITIONS))
+    manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_catalog.json")
+    if os.path.isfile(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as handle:
+                catalog = json.load(handle)
+            for case in catalog.get("cases", []):
+                case_id = str(case.get("id", ""))
+                if not case_id.startswith("kd_"):
+                    continue
+                merged[case_id] = {
+                    "name": str(case.get("name", case_id)),
+                    "art_key": str(case.get("art_key", case_id)),
+                    "image_url": str(case.get("image_url", "")),
+                    "price": max(0, int(case.get("price", 0))),
+                    "knife_weight": max(0, min(199, int(case.get("knife_weight", 0)))),
+                    "odds": {str(k): int(v) for k, v in case.get("odds", {}).items()},
+                    "enabled": bool(case.get("enabled", False)),
+                    "source_url": str(case.get("source_url", "")),
+                }
+        except (OSError, ValueError, TypeError) as exc:
+            log.warning("Could not read KnifeDrop case definitions: %s", exc)
     for case_id, value in stored.items():
-        if case_id in merged and isinstance(value, dict):
-            merged[case_id].update(value)
+        if isinstance(value, dict):
+            merged.setdefault(case_id, {}).update(value)
     return merged
 
 
