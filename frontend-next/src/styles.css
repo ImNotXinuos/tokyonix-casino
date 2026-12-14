@@ -1511,3 +1511,112 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
  .case-opening-ambient i,.case-win-aura{animation:none}
  .case-win,.case-win>img{animation-duration:.01ms}
 }
+
+
+/* Case opening: edge-to-edge reel, compact non-scrollable reward, theme-matched blur. */
+.case-opening-stage{
+  --case-bg:#0b1018;
+  --case-panel:rgba(15,20,29,.97);
+  --case-panel-soft:rgba(24,32,43,.96);
+  --case-accent:#e0bd72;
+  --case-accent-strong:#b88a3f;
+  --case-glow:rgba(214,174,94,.22);
+  --case-ambient-one:rgba(211,171,91,.18);
+  --case-ambient-two:rgba(84,123,179,.16);
+  background:
+    radial-gradient(ellipse at 50% 40%,var(--case-glow),transparent 58%),
+    color-mix(in srgb,var(--case-bg) 92%,transparent);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.case-opening-stage.theme-winter{
+  --case-bg:#071522;
+  --case-panel:rgba(9,24,39,.97);
+  --case-panel-soft:rgba(17,40,60,.96);
+  --case-accent:#9bdfff;
+  --case-accent-strong:#4e9fc9;
+  --case-glow:rgba(89,177,225,.24);
+  --case-ambient-one:rgba(103,194,239,.22);
+  --case-ambient-two:rgba(119,153,220,.19);
+}
+.case-opening-stage:before{
+  background:
+    radial-gradient(ellipse at 50% 0%,var(--case-glow),transparent 48%),
+    linear-gradient(180deg,color-mix(in srgb,var(--case-bg) 62%,transparent),transparent 32%,transparent 72%,color-mix(in srgb,var(--case-bg) 82%,transparent));
+}
+.case-opening-stage .case-opening-head small,
+.case-opening-stage .case-opening-status{color:var(--case-accent)}
+.case-opening-stage .case-opening-emblem{
+  border-color:color-mix(in srgb,var(--case-accent) 48%,transparent);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 22%,transparent),#ffffff08);
+  box-shadow:0 0 34px color-mix(in srgb,var(--case-accent) 18%,transparent),inset 0 1px #ffffff30;
+  color:var(--case-accent);
+}
+.case-opening-stage .case-reel-shell{
+  width:100%;max-width:1120px;box-sizing:border-box;
+  border-color:color-mix(in srgb,var(--case-accent) 22%,transparent);
+  background:linear-gradient(145deg,#ffffff10,#ffffff03);
+}
+.case-opening-stage .case-reel-window{
+  width:100%;height:clamp(190px,32vh,270px);box-sizing:border-box;
+  border-color:color-mix(in srgb,var(--case-accent) 20%,transparent);
+  background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--case-accent) 10%,#1b2734),var(--case-bg) 100%);
+}
+.case-opening-stage .case-reel-window:before{
+  background:linear-gradient(90deg,var(--case-bg) 4%,color-mix(in srgb,var(--case-bg) 80%,transparent) 32%,transparent);
+}
+.case-opening-stage .case-reel-window:after{
+  background:linear-gradient(270deg,var(--case-bg) 4%,color-mix(in srgb,var(--case-bg) 80%,transparent) 32%,transparent);
+}
+.case-opening-stage .case-reel-track{
+  width:max-content;min-width:100%;box-sizing:border-box;
+}
+.case-opening-stage .case-reel-pointer{
+  background:linear-gradient(180deg,transparent 0%,var(--case-accent) 13%,#fff 50%,var(--case-accent) 87%,transparent 100%);
+  box-shadow:0 0 18px var(--case-accent),0 0 38px color-mix(in srgb,var(--case-accent) 34%,transparent);
+}
+.case-opening-stage .case-reel-pointer:before{border-top-color:var(--case-accent)}
+.case-opening-stage .case-reel-pointer:after{border-bottom-color:var(--case-accent)}
+.case-opening-ambient i{background:var(--case-ambient-one)}
+.case-opening-ambient i:nth-child(2){background:var(--case-ambient-two)}
+.case-opening-ambient i:nth-child(3){background:color-mix(in srgb,var(--case-accent) 55%,transparent)}
+.case-opening-stage .case-win{
+  max-height:calc(100dvh - 36px);
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+  touch-action:none!important;
+  -webkit-overflow-scrolling:auto;
+  border-color:color-mix(in srgb,var(--case-accent) 40%,transparent);
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--case-accent) 17%,transparent),transparent 70%),
+    var(--case-panel-soft);
+}
+.case-opening-stage .case-win-aura{
+  background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--case-accent) 25%,transparent),transparent 48%);
+}
+.case-opening-stage .case-win>small,
+.case-opening-stage .case-win>span{color:var(--case-accent)}
+.case-opening-stage .case-win-actions{background:transparent}
+.case-opening-stage .case-claim-button{
+  border-color:color-mix(in srgb,var(--case-accent) 48%,transparent);
+  background:linear-gradient(135deg,var(--case-accent),var(--case-accent-strong));
+  color:#10151c;
+}
+.case-opening-stage .case-sell-button{
+  border-color:color-mix(in srgb,var(--case-accent) 30%,transparent);
+  background:color-mix(in srgb,var(--case-accent) 9%,var(--case-panel));
+  color:var(--case-fg);
+}
+@media(max-height:700px){
+  .case-opening-stage{gap:9px}
+  .case-opening-stage .case-opening-head{gap:5px;margin-bottom:8px}
+  .case-opening-stage .case-opening-emblem{width:32px;height:32px}
+  .case-opening-stage .case-win{gap:7px;padding:13px 12px}
+  .case-opening-stage .case-win>img{width:clamp(76px,15vh,118px);height:clamp(68px,14vh,108px)}
+  .case-opening-stage .case-win-actions{margin-top:3px;padding-top:5px}
+}
+@media(max-width:600px){
+  .case-opening-stage .case-reel-shell{width:100%;max-width:none}
+  .case-opening-stage .case-reel-window{width:100%;height:clamp(180px,27vh,230px)}
+  .case-opening-stage .case-win{width:min(100%,430px);max-width:100%;box-sizing:border-box}
+}
