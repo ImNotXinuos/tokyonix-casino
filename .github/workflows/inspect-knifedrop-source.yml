@@ -108,7 +108,7 @@ jobs:
               record["rarity_background"] = backgrounds[rarity_id]
               record["source_price_gold"] = int(source_item.get("price", 0))
               matched.append(record["external_key"])
-          (root / "catalog-enriched.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          (root / "catalog-enriched.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           summary = {"catalog_items": len(catalog.get("items", [])), "matched": len(matched), "unmatched": unmatched, "upgrader_records": len(upgrade_items), "unique_upgrader_images": len(by_image)}
           (root / "metadata-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
           print("Metadata join:", json.dumps({k:v for k,v in summary.items() if k != "unmatched"}))
