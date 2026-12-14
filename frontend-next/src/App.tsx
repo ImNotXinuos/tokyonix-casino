@@ -46,15 +46,16 @@ const formatDate = (value: string) => {
 
 const RADIO_GENRES = [
   {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],exclude:[],match:[],related:[]},
-  {id:'jumpstyle',label:'Jumpstyle',names:['Jumpstyle','Jumpstyle Radio','Technolovers Jumpstyle','Jumpstyle FM'],allowed:['Jumpstyle','Jumpstyle Radio','Technolovers Jumpstyle','Jumpstyle FM'],exclude:[],match:[],related:[]},
-  {id:'hardstyle',label:'Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
+  {id:'jumpstyle-hardstyle',label:'Jumpstyle / Hardstyle',names:['Jumpstyle','Jumpstyle Radio','Technolovers Jumpstyle','Jumpstyle FM','Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Jumpstyle','Jumpstyle Radio','Technolovers Jumpstyle','Jumpstyle FM','Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
   {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','Radio Record Phonk','PHONK RADIO','Phonk Nation Radio','Phonkio Radio','1.FM Full Throttle Phonk','Laut FM Phonk','S1lhoutte Phonk FM','DOPEPHONK'],match:['phonk','drift phonk','house phonk','aggressive phonk'],related:[],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Кейсы');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [profileJumpTarget, setProfileJumpTarget] = useState<'profile-balance'|'profile-promo'|null>(null);
+  const [profileJumpTarget, setProfileJumpTarget] = useState<'profile-balance'|null>(null);
+  const [promoModalOpen,setPromoModalOpen]=useState(false);
+  const [liveDropDetailsId,setLiveDropDetailsId]=useState<string|null>(null);
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
   const [adminCaseTab, setAdminCaseTab] = useState<AdminCaseTab>('availability');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
@@ -63,7 +64,7 @@ export default function App() {
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return localStorage.getItem('tokyonix-next-theme') === 'winter' ? 'winter' : 'default'; } catch { return 'default'; } });
-  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'hardstyle'|'phonk'>('hardcore');
+  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle-hardstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
   const [radioStations,setRadioStations]=useState<Record<string,any>[]>([]);
   const [radioSelected,setRadioSelected]=useState<Record<string,any>|null>(null);
@@ -825,7 +826,8 @@ export default function App() {
     if(destination==='settings'){setScreen('Настройки');return;}
     if(destination==='updates'){setScreen('Обновления');return;}
     if(destination==='profile'){setScreen('Профиль');return;}
-    setProfileJumpTarget(destination==='balance'?'profile-balance':'profile-promo');
+    if(destination==='promo'){setPromoModalOpen(true);return;}
+    setProfileJumpTarget('profile-balance');
     setScreen('Профиль');
   };
   const marketCategories = [...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort();
@@ -906,10 +908,11 @@ export default function App() {
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
+      <button type="button" className="topbar-cases-link" aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button>
       <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
       <div className="profile-menu-wrap">
         <button type="button" className="profile-menu-trigger" aria-expanded={profileMenuOpen} aria-haspopup="menu" onClick={()=>setProfileMenuOpen(v=>!v)}>
-          <span className="profile-menu-trigger-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span>Профиль</span><span className={'profile-menu-chevron'+(profileMenuOpen?' open':'')}>⌄</span>
+          <span className="profile-menu-trigger-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span className={'profile-menu-chevron'+(profileMenuOpen?' open':'')} aria-hidden="true"/>
         </button>
         {profileMenuOpen && <>
           <button type="button" className="profile-menu-backdrop" aria-label="Закрыть меню профиля" onClick={()=>setProfileMenuOpen(false)}/>
@@ -924,13 +927,15 @@ export default function App() {
         </>}
       </div>
     </header>
+    {promoModalOpen && createPortal(<div className={"promo-modal-backdrop theme-"+theme} role="presentation" onClick={()=>setPromoModalOpen(false)}><section className="promo-modal" role="dialog" aria-modal="true" aria-label="Активация промокода" onClick={e=>e.stopPropagation()}><div className="promo-modal-head"><div><small>TOKYONIX PROJECT</small><b>Промокод</b></div><button type="button" aria-label="Закрыть окно промокода" onClick={()=>setPromoModalOpen(false)}>×</button></div><p>Введи промокод, чтобы получить награду на баланс.</p><div className="promo-modal-form"><input autoComplete="off" value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button type="button" disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small className="promo-modal-message">{promoMessage}</small>}</section></div>,document.body)}
     {loadState==='ready' && <section className="global-live-drops" aria-label="Последние дропы">
       <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ПРЕДМЕТЫ</small></div>
       <div className="global-live-drops-track">
-        {liveDrops.length ? liveDrops.map((drop,index)=><article className="global-live-drop-card" key={String(drop.id||drop.created_at||index)} data-tooltip={`Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'} · Игрок: ${drop.player_name||'Игрок'}`} aria-label={`Дроп: ${drop.item?.name||'Предмет'}, ID участника ${drop.player_id||'—'}, ${formatGold(drop.item?.price_gold||0)} GOLD. Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок: ${drop.player_name||'Игрок'}`}>
-          <div className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt={drop.item?.name||'Скин'} loading="lazy" decoding="async"/>:<span>✦</span>}</div>
-          <div className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>ID · #{drop.player_id||'—'}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></div>
-        </article>) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
+        {liveDrops.length ? liveDrops.map((drop,index)=>{const dropId=String(drop.id||drop.created_at||index);const detailsOpen=liveDropDetailsId===dropId;return <button type="button" className={'global-live-drop-card'+(detailsOpen?' details-open':'')} key={dropId} aria-expanded={detailsOpen} aria-label={`Дроп: ${drop.item?.name||'Предмет'}, ID участника ${drop.player_id||'—'}, ${formatGold(drop.item?.price_gold||0)} GOLD. Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок: ${drop.player_name||'Игрок'}`} onClick={()=>setLiveDropDetailsId(current=>current===dropId?null:dropId)}>
+          <span className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt={drop.item?.name||'Скин'} loading="lazy" decoding="async"/>:<span>✦</span>}</span>
+          <span className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>ID · #{drop.player_id||'—'}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></span>
+          <span className="live-drop-details"><b>Кейс:</b> {drop.case_name||drop.case_id||'Неизвестный кейс'}<br/><b>Игрок:</b> {drop.player_name||'Игрок'}</span>
+        </button>}) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
       </div>
     </section>}
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
@@ -1074,7 +1079,7 @@ export default function App() {
             <div className="radio-player-top"><div><small>СЕЙЧАС ИГРАЕТ</small><b>{radioSelected?.name||'Радиостанция не выбрана'}</b><span>{radioStatus}</span></div><div className={radioPlaying?'radio-playing':'radio-idle'}>♫</div></div>
             <p className="radio-track">{radioTrack||'Информация о треке появится после выбора станции.'}</p>
             <div className="radio-controls"><button onClick={()=>void toggleRadioPlayback()}>{radioPlaying?'Пауза':'Играть'}</button><button onClick={stopRadio}>Стоп</button></div>
-            <label className="radio-volume">Громкость <input type="range" min="0" max="100" value={radioVolume} onChange={e=>setRadioVolume(Number(e.target.value))}/><b>{radioVolume}%</b></label>
+            <label className="radio-volume">Громкость <input type="range" min="0" max="100" value={radioVolume} style={{'--radio-volume-progress':radioVolume+'%'} as any} onChange={e=>setRadioVolume(Number(e.target.value))}/><b>{radioVolume}%</b></label>
           </div>
 
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
@@ -1137,7 +1142,7 @@ export default function App() {
             
           </div>
           <div className="profile-inventory-launch"><div><b>Инвентарь TOKYONIX</b><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div><button className="primary-action" onClick={()=>setInventoryOpen(true)}>ОТКРЫТЬ ИНВЕНТАРЬ ↗</button></div>
-          <div className="promo-redeem-card" id="profile-promo"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
+          
           {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
             <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
             {marketError && <p className="game-error">{marketError}</p>}
