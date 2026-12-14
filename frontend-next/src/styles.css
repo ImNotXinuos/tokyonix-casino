@@ -868,3 +868,15 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell.theme-winter .case-card.selected .case-card-name,.app-shell.theme-winter .case-card.selected>strong{color:#e4f6ff}
 .app-shell.theme-winter .case-card-tag{color:#9edcff}
 @media(prefers-reduced-motion:reduce){.case-card.selected,.intro-emblem img{animation:none!important}}
+
+.title-manager{margin-top:16px;padding:15px;border:1px solid #ffffff1b;border-radius:16px;background:#ffffff06}
+.title-manager-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.title-manager-heading b{font-size:13px}.title-manager-heading small,.title-manager-message{font-size:10px;color:#aab8ca}
+.title-manager-options{display:flex;flex-wrap:wrap;gap:8px}
+.title-manager-options label{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff06;font-size:11px;cursor:pointer}
+.title-manager-options label.chosen{border-color:#9b8cff88;background:#8170ff1b;color:#e5e0ff}
+.title-manager-options input{accent-color:#8f80ff}
+.title-manager>.small-action{margin-top:12px}
+.title-manager-message{display:block;margin-top:8px}
+.app-shell.theme-winter .title-manager{border-color:#8bd5ff35;background:#102536aa}
+.app-shell.theme-winter .title-manager-options label.chosen{border-color:#8bd5ff88;background:#438fc522;color:#e4f6ff}
