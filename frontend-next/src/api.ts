@@ -65,6 +65,7 @@ export interface ProfileResponse {
     prefix: string;
     prefix_description: string;
     task_titles: string[];
+    unlocked_titles: string[];
     created_at: string;
   };
   stats: {
