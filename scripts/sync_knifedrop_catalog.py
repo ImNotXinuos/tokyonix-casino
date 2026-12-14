@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
 import time
 from collections import defaultdict
@@ -21,7 +22,7 @@ from bs4 import BeautifulSoup
 BASE = "https://knifedrop.win"
 OUT = Path("data/knifedrop_catalog.json")
 HEADERS = {"User-Agent": "TOKYONIX-Catalog-Sync/1.0 (+https://github.com/ImNotXinuos/tokyonix-casino)"}
-TIMEOUT = 25
+TIMEOUT = 12
 KNIFE_MODELS = {
     "bayonet", "m9 bayonet", "karambit", "butterfly", "kunai", "tanto",
     "scorpion", "jkommando", "jkommando", "flip", "kukri", "stiletto",
@@ -232,17 +233,20 @@ def main():
 
     cases = []
     failures = []
-    for index, (url, title) in enumerate(links.items(), 1):
-        try:
-            case = extract_case(url, title)
-            if case:
-                cases.append(case)
-            else:
-                failures.append(url)
-        except Exception as exc:
-            failures.append(f"{url}: {exc}")
-            print(f"ERROR {url}: {exc}", file=sys.stderr)
-        time.sleep(0.15)
+    # A small bounded pool keeps the sync quick without hammering the source.
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        futures = {executor.submit(extract_case, url, title): url for url, title in links.items()}
+        for future in as_completed(futures):
+            url = futures[future]
+            try:
+                case = future.result()
+                if case:
+                    cases.append(case)
+                else:
+                    failures.append(url)
+            except Exception as exc:
+                failures.append(f"{url}: {exc}")
+                print(f"ERROR {url}: {exc}", file=sys.stderr)
 
     item_count = sum(len(c["items"]) for c in cases)
     if not cases or item_count < 20:
