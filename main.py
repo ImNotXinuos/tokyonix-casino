@@ -477,52 +477,6 @@ async def init_db():
             await db.execute("INSERT INTO runtime_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING", key, value)
     await migrate_legacy_sqlite()
 
-    # Seed only verified, locally bundled Fandom renders. The importer refuses partial
-    # case pools, so enabled cases never point at missing or backgrounded images.
-    skin_manifest_path = os.path.join("static", "next-engine", "skins", "manifest.json")
-    if os.path.isfile(skin_manifest_path):
-        with open(skin_manifest_path, "r", encoding="utf-8") as skin_file:
-            skin_manifest = json.load(skin_file)
-        skin_items = skin_manifest.get("items", [])
-        expected_cases = skin_manifest.get("cases", [])
-        if len(skin_items) == 36 and set(expected_cases) == {"starter", "premium", "elite"}:
-            valid_items = []
-            for skin in skin_items:
-                local_file = os.path.join("static", "next-engine", "skins", os.path.basename(str(skin.get("file", ""))))
-                if os.path.isfile(local_file) and skin.get("image_url", "").startswith("/static/next-engine/skins/"):
-                    valid_items.append(skin)
-            if len(valid_items) == 36:
-                expected_keys = [f'{s["case_id"]}:{s["game_model"]}:{s["skin_name"]}' for s in valid_items]
-                async with pool.acquire() as db:
-                    await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
-                        WHERE case_id=ANY($1::text[]) AND item_type<>'knife_skin'
-                          AND description NOT LIKE 'Case filler:%'
-                          AND NOT (case_id||':'||game_model||':'||skin_name)=ANY($2::text[])""",
-                        expected_cases, expected_keys)
-                    for skin in valid_items:
-                        await db.execute("""UPDATE market_items SET
-                            name=$4,description=$5,price_gold='0',price_stars=0,rarity=$6,enabled=TRUE,
-                            item_type=$7,effect_value='',case_id=$1,game_model=$2,skin_name=$3,
-                            drop_weight=$8,image_url=$9,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
-                            WHERE case_id=$1 AND game_model=$2 AND skin_name=$3""",
-                            skin["case_id"],skin["game_model"],skin["skin_name"],
-                            f'{skin["game_model"]} "{skin["skin_name"]}"',
-                            f'{skin["collection"]} · Standoff 2 Wiki (Fandom)',
-                            skin["rarity"],skin["type"],int(skin.get("drop_weight",100)),skin["image_url"])
-                        await db.execute("""INSERT INTO market_items
-                            (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,
-                             case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                            SELECT $4,$5,'0',0,$6,TRUE,$7,'',$1,$2,$3,$8,$9,FALSE,FALSE
-                            WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE case_id=$1 AND game_model=$2 AND skin_name=$3)""",
-                            skin["case_id"],skin["game_model"],skin["skin_name"],
-                            f'{skin["game_model"]} "{skin["skin_name"]}"',
-                            f'{skin["collection"]} · Standoff 2 Wiki (Fandom)',
-                            skin["rarity"],skin["type"],int(skin.get("drop_weight",100)),skin["image_url"])
-                log.info("Imported %s Fandom skin assets into the three enabled cases", len(valid_items))
-            else:
-                log.warning("Fandom skin manifest exists but only %s/36 image files are present; case pools left unchanged", len(valid_items))
-        else:
-            log.warning("Fandom skin manifest is incomplete or has unexpected case IDs; case pools left unchanged")
     # Seed original 3D knives into each active case. Keep exactly twelve regular drops.
     async with pool.acquire() as db:
         await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE case_id=ANY($1::text[]) AND item_type='knife_skin'", list(STANDKNIFE_CASES))
@@ -2904,7 +2858,7 @@ async def admin_market(request: Request):
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
-            if image_url and not image_url.startswith(("https://","http://","/static/next-engine/skins/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным скином из Fandom")
+            if image_url and not image_url.startswith(("https://","http://","/static/next-engine/skins/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным файлом проекта")
             if item_type not in {"weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
             if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
                 if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
