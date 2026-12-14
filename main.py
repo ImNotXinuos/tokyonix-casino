@@ -2862,7 +2862,7 @@ async def admin_market(request: Request):
             description=str(body.get("description","")).strip()[:500]
             rarity=str(body.get("rarity","Обычный")).strip()[:40]
             item_type=str(body.get("item_type","collectible")).strip()
-            case_id=str(body.get("case_id","")).strip()[:30]
+            case_id=str(body.get("case_id","")).strip()[:60]
             game_model=str(body.get("game_model","")).strip()[:100]
             skin_name=str(body.get("skin_name","")).strip()[:120]
             try: drop_weight=max(1,min(100000,int(body.get("drop_weight",100))))
