@@ -292,6 +292,8 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS drop_weight INTEGER NOT NULL DEFAULT 100")
         await db.execute("CREATE INDEX IF NOT EXISTS market_items_case_pool_idx ON market_items(case_id,enabled,item_type)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS external_key TEXT NOT NULL DEFAULT ''")
+        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_items_external_key_unique ON market_items(external_key) WHERE external_key <> ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("""DO $market_migration$
