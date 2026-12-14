@@ -368,6 +368,21 @@ export default function App() {
     finally { setDeleteBusy(false); }
   };
   useEffect(()=>{if(audioRef.current)audioRef.current.volume=radioVolume/100;try{localStorage.setItem('tokyonix-radio-volume',String(radioVolume));}catch{}},[radioVolume]);
+  const updateRadioTrack = async (stationUuid:string, activeCheck?:()=>boolean) => {
+    try{
+      const data=await postApi<Record<string,any>>('/api/radio/track',getTelegramInitData(),{stationuuid:stationUuid});
+      if(activeCheck&&!activeCheck())return;
+      if(data.status==='ok')setRadioTrack('♫ '+(data.artist?data.artist+' — ':'')+data.title+(data.genre?' · '+data.genre:''));
+      else setRadioTrack('Информация о текущем треке недоступна.');
+    }catch{if(!activeCheck||activeCheck())setRadioTrack('Не удалось обновить информацию о треке.');}
+  };
+  useEffect(()=>{
+    const stationUuid=String(radioSelected?.stationuuid||'');
+    if(!radioPlaying||!stationUuid)return;
+    let active=true;
+    const timer=window.setInterval(()=>{void updateRadioTrack(stationUuid,()=>active&&audioRef.current?.paused===false);},20000);
+    return ()=>{active=false;window.clearInterval(timer);};
+  },[radioPlaying,radioSelected?.stationuuid]);
   const selectRadioStation = async (station:Record<string,any>) => {
     const audio=audioRef.current;if(!audio)return;
     const url=String(station.url_resolved||'');
@@ -377,11 +392,7 @@ export default function App() {
     audio.pause();audio.src=url;audio.load();audio.volume=radioVolume/100;
     try{await audio.play();setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}
     catch{setRadioPlaying(false);setRadioStatus('Нажми ▶, чтобы начать воспроизведение.');}
-    try{
-      const data=await postApi<Record<string,any>>('/api/radio/track',getTelegramInitData(),{stationuuid:String(station.stationuuid)});
-      if(data.status==='ok')setRadioTrack('♫ '+(data.artist?data.artist+' — ':'')+data.title+(data.genre?' · '+data.genre:''));
-      else setRadioTrack(data.message||'Текущий трек не удалось определить.');
-    }catch{setRadioTrack('Проверка текущего трека временно недоступна.');}
+    await updateRadioTrack(String(station.stationuuid));
   };
   const toggleRadioPlayback = async () => {
     const audio=audioRef.current;if(!audio || !radioSelected){setRadioStatus('Сначала выбери станцию.');return;}
