@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 
 type KnifeItem = { game_model?: string; skin_name?: string; type?: string };
-type Asset = { file: string; material: string };
+type Asset = { file: string; material: string; parts?: { file: string; position: [number, number, number] }[] };
 const ASSETS: Record<string, Asset> = {
     'kunai|bone': { file: 'kunai_004.obj', material: 'Kunai_Bone_PBR' },
   'kunai|reaper': { file: 'kunai_004.obj', material: 'Kunai_Reaper_PBR' },
@@ -51,19 +51,19 @@ const ASSETS: Record<string, Asset> = {
   'scorpion|cold flame': { file: 'scorpion_knife.obj', material: 'ScorpionKnife_ColdFlame_PBR' },
   'scorpion|holiday frost': { file: 'scorpion_knife.obj', material: 'ScorpionKnife_HolidayFrost_PBR' },
   'scorpion|default': { file: 'scorpion_knife.obj', material: 'Scorpion_PBR' },
-  'butterfly|default': { file: 'lod0_butterfly1.obj', material: 'Butterfly_PBR' },
-  'butterfly|blue shadow': { file: 'lod0_butterfly1.obj', material: 'Butterfly_BlueShadow_PBR' },
-  'butterfly|bubblegum': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Bubblegum_PBR' },
-  'butterfly|christmas blood': { file: 'lod0_butterfly1.obj', material: 'Butterfly_ChristmasBlood_PBR' },
-  'butterfly|dragon glass': { file: 'lod0_butterfly1.obj', material: 'Butterfly_DragonGlass_PBR' },
-  'butterfly|gold': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Gold_PBR' },
-  'butterfly|hologram': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Hologram_PBR' },
-  'butterfly|malachite': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Malachite_PBR' },
-  'butterfly|new1': { file: 'lod0_butterfly1.obj', material: 'Butterfly_New1_PBR' },
-  'butterfly|red': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Red_PBR' },
-  'butterfly|starfall': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Starfall_PBR' },
-  'butterfly|cold flame': { file: 'lod0_butterfly1.obj', material: 'KnifeButterfly_ColdFlam_PBR' },
-  'butterfly|kumo': { file: 'lod0_butterfly1.obj', material: 'KnifeButterfly_Kumo_PBR' },
+  'butterfly|default': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_PBR' },
+  'butterfly|blue shadow': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_BlueShadow_PBR' },
+  'butterfly|bubblegum': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Bubblegum_PBR' },
+  'butterfly|christmas blood': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_ChristmasBlood_PBR' },
+  'butterfly|dragon glass': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_DragonGlass_PBR' },
+  'butterfly|gold': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Gold_PBR' },
+  'butterfly|hologram': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Hologram_PBR' },
+  'butterfly|malachite': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Malachite_PBR' },
+  'butterfly|new1': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_New1_PBR' },
+  'butterfly|red': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Red_PBR' },
+  'butterfly|starfall': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Starfall_PBR' },
+  'butterfly|cold flame': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'KnifeButterfly_ColdFlam_PBR' },
+  'butterfly|kumo': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'KnifeButterfly_Kumo_PBR' },
   'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' },
   'jagdkommando|ancient': { file: 'jagdkommando.obj', material: 'jKommando_Ancient_PBR' },
   'jagdkommando|reaper': { file: 'jagdkommando.obj', material: 'jKommando_Reaper_PBR' },
@@ -156,12 +156,19 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
       } catch { return; }
       resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
     resizeObserver?.observe(node); window.addEventListener('resize',draw);
+    const parts = asset.parts || [{ file: asset.file, position: [0,0,0] as [number,number,number] }];
     Promise.all([
       createMaterial(asset.material),
-      new Promise<THREE.Group>((resolve,reject)=>new OBJLoader().load('/assets/standknife/'+asset.file,resolve,undefined,reject))
-    ]).then(([mat,mesh]) => {
+      Promise.all(parts.map(part => new Promise<THREE.Group>((resolve,reject)=>new OBJLoader().load('/assets/standknife/'+part.file,resolve,undefined,reject)).then(mesh => {
+        mesh.position.set(...part.position);
+        return mesh;
+      })))
+    ]).then(([mat,loadedParts]) => {
       if (disposed) { mat.dispose(); return; }
-      material=mat; object=mesh;
+      material=mat;
+      const mesh = new THREE.Group();
+      loadedParts.forEach(part => mesh.add(part));
+      object=mesh;
       mesh.traverse(child=>{ if ((child as THREE.Mesh).isMesh) (child as THREE.Mesh).material=mat; });
       const bounds=new THREE.Box3().setFromObject(mesh), center=bounds.getCenter(new THREE.Vector3()), sphere=bounds.getBoundingSphere(new THREE.Sphere());
       mesh.position.sub(center); scene.add(mesh);
