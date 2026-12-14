@@ -23,38 +23,60 @@ def normalize(value):
     return re.sub(r"[^a-z0-9]+", " ", str(value).casefold()).strip()
 
 def find_file(item):
-    queries = [
-        f'"{item["game_model"]}" "{item["skin_name"]}"',
-        f'{item["game_model"]} {item["skin_name"]}',
-        item["skin_name"],
-    ]
+    wanted_skin = normalize(item["skin_name"])
+    skin_tokens = set(wanted_skin.split())
+    model_tokens = set(normalize(item["game_model"]).split())
+    banned = {"logo", "icon", "banner", "background", "wallpaper", "poster", "collection"}
+
+    def score_title(title):
+        actual = normalize(title.removeprefix("File:"))
+        actual = re.sub(r"\b(png|jpg|jpeg|webp|gif)\b", " ", actual)
+        tokens = set(actual.split())
+        if tokens & banned or not skin_tokens:
+            return -1
+        coverage = len(skin_tokens & tokens) / len(skin_tokens)
+        model_coverage = len(model_tokens & tokens) / len(model_tokens) if item["type"] in {"weapon_skin","knife_skin"} and model_tokens else 0
+        if coverage < 0.75:
+            return -1
+        # A complete finish-name match is required; model-name overlap is a bonus.
+        return coverage * 3 + model_coverage + SequenceMatcher(None, wanted_skin, actual).ratio()
+
     candidates = {}
-    wanted = normalize(item["game_model"] + " " + item["skin_name"])
-    for query in queries:
+    collection_title = item["wiki_page"].replace("_", " ")
+    payload = request_json({"action":"query","titles":collection_title,"prop":"images",
+                            "imlimit":500,"format":"json"})
+    page = next(iter(payload.get("query", {}).get("pages", {}).values()), {})
+    for image in page.get("images", []):
+        title = image.get("title", "")
+        if title.lower().startswith("file:"):
+            score = score_title(title)
+            if score >= 0:
+                candidates[title.casefold()] = (score, title)
+
+    # Fallback to Fandom's File namespace search, but reject collection logos and
+    # require the complete finish name so a nearby logo can never be mistaken for a skin.
+    for query in (item["wiki_search"], item["skin_name"]):
         payload = request_json({"action":"query","list":"search","srnamespace":6,
-                                "srsearch":query,"srlimit":15,"format":"json"})
+                                "srsearch":query,"srlimit":30,"format":"json"})
         for result in payload.get("query", {}).get("search", []):
             title = result.get("title", "")
-            if not title.lower().startswith("file:"):
-                continue
-            actual = normalize(title.removeprefix("File:"))
-            score = SequenceMatcher(None, wanted, actual).ratio()
-            tokens = set(wanted.split())
-            if tokens:
-                score += 0.35 * len(tokens & set(actual.split())) / len(tokens)
-            candidates[title.casefold()] = (score, title)
-        time.sleep(0.18)
+            if title.lower().startswith("file:"):
+                score = score_title(title)
+                if score >= 0:
+                    candidates[title.casefold()] = (score, title)
+        time.sleep(0.15)
+
     ranked = sorted(candidates.values(), reverse=True)
-    if not ranked or ranked[0][0] < 0.42:
-        raise RuntimeError(f'No Fandom File page found for {item["game_model"]} "{item["skin_name"]}"')
+    if not ranked:
+        raise RuntimeError(f'No matching Fandom skin render found for {item["game_model"]} "{item["skin_name"]}"')
     title = ranked[0][1]
     payload = request_json({"action":"query","titles":title,"prop":"imageinfo",
                             "iiprop":"url|mime|size","iiurlwidth":1200,"format":"json"})
     page = next(iter(payload.get("query", {}).get("pages", {}).values()), {})
     info = (page.get("imageinfo") or [{}])[0]
     url = info.get("thumburl") or info.get("url")
-    if not url or not info.get("mime", "").startswith("image/"):
-        raise RuntimeError(f"Fandom file has no usable image URL: {title}")
+    if not url or info.get("mime") not in {"image/png","image/jpeg","image/webp","image/gif"}:
+        raise RuntimeError(f"Fandom file is not a supported raster image: {title}")
     return title, url, info.get("descriptionurl", "")
 
 def download(url):
@@ -67,29 +89,44 @@ def background_to_alpha(image):
     alpha = image.getchannel("A")
     if alpha.getextrema()[0] < 250:
         return image
+
     rgb = image.convert("RGB")
     w, h = rgb.size
     points = [(2,2),(w-3,2),(2,h-3),(w-3,h-3)]
     corners = [rgb.getpixel(point) for point in points]
     bg = tuple(int(median([p[channel] for p in corners])) for channel in range(3))
     spread = max(max(abs(p[c]-bg[c]) for c in range(3)) for p in corners)
-    if spread > 42:
-        raise RuntimeError("opaque source has non-uniform edge; refusing unsafe background removal")
-    diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, bg)).convert("L")
-    candidate = diff.point(lambda value: 255 if value <= 34 else 0)
-    for point in points:
-        if candidate.getpixel(point) == 255:
-            ImageDraw.floodfill(candidate, point, 128, thresh=0)
-    alpha_mask = candidate.point(lambda value: 0 if value == 128 else 255)
-    alpha_mask = alpha_mask.filter(ImageFilter.GaussianBlur(0.65))
-    bbox = alpha_mask.getbbox()
-    if not bbox:
-        raise RuntimeError("background removal erased complete image")
-    kept = sum(1 for value in alpha_mask.getdata() if value > 32)
-    if kept < w*h*0.035 or kept > w*h*0.96:
-        raise RuntimeError("background removal result failed silhouette sanity check")
-    image.putalpha(alpha_mask)
-    return image
+
+    # Fast, conservative edge flood-fill for flat studio backgrounds.
+    if spread <= 42:
+        diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, bg)).convert("L")
+        candidate = diff.point(lambda value: 255 if value <= 34 else 0)
+        for point in points:
+            if candidate.getpixel(point) == 255:
+                ImageDraw.floodfill(candidate, point, 128, thresh=0)
+        alpha_mask = candidate.point(lambda value: 0 if value == 128 else 255)
+        alpha_mask = alpha_mask.filter(ImageFilter.GaussianBlur(0.65))
+        bbox = alpha_mask.getbbox()
+        kept = sum(1 for value in alpha_mask.getdata() if value > 32)
+        if bbox and w*h*0.035 <= kept <= w*h*0.96:
+            image.putalpha(alpha_mask)
+            return image
+
+    # Fandom also hosts renders on textured or gradient backdrops. Use a real
+    # foreground segmentation model for those; never ship an opaque backdrop.
+    try:
+        from rembg import remove
+        cutout = remove(image.convert("RGB")).convert("RGBA")
+        cutout_alpha = cutout.getchannel("A")
+        bbox = cutout_alpha.getbbox()
+        if not bbox:
+            raise RuntimeError("AI background removal returned an empty silhouette")
+        kept = sum(1 for value in cutout_alpha.getdata() if value > 32)
+        if kept < w*h*0.025 or kept > w*h*0.97:
+            raise RuntimeError("AI background removal failed silhouette sanity check")
+        return cutout
+    except Exception as exc:
+        raise RuntimeError(f"background removal could not produce a safe transparent cutout: {exc}") from exc
 
 def prepare_image(raw, target):
     from io import BytesIO
