@@ -346,7 +346,7 @@
 @keyframes case-selected-pulse{0%,100%{transform:translateZ(0) scale(1);filter:brightness(1)}50%{transform:translateZ(0) scale(1.018);filter:brightness(1.12)}}
 @keyframes case-selected-aura{0%,100%{opacity:.28;transform:scale(.985)}50%{opacity:.72;transform:scale(1.015)}}
 .case-card-tag{align-self:stretch;color:#b9a16c;font-size:8px;font-weight:900;letter-spacing:.15em}
-.case-card-art{display:grid;place-items:center;width:100%;height:105px;border-radius:12px;background:radial-gradient(ellipse,#ad8a4a2b,transparent 68%)}
+.case-card-art{display:grid;place-items:center;width:100%;height:105px;border-radius:12px;background:radial-gradient(ellipse,color-mix(in srgb,var(--case-accent) 25%,transparent),transparent 68%)}
 .case-card-art .case-box{transform:scale(.72) rotate(-7deg)}
 .case-card-name{font-size:12px;line-height:1.25}
 .case-card-count{color:#929a91;font-size:9px}
