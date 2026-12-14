@@ -561,6 +561,7 @@ export default function App() {
       setCaseConfigDraft(current=>current||(()=>{const first=cases[0];return first?{case_id:first.id,price_gold:String(first.price||0),knife_weight:String((Number(first.knife_weight||0)/100).toFixed(2)),enabled:!!first.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(first.odds?.[k]||0)/100).toFixed(2))]))}:null})());
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить настройки кейсов.');}
   },[isOwner]);
+  useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner)void refreshCaseConfig();},[screen,adminSection,loadState,isOwner,refreshCaseConfig]);
   const selectCaseConfig=(caseId:string)=>{
     const item=caseConfigList.find(x=>x.id===caseId);if(!item)return;
     setCaseConfigDraft({case_id:item.id,price_gold:String(item.price||0),knife_weight:String((Number(item.knife_weight||0)/100).toFixed(2)),enabled:!!item.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(item.odds?.[k]||0)/100).toFixed(2))]))});
