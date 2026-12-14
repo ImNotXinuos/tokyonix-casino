@@ -33,9 +33,9 @@ const formatDate = (value: string) => {
 };
 
 const RADIO_GENRES = [
-  {id:'hardcore',label:'Uptempo / Hardcore',names:['uptempo','uptempo hardcore','hardcore','gabber'],match:['uptempo','uptempo hardcore','hardcore','gabber','hardcore techno'],related:['terror','speedcore','terrorcore']},
-  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['jumpstyle','hardstyle'],match:['jumpstyle','hardstyle','frenchcore'],related:['hard dance']},
-  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house']}
+  {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],match:[],related:[]},
+  {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],match:[],related:[]},
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house'],exclude:['cliamp','ncs phonk']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
@@ -288,6 +288,8 @@ export default function App() {
     };
     const genreScore=(station:Record<string,any>)=>{
       const name=String(station.name||'');
+      if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
+      if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
       const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,100):best,0);
       const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,45):best,0);
       return Math.max(direct,related);
@@ -296,6 +298,7 @@ export default function App() {
       const stream=String(st.url_resolved||'');
       if(!/^https:\/\//i.test(stream))return false;
       if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
+      if(!query&&(config.exclude||[]).some((term:string)=>phraseMatch(String(st.name||''),term)))return false;
       if(query){
         const stationName=normalizeWords(String(st.name||'')).join(' ');
         return normalizeWords(query).every(word=>(' '+stationName+' ').includes(' '+word+' '));
