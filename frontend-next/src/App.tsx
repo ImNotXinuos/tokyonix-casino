@@ -734,7 +734,7 @@ export default function App() {
       setUpgradeMessage(result.success?'УСПЕХ! Получен '+(result.item?.name||'новый скин')+'.':'НЕУДАЧА. Скин для апгрейда потерян.');
       await refreshCollection();
       const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);setProfile(fresh);
-      setUpgradeSource(null);setUpgradeTargets([]);setUpgradeTargetId('');
+      setUpgradeTargets([]);setUpgradeTargetId('');
     }catch(err){setUpgradeMessage(err instanceof Error?err.message:'Не удалось выполнить апгрейд.');}
     finally{setUpgradeBusy(false);}
   };
