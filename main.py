@@ -1562,8 +1562,13 @@ async def leaderboard(request: Request):
             LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
             WHERE p.is_deleted=FALSE ORDER BY {column} DESC,p.xp DESC LIMIT 10""",OWNER_TELEGRAM_ID)
-        place=await db.fetchval(f"""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
-            WHERE p.is_deleted=FALSE AND {column}>(SELECT {column.split('.')[1]} FROM player_records WHERE telegram_id=$1)""",telegram_id)
+        if record_type == "level":
+            place=await db.fetchval("""SELECT COUNT(*)+1 FROM players p WHERE p.is_deleted=FALSE
+                AND (p.level>(SELECT level FROM players WHERE telegram_id=$1)
+                  OR (p.level=(SELECT level FROM players WHERE telegram_id=$1) AND p.xp>(SELECT xp FROM players WHERE telegram_id=$1)))""",telegram_id)
+        else:
+            place=await db.fetchval("""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+                WHERE p.is_deleted=FALSE AND r.gold_balance>(SELECT gold_balance FROM player_records WHERE telegram_id=$1)""",telegram_id)
     labels={"gold":"GOLD на балансе","level":"Топ по уровню"}
     return {"record_type":record_type,"record_label":labels[record_type],"players":[
         {"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"level":r["level"],
