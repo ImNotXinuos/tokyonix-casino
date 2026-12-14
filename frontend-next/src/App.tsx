@@ -75,7 +75,7 @@ export default function App() {
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
   const [theme, setTheme] = useState<ThemeKey>(() => { try { return localStorage.getItem('tokyonix-next-theme') === 'winter' ? 'winter' : 'default'; } catch { return 'default'; } });
-  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'phonk'>('hardcore');
+  const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle'|'hardstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
   const [radioStations,setRadioStations]=useState<Record<string,any>[]>([]);
   const [radioSelected,setRadioSelected]=useState<Record<string,any>|null>(null);
@@ -151,7 +151,6 @@ export default function App() {
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
   const caseReelTrackRef=useRef<HTMLDivElement|null>(null);
-  const [caseRecent,setCaseRecent]=useState<Record<string,any>[]>([]);
   const [caseBusy,setCaseBusy]=useState(false);
   const [caseRolling,setCaseRolling]=useState(false);
   const [caseError,setCaseError]=useState('');
@@ -441,7 +440,6 @@ export default function App() {
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
       else setCaseContents(sortCaseContents(selected.contents||[]));
-      setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
