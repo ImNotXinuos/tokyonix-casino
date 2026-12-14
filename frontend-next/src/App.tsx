@@ -812,6 +812,8 @@ export default function App() {
   }, [screen, loadState]);
 
   const player = profile?.player;
+  const playerGold = Number(String(player?.gold||0).replace(/^G/i,''))||0;
+  const selectedCaseInfo = caseList.find(item=>item.id===selectedCase);
   useEffect(()=>{setPrefixSelection(null);setPrefixMessage('');},[player?.id]);
   useEffect(()=>{
     if(screen!=='Профиль'||!profileJumpTarget||!player)return;
@@ -910,21 +912,20 @@ export default function App() {
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <button type="button" className="topbar-cases-link" aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button>
       <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
+      <div className="topbar-balance" aria-label="Баланс"><b>{formatGold(String(player?.gold||0).replace(/^G/i,''))}</b><GoldIcon/></div>
       <div className="profile-menu-wrap">
         <button type="button" className="profile-menu-trigger" aria-expanded={profileMenuOpen} aria-haspopup="menu" onClick={()=>setProfileMenuOpen(v=>!v)}>
           <span className="profile-menu-trigger-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span className={'profile-menu-chevron'+(profileMenuOpen?' open':'')} aria-hidden="true"/>
         </button>
-        {profileMenuOpen && <>
-          <button type="button" className="profile-menu-backdrop" aria-label="Закрыть меню профиля" onClick={()=>setProfileMenuOpen(false)}/>
-          <div className="profile-menu-panel" role="menu" aria-label="Меню аккаунта">
-            <div className="profile-menu-identity"><span className="profile-menu-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span><b>{player?.first_name||player?.username||'Твой профиль'}</b><small>{player?.id?`Игровой ID · ${player.id}`:'Аккаунт TOKYONIX'}</small></span></div>
-            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('profile')}><span>◉</span>Профиль</button>
-            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('balance')}><span>＋</span>Пополнить баланс</button>
-            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('promo')}><span>◇</span>Промокод</button>
-            <button type="button" role="menuitem" onClick={()=>openProfileMenuDestination('settings')}><span>⚙</span>Настройки</button>
-            <button type="button" role="menuitem" className="profile-menu-updates" onClick={()=>openProfileMenuDestination('updates')}><span>↻</span>Обновления</button>
-          </div>
-        </>}
+        <button type="button" className={'profile-menu-backdrop'+(profileMenuOpen?' is-open':'')} aria-label="Закрыть меню профиля" onClick={()=>setProfileMenuOpen(false)}/>
+        <div className={'profile-menu-panel'+(profileMenuOpen?' is-open':'')} role="menu" aria-label="Меню аккаунта" aria-hidden={!profileMenuOpen}>
+          <div className="profile-menu-identity"><span className="profile-menu-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span><b>{player?.first_name||player?.username||'Твой профиль'}</b><small>{player?.id?'Игровой ID · '+player.id:'Аккаунт TOKYONIX'}</small></span></div>
+          <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} onClick={()=>openProfileMenuDestination('profile')}><span>◉</span>Профиль</button>
+          <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} className="profile-menu-balance-item" onClick={()=>openProfileMenuDestination('balance')}><span>＋</span>Пополнить баланс</button>
+          <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} onClick={()=>openProfileMenuDestination('promo')}><span>◇</span>Промокод</button>
+          <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} onClick={()=>openProfileMenuDestination('settings')}><span>⚙</span>Настройки</button>
+          <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} className="profile-menu-updates" onClick={()=>openProfileMenuDestination('updates')}><span>↻</span>Обновления</button>
+        </div>
       </div>
     </header>
     {promoModalOpen && createPortal(<div className={"promo-modal-backdrop theme-"+theme} role="presentation" onClick={()=>setPromoModalOpen(false)}><section className="promo-modal" role="dialog" aria-modal="true" aria-label="Активация промокода" onClick={e=>e.stopPropagation()}><div className="promo-modal-head"><div><small>TOKYONIX PROJECT</small><b>Промокод</b></div><button type="button" aria-label="Закрыть окно промокода" onClick={()=>setPromoModalOpen(false)}>×</button></div><p>Введи промокод, чтобы получить награду на баланс.</p><div className="promo-modal-form"><input autoComplete="off" value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button type="button" disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small className="promo-modal-message">{promoMessage}</small>}</section></div>,document.body)}
@@ -1171,16 +1172,21 @@ export default function App() {
 
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme} onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
-            <div className="case-detail-hero"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt=""/><div><small>ВЫБРАННЫЙ КЕЙС</small><b>{caseList.find(x=>x.id===selectedCase)?.name}</b><span>{caseContents.length} предметов · {formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)} GOLD</span></div></div>
-            <div className="section-title"><span>Шансы выпадения</span></div>
-            <div className="case-odds">
-              {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(rarity=>{const odds=caseList.find(x=>x.id===selectedCase)?.odds||{};const weight=odds[rarity]??odds[rarity.toLowerCase()]??0;return <span key={rarity} className={'case-odds-rarity rarity-'+rarity.toLowerCase()}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>;})}
+            <div className="case-detail-heading"><div><small>КЕЙС TOKYONIX</small><h2>{selectedCaseInfo?.name||'Выбранный кейс'}</h2><span>{caseContents.length} ПРЕДМЕТОВ · {formatGold(selectedCaseInfo?.price_gold||0)} GOLD</span></div><img src={selectedCaseInfo?.image_url||''} alt={selectedCaseInfo?.name||''}/></div>
+            <div className="case-static-roulette" style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
+              <div className="case-static-roulette-shade"/>
+              <div className="case-static-roulette-label">СОДЕРЖИМОЕ КЕЙСА</div>
+              <div className="case-static-track">
+                {caseContents.slice(0,7).map((item,index)=><div className={'case-static-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-'+index}>{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>)}
+              </div>
+              {playerGold<Number(selectedCaseInfo?.price_gold||0)&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
             </div>
+            <div className="case-drops-heading"><b>ДРОП КЕЙСА</b><small>{caseContents.length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid case-item-grid-all">
               {caseContents.map(item=>renderCaseItem(item))}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)?'НЕ ХВАТАЕТ GOLD':'ОТКРЫТЬ ЗА '+formatGold(selectedCaseInfo?.price_gold||0)+' GOLD'}</button>
             {(caseRolling||caseReveal)&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Открытие кейса">
               <div className="case-opening-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
               <div className="case-opening-head">
