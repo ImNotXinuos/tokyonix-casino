@@ -2338,9 +2338,13 @@ async def cases_list(request: Request):
         await sync_knifedrop_catalog(db)
         definitions = await load_case_definitions(db)
         if is_next_engine:
-            ordered_keys = [key for key in CASE_DISPLAY_ORDER if key in definitions]
-            ordered_keys.extend(sorted(key for key in definitions if key not in CASE_DISPLAY_ORDER))
-            definitions = {key: definitions[key] for key in ordered_keys}
+            source_case_keys = [key for key in definitions if key.startswith("kd_")]
+            if source_case_keys:
+                definitions = {key: definitions[key] for key in source_case_keys}
+            else:
+                ordered_keys = [key for key in CASE_DISPLAY_ORDER if key in definitions]
+                ordered_keys.extend(sorted(key for key in definitions if key not in CASE_DISPLAY_ORDER))
+                definitions = {key: definitions[key] for key in ordered_keys}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
         rows = await db.fetch("""SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
