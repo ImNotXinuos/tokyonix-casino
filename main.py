@@ -3419,7 +3419,7 @@ async def activity_history(request: Request):
     date_to=str(body.get("date_to",""))[:10] or None
     async with pool.acquire() as db:
         tx=await db.fetch("""SELECT kind AS category,amount::numeric AS amount,description,created_at
-            FROM transactions WHERE telegram_id=$1 AND kind<>'game'
+            FROM transactions WHERE telegram_id=$1 AND kind NOT IN ('game','case_open')
             AND ($2='all' OR ($2='purchases' AND kind IN ('market','purchase')) OR
                  ($2='spending' AND amount::numeric<0) OR ($2='credits' AND amount::numeric>0) OR
                  ($2='trades' AND kind='trade') OR ($2='auction' AND kind='auction'))
