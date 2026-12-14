@@ -1,22 +1,31 @@
-# StandKnife asset export bridge
+# StandKnife model and skin import
 
-This utility exports the original weapon models and skin materials configured by the StandKnife project. It is an intermediate asset package, not a substitute model pack.
+This folder contains two routes for extracting original StandKnife Unity assets:
 
-## Export
-1. Open the original StandKnife Unity project in Unity 2019.4.21f1.
-2. Copy `StandKnifeAssetExporter.cs` into `Assets/Editor/` (create the folder if needed).
-3. Wait for Unity to compile.
-4. Choose **Tools → TOKYONIX → Export StandKnife assets**.
-5. Choose an output folder and let the export finish.
-6. Send the resulting folder/archive to the TOKYONIX integration workflow.
+- **Direct repository extraction (used for this TOKYONIX integration):** the committed OBJ files were parsed from Unity serialized Mesh assets without opening Unity Editor. `import_textures.py` resolves the original Unity material texture GUIDs through the source project's `.meta` files and downloads the referenced PNGs. GitHub Actions runs this texture import automatically.
+- **Unity Editor exporter (optional fallback):** `StandKnifeAssetExporter.cs` reads the original `Assets/Resources/PlayerController.prefab` and its serialized `PlayerController._weapons` data. It can export configured renderer meshes, hierarchy paths/transforms, ordered skin slots, material names/paths, and supported PBR texture maps if a later asset needs its exact prefab renderer mapping.
 
-The exporter reads `Assets/Resources/PlayerController.prefab` and its serialized `PlayerController._weapons` data. It exports:
-- each configured weapon renderer's actual shared mesh as OBJ;
-- renderer hierarchy path and local transform;
-- the weapon's ordered skin slots and their source material names/paths;
-- material metadata and available base-color, normal, metallic, occlusion and emission textures.
+## Current browser package
 
-This is deliberately scoped to weapon models and skins. It does not export inspect/attack animations, hands, gameplay code, Photon networking, or unrelated StandKnife content.
+The extracted static meshes and original texture files live under:
 
-## Important
-The export must be run in the original Unity project. This repository does not yet contain the generated OBJ/texture package, and the exporter has not been validated in Unity Editor in this environment. After export, the package still needs a visual check and browser conversion/integration before it can appear in TOKYONIX cases, inventory, and market.
+`frontend-next/public/assets/standknife/`
+
+The browser viewer uses Three.js + OBJLoader and the original material manifest. The currently wired case skins are exact source matches:
+
+- Kunai — Bone
+- Kunai — Reaper
+- Tanto — Flow
+- Tanto — Malachite
+
+Other catalog knife items retain their existing artwork until their exact original model + skin pairing is available. The integration does not guess a material based on a similar name.
+
+## Scope
+
+Only static weapon models and skins are included. Inspect/attack animations, hands, gameplay code, Photon networking, and unrelated StandKnife content are intentionally excluded.
+
+## Source
+
+Original source project: https://github.com/vlone4/standknife-source
+
+The OBJ export preserves source mesh positions, normals, UVs, and triangle indices. Materials and textures are resolved from the Unity project files. Visual inspection on target mobile devices is still required before production rollout.
