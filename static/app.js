@@ -276,9 +276,9 @@ function initRadioSystem(){
   document.addEventListener("click",event=>{if(event.target.closest('[data-tab="settings"],#openSettings'))ensureRadioStations();});
 }
 const RADIO_GENRES=[
-  {id:"hardcore",searchTags:["uptempo","uptempo hardcore","hardcore","gabber","hardcore techno","terror","speedcore","terrorcore"],searchNames:["uptempo","uptempo hardcore","hardcore","gabber"],matchTags:["uptempo","uptempo hardcore","hardcore","gabber","hardcore techno"],relatedTags:["terror","speedcore","terrorcore"]},
-  {id:"jumpstyle",searchTags:["jumpstyle","hardstyle","frenchcore"],searchNames:["jumpstyle","hardstyle"],matchTags:["jumpstyle","hardstyle","frenchcore"],relatedTags:["hard dance"]},
-  {id:"phonk",searchTags:["phonk","drift phonk","house phonk"],searchNames:["phonk","drift phonk"],matchTags:["phonk","drift phonk","house phonk"],relatedTags:["drift","house"],preferTags:["aggressive","hard"]}
+  {id:"hardcore",searchTags:[],searchNames:["Happy Hardcore","HardbestFM Hardcore","Hardcore Power Radio","Technolovers Hardcore","Sunshine Love Hardcore"],allowedNames:["Happy Hardcore","HardbestFM Hardcore","Hardcore Power Radio","Technolovers Hardcore","Sunshine Love Hardcore"],matchTags:[],relatedTags:[]},
+  {id:"jumpstyle",searchTags:[],searchNames:["Radio Record Hardstyle","I Love Hardstyle","Kronehit Hardstyle","Real Hardstyle Radio","Technolovers Hardstyle"],allowedNames:["Radio Record Hardstyle","I Love Hardstyle","Kronehit Hardstyle","Real Hardstyle Radio","Technolovers Hardstyle"],matchTags:[],relatedTags:[]},
+  {id:"phonk",searchTags:["phonk","drift phonk","house phonk"],searchNames:["phonk","drift phonk"],matchTags:["phonk","drift phonk","house phonk"],relatedTags:["drift","house"],excludeNames:["cliamp","ncs phonk"],preferTags:["aggressive","hard"]}
 ];
 let radioAudio=null,radioVolume=.65,radioGenre="hardcore",radioCurrentStation=null,radioStationCache=new Map(),radioLoadedGenre="",radioLoadToken=0,radioShowAllStations=false,radioSearchQuery="",radioSearchMode=false;
 function normalizeRadioWords(value){
@@ -337,6 +337,9 @@ async function loadRadioStations(genre,customQuery=""){
     return !!needle&&(" "+hay+" ").includes(" "+needle+" ");
   };
   const genreScore=station=>{
+    const stationName=String(station.name||"");
+    if((config.excludeNames||[]).some(term=>phraseMatch(stationName,term)))return 0;
+    if(config.allowedNames)return config.allowedNames.some(term=>phraseMatch(stationName,term))?150:0;
     const tagList=String(station.tags||"").split(",").map(x=>x.trim()).filter(Boolean);
     const tagText=tagList.join(" ");
     const name=String(station.name||"");
@@ -358,6 +361,7 @@ async function loadRadioStations(genre,customQuery=""){
   };
   const playable=unique.filter(station=>{
     if(!isRadioStationPlayable(station))return false;
+    if(!query&&(config.excludeNames||[]).some(term=>phraseMatch(String(station.name||""),term)))return false;
     if(query){
       const combined=normalizeRadioWords(String(station.name||"")+" "+String(station.tags||"")).join(" ");
       return queryWords.length>0&&queryWords.every(word=>(" "+combined+" ").includes(" "+word+" "));
