@@ -28,6 +28,7 @@ type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
+const GoldIcon = ({className=''}: {className?:string}) => <img className={'gold-currency-icon '+className} src="/static/next-engine/gold.svg" alt="GOLD" title="GOLD"/>;
 const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#43c9c5',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#7b202b',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#ff8738',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
 
@@ -871,7 +872,7 @@ export default function App() {
         <h1>{screen === 'Главная' ? <>Новая скорость.<br /><span>Твой TOKYONIX.</span></> : <>{screen}.<br /><span>Твой TOKYONIX.</span></>}</h1>
         {screen === 'Главная' && <>
           <p className="lead">Добро пожаловать в TOKYONIX PROJECT. Всё необходимое теперь находится в нижней панели навигации.</p>
-          <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
+          <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <GoldIcon/></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
           <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button type="button" className="release-more" aria-label="Открыть всю историю версий" onClick={()=>setScreen('Обновления')}><span>Вся история версий</span><span aria-hidden="true">↗</span></button></article>
         </>}
 
@@ -921,7 +922,7 @@ export default function App() {
             {adminCaseTab==='availability' && <>
               <p className="admin-catalog-hint">Здесь меняется только доступность кейсов для игроков. Настройки выпадения находятся в соседнем подразделе.</p>
               <div className="admin-promo-list">{caseConfigList.map(item=><article className="admin-promo-row" key={item.id}>
-                <div><b>{item.name}</b><small>{item.enabled?'Доступен игрокам':'Скрыт от игроков'} · {formatGold(item.price||0)} GOLD</small></div>
+                <div><b>{item.name}</b><small>{item.enabled?'Доступен игрокам':'Скрыт от игроков'} · {formatGold(item.price||0)} <GoldIcon/></small></div>
                 <button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>{const next={...item,enabled:!item.enabled};void saveCaseConfigFor(next);}}>{item.enabled?'Выключить':'Включить'}</button>
               </article>)}</div>
             </>}
@@ -947,11 +948,11 @@ export default function App() {
             <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPromo()}>{promoDraft.id?'Сохранить промокод':'Создать промокод'}</button>
             {promoDraft.id>0 && <button className="small-action" onClick={()=>setPromoDraft({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true})}>Отменить редактирование</button>}
           </div>
-          <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} GOLD · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button><button className="small-action" disabled={adminBusy} onClick={()=>void deleteAdminPromo(Number(p.id))}>Удалить</button></div></article>)}</div>
+          <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} <GoldIcon/> · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button><button className="small-action" disabled={adminBusy} onClick={()=>void deleteAdminPromo(Number(p.id))}>Удалить</button></div></article>)}</div>
           </>}
           {adminSection === 'market' && <>
             <div className="section-title"><span>Управление рынком</span><small>{adminMarketItems.length} АКТУАЛЬНЫХ ТОВАРОВ</small></div>
-            <div className="admin-promo-list">{adminMarketItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.name}</b><small>{item.type} · {formatGold(item.price_gold||0)} GOLD · {item.enabled?'Доступен':'Скрыт'}</small></div><button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>void toggleAdminMarketItem(Number(item.id))}>{item.enabled?'Выключить':'Включить'}</button></article>)}</div>
+            <div className="admin-promo-list">{adminMarketItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.name}</b><small>{item.type} · {formatGold(item.price_gold||0)} <GoldIcon/> · {item.enabled?'Доступен':'Скрыт'}</small></div><button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>void toggleAdminMarketItem(Number(item.id))}>{item.enabled?'Выключить':'Включить'}</button></article>)}</div>
           </>}
           {adminSection === 'players' && <>
           <div className="section-title"><span>Управление игроками</span><small>OWNER ONLY</small></div>
@@ -1038,7 +1039,7 @@ export default function App() {
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
             <div className="profile-identity"><b>{player.first_name || player.username || 'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix || (player.vip ? 'VIP' : 'Игрок')}</span></div>
             <div className="profile-level">LVL <b>{player.level}</b></div>
-            <div className="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <em>GOLD</em></strong></div>
+            <div className="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             <div className="prefix-wardrobe">
@@ -1087,7 +1088,7 @@ export default function App() {
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
               <span className="case-card-count">{item.items_count||0} / 12 предметов</span>
-              <strong>{item.ready?formatGold(item.price_gold)+' GOLD':'СКОРО'}</strong>
+              <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
             </button>)}
           </div>
           {selectedCase ? <div className="case-detail">
@@ -1119,7 +1120,7 @@ export default function App() {
               <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
               {caseResult.item?.image_url?<img src={caseResult.item.image_url} alt="" />:<div className="case-win-art">✦</div>}
               <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
-              {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} GOLD</em>}
+              {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
             </div>}
           </div> : <div className="empty-card case-select-hint">Выбери любой кейс выше, чтобы увидеть его шансы и предметы.</div>}
           {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.filter(entry=>!['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(entry.result?.item?.name||''))).map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
@@ -1150,8 +1151,8 @@ export default function App() {
               <small>{gameResult.duplicate?'Повтор запроса · результат восстановлен':'РЕЗУЛЬТАТ РАУНДА'}</small>
               {game==='slots' ? <><div className="slot-symbols">{(gameResult.symbols||[]).map((s:string,i:number)=><span key={i}>{s}</span>)}</div><b>{gameResult.multiplier>0?'Выигрыш · x'+gameResult.multiplier:'Не повезло в этот раз'}</b></> :
                 <><div className="result-label">{gameResult.result?.label || gameResult.result?.outcome || 'Раунд завершён'}</div><b>{gameResult.result?.win || gameResult.result?.outcome==='win'?'Победа':gameResult.result?.outcome==='push'?'Ничья':'Результат рассчитан'}</b></>}
-              <strong className={Number(gameResult.net)>=0?'positive':'negative'}>{Number(gameResult.net)>0?'+':''}{formatGold(gameResult.net||0)} GOLD</strong>
-              <span>Баланс: {formatGold(gameResult.balance)} GOLD</span>
+              <strong className={Number(gameResult.net)>=0?'positive':'negative'}>{Number(gameResult.net)>0?'+':''}{formatGold(gameResult.net||0)} <GoldIcon/></strong>
+              <span>Баланс: {formatGold(gameResult.balance)} <GoldIcon/></span>
             </div>}
           </div>
           <div className="notice"><b>Важно:</b> результат определяет сервер. При ошибке интерфейс не подменяет исход и не списывает ставку повторно с новым идентификатором автоматически.</div>
@@ -1169,7 +1170,7 @@ export default function App() {
             </div>
             <div className="market-grid">{filteredMarketItems.map(item=><article className="market-item" key={item.id}>
             <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
-            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} GOLD</strong></div>
+            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} <GoldIcon/></strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
           </article>)}</div>{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
           {false && marketSection==='auction' && <>
