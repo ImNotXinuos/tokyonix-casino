@@ -2463,6 +2463,8 @@ async def skin_upgrade(request: Request):
                           WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
                     * CASE WHEN (SELECT item_type FROM market_items WHERE id=$1)='knife_skin' THEN 1.5 ELSE 1 END
                 AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
+                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
                 ORDER BY m.id DESC LIMIT 300""", source_id, telegram_id)
             result = []
             for target in targets:
@@ -2488,15 +2490,20 @@ async def skin_upgrade(request: Request):
                 AND m.item_type IN ('weapon_skin','knife_skin') FOR UPDATE OF i""", telegram_id, source_id)
             if not source:
                 raise HTTPException(404, "Исходный скин уже отсутствует в инвентаре")
-            target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url FROM market_items
-                WHERE id=$1 AND enabled=TRUE AND item_type IN ('weapon_skin','knife_skin') AND image_url<>'' FOR UPDATE""", target_id)
+            target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url FROM market_items m
+                WHERE id=$1 AND enabled=TRUE AND item_type IN ('weapon_skin','knife_skin') AND image_url<>''
+                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+                FOR UPDATE""", target_id)
             if not target:
                 raise HTTPException(404, "Целевой скин больше недоступен")
+            if item_value(target) <= item_value(source):
+                raise HTTPException(400, "Целевой скин должен быть ценнее исходного")
             owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
             if owned:
                 raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
-            blocked = await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
-                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""", source_id)
+            blocked = await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=ANY($1::bigint[]) AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""", [source_id, target_id])
             if blocked:
                 raise HTTPException(409, "Скин участвует в обмене или аукционе")
             chance = chance_for(source, target)
