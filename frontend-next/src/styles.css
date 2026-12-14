@@ -2259,3 +2259,20 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 /* Do not let the old enter keyframe cancel the new open/close transition. */
 .profile-menu-panel{animation:none!important}
 .profile-menu-panel.is-open{animation:none!important}
+
+
+/* LIVE DROP player identity: in-project avatar + nickname, no Telegram IDs. */
+.global-live-drop-copy{min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important}
+.global-live-drop-copy>strong{display:flex;align-items:center;gap:3px}
+.live-drop-player{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;max-width:100%!important;color:#b9b4c9!important}
+.live-drop-player img,.live-drop-player i,
+.live-drop-details-player img,.live-drop-details-player i{
+  width:16px!important;height:16px!important;flex:0 0 16px!important;border-radius:50%!important;
+  object-fit:cover!important;display:grid;place-items:center;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--season-a,#a58aff) 55%,transparent)!important;
+  background:color-mix(in srgb,var(--season-a,#a58aff) 20%,#171624)!important;
+  color:#fff!important;font-size:9px!important;font-style:normal!important;font-weight:900!important;
+}
+.live-drop-player small{display:block!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:9px!important;line-height:1.2!important;color:#c7c2d4!important}
+.live-drop-details-player>span{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important}
+.live-drop-details-player>span img,.live-drop-details-player>span i{width:20px!important;height:20px!important;flex-basis:20px!important;font-size:10px!important}

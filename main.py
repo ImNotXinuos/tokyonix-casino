@@ -2949,7 +2949,10 @@ async def live_drops(request: Request):
     async with pool.acquire() as db:
         definitions = await load_case_definitions(db)
         rows = await db.fetch("""SELECT c.id,c.case_id,c.result_json,c.created_at,
-                    p.player_id,COALESCE(NULLIF(p.first_name,''),NULLIF(p.username,''),'Игрок') AS player_name
+                    p.player_id,
+                    COALESCE(NULLIF(p.username,''),NULLIF(p.first_name,''),'Игрок') AS player_name,
+                    COALESCE(p.username,'') AS player_username,
+                    COALESCE(p.avatar,'') AS player_avatar
             FROM case_openings c
             JOIN players p ON p.telegram_id=c.telegram_id
             WHERE c.item_id IS NOT NULL
@@ -2959,7 +2962,9 @@ async def live_drops(request: Request):
     return {"drops":[{"id":int(r["id"]),"case_id":r["case_id"],
         "case_name":(definitions.get(str(r["case_id"])) or {}).get("name",str(r["case_id"])),
         "item":jsonb_object(r["result_json"]).get("item",{}),
-        "player_id":int(r["player_id"] or 0),"player_name":r["player_name"],"created_at":r["created_at"].isoformat()} for r in rows]}
+        "player_id":int(r["player_id"] or 0),"player_name":r["player_name"],
+        "player_username":r["player_username"],"player_avatar":r["player_avatar"],
+        "created_at":r["created_at"].isoformat()} for r in rows]}
 
 @app.post("/api/cases/open")
 async def case_open(request: Request):
