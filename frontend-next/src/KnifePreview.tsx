@@ -64,14 +64,7 @@ const ASSETS: Record<string, Asset> = {
   'butterfly|starfall': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'Butterfly_Starfall_PBR' },
   'butterfly|cold flame': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'KnifeButterfly_ColdFlam_PBR' },
   'butterfly|kumo': { file: 'lod0_butterfly1.obj', parts: [{ file: 'lod0_butterfly1.obj', position: [0,0,0] }, { file: 'lod0_butterfly3.obj', position: [-0.0125,0,0] }, { file: 'lod0_butterfly3.obj', position: [0,0,0] }], material: 'KnifeButterfly_Kumo_PBR' },
-  'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' },
-  'jagdkommando|ancient': { file: 'jagdkommando.obj', material: 'jKommando_Ancient_PBR' },
-  'jagdkommando|reaper': { file: 'jagdkommando.obj', material: 'jKommando_Reaper_PBR' },
-  'jagdkommando|luxury': { file: 'jagdkommando.obj', material: 'jKommando_Luxury_PBR' },
-  'jagdkommando|frozen': { file: 'jagdkommando.obj', material: 'jKommando_Frozen_PBR' },
-  'jagdkommando|augustite': { file: 'jagdkommando.obj', material: 'jKommando_Augustite_PBR' },
-  'jagdkommando|floral': { file: 'jagdkommando.obj', material: 'jKommando_Floral_PBR' },
-  'jagdkommando|neon': { file: 'jagdkommando.obj', material: 'jKommando_Neon_PBR' }
+  'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' }
 };
 const modelKey = (value: string) => {
   const name = value.trim().toLowerCase().replace(/[_-]+/g, ' ');
