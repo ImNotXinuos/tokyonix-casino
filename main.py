@@ -19,6 +19,7 @@ import urllib.error
 from datetime import datetime, timezone, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import asyncpg
 from fastapi import FastAPI, Request, HTTPException
@@ -105,6 +106,99 @@ def postgres_dsn_and_ssl(raw_url):
     params.pop("channel_binding", None)
     clean_url = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(params), parsed.fragment))
     return clean_url, ("require" if sslmode in ("require", "verify-ca", "verify-full") else None)
+
+
+async def sync_case_skin_catalog(db):
+    """Import the archived unique skin catalogue and its many-to-many case assignments."""
+    root = Path(__file__).resolve().parent
+    public_root = root / "frontend-next" / "public"
+    catalog_path = public_root / "skins" / "catalog.json"
+    assignments_path = public_root / "skins" / "case_assignments.json"
+    if not catalog_path.is_file() or not assignments_path.is_file():
+        log.warning("Local skin catalogue or case assignments are missing; skipping skin sync")
+        return
+
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    assignment_data = json.loads(assignments_path.read_text(encoding="utf-8"))
+    items = catalog.get("items") if isinstance(catalog, dict) else None
+    cases = assignment_data.get("cases") if isinstance(assignment_data, dict) else None
+    if not isinstance(items, list) or not isinstance(cases, list):
+        raise RuntimeError("Skin catalogue files have an invalid structure")
+
+    item_by_key = {}
+    item_rows = []
+    for item in items:
+        key = str(item.get("external_key", "")).strip()
+        item_type = str(item.get("item_type", "")).strip()
+        model = str(item.get("model", "")).strip()
+        skin_name = str(item.get("skin_name", "")).strip()
+        name = str(item.get("name", "")).strip()
+        image_url = str(item.get("image_url", "")).strip()
+        if not key or key in item_by_key or item_type not in CASE_ITEM_TYPES or not model or not skin_name or not name:
+            raise RuntimeError("Skin catalogue contains a duplicate or incomplete item")
+        if not image_url.startswith("/skins/"):
+            raise RuntimeError(f"Skin image path is not local: {image_url}")
+        image_path = (public_root / image_url.lstrip("/")).resolve()
+        if public_root.resolve() not in image_path.parents or not image_path.is_file():
+            raise RuntimeError(f"Local skin image is missing: {image_url}")
+        item_by_key[key] = item
+        item_rows.append((name, f"{model} — {skin_name}", item_type, model, skin_name, image_url, key))
+
+    expected_cases = set(CASE_DEFINITIONS)
+    case_ids = [str(case.get("case_id", "")) for case in cases]
+    if set(case_ids) != expected_cases or len(case_ids) != len(expected_cases):
+        raise RuntimeError("Case assignment file does not match the 20 existing case IDs")
+
+    assignment_rows = []
+    for case in cases:
+        case_id = str(case["case_id"])
+        assigned = case.get("items")
+        if not isinstance(assigned, list) or len(assigned) != 35:
+            raise RuntimeError(f"Case {case_id} must contain exactly 35 assignments")
+        seen = set()
+        for entry in assigned:
+            key = str(entry.get("external_key", "")).strip()
+            if key not in item_by_key or key in seen:
+                raise RuntimeError(f"Case {case_id} has an unknown or duplicate item key")
+            seen.add(key)
+            assignment_rows.append((case_id, key))
+
+    if len(assignment_rows) != 700:
+        raise RuntimeError("Expected exactly 700 case-item assignments")
+
+    async with db.transaction():
+        await db.executemany(
+            """INSERT INTO market_items
+                (name,description,price_gold,price_stars,rarity,enabled,item_type,case_id,
+                 game_model,skin_name,drop_weight,image_url,external_key,auctionable,tradable)
+                VALUES($1,$2,'0',0,'Rare',TRUE,$3,'__catalog__',$4,$5,100,$6,$7,FALSE,FALSE)
+                ON CONFLICT (external_key) WHERE external_key <> '' DO UPDATE SET
+                    name=EXCLUDED.name,description=EXCLUDED.description,enabled=TRUE,
+                    item_type=EXCLUDED.item_type,case_id='__catalog__',
+                    game_model=EXCLUDED.game_model,skin_name=EXCLUDED.skin_name,
+                    drop_weight=100,image_url=EXCLUDED.image_url,
+                    auctionable=FALSE,tradable=FALSE,updated_at=NOW()""",
+            item_rows
+        )
+        keys = list(item_by_key)
+        rows = await db.fetch(
+            "SELECT id,external_key FROM market_items WHERE external_key=ANY($1::text[])",
+            keys
+        )
+        ids = {str(row["external_key"]): int(row["id"]) for row in rows}
+        if len(ids) != len(item_rows):
+            raise RuntimeError("Not all catalogue items were saved to the database")
+        resolved_assignments = [(case_id, ids[key], "knifedrop") for case_id, key in assignment_rows]
+        await db.execute("DELETE FROM case_item_assignments WHERE source='knifedrop'")
+        await db.executemany(
+            """INSERT INTO case_item_assignments(case_id,item_id,source)
+               VALUES($1,$2,$3)
+               ON CONFLICT(case_id,item_id) DO UPDATE SET source=EXCLUDED.source""",
+            resolved_assignments
+        )
+
+    log.info("Synced %s unique skin items into %s case slots (35 per case)",
+             len(item_rows), len(resolved_assignments))
 
 
 async def init_db():
@@ -228,6 +322,11 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS external_key TEXT NOT NULL DEFAULT ''")
         await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_items_external_key_unique ON market_items(external_key) WHERE external_key <> ''")
+        await db.execute("""CREATE TABLE IF NOT EXISTS case_item_assignments (
+            case_id TEXT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
+            source TEXT NOT NULL DEFAULT 'manual', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY(case_id,item_id))""")
+        await db.execute("CREATE INDEX IF NOT EXISTS case_item_assignments_case_idx ON case_item_assignments(case_id)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("""DO $market_migration$
@@ -437,6 +536,8 @@ async def init_db():
     await pool.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
         WHERE case_id=ANY(ARRAY['starter','premium','elite']::text[])
           AND item_type='knife_skin' AND image_url='' AND external_key=''""")
+    async with pool.acquire() as db:
+        await sync_case_skin_catalog(db)
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
@@ -2259,11 +2360,13 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
-            FROM market_items
-            WHERE enabled=TRUE AND case_id=ANY($1::text[])
-              AND item_type=ANY($2::text[]) AND image_url<>''
-            ORDER BY case_id,id""",
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,
+                m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
+            FROM market_items m
+            LEFT JOIN case_item_assignments a ON a.item_id=m.id
+            WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=ANY($1::text[])
+              AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+            ORDER BY COALESCE(a.case_id,m.case_id),m.id""",
             list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
@@ -2325,12 +2428,13 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
-            rows = await db.fetch("""SELECT id,name,description,rarity,item_type,effect_value,image_url,
-                    auctionable,tradable,game_model,skin_name,drop_weight
-                FROM market_items
-                WHERE enabled=TRUE AND case_id=$1
-                  AND item_type=ANY($2::text[]) AND image_url<>''
-                ORDER BY CASE WHEN item_type='knife_skin' THEN 1 ELSE 0 END,id ASC""",case_id,list(CASE_ITEM_TYPES))
+            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,
+                    m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
+                FROM market_items m
+                LEFT JOIN case_item_assignments a ON a.item_id=m.id
+                WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=$1
+                  AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+                ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
             if not rows:
