@@ -142,6 +142,7 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
     const node = host.current, target = canvas.current, asset = ASSETS[keyOf(item)];
     if (!node || !target || !asset) return;
     let disposed = false, renderer: THREE.WebGLRenderer | null = null;
+    let generation = 0;
     let object: THREE.Group | null = null, material: THREE.MeshStandardMaterial | null = null;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32,1,.01,1000);
@@ -162,6 +163,7 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
       object = null;
       material?.dispose();
       material = null;
+      generation += 1;
       if (renderer) {
         renderer.forceContextLoss();
         renderer.dispose();
@@ -177,6 +179,7 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.15;
       } catch { return; }
+      const currentGeneration = ++generation;
       resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
     resizeObserver?.observe(node); window.addEventListener('resize',draw);
     const parts = asset.parts || [{ file: asset.file, position: [0,0,0] as [number,number,number] }];
@@ -187,12 +190,22 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
         return mesh;
       })))
     ]).then(([mat,loadedParts]) => {
-      if (disposed) { mat.dispose(); return; }
+      if (disposed || currentGeneration !== generation) {
+        mat.dispose();
+        loadedParts.forEach(part=>part.traverse(child=>{if((child as THREE.Mesh).isMesh)(child as THREE.Mesh).geometry.dispose();}));
+        return;
+      }
       material=mat;
       const mesh = new THREE.Group();
       loadedParts.forEach(part => mesh.add(part));
       object=mesh;
-      mesh.traverse(child=>{ if ((child as THREE.Mesh).isMesh) (child as THREE.Mesh).material=mat; });
+      mesh.traverse(child=>{
+        const current = child as THREE.Mesh;
+        if (!current.isMesh) return;
+        current.material=mat;
+        const uv = current.geometry.getAttribute('uv');
+        if (uv && !current.geometry.getAttribute('uv2')) current.geometry.setAttribute('uv2',uv.clone());
+      });
       const bounds=new THREE.Box3().setFromObject(mesh), center=bounds.getCenter(new THREE.Vector3()), sphere=bounds.getBoundingSphere(new THREE.Sphere());
       mesh.position.sub(center); scene.add(mesh);
       const radius=Math.max(sphere.radius,.25);
