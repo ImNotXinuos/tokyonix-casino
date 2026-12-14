@@ -403,7 +403,7 @@ async def init_db():
         # Retire the previous cosmetic catalog (55 legacy entries): keep only the unified
         # Standoff 2 case drops; participant prefixes are now earned through progress. Existing ownership/history rows stay intact.
         await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
-            WHERE item_type NOT IN ('weapon_skin','knife_skin','charm','sticker')""")
+            WHERE item_type NOT IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
