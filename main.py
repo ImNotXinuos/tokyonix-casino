@@ -227,8 +227,7 @@ async def sync_case_skin_catalog(db):
         raise RuntimeError("Expected exactly 700 case-item assignments")
 
     async with db.transaction():
-        # Match old skin rows that predate external_key imports, so inventory references
-        # keep their item IDs while receiving the same source rarity and starting price.
+        # Repair old skin rows without changing item IDs already referenced by inventories.
         legacy_rows = [
             (row[0], row[1], row[2], row[3], row[4], row[9], row[10], row[11],
              row[12], row[13], row[14], row[15])
@@ -251,7 +250,6 @@ async def sync_case_skin_catalog(db):
             legacy_rows
         )
         await db.executemany(
-            """INSERT INTO market_items        await db.executemany(
             """INSERT INTO market_items
                 (name,description,price_gold,price_stars,rarity,enabled,item_type,case_id,
                  game_model,skin_name,drop_weight,image_url,external_key,auctionable,tradable,
@@ -270,7 +268,18 @@ async def sync_case_skin_catalog(db):
                     source_price_gold=EXCLUDED.source_price_gold,
                     source_price_method=EXCLUDED.source_price_method,
                     price_gold=CASE
-                        WHEN regexp_replace(market_items.price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*
+                        WHEN regexp_replace(market_items.price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*$'
+                        THEN market_items.price_gold ELSE EXCLUDED.price_gold END,
+                    base_price_gold=CASE WHEN market_items.base_price_gold='0'
+                        THEN EXCLUDED.base_price_gold ELSE market_items.base_price_gold END,
+                    price_min_gold=CASE WHEN market_items.price_min_gold='0'
+                        THEN EXCLUDED.price_min_gold ELSE market_items.price_min_gold END,
+                    price_max_gold=CASE WHEN market_items.price_max_gold='0'
+                        THEN EXCLUDED.price_max_gold ELSE market_items.price_max_gold END,
+                    next_price_change_at=COALESCE(market_items.next_price_change_at,EXCLUDED.next_price_change_at),
+                    price_updated_at=COALESCE(market_items.price_updated_at,EXCLUDED.price_updated_at),
+                    auctionable=FALSE,tradable=FALSE,updated_at=NOW()""",
+            item_rows
         )
         keys = list(item_by_key)
         rows = await db.fetch(
