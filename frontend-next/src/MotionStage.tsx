@@ -8,7 +8,7 @@ const PALETTES:Record<Theme,number[]> = {
 };
 type MovingParticle={node:Container;phase:number;baseX:number;baseY:number;amplitudeX:number;amplitudeY:number};
 
-function createMotif(theme:Theme,index:number,color:number,size:number){
+function createMotif(theme:Theme,color:number,size:number){
   const g=new Graphics();
   if(theme==='winter'){
     for(let arm=0;arm<6;arm++){
@@ -56,7 +56,7 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
       for(let i=0;i<count;i++){
         const color=colors[i%colors.length],size=4+(i%5)*2.1;
         const node=new Container();
-        const motif=createMotif(theme,i,color,size);
+        const motif=createMotif(theme,color,size);
         node.addChild(motif);
         const halo=new Graphics().circle(0,0,size*1.45).fill({color,alpha:.055});node.addChildAt(halo,0);
         const position=placeParticle(i);node.x=position.x;node.y=position.y;
