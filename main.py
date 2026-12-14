@@ -2450,6 +2450,18 @@ async def skin_upgrade(request: Request):
             targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url
                 FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
                 AND m.image_url<>'' AND m.id<>$1
+                AND (CASE WHEN lower(m.rarity) IN ('nameless','мифический') THEN 30
+                          WHEN lower(m.rarity) IN ('arcane','тайный') THEN 12
+                          WHEN lower(m.rarity) IN ('legendary','легендарный') THEN 5
+                          WHEN lower(m.rarity) IN ('epic','эпический') THEN 2
+                          WHEN lower(m.rarity) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
+                    * CASE WHEN m.item_type='knife_skin' THEN 1.5 ELSE 1 END >
+                    (CASE WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('nameless','мифический') THEN 30
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('arcane','тайный') THEN 12
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('legendary','легендарный') THEN 5
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('epic','эпический') THEN 2
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
+                    * CASE WHEN (SELECT item_type FROM market_items WHERE id=$1)='knife_skin' THEN 1.5 ELSE 1 END
                 AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
                 ORDER BY m.id DESC LIMIT 300""", source_id, telegram_id)
             result = []
