@@ -435,7 +435,15 @@ export default function App() {
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
       const received=data.cases||[];
-      const cases=received.filter((item:any)=>!String(item.id||'').startsWith('kd_'));
+      const cases=received.filter((item:any)=>!String(item.id||'').startsWith('kd_'))
+        .map((item:any,index:number)=>({...item,__caseOriginalOrder:index}))
+        .sort((a:any,b:any)=>{
+          const priceA=Number(a.price_gold)||0;
+          const priceB=Number(b.price_gold)||0;
+          if(priceA!==priceB)return priceB-priceA;
+          return a.__caseOriginalOrder-b.__caseOriginalOrder;
+        })
+        .map(({__caseOriginalOrder,...item}:any)=>item);
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
