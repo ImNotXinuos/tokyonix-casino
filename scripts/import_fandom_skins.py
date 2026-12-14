@@ -24,6 +24,162 @@ def request_json(params):
 def normalize(value):
     return re.sub(r"[^a-z0-9]+", " ", str(value).casefold()).strip()
 
+
+RARITIES = {
+    "uncommon": "Uncommon", "rare": "Rare", "epic": "Epic",
+    "legendary": "Legendary", "arcane": "Arcane", "nameless": "Nameless",
+    "mythical": "Nameless", "mythic": "Nameless",
+}
+WEAPON_MODELS = {
+    "g22", "tec9", "tec 9", "f s", "five seven", "mp5", "ump45", "p350",
+    "famas", "m40", "fn fal", "fnfal", "fabm", "berettas", "akr", "akr12",
+    "akr 12", "m4", "m4a1", "m16", "m60", "m110", "p90", "desert eagle",
+    "usp", "mac10", "mac 10", "spas", "val", "awm", "mp7", "mp9", "mp4",
+    "mp7", "mp9", "m4a1", "m4a1 s", "m4a1s", "m16", "m249", "aug",
+    "tavor", "sm1014", "sm 1014", "fn fal", "akimbo uzi", "uzi",
+    "tec-9", "tec 9", "m40", "m60", "m110", "p90", "g22", "p350",
+    "mac 10", "mac10", "fabm", "f/s", "f s", "famas", "mp5", "mp7",
+    "ump45", "usp", "val", "spas", "awm", "desert eagle", "berettas",
+}
+KNIFE_MODELS = {
+    "kunai", "karambit", "m9 bayonet", "butterfly", "flip knife",
+    "scorpion", "tanto", "dual daggers", "jkommando", "j kommando",
+    "fang", "kukri", "stiletto", "sting", "mantis", "sawed off", "jkommando",
+}
+
+def _clean_wiki_line(line):
+    line = re.sub(r"<!--.*?-->", " ", line)
+    line = re.sub(r"<ref[^>]*>.*?</ref>", " ", line, flags=re.I)
+    line = re.sub(r"<[^>]+>", " ", line)
+    line = re.sub(r"\{\{[^{}]*\}\}", " ", line)
+    line = re.sub(r"\[\[([^|\]]+\|)?([^\]]+)\]\]", r"\2", line)
+    line = re.sub(r"'''?", "", line)
+    return line.strip(" *#;|!{}[] \t")
+
+def parse_collection_items(page_title, case_id):
+    payload = request_json({"action":"parse","page":page_title,"prop":"wikitext","format":"json"})
+    parsed = payload.get("parse") or {}
+    wikitext = parsed.get("wikitext") or ""
+    if isinstance(wikitext, dict):
+        wikitext = wikitext.get("*", "")
+    if not wikitext:
+        print(f"[COLLECTION] No wikitext for {page_title}", file=sys.stderr, flush=True)
+        return []
+
+    category = None
+    rarity = None
+    found = []
+    item_pattern = re.compile(r'([A-Za-z0-9][A-Za-z0-9 &/().+_-]{0,38}?)\s+["“]([^"”]+)["”](?:\s+([A-Za-z0-9 -]+))?')
+    for raw in wikitext.splitlines():
+        heading = re.match(r"^(={2,5})\s*(.*?)\s*\1\s*$", raw.strip())
+        if heading:
+            label = normalize(heading.group(2))
+            if label in RARITIES:
+                rarity = RARITIES[label]
+                continue
+            if any(word in label for word in ("sticker",)):
+                category = "sticker"
+                rarity = None
+                continue
+            if "charm" in label or "chibi" in label:
+                category = "charm"
+                rarity = None
+                continue
+            if "knife" in label or "kunai" in label or "karambit" in label or "tanto" in label:
+                category = "knife_skin"
+                rarity = None
+                continue
+            if "skin" in label or label in {"content", "battle pass content", "collection content"}:
+                category = "weapon_skin"
+                rarity = None
+                continue
+            if any(word in label for word in ("glove", "graffiti", "shield", "frame", "agent", "grenade")):
+                category = None
+                rarity = None
+                continue
+            continue
+
+        if not category or not rarity:
+            continue
+        line = _clean_wiki_line(raw)
+        if not line or line.startswith(("|", "!", "{", "}", "==")):
+            continue
+        match = item_pattern.search(line)
+        if not match:
+            continue
+        model = re.sub(r"\s+", " ", match.group(1)).strip()
+        skin = re.sub(r"\s+", " ", match.group(2) + (" " + (match.group(3) or "").strip() if match.group(3) else "")).strip()
+        model_key = normalize(model)
+        if category == "weapon_skin":
+            if model_key not in WEAPON_MODELS:
+                continue
+            if model_key == "fnfal":
+                model = "FN FAL"
+            elif model_key == "tec9":
+                model = "TEC-9"
+            elif model_key == "akr":
+                model = "AKR"
+            elif model_key == "akr 12":
+                model = "AKR12"
+            elif model_key == "f s":
+                model = "F/S"
+            elif model_key == "mac10":
+                model = "MAC10"
+        elif category == "knife_skin":
+            if model_key not in KNIFE_MODELS:
+                continue
+            if model_key == "j kommando":
+                model = "jKommando"
+        elif category == "charm":
+            if model_key not in {"charm", "chibi"}:
+                continue
+            model = "Charm"
+        elif category == "sticker":
+            if model_key != "sticker":
+                continue
+            model = "Sticker"
+
+        found.append({
+            "id": "", "case_id": case_id, "collection": page_title.replace("_", " "),
+            "game_model": model, "skin_name": skin, "type": category,
+            "rarity": rarity, "drop_weight": 100, "wiki_page": page_title,
+            "wiki_search": f"{model} {skin}",
+        })
+    return found
+
+def expand_collection_catalog(source):
+    items = list(source.get("items", []))
+    seen = {(str(x["case_id"]), normalize(x["game_model"]), normalize(x["skin_name"])) for x in items}
+    for group in source.get("collection_sources", []):
+        case_id = group["case_id"]
+        for page_title in group.get("pages", []):
+            try:
+                extracted = parse_collection_items(page_title, case_id)
+                added = 0
+                for item in extracted:
+                    key = (case_id, normalize(item["game_model"]), normalize(item["skin_name"]))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    slug = normalize(item["game_model"] + " " + item["skin_name"]).replace(" ", "-")
+                    item["id"] = f"{case_id}-{slug}"[:110].strip("-")
+                    items.append(item)
+                    added += 1
+                print(f"[COLLECTION] {page_title}: {added} new supported drops", flush=True)
+            except Exception as exc:
+                print(f"[COLLECTION] SKIP {page_title}: {exc}", file=sys.stderr, flush=True)
+    counts = {case_id: sum(1 for item in items if item["case_id"] == case_id) for case_id in source["cases"]}
+    minimums = source.get("minimum_case_items", {})
+    for case_id in source["cases"]:
+        minimum = int(minimums.get(case_id, 25))
+        if counts.get(case_id, 0) < minimum:
+            raise SystemExit(f"Collection parser produced only {counts.get(case_id, 0)} drops for {case_id}; minimum is {minimum}. Refusing a small/incomplete case pool.")
+    if len(items) <= 36:
+        raise SystemExit(f"Expanded catalog still contains only {len(items)} items; refusing to treat the original 36 as complete.")
+    source["items"] = items
+    print("[CATALOG] Expanded drop counts: " + ", ".join(f"{key}={counts[key]}" for key in source["cases"]), flush=True)
+    return source
+
 def find_file(item):
     wanted_skin = normalize(item["skin_name"])
     skin_tokens = set(wanted_skin.split())
@@ -75,7 +231,7 @@ def find_file(item):
 
     # Fallback to Fandom's File namespace search, but reject collection logos and
     # require the complete finish name so a nearby logo can never be mistaken for a skin.
-    for query in (item["wiki_search"], item["skin_name"]):
+    for query in (() if candidates else (item["wiki_search"], item["skin_name"])):
         payload = request_json({"action":"query","list":"search","srnamespace":6,
                                 "srsearch":query,"srlimit":30,"format":"json"})
         for result in payload.get("query", {}).get("search", []):
@@ -167,7 +323,7 @@ def prepare_image(raw, target):
     canvas.save(target, "PNG", optimize=True)
 
 def main():
-    source = json.loads(INPUT.read_text(encoding="utf-8"))
+    source = expand_collection_catalog(json.loads(INPUT.read_text(encoding="utf-8")))
     OUT.mkdir(parents=True, exist_ok=True)
     results, failures = [], []
     for index, item in enumerate(source["items"], 1):
