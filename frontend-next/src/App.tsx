@@ -27,7 +27,7 @@ type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
-const CASE_ACCENTS:Record<string,string> = {nebula:'#7c8cff',anubis:'#d7a84c',golden:'#f4c85a',abyss:'#35c8d8',frost:'#8bdcff',phantom:'#9b70ed',blaze:'#ff783f',blood:'#e43b55',blizzard:'#a9eaff',relic:'#b78a55',apex:'#f0d26a',ronin:'#dc6257',pharaoh:'#e7b95d',cosmic:'#8a70e8',carbon:'#9aa5b5',shadow:'#69728e',leviathan:'#3f9bc1',cyber:'#46d6c9',reactor:'#a2df58',venom:'#79c84c'};
+const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#e7c56d',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#9ba5b6',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#a4d94c',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
 
 const formatDate = (value: string) => {
@@ -101,8 +101,29 @@ export default function App() {
   const [onlinePlayers, setOnlinePlayers] = useState<number | null>(null);
   const profileSyncInFlight = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [introVisible,setIntroVisible]=useState(false);
+  const introOverlayRef=useRef<HTMLDivElement|null>(null);
+  const introPlayedRef=useRef(false);
+  const introTimelineRef=useRef<gsap.core.Timeline|null>(null);
   const [appActive, setAppActive] = useState<boolean>(() => typeof document === 'undefined' || document.visibilityState === 'visible');
   const [error, setError] = useState('');
+  useEffect(()=>{
+    if(loadState!=='ready'||introPlayedRef.current)return;
+    setIntroVisible(true);
+    const frame=requestAnimationFrame(()=>{
+      const overlay=introOverlayRef.current;
+      if(!overlay){setIntroVisible(false);return;}
+      introPlayedRef.current=true;
+      introTimelineRef.current?.kill();
+      introTimelineRef.current=gsap.timeline({onComplete:()=>setIntroVisible(false)})
+        .fromTo(overlay,{autoAlpha:0},{autoAlpha:1,duration:.28,ease:'power2.out'})
+        .fromTo(overlay.querySelector('.app-intro-logo'),{autoAlpha:0,scale:.78,y:18,filter:'blur(10px)'},{autoAlpha:1,scale:1,y:0,filter:'blur(0px)',duration:.62,ease:'back.out(1.55)'},'-=.08')
+        .fromTo(overlay.querySelector('.app-intro-wordmark'),{autoAlpha:0,y:12},{autoAlpha:1,y:0,duration:.38,ease:'power2.out'},'-=.22')
+        .fromTo(overlay.querySelector('.app-intro-progress i'),{scaleX:0},{scaleX:1,duration:.85,ease:'power2.inOut'},'-=.1')
+        .to(overlay,{autoAlpha:0,duration:.62,delay:.28,ease:'power2.inOut'});
+    });
+    return ()=>{cancelAnimationFrame(frame);introTimelineRef.current?.kill();};
+  },[loadState]);
   const [profile, setProfile] = useState<ProfileResponse | null>(() => readCacheSync('profile', null));
   const [transactions, setTransactions] = useState<Transaction[]>(() => readCacheSync('transactions', []));
   const [game, setGame] = useState<GameKey>('slots');
@@ -657,15 +678,16 @@ export default function App() {
       setProfile(fresh);
     } catch(err) { setMarketError(err instanceof Error ? err.message : 'Покупка не выполнена.'); setMarketBusy(false); }
   };
-  const equipInventoryItem = async (itemId:number) => {
+  const equipInventoryItem = async (itemId:number,action:'equip'|'unequip') => {
     const initData=getTelegramInitData(); if(!initData)return;
     setMarketBusy(true); setMarketError('');
     try {
-      await postApi('/api/inventory/equip',initData,{item_id:itemId});
+      await postApi('/api/inventory/equip',initData,{item_id:itemId,action});
       await refreshMarket();
       const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
       setProfile(fresh);
-    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось применить предмет.'); setMarketBusy(false); }
+    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось изменить предмет.'); }
+    finally { setMarketBusy(false); }
   };
   useEffect(() => {
     if(loadState!=='ready' || !appActive)return;
@@ -759,6 +781,11 @@ export default function App() {
   };
 
   return <main className={'app-shell theme-' + theme} onClickCapture={handleUiSound}>
+    {introVisible && <div className="app-intro-overlay" ref={introOverlayRef} aria-hidden="true">
+      <div className="app-intro-logo"><span/><span/><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt=""/></div>
+      <div className="app-intro-wordmark"><b>TOKYONIX</b><small>PROJECT</small></div>
+      <div className="app-intro-progress"><i/></div>
+    </div>}
     <ScrollMotionBlur enabled={blur && appActive} />
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
@@ -784,7 +811,7 @@ export default function App() {
         {screen === 'Главная' && <>
           <p className="lead">Добро пожаловать в TOKYONIX PROJECT. Всё необходимое теперь находится в нижней панели навигации.</p>
           <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <em>GOLD</em></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
-          <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button className="release-more" onClick={()=>setScreen('Обновления')}>Вся история версий →</button></article>
+          <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button type="button" className="release-more" aria-label="Открыть всю историю версий" onClick={()=>setScreen('Обновления')}><span>Вся история версий</span><span aria-hidden="true">↗</span></button></article>
         </>}
 
         {screen === 'Игроки' && <>
@@ -967,10 +994,10 @@ export default function App() {
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
             <div className="title-manager">
               <div className="title-manager-heading"><b>Активные титулы</b><small>Можно выбрать до 3 одновременно</small></div>
-              <div className="title-manager-options">{Array.from(new Set(player.unlocked_titles||player.task_titles||[])).map(title=><label key={title} className={(titleSelection??player.task_titles??[]).includes(title)?'chosen':''} title={title}>
-                <input type="checkbox" checked={(titleSelection??player.task_titles??[]).includes(title)} onChange={e=>{const current=[...(titleSelection??player.task_titles??[])];if(e.target.checked){if(current.length>=3){setTitlesMessage('Одновременно можно применить максимум 3 титула.');return;}if(!current.includes(title))current.push(title);}else{const index=current.indexOf(title);if(index>=0)current.splice(index,1);}setTitleSelection(current);setTitlesMessage('');}}/>
+              <div className="title-manager-options">{Array.from(new Set(player.unlocked_titles||player.task_titles||[])).map(title=>{const checked=(titleSelection??player.task_titles??[]).includes(title);return <label key={title} className={checked?'chosen':''} title={title}>
+                <input type="checkbox" aria-label={title} checked={checked} onChange={e=>{const current=[...(titleSelection??player.task_titles??[])];if(e.target.checked){if(current.length>=3){setTitlesMessage('Одновременно можно применить максимум 3 титула.');return;}if(!current.includes(title))current.push(title);}else{const index=current.indexOf(title);if(index>=0)current.splice(index,1);}setTitleSelection(current);setTitlesMessage('');}}/>
                 <span>{title}</span>
-              </label>)}</div>
+              </label>;})}</div>
               <button className="small-action" disabled={titlesBusy} onClick={async()=>{setTitlesBusy(true);setTitlesMessage('');try{const selected=titleSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:selected});setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:result.titles}}):prev);setTitleSelection(result.titles);setTitlesMessage('Титулы применены');}catch(err){setTitlesMessage(err instanceof Error?err.message:'Не удалось применить титулы');}finally{setTitlesBusy(false);}}}>СОХРАНИТЬ ТИТУЛЫ</button>
               {titlesMessage&&<small className="title-manager-message">{titlesMessage}</small>}
             </div>
@@ -988,7 +1015,7 @@ export default function App() {
           {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
             <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
             {marketError && <p className="game-error">{marketError}</p>}
-            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}><div className="profile-inventory-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><div className="profile-inventory-copy"><small>{item.rarity||'Предмет'} · {item.type||'Предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет TOKYONIX PROJECT'}</em></div><button className={item.equipped?'market-action owned':'market-action'} disabled={marketBusy||item.equipped} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}><b className="profile-inventory-name">{item.skin_name||item.name}</b><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
           </section></div>,document.body)}
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
 
