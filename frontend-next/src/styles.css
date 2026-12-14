@@ -1083,3 +1083,12 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .prefix-wardrobe-item>button{width:100%;min-height:32px;border:1px solid #a48aff55;border-radius:9px;background:#7760c533;color:#e5dcff;font-size:9px;font-weight:800;letter-spacing:.08em}
 .prefix-wardrobe-item>button:disabled{border-color:#59d6a655;background:#1a705522;color:#8ce8c2}
 .prefix-wardrobe-empty{grid-column:1/-1;padding:16px;border:1px dashed #ffffff22;border-radius:12px;color:#a6a2b8;font-size:11px;line-height:1.6}
+
+.prefix-wardrobe-item{position:relative;cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.prefix-wardrobe-item:hover{border-color:#a58aff77;transform:translateY(-2px)}
+.prefix-wardrobe-item input{position:absolute;top:10px;right:10px;width:16px;height:16px;accent-color:#a58aff}
+.prefix-wardrobe-item .prefix-wardrobe-preview{margin-top:8px;min-height:54px}
+.prefix-wardrobe-item.equipped .prefix-wardrobe-preview{border-color:#b7a3ff99;background:linear-gradient(110deg,#8064d866,#25294a)}
+.prefix-save{width:100%;min-height:42px;margin-top:13px;border:1px solid #a48aff77;border-radius:12px;background:linear-gradient(110deg,#775bc9,#4a3b8f);color:#fff;font-size:10px;font-weight:900;letter-spacing:.12em;box-shadow:0 8px 26px #6650bd35}
+.prefix-save:disabled{opacity:.65}
+.prefix-message{display:block;margin-top:10px;color:#b8aaff;font-size:10px}
