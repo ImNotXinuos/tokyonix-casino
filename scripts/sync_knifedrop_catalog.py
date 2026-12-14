@@ -69,6 +69,8 @@ def classify(model: str) -> str:
         return "sticker"
     if any(token in key for token in ("charm", "keychain", "брел")):
         return "charm"
+    if any(token in key for token in ("glove", "перчат")):
+        return "glove_skin"
     if key in KNIFE_MODELS or any(token in key for token in ("bayonet", "karambit", "dagger", "kukri", "knife")):
         return "knife_skin"
     return "weapon_skin"
@@ -110,7 +112,8 @@ def extract_price(soup: BeautifulSoup) -> int:
             return int(re.sub(r"\D", "", match.group(1)) or "0")
         start = text.find(h1.get_text(" ", strip=True))
         if start >= 0:
-            match = PRICE_RE.search(text[start:start + 180])
+            tail = text[start + len(h1.get_text(" ", strip=True)):start + 180]
+            match = PRICE_RE.search(tail) or re.search(r"(\d[\d\s\u00a0]*)", tail)
             if match:
                 return int(re.sub(r"\D", "", match.group(1)) or "0")
     match = PRICE_RE.search(text[:500])
