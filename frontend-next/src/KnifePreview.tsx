@@ -51,11 +51,25 @@ const ASSETS: Record<string, Asset> = {
   'scorpion|cold flame': { file: 'scorpion_knife.obj', material: 'ScorpionKnife_ColdFlame_PBR' },
   'scorpion|holiday frost': { file: 'scorpion_knife.obj', material: 'ScorpionKnife_HolidayFrost_PBR' },
   'scorpion|default': { file: 'scorpion_knife.obj', material: 'Scorpion_PBR' },
+  'butterfly|default': { file: 'lod0_butterfly1.obj', material: 'Butterfly_PBR' },
+  'butterfly|blue shadow': { file: 'lod0_butterfly1.obj', material: 'Butterfly_BlueShadow_PBR' },
+  'butterfly|bubblegum': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Bubblegum_PBR' },
+  'butterfly|christmas blood': { file: 'lod0_butterfly1.obj', material: 'Butterfly_ChristmasBlood_PBR' },
+  'butterfly|dragon glass': { file: 'lod0_butterfly1.obj', material: 'Butterfly_DragonGlass_PBR' },
+  'butterfly|gold': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Gold_PBR' },
+  'butterfly|hologram': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Hologram_PBR' },
+  'butterfly|malachite': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Malachite_PBR' },
+  'butterfly|new1': { file: 'lod0_butterfly1.obj', material: 'Butterfly_New1_PBR' },
+  'butterfly|red': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Red_PBR' },
+  'butterfly|starfall': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Starfall_PBR' },
+  'butterfly|cold flame': { file: 'lod0_butterfly1.obj', material: 'KnifeButterfly_ColdFlam_PBR' },
+  'butterfly|kumo': { file: 'lod0_butterfly1.obj', material: 'KnifeButterfly_Kumo_PBR' },
   'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' }
 };
 const modelKey = (value: string) => {
   const name = value.trim().toLowerCase().replace(/[_-]+/g, ' ');
   if (name.includes('m9')) return 'm9 bayonet';
+  if (name.includes('butterfly') || name.includes('balisong')) return 'butterfly';
   if (name.includes('jagd')) return 'jagdkommando';
   if (name.includes('karambit')) return 'karambit';
   if (name.includes('scorpion')) return 'scorpion';
