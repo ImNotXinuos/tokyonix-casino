@@ -461,8 +461,13 @@ export default function App() {
     }finally{setCaseSellBusy(false);}
   };
   const openCase=async()=>{
-    const initData=getTelegramInitData();if(!initData||caseBusy)return;
-    setCaseBusy(true);setCaseRolling(false);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);
+    const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
+    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseReveal(false);
+    // Show a real preview reel immediately; the server decides the reward in parallel.
+    const preview=[...caseContents];
+    for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
+    setCaseReelItems([...preview,...preview]);
+    setCaseResult({pending:true});
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
@@ -470,7 +475,7 @@ export default function App() {
       for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
       const stopIndex=Math.min(27,pool.length);
       const reel=[...pool.slice(0,stopIndex),result.item,...pool.slice(stopIndex)];
-      setCaseReelItems(reel);setCaseResult({...result,request_id:requestId});setCaseRolling(true);
+      setCaseReelItems(reel);setCaseResult({...result,request_id:requestId});
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
@@ -490,8 +495,10 @@ export default function App() {
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
       void refreshCases();
       void refreshCollection();
-    }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');setCaseRolling(false);}
-    finally{setCaseBusy(false);}
+    }catch(err){
+      setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');
+      setCaseRolling(false);setCaseResult(null);setCaseReelItems([]);
+    }finally{setCaseBusy(false);}
   };
   const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
@@ -1164,7 +1171,7 @@ export default function App() {
               </div>
               {!caseReveal&&caseResult&&<div className="case-reel-shell">
                 <div className="case-reel-topline"><span>СОДЕРЖИМОЕ КЕЙСА</span><span>● LIVE DROP</span></div>
-                <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
+                <div className="case-reel-window"><div className={caseResult?.pending?"case-reel-track is-pending":"case-reel-track"} ref={caseReelTrackRef}>
                   {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                     {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}
                     <b>{item.name}</b><small>{item.rarity}</small>
