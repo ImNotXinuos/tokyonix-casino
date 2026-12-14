@@ -77,7 +77,7 @@ const modelKey = (value: string) => {
   const name = value.trim().toLowerCase().replace(/[_-]+/g, ' ');
   if (name.includes('m9')) return 'm9 bayonet';
   if (name.includes('butterfly') || name.includes('balisong')) return 'butterfly';
-  if (name.includes('jagd') || name.includes('jkommando')) return 'jagdkommando';
+  if (name.includes('jagd') || name === 'jkommando') return 'jagdkommando';
   if (name.includes('karambit')) return 'karambit';
   if (name.includes('scorpion')) return 'scorpion';
   if (name.includes('kunai')) return 'kunai';
