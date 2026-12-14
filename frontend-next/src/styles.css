@@ -1717,3 +1717,5 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   .skeleton-case-grid i{height:142px}
 }
 @media(prefers-reduced-motion:reduce){.app-enter,.profile-menu-panel,.skeleton-heading,.skeleton-subheading,.skeleton-case-grid i{animation:none!important}}
+
+.app-shell>.topbar{position:relative!important;z-index:65!important}
