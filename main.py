@@ -1497,18 +1497,19 @@ async def update_equipped_titles(request: Request):
     if len(titles) > 3:
         raise HTTPException(400, "Можно выбрать не более трёх титулов")
     async with pool.acquire() as db:
-        rows = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1", telegram_id)
-        unlocked = {str(row["title"]) for row in rows if row["title"]}
-        if str(telegram_id) == OWNER_TELEGRAM_ID:
-            unlocked.add("Разработчик")
-        is_vip = await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id)
-        if is_vip:
-            unlocked.add("VIP")
-        if any(title not in unlocked for title in titles):
-            raise HTTPException(403, "Можно применять только открытые префиксы")
-        await db.execute("DELETE FROM player_equipped_titles WHERE telegram_id=$1", telegram_id)
-        for position, title in enumerate(titles):
-            await db.execute("INSERT INTO player_equipped_titles(telegram_id,title,position) VALUES($1,$2,$3)",telegram_id,title,position)
+        async with db.transaction():
+            rows = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1", telegram_id)
+            unlocked = {str(row["title"]) for row in rows if row["title"]}
+            if str(telegram_id) == OWNER_TELEGRAM_ID:
+                unlocked.add("Разработчик")
+            is_vip = await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id)
+            if is_vip:
+                unlocked.add("VIP")
+            if any(title not in unlocked for title in titles):
+                raise HTTPException(403, "Можно применять только открытые префиксы")
+            await db.execute("DELETE FROM player_equipped_titles WHERE telegram_id=$1", telegram_id)
+            for position, title in enumerate(titles):
+                await db.execute("INSERT INTO player_equipped_titles(telegram_id,title,position) VALUES($1,$2,$3)",telegram_id,title,position)
     return {"success":True,"titles":titles,"message":"Префиксы обновлены"}
 
 @app.post("/api/player/profile")
