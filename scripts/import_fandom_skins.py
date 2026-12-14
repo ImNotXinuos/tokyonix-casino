@@ -90,7 +90,7 @@ def parse_collection_items(page_title, case_id):
                 continue
             if "knife" in label or "kunai" in label or "karambit" in label or "tanto" in label:
                 category = "knife_skin"
-                rarity = None
+                rarity = "Arcane"
                 continue
             if "skin" in label or label in {"content", "battle pass content", "collection content"}:
                 category = "weapon_skin"
