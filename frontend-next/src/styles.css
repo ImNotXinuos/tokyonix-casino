@@ -2321,8 +2321,8 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 .global-live-drop-art .live-drop-item-art{opacity:1!important;transform:scale(1)!important}
 .global-live-drop-art .live-drop-case-art{opacity:0!important;transform:scale(.88)!important}
-.global-live-drop-card.case-mode .live-drop-art .live-drop-item-art{opacity:0!important;transform:scale(.84)!important}
-.global-live-drop-card.case-mode .live-drop-art .live-drop-case-art{opacity:1!important;transform:scale(1)!important}
+.global-live-drop-card.case-mode .global-live-drop-art .live-drop-item-art{opacity:0!important;transform:scale(.84)!important}
+.global-live-drop-card.case-mode .global-live-drop-art .live-drop-case-art{opacity:1!important;transform:scale(1)!important}
 .live-drop-item-placeholder{color:var(--drop-rarity-color,#a58aff)!important;font-size:26px!important}
 .live-drop-rarity-label{
   position:absolute!important;top:3px!important;right:3px!important;z-index:2!important;
