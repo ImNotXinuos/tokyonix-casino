@@ -1,0 +1,1650 @@
+{
+  "source": "https://github.com/vlone4/standknife-source",
+  "sourceNote": "Original Unity material properties and texture files; no generated replacement textures.",
+  "materials": {
+    "Butterfly_BlueShadow_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_BlueShadow_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_BlueShadow_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Butterfly_Gold_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_Bubblegum_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_Bubblegum_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_Bubblegum_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Batterfly_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_ChristmasBlood_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_ChristmasBlood_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_ChristmasBlood_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Batterfly_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_DragonGlass_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_DragonGlass_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_DragonGlass_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Butterfly_DragonGlass_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_Gold_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_Gold_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_Gold_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.8,
+      "smoothness": 0.8,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_Hologram_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_Hologram_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_EmissionMap": "/assets/standknife/textures/Butterfly_Hologram_E.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_Hologram_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Batterfly_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_Malachite_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_Malachite_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_Malachite_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Batterfly_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_New1_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_New1_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_New1_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Butterfly_New1_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Batterfly_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Batterfly_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_Red_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_Red_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_Red_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Butterfly_Red_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Butterfly_Starfall_PBR": {
+      "sourceMaterial": "Assets/Material/Butterfly_Starfall_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/Butterfly_Starfall_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Butterfly_Starfall_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "CombatDirk_PBR": {
+      "sourceMaterial": "Assets/Material/CombatDirk_PBR.mat",
+      "maps": {},
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_Heated_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_Heated_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_EmissionMap": "/assets/standknife/textures/FlipKnife_Heated_A.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_Heated_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_HolidayFrost_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_HolidayFrost_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_HolidayFrost_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_HolidayFrost_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_New1_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_New1_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_New1_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_New1_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_New2_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_New2_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_New2_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_New2_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_New3_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_New3_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_New3_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_New3_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_New4_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_New4_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_New4_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_New4_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_New5_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_New5_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_New5_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_New5_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/Magnum Ring O_Ring-O_albedo.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_Poison_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_Poison_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_EmissionMap": "/assets/standknife/textures/0.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_Poison_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_New2_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.5,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_RestlessFrost_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_RestlessFrost_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_RestlessFrost_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "FlipKnife_SnowCamo_PBR": {
+      "sourceMaterial": "Assets/Material/FlipKnife_SnowCamo_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_normal.png",
+        "_MainTex": "/assets/standknife/textures/FlipKnife_SnowCamo_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/FlipKnife_SnowCamo_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Magnum Ring O_Ring-O_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Gut_PBR": {
+      "sourceMaterial": "Assets/Material/Gut_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Gut_A.png"
+      },
+      "metallic": 0.6,
+      "smoothness": 0.6,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "JagdkomandoPBR": {
+      "sourceMaterial": "Assets/Material/JagdkomandoPBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/jagdkommando_Normal.png",
+        "_MainTex": "/assets/standknife/textures/jagdkommando_Albedo.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/jagdkommando_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/jagdkommando_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_A": {
+      "sourceMaterial": "Assets/Material/Karambit_A.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/karambit_Albedo.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_Ancient_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_Ancient_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_Ancient_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Karambit_Gold_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.5,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_BlueCarbon_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_BlueCarbon_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_BlueCarbon_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.8,
+      "smoothness": 0.8,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_Claw_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_Claw_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_Claw_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Karambit_Claw_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_Gold_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_Gold_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_Gold_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.8,
+      "smoothness": 0.8,
+      "color": [
+        1.0,
+        0.8333334,
+        0.0,
+        1.0
+      ]
+    },
+    "Karambit_IceDragon_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_IceDragon_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_IceDragon_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Karambit_IceDragon_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_NeonIce_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_NeonIce_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_EmissionMap": "/assets/standknife/textures/Karambit_NeonIce_E.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_NeonIce_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.5,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_Radiation_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_Radiation_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_Radiation_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Karambit_Gold_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.5,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_Scratch_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_Scratch_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_Scratch_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Karambit_Scratch_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Karambit_Universe_PBR": {
+      "sourceMaterial": "Assets/Material/Karambit_Universe_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Karambit_Universe_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Karambit_Universe_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeBayonet_Frozen_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeBayonet_Frozen_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/KnifeBayonet_Frozen_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeBayonet_Frozen_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeBayonet_Kumo_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeBayonet_Kumo_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/KnifeBayonet_Kumo_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeBayonet_Kumo_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeButterfly_ColdFlam_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeButterfly_ColdFlam_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/KnifeButterfly_ColdFlam_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeButterfly_ColdFlam_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeButterfly_Kumo_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeButterfly_Kumo_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Batterfly_N.png",
+        "_MainTex": "/assets/standknife/textures/KnifeButterfly_Kumo_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeButterfly_Kumo_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Batterfly_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeKarambit_ColdFlame_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeKarambit_ColdFlame_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/KnifeKarambit_ColdFlame_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeKarambit_ColdFlame_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeKarambit_Frozen_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeKarambit_Frozen_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/KnifeKarambit_Frozen_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeKarambit_Frozen_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeKarambit_SnowCamo_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeKarambit_SnowCamo_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/KnifeKarambit_SnowCamo_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeKarambit_SnowCamo_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeKarambit_YearOfTheTiger_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeKarambit_YearOfTheTiger_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/karambit_Normal.png",
+        "_MainTex": "/assets/standknife/textures/KnifeKarambit_YearOfTheTiger_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeKarambit_YearOfTheTiger_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/karambit_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Abe_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Abe_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Abe_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Mafia_M.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Angel_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Angel_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Angel_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_PearlAbyss_M.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Cyber_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Cyber_PBR.mat",
+      "maps": {
+        "_EmissionMap": "/assets/standknife/textures/KnifeTanto_Cyber_E.png",
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Cyber_A2.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Tanto_M.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.0,
+      "color": [
+        0.7,
+        0.7,
+        0.7,
+        1.0
+      ]
+    },
+    "KnifeTanto_Dojo_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Dojo_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Dojo_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Dojo_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Flow_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Flow_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Flow_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Flow_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Mafia_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Mafia_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Mafia_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Mafia_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Malachite_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Malachite_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Malachite_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Malachite_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_PearlAbyss_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_PearlAbyss_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_PearlAbyss_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_PearlAbyss_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Restless_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Restless_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Restless_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Restless_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_Transistor_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_Transistor_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_Transistor_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_Transistor_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KnifeTanto_YearOfTheTiger_PBR": {
+      "sourceMaterial": "Assets/Material/KnifeTanto_YearOfTheTiger_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/KnifeTanto_YearOfTheTiger_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KnifeTanto_YearOfTheTiger_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Knife_BlueBlood_PBR": {
+      "sourceMaterial": "Assets/Material/Knife_BlueBlood_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/ka_bar_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Knife_BlueBlood_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/ka_bar_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/ka_bar_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Knife_Galaxy_PBR": {
+      "sourceMaterial": "Assets/Material/Knife_Galaxy_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/ka_bar_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Knife_Galaxy_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Knife_Universe_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/ka_bar_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Knife_Mramor_PBR": {
+      "sourceMaterial": "Assets/Material/Knife_Mramor_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/ka_bar_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Knife_Mramor_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/ka_bar_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/ka_bar_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Knife_PBR": {
+      "sourceMaterial": "Assets/Material/Knife_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/ka_bar_Normal.png",
+        "_MainTex": "/assets/standknife/textures/ka_bar_Albedo.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/ka_bar_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/ka_bar_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Knife_Scratch_PBR": {
+      "sourceMaterial": "Assets/Material/Knife_Scratch_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/ka_bar_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Knife_Scratch_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Knife_Scratch_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/ka_bar_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Knife_Universe_PBR": {
+      "sourceMaterial": "Assets/Material/Knife_Universe_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/ka_bar_Normal.png",
+        "_MainTex": "/assets/standknife/textures/Knife_Universe_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Knife_Universe_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/ka_bar_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KunaiKnife_Augustite_PBR": {
+      "sourceMaterial": "Assets/Material/KunaiKnife_Augustite_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/KunaiKnife_Augustite_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KunaiKnife_Augustite_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KunaiKnife_ColdFlame_PBR": {
+      "sourceMaterial": "Assets/Material/KunaiKnife_ColdFlame_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/KunaiKnife_ColdFlame_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KunaiKnife_ColdFlame_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "KunaiKnife_SnowCamo_PBR": {
+      "sourceMaterial": "Assets/Material/KunaiKnife_SnowCamo_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/KunaiKnife_SnowCamo_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/KunaiKnife_SnowCamo_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Bone_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Bone_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Bone_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_Bone_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Hentai_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Hentai_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Hentai_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Luxury_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Luxury_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Luxury_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_Luxury_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Neon_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Neon_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_EmissionMap": "/assets/standknife/textures/Kunai_Neon_E.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Neon_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.5,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Poison_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Poison_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Poison_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_Poison_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Radiation_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Radiation_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Radiation_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_Radiation_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Kunai_Reaper_PBR": {
+      "sourceMaterial": "Assets/Material/Kunai_Reaper_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/Kunai_N.png",
+        "_MainTex": "/assets/standknife/textures/Kunai_Reaper_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Kunai_Reaper_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/Kunai_AO.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Ancient_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Ancient_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Ancient_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/m9_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_BlueBlood_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_BlueBlood_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_BlueBlood_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/m9_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Galaxy_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Galaxy_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Galaxy_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/m9_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Graffiti_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Graffiti_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Graffiti_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/m9_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_GragonGlass_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_GragonGlass_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_GragonGlass_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/M9Bayonet_GragonGlass_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Poison_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Poison_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Poison_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/m9_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Rings_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Rings_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Rings_A.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Scratch_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Scratch_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Scratch_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/M9Bayonet_Scratch_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_SnowIce_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_SnowIce_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_SnowIce_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/M9Bayonet_GragonGlass_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9Bayonet_Universe_PBR": {
+      "sourceMaterial": "Assets/Material/M9Bayonet_Universe_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/M9Bayonet_Universe_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/M9Bayonet_Universe_M.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "M9_bayonet_PBR": {
+      "sourceMaterial": "Assets/Material/M9_bayonet_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/m9_Normal.png",
+        "_MainTex": "/assets/standknife/textures/m9_Albedo.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/m9_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/m9_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Mat_TacticalKnife_PBR": {
+      "sourceMaterial": "Assets/Material/Mat_TacticalKnife_PBR.mat",
+      "maps": {
+        "_BumpMap": "/assets/standknife/textures/TacticalKnife_NormalOpenGL.png",
+        "_MainTex": "/assets/standknife/textures/TacticalKnife_PBR.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/TacticalKnife_Metallic.png",
+        "_OcclusionMap": "/assets/standknife/textures/TacticalKnife_AO.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "ScorpionKnife_ColdFlame_PBR": {
+      "sourceMaterial": "Assets/Material/ScorpionKnife_ColdFlame_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/ScorpionKnife_ColdFlame_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/ScorpionKnife_ColdFlame_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "ScorpionKnife_HolidayFrost_PBR": {
+      "sourceMaterial": "Assets/Material/ScorpionKnife_HolidayFrost_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/ScorpionKnife_HolidayFrost_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/ScorpionKnife_HolidayFrost_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Scorpion_Camouflage_PBR": {
+      "sourceMaterial": "Assets/Material/Scorpion_Camouflage_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Scorpion_Camouflage_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Scorpion_Camouflage_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Scorpion_Green_PBR": {
+      "sourceMaterial": "Assets/Material/Scorpion_Green_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Scorpion_Green_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Scorpion_Green_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Scorpion_Neon_PBR": {
+      "sourceMaterial": "Assets/Material/Scorpion_Neon_PBR.mat",
+      "maps": {
+        "_EmissionMap": "/assets/standknife/textures/Scorpion_Neon_E.png",
+        "_MainTex": "/assets/standknife/textures/Scorpion_Neon_A.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.0,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Scorpion_PBR": {
+      "sourceMaterial": "Assets/Material/Scorpion_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Scorpion_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Scorpion_M.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Scorpion_Scratch_PBR": {
+      "sourceMaterial": "Assets/Material/Scorpion_Scratch_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Scorpion_Scratch_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Scorpion_Scratch_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Scorpion_Sky_PBR": {
+      "sourceMaterial": "Assets/Material/Scorpion_Sky_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Scorpion_Sky_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Scorpion_Sky_M.png"
+      },
+      "metallic": 0.743,
+      "smoothness": 0.327,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "Tanto_PBR": {
+      "sourceMaterial": "Assets/Material/Tanto_PBR.mat",
+      "maps": {
+        "_MainTex": "/assets/standknife/textures/Tanto_A.png",
+        "_MetallicGlossMap": "/assets/standknife/textures/Tanto_M.png"
+      },
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "families": {
+    "Butterfly": [
+      "Butterfly_BlueShadow_PBR",
+      "Butterfly_Bubblegum_PBR",
+      "Butterfly_ChristmasBlood_PBR",
+      "Butterfly_DragonGlass_PBR",
+      "Butterfly_Gold_PBR",
+      "Butterfly_Hologram_PBR",
+      "Butterfly_Malachite_PBR",
+      "Butterfly_New1_PBR",
+      "Butterfly_PBR",
+      "Butterfly_Red_PBR",
+      "Butterfly_Starfall_PBR"
+    ],
+    "CombatDirk": [
+      "CombatDirk_PBR"
+    ],
+    "FlipKnife": [
+      "FlipKnife_Heated_PBR",
+      "FlipKnife_HolidayFrost_PBR",
+      "FlipKnife_New1_PBR",
+      "FlipKnife_New2_PBR",
+      "FlipKnife_New3_PBR",
+      "FlipKnife_New4_PBR",
+      "FlipKnife_New5_PBR",
+      "FlipKnife_PBR",
+      "FlipKnife_Poison_PBR",
+      "FlipKnife_RestlessFrost_PBR",
+      "FlipKnife_SnowCamo_PBR"
+    ],
+    "Gut": [
+      "Gut_PBR"
+    ],
+    "JagdkomandoPBR": [
+      "JagdkomandoPBR"
+    ],
+    "Karambit": [
+      "Karambit_A",
+      "Karambit_Ancient_PBR",
+      "Karambit_BlueCarbon_PBR",
+      "Karambit_Claw_PBR",
+      "Karambit_Gold_PBR",
+      "Karambit_IceDragon_PBR",
+      "Karambit_NeonIce_PBR",
+      "Karambit_Radiation_PBR",
+      "Karambit_Scratch_PBR",
+      "Karambit_Universe_PBR"
+    ],
+    "KnifeBayonet": [
+      "KnifeBayonet_Frozen_PBR",
+      "KnifeBayonet_Kumo_PBR"
+    ],
+    "KnifeButterfly": [
+      "KnifeButterfly_ColdFlam_PBR",
+      "KnifeButterfly_Kumo_PBR"
+    ],
+    "KnifeKarambit": [
+      "KnifeKarambit_ColdFlame_PBR",
+      "KnifeKarambit_Frozen_PBR",
+      "KnifeKarambit_SnowCamo_PBR",
+      "KnifeKarambit_YearOfTheTiger_PBR"
+    ],
+    "KnifeTanto": [
+      "KnifeTanto_Abe_PBR",
+      "KnifeTanto_Angel_PBR",
+      "KnifeTanto_Cyber_PBR",
+      "KnifeTanto_Dojo_PBR",
+      "KnifeTanto_Flow_PBR",
+      "KnifeTanto_Mafia_PBR",
+      "KnifeTanto_Malachite_PBR",
+      "KnifeTanto_PearlAbyss_PBR",
+      "KnifeTanto_Restless_PBR",
+      "KnifeTanto_Transistor_PBR",
+      "KnifeTanto_YearOfTheTiger_PBR"
+    ],
+    "Knife": [
+      "Knife_BlueBlood_PBR",
+      "Knife_Galaxy_PBR",
+      "Knife_Mramor_PBR",
+      "Knife_PBR",
+      "Knife_Scratch_PBR",
+      "Knife_Universe_PBR"
+    ],
+    "KunaiKnife": [
+      "KunaiKnife_Augustite_PBR",
+      "KunaiKnife_ColdFlame_PBR",
+      "KunaiKnife_SnowCamo_PBR"
+    ],
+    "Kunai": [
+      "Kunai_Bone_PBR",
+      "Kunai_Hentai_PBR",
+      "Kunai_Luxury_PBR",
+      "Kunai_Neon_PBR",
+      "Kunai_PBR",
+      "Kunai_Poison_PBR",
+      "Kunai_Radiation_PBR",
+      "Kunai_Reaper_PBR"
+    ],
+    "M9Bayonet": [
+      "M9Bayonet_Ancient_PBR",
+      "M9Bayonet_BlueBlood_PBR",
+      "M9Bayonet_Galaxy_PBR",
+      "M9Bayonet_Graffiti_PBR",
+      "M9Bayonet_GragonGlass_PBR",
+      "M9Bayonet_Poison_PBR",
+      "M9Bayonet_Rings_PBR",
+      "M9Bayonet_Scratch_PBR",
+      "M9Bayonet_SnowIce_PBR",
+      "M9Bayonet_Universe_PBR"
+    ],
+    "M9": [
+      "M9_bayonet_PBR"
+    ],
+    "Mat": [
+      "Mat_TacticalKnife_PBR"
+    ],
+    "ScorpionKnife": [
+      "ScorpionKnife_ColdFlame_PBR",
+      "ScorpionKnife_HolidayFrost_PBR"
+    ],
+    "Scorpion": [
+      "Scorpion_Camouflage_PBR",
+      "Scorpion_Green_PBR",
+      "Scorpion_Neon_PBR",
+      "Scorpion_PBR",
+      "Scorpion_Scratch_PBR",
+      "Scorpion_Sky_PBR"
+    ],
+    "Tanto": [
+      "Tanto_PBR"
+    ]
+  }
+}
