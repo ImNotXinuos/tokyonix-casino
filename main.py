@@ -871,7 +871,7 @@ def _classify_track_tags(tags):
 def _get_radio_track_info(station_uuid: str):
     now = datetime.now(timezone.utc).timestamp()
     cached = _RADIO_TRACK_CACHE.get(station_uuid)
-    if cached and now - cached[0] < 120:
+    if cached and now - cached[0] < 8:
         return cached[1]
     try:
         station_url = "https://de1.api.radio-browser.info/json/stations/byuuid/" + station_uuid
@@ -898,7 +898,10 @@ def _get_radio_track_info(station_uuid: str):
     except Exception as exc:
         log.info("Radio track lookup failed: %s", exc)
         result = {"status": "unavailable", "message": "Сейчас не удалось проверить трек станции."}
-    _RADIO_TRACK_CACHE[station_uuid] = (now, result)
+    if result.get("status") == "ok":
+        _RADIO_TRACK_CACHE[station_uuid] = (now, result)
+    else:
+        _RADIO_TRACK_CACHE.pop(station_uuid, None)
     return result
 
 
