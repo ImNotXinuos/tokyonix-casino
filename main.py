@@ -2420,6 +2420,86 @@ async def case_open(request: Request):
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
     return result
 
+@app.post("/api/upgrade")
+async def skin_upgrade(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    action = str(body.get("action", "options")).lower()
+    rarity_value = {"rare": 1.0, "uncommon": 0.75, "epic": 2.0, "legendary": 5.0, "arcane": 12.0, "nameless": 30.0,
+                    "обычный": 0.75, "необычный": 0.75, "редкий": 1.0, "эпический": 2.0, "легендарный": 5.0, "тайный": 12.0, "мифический": 30.0}
+    def item_value(row):
+        rarity = str(row["rarity"] or "").strip().casefold()
+        value = rarity_value.get(rarity, 1.0)
+        if str(row["item_type"]) == "knife_skin":
+            value *= 1.5
+        return value
+    def chance_for(source, target):
+        return max(100, min(9000, int(8000 * item_value(source) / item_value(target))))
+    async with pool.acquire() as db:
+        if action == "options":
+            try:
+                source_id = int(body.get("source_id", 0))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Некорректный исходный предмет")
+            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type FROM market_items m
+                JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
+                AND m.item_type IN ('weapon_skin','knife_skin')""", telegram_id, source_id)
+            if not source:
+                raise HTTPException(404, "Этот скин не найден в твоём инвентаре")
+            targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url
+                FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
+                AND m.image_url<>'' AND m.id<>$1
+                AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
+                ORDER BY m.id DESC LIMIT 300""", source_id, telegram_id)
+            result = []
+            for target in targets:
+                chance = chance_for(source, target)
+                if chance < 1000:
+                    continue
+                result.append({"id": int(target["id"]), "name": target["name"], "rarity": target["rarity"],
+                    "type": target["item_type"], "image_url": target["image_url"], "chance_percent": round(chance / 100, 2)})
+            result.sort(key=lambda item: (-item["chance_percent"], item["name"]))
+            return {"source": {"id": int(source["id"]), "name": source["name"], "rarity": source["rarity"]}, "targets": result}
+        if action != "attempt":
+            raise HTTPException(400, "Неизвестное действие")
+        try:
+            source_id = int(body.get("source_id", 0))
+            target_id = int(body.get("target_id", 0))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Некорректные предметы апгрейда")
+        if source_id <= 0 or target_id <= 0 or source_id == target_id:
+            raise HTTPException(400, "Выбери два разных скина")
+        async with db.transaction():
+            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type FROM market_items m
+                JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
+                AND m.item_type IN ('weapon_skin','knife_skin') FOR UPDATE OF i""", telegram_id, source_id)
+            if not source:
+                raise HTTPException(404, "Исходный скин уже отсутствует в инвентаре")
+            target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url FROM market_items
+                WHERE id=$1 AND enabled=TRUE AND item_type IN ('weapon_skin','knife_skin') AND image_url<>'' FOR UPDATE""", target_id)
+            if not target:
+                raise HTTPException(404, "Целевой скин больше недоступен")
+            owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
+            if owned:
+                raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
+            blocked = await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""", source_id)
+            if blocked:
+                raise HTTPException(409, "Скин участвует в обмене или аукционе")
+            chance = chance_for(source, target)
+            success = secrets.randbelow(10000) < chance
+            await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, source_id)
+            if success:
+                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING", telegram_id, target_id)
+            await db.execute("""INSERT INTO account_events(telegram_id,event,details)
+                VALUES($1,$2,$3::jsonb)""", telegram_id, "skin_upgrade_success" if success else "skin_upgrade_failed",
+                json.dumps({"source_id":source_id,"target_id":target_id,"chance_percent":round(chance/100,2)}, ensure_ascii=False))
+            return {"success": success, "chance_percent": round(chance / 100, 2),
+                "source": {"id":source_id,"name":source["name"],"rarity":source["rarity"]},
+                "item": {"id":int(target["id"]),"name":target["name"],"rarity":target["rarity"],
+                         "type":target["item_type"],"image_url":target["image_url"]} if success else None}
+
 @app.post("/api/market")
 async def market_list(request: Request):
     if not BOT_TOKEN:
