@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
 import GameScene from './GameScene';
+import KnifePreview, { hasStandKnifePreview } from './KnifePreview';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
@@ -1083,7 +1084,7 @@ export default function App() {
           {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
             <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
             {marketError && <p className="game-error">{marketError}</p>}
-            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}><b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button>{['weapon_skin','knife_skin'].includes(String(item.type||''))&&<button type="button" className="inventory-upgrade" onClick={()=>void openUpgrade(item)}>АПГРЕЙД ↗</button>}</div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}>{hasStandKnifePreview(item) && <div className="profile-inventory-art"><KnifePreview item={item} /></div>}<b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button>{['weapon_skin','knife_skin'].includes(String(item.type||''))&&<button type="button" className="inventory-upgrade" onClick={()=>void openUpgrade(item)}>АПГРЕЙД ↗</button>}</div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
             {upgradeSource&&<div className="upgrade-panel"><div className="upgrade-panel-head"><div><small>SKIN UPGRADE</small><b>Улучшение предмета</b><span>Ставка: {upgradeSource.skin_name||upgradeSource.name}</span></div><button type="button" onClick={()=>{setUpgradeSource(null);setUpgradeTargets([]);setUpgradeMessage('');}}>×</button></div><label>Целевой скин</label><select value={upgradeTargetId} onChange={e=>setUpgradeTargetId(e.target.value)} disabled={!upgradeTargets.length||upgradeBusy}><option value="">Выбери предмет</option>{upgradeTargets.map(target=><option key={target.id} value={String(target.id)}>{target.name} · {target.rarity} · {target.chance_percent}%</option>)}</select>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)&&<div className="upgrade-chance"><span>Шанс успеха</span><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent}%</b></div>}<p>{upgradeMessage}</p><button type="button" className="primary-action" disabled={!upgradeTargetId||upgradeBusy||!upgradeTargets.length} onClick={()=>void runUpgrade()}>{upgradeBusy?'ПРОВЕРЯЕМ ШАНС…':'УЛУЧШИТЬ СКИН'}</button><small>При неудаче исходный скин сгорает. Результат определяется сервером.</small></div>}
           </section></div>,document.body)}
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
@@ -1113,7 +1114,7 @@ export default function App() {
             <div className="section-title"><span>Предметы в пуле</span><small>DROP POOL</small></div>
             <div className="case-item-grid">
               {caseContents.slice(0,12).map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+                {hasStandKnifePreview(item) ? <KnifePreview item={item} /> : item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
                 <b>{item.name}</b><small>{item.rarity}{item.type==='knife_skin'&&Number(item.drop_chance)>0?' · '+Number(item.drop_chance).toFixed(3)+'% шанс':''}</small>
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
@@ -1132,7 +1133,7 @@ export default function App() {
             {caseError&&<p className="case-error">{caseError}</p>}
             {caseResult&&caseReveal&&<div className="case-win">
               <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
-              {caseResult.item?.image_url?<img src={caseResult.item.image_url} alt="" />:<div className="case-win-art">✦</div>}
+              {caseResult.item && hasStandKnifePreview(caseResult.item) ? <KnifePreview item={caseResult.item} /> : caseResult.item?.image_url?<img src={caseResult.item.image_url} alt="" />:<div className="case-win-art">✦</div>}
               <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
               {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
             </div>}
@@ -1183,7 +1184,7 @@ export default function App() {
               <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div><small>Найдено предметов: {filteredMarketItems.length}</small>
             </div>
             <div className="market-grid">{filteredMarketItems.map(item=><article className="market-item" key={item.id}>
-            <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
+            <div className="market-item-art">{hasStandKnifePreview(item) ? <KnifePreview item={item} /> : item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} <GoldIcon/></strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
           </article>)}</div>{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
