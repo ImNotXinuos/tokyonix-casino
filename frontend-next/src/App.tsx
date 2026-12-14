@@ -313,7 +313,7 @@ export default function App() {
         if(result.status==='fulfilled')rows.push(...result.value);
         else sourceErrors++;
       }
-      if(rows.some(st=>/^https:\/\//i.test(String(st.url_resolved||st.url||''))))break;
+      if(rows.some(st=>/^https:\/\//i.test(String(st.url_resolved||st.url||'')) && /phonk|drift|house/i.test(String(st.name||'')+' '+String(st.tags||''))))break;
     }
     const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
     const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
