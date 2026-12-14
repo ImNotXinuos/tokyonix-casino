@@ -1117,6 +1117,13 @@ export default function App() {
                 <b>{item.name}</b><small>{item.rarity}</small>
               </article>)}
             </div>
+            <div className="section-title"><span>Перчатки</span><small>{caseContents.filter(item=>item.type==='glove_skin').length} ПРЕДМЕТОВ</small></div>
+            <div className="case-item-grid">
+              {caseContents.filter(item=>item.type==='glove_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+                <b>{item.name}</b><small>{item.rarity}</small>
+              </article>)}
+            </div>
             <div className="section-title"><span>Наклейки</span><small>{caseContents.filter(item=>item.type==='sticker').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
               {caseContents.filter(item=>item.type==='sticker').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
