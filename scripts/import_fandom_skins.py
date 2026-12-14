@@ -28,7 +28,7 @@ def normalize(value):
 RARITIES = {
     "uncommon": "Uncommon", "rare": "Rare", "epic": "Epic",
     "legendary": "Legendary", "arcane": "Arcane", "nameless": "Nameless",
-    "mythical": "Nameless", "mythic": "Nameless",
+    "mythical": "Nameless", "mythic": "Nameless", "arcade": "Arcane",
 }
 WEAPON_MODELS = {
     "g22", "tec9", "tec 9", "f s", "five seven", "mp5", "ump45", "p350",
