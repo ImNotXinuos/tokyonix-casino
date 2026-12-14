@@ -453,6 +453,7 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_max_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS next_price_change_at TIMESTAMPTZ")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_updated_at TIMESTAMPTZ")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS case_price_basis_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_id SMALLINT NOT NULL DEFAULT 0")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_color TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_background TEXT NOT NULL DEFAULT ''")
@@ -2522,6 +2523,82 @@ async def load_case_definitions(db):
     return merged
 
 
+async def sync_case_item_prices(db, definitions):
+    """Rebase assigned skins to the cheapest enabled case they appear in.
+
+    Each item keeps an individual rarity-aware value between 80% and 99.5%
+    of its case price, with a hard upper bound at the case price. Rebase only
+    when the enabled case price changes; normal dynamic market fluctuations
+    continue inside the stored min/max range.
+    """
+    active_prices = {
+        str(case_id): int(definition.get("price", 0) or 0)
+        for case_id, definition in definitions.items()
+        if definition.get("enabled") and int(definition.get("price", 0) or 0) > 0
+    }
+    if not active_prices:
+        return
+    assignments = await db.fetch(
+        """SELECT case_id,item_id FROM case_item_assignments
+           WHERE case_id=ANY($1::text[])""",
+        list(active_prices.keys())
+    )
+    item_basis = {}
+    for assignment in assignments:
+        case_id = str(assignment["case_id"])
+        item_id = int(assignment["item_id"])
+        basis = active_prices.get(case_id, 0)
+        if basis and (item_id not in item_basis or basis < item_basis[item_id][0]):
+            item_basis[item_id] = (basis, case_id)
+    if not item_basis:
+        return
+    rows = await db.fetch(
+        """SELECT id,rarity,rarity_id,case_price_basis_gold
+           FROM market_items WHERE id=ANY($1::bigint[])""",
+        list(item_basis.keys())
+    )
+    rarity_ranges = {
+        "rare": (0.800, 0.850),
+        "uncommon": (0.800, 0.850),
+        "common": (0.800, 0.850),
+        "epic": (0.850, 0.900),
+        "legendary": (0.900, 0.940),
+        "arcane": (0.940, 0.975),
+        "nameless": (0.975, 0.995),
+    }
+    for row in rows:
+        item_id = int(row["id"])
+        case_price, case_id = item_basis[item_id]
+        if gold_to_int(row["case_price_basis_gold"]) == case_price:
+            continue
+        rarity_id = int(row["rarity_id"] or 0)
+        rarity_key = str(row["rarity"] or "").strip().casefold()
+        if rarity_id in (1, 2, 3):
+            rarity_key = "rare"
+        elif rarity_id == 4:
+            rarity_key = "epic"
+        elif rarity_id == 5:
+            rarity_key = "legendary"
+        elif rarity_id == 6:
+            rarity_key = "arcane"
+        elif rarity_id == 7:
+            rarity_key = "nameless"
+        low, high = rarity_ranges.get(rarity_key, (0.800, 0.850))
+        stable_seed = ((item_id * 2654435761) % 10000) / 9999
+        multiplier = low + (high - low) * stable_seed
+        base_price = min(case_price, max(1, round(case_price * multiplier)))
+        minimum = min(base_price, max(1, round(case_price * 0.800)))
+        await db.execute(
+            """UPDATE market_items
+               SET price_gold=$1,base_price_gold=$1,price_min_gold=$2,
+                   price_max_gold=$3,case_price_basis_gold=$4,
+                   next_price_change_at=NOW()+(6+random()*6)*INTERVAL '1 hour',
+                   price_updated_at=NOW(),updated_at=NOW()
+               WHERE id=$5""",
+            str(base_price), str(minimum), str(case_price), str(case_price), item_id
+        )
+
+
 @app.post("/api/cases")
 async def cases_list(request: Request):
     if not BOT_TOKEN:
@@ -2531,6 +2608,7 @@ async def cases_list(request: Request):
     async with pool.acquire() as db:
         definitions = await load_case_definitions(db)
         if is_next_engine:
+            await sync_case_item_prices(db, definitions)
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
@@ -2634,6 +2712,8 @@ async def case_open(request: Request):
                     raise HTTPException(409,"Идентификатор открытия уже использован")
                 return jsonb_object(previous["result_json"])
             definitions = await load_case_definitions(db)
+            if str(body.get("engine", "")) == "next":
+                await sync_case_item_prices(db, definitions)
             definition = definitions.get(case_id)
             if not definition:
                 raise HTTPException(400,"Неизвестный кейс")
