@@ -323,7 +323,7 @@ export default function App() {
     const genreScore=(station:Record<string,any>)=>{
       const name=String(station.name||''),all=searchable(station);
       if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
-      if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
+      if(config.allowed?.length)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
       const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(all,term)?Math.max(best,100):best,0);
       const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(all,term)?Math.max(best,45):best,0);
       return Math.max(direct,related);
