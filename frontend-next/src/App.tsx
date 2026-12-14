@@ -1166,26 +1166,26 @@ export default function App() {
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {(caseRolling||caseReveal)&&caseResult&&<div className="case-opening-stage">
-              <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
-              <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
+              <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'Открываем контейнер…'}</b></div>
+              {!caseReveal&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                   {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}
                   <b>{item.name}</b><small>{item.rarity}</small>
                 </div>)}
-              </div><i className="case-reel-pointer"></i></div>
+              </div><i className="case-reel-pointer"></i></div>}
               {caseRolling&&<div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>}
+              {caseResult&&caseReveal&&<div className="case-win">
+                <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
+                {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" /> : <div className="case-win-art">✦</div>}
+                <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
+                {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
+                <div className="case-win-actions">
+                  <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError('Предмет находится в инвентаре.');}}>ЗАБРАТЬ</button>
+                  <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
+                </div>
+              </div>}
             </div>}
             {caseError&&<p className="case-error">{caseError}</p>}
-            {caseResult&&caseReveal&&<div className="case-win">
-              <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
-              {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" /> : <div className="case-win-art">✦</div>}
-              <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
-              {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
-              <div className="case-win-actions">
-                <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError('Предмет находится в инвентаре.');}}>ЗАБРАТЬ</button>
-                <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
-              </div>
-            </div>}
           </div> : <div className="empty-card case-select-hint">Выбери любой кейс выше, чтобы увидеть его шансы и предметы.</div>}
           {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.filter(entry=>!['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(entry.result?.item?.name||''))).map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
         </>}
