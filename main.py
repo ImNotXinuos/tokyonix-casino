@@ -453,7 +453,6 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_max_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS next_price_change_at TIMESTAMPTZ")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_updated_at TIMESTAMPTZ")
-        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS case_price_basis_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_id SMALLINT NOT NULL DEFAULT 0")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_color TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_background TEXT NOT NULL DEFAULT ''")
@@ -2605,9 +2604,11 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 if item["id"] not in selected and item["price"] <= case_price
             ]
             if not pool_items:
-                raise RuntimeError(
-                    f"Cannot fill case {case_id}: no {item_type} item priced at or below {case_price} GOLD"
+                log.warning(
+                    "Keeping previous assignments for %s: no %s item in the database costs at most %s GOLD",
+                    case_id, item_type, case_price
                 )
+                return
             if index in cheap_indices:
                 low,high,target,ceiling = case_price*.20,case_price*.40,case_price*.30,case_price*.50
             else:
