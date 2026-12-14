@@ -1,0 +1,38 @@
+name: Build local skin image catalogue
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sync_knifedrop_catalog.py"
+      - ".github/workflows/local-skin-catalog.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: local-skin-catalog
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download item images and build manifest
+        run: python scripts/sync_knifedrop_catalog.py --max-pages 300 --delay 0.35
+      - name: Commit local assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend-next/public/skins
+          if git diff --cached --quiet; then
+            echo "No catalogue changes to commit."
+            exit 0
+          fi
+          git commit -m "Archive KnifeDrop item images locally"
+          git push origin HEAD:main
