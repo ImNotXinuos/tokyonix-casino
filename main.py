@@ -2950,7 +2950,7 @@ async def live_drops(request: Request):
         definitions = await load_case_definitions(db)
         rows = await db.fetch("""SELECT c.id,c.case_id,c.result_json,c.created_at,
                     p.player_id,
-                    COALESCE(NULLIF(p.username,''),NULLIF(p.first_name,''),'Игрок') AS player_name,
+                    COALESCE(NULLIF(p.first_name,''),NULLIF(p.username,''),'Игрок') AS player_name,
                     COALESCE(p.username,'') AS player_username,
                     COALESCE(p.avatar,'') AS player_avatar
             FROM case_openings c
@@ -2958,9 +2958,11 @@ async def live_drops(request: Request):
             WHERE c.item_id IS NOT NULL
               AND COALESCE(c.result_json->'item'->>'name','') NOT IN
                 ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
-            ORDER BY c.id DESC LIMIT 8""")
+            ORDER BY c.id DESC LIMIT 12""")
     return {"drops":[{"id":int(r["id"]),"case_id":r["case_id"],
         "case_name":(definitions.get(str(r["case_id"])) or {}).get("name",str(r["case_id"])),
+        "case_image_url":(definitions.get(str(r["case_id"])) or {}).get("image_url") or "/static/next-engine/cases/"+str((definitions.get(str(r["case_id"])) or {}).get("art_key") or r["case_id"])+".webp",
+        "case_price_gold":str((definitions.get(str(r["case_id"])) or {}).get("price",0)),
         "item":jsonb_object(r["result_json"]).get("item",{}),
         "player_id":int(r["player_id"] or 0),"player_name":r["player_name"],
         "player_username":r["player_username"],"player_avatar":r["player_avatar"],
