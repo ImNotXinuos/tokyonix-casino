@@ -928,3 +928,25 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .screen-content{animation:app-content-enter .72s cubic-bezier(.16,1,.3,1) both}
 @media(prefers-reduced-motion:reduce){.screen-content{animation:none!important}}
 .leader-tabs-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Winter cleanup for remaining legacy violet surfaces, icons and decorative dots. */
+.app-shell.theme-winter :is(.game-choice>span,.demo-menu-icon,.admin-section-card>span,.daily-showcase-art,.economy-art,.leader-place,.profile-progress-icon,.radio-dock-copy small,.case-card-tag,.scene-kicker,.crash-board>small,.crash-multiplier-visual){color:#aee4ff!important}
+.app-shell.theme-winter :is(.game-choice,.game-panel,.game-scene,.crash-board,.daily-reward-card,.task-card,.task-card-foot,.demo-menu-item,.collection-summary,.collection-item,.collection-detail,.release-row,.home-release-card,.release-detail-card,.admin-section-card,.admin-control-card,.admin-game-list>div){border-color:#8bd5ff42!important;background-color:#112235}
+.app-shell.theme-winter .game-choice.active,.app-shell.theme-winter .task-card-foot button,
+.app-shell.theme-winter .daily-reward-card button,.app-shell.theme-winter .radio-genres button.active,
+.app-shell.theme-winter .activity-filters button.active{border-color:#8bd5ff88!important;background:linear-gradient(120deg,#438fc533,#315b9444)!important;color:#e5f6ff!important}
+.app-shell.theme-winter .game-scene{background:radial-gradient(ellipse at 50% 35%,#2c668755,transparent 65%),linear-gradient(145deg,#142b40,#0c1724)!important}
+.app-shell.theme-winter .game-scene:before{background-image:radial-gradient(#bfeeff55 1px,transparent 1px),linear-gradient(135deg,transparent 49.5%,#bfeeff0b 50%,transparent 50.5%)!important}
+.app-shell.theme-winter .home-release-card li:before,.app-shell.theme-winter .release-detail-card li:before{background:#aeeaff!important;box-shadow:0 0 11px #8bd5ffbb!important}
+.app-shell.theme-winter .daily-reward-card,.app-shell.theme-winter .collection-summary{background:linear-gradient(120deg,#18364bee,#101f30ee)!important}
+.app-shell.theme-winter .daily-reward-card small,.app-shell.theme-winter .daily-showcase-heading span,
+.app-shell.theme-winter .collection-copy small,.app-shell.theme-winter .collection-detail>small,
+.app-shell.theme-winter .release-more,.app-shell.theme-winter .scene-kicker{color:#b9e8ff!important}
+.app-shell.theme-winter .daily-reward-card button,.app-shell.theme-winter .task-card-foot button,
+.app-shell.theme-winter .radio-search button,.app-shell.theme-winter .radio-controls button{border-color:#8bd5ff66!important;background:linear-gradient(120deg,#438fc5,#315b94)!important;color:#f4fbff!important}
+.app-shell.theme-winter .profile-inventory-launch,.app-shell.theme-winter .inventory-modal{border-color:#8bd5ff55!important;background:linear-gradient(145deg,#18364bee,#0d1b2af7)!important}
+.app-shell.theme-winter .title-manager-options label{border-color:#8bd5ff3d;background:#11283a;color:#c8dfef}
+.app-shell.theme-winter .title-manager-options label.chosen{border-color:#8bd5ffb8!important;background:#438fc544!important;color:#effaff!important;box-shadow:0 0 14px #65bde833}
+.app-shell.theme-winter .title-manager-options input{accent-color:#83d7ff!important}
+.app-shell.theme-winter .promo-redeem-card>div button{border-color:#8bd5ff88!important;background:linear-gradient(120deg,#438fc5,#315b94)!important;color:#f4fbff!important}
+.app-shell.theme-winter .promo-redeem-card>small{color:#bceaff!important}
