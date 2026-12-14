@@ -453,7 +453,6 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_max_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS next_price_change_at TIMESTAMPTZ")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_updated_at TIMESTAMPTZ")
-        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS case_price_basis_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_id SMALLINT NOT NULL DEFAULT 0")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_color TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_background TEXT NOT NULL DEFAULT ''")
@@ -706,6 +705,7 @@ async def init_db():
           AND item_type='knife_skin' AND image_url='' AND external_key=''""")
     async with pool.acquire() as db:
         await sync_case_skin_catalog(db)
+        await sync_case_item_assignments_by_price(db, await load_case_definitions(db), force=True)
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
@@ -2523,80 +2523,141 @@ async def load_case_definitions(db):
     return merged
 
 
-async def sync_case_item_prices(db, definitions):
-    """Rebase assigned skins to the cheapest enabled case they appear in.
-
-    Each item keeps an individual rarity-aware value between 80% and 99.5%
-    of its case price, with a hard upper bound at the case price. Rebase only
-    when the enabled case price changes; normal dynamic market fluctuations
-    continue inside the stored min/max range.
-    """
-    active_prices = {
-        str(case_id): int(definition.get("price", 0) or 0)
-        for case_id, definition in definitions.items()
-        if definition.get("enabled") and int(definition.get("price", 0) or 0) > 0
-    }
-    if not active_prices:
+async def sync_case_item_assignments_by_price(db, definitions, force=False):
+    """Choose existing database items for each case without ever changing item prices."""
+    priced_cases = {}
+    for case_id in CASE_DISPLAY_ORDER:
+        definition = definitions.get(case_id) or {}
+        price = int(definition.get("price", 0) or 0)
+        if price > 0:
+            priced_cases[case_id] = price
+    if not priced_cases:
         return
-    assignments = await db.fetch(
-        """SELECT case_id,item_id FROM case_item_assignments
-           WHERE case_id=ANY($1::text[])""",
-        list(active_prices.keys())
+    signature_payload = [
+        (case_id, price, [
+            int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
+            for rarity in CASE_RARITIES
+        ])
+        for case_id, price in priced_cases.items()
+    ]
+    signature = json.dumps(signature_payload, separators=(",", ":"))
+    signature_row = await db.fetchrow(
+        "SELECT value FROM runtime_settings WHERE key='case_item_price_assignment_signature_v1'"
     )
-    item_basis = {}
-    for assignment in assignments:
-        case_id = str(assignment["case_id"])
-        item_id = int(assignment["item_id"])
-        basis = active_prices.get(case_id, 0)
-        if basis and (item_id not in item_basis or basis < item_basis[item_id][0]):
-            item_basis[item_id] = (basis, case_id)
-    if not item_basis:
+    if not force and signature_row and str(signature_row["value"]) == signature:
         return
     rows = await db.fetch(
-        """SELECT id,rarity,rarity_id,case_price_basis_gold
-           FROM market_items WHERE id=ANY($1::bigint[])""",
-        list(item_basis.keys())
+        """SELECT id,rarity,rarity_id,item_type,image_url,price_gold,drop_weight
+           FROM market_items
+           WHERE enabled=TRUE AND item_type=ANY($1::text[]) AND image_url<>''""",
+        list(CASE_ITEM_TYPES)
     )
-    rarity_ranges = {
-        "rare": (0.800, 0.850),
-        "uncommon": (0.800, 0.850),
-        "common": (0.800, 0.850),
-        "epic": (0.850, 0.900),
-        "legendary": (0.900, 0.940),
-        "arcane": (0.940, 0.975),
-        "nameless": (0.975, 0.995),
-    }
+    candidates_by_type = {item_type: [] for item_type in CASE_ITEM_TYPES}
+    rarity_map = {1:"Rare",2:"Rare",3:"Rare",4:"Epic",5:"Legendary",6:"Arcane",7:"Nameless"}
     for row in rows:
-        item_id = int(row["id"])
-        case_price, case_id = item_basis[item_id]
-        if gold_to_int(row["case_price_basis_gold"]) == case_price:
+        try:
+            item_price = gold_to_int(row["price_gold"])
+        except (TypeError, ValueError):
+            continue
+        if item_price <= 0:
             continue
         rarity_id = int(row["rarity_id"] or 0)
-        rarity_key = str(row["rarity"] or "").strip().casefold()
-        if rarity_id in (1, 2, 3):
-            rarity_key = "rare"
-        elif rarity_id == 4:
-            rarity_key = "epic"
-        elif rarity_id == 5:
-            rarity_key = "legendary"
-        elif rarity_id == 6:
-            rarity_key = "arcane"
-        elif rarity_id == 7:
-            rarity_key = "nameless"
-        low, high = rarity_ranges.get(rarity_key, (0.800, 0.850))
-        stable_seed = ((item_id * 2654435761) % 10000) / 9999
-        multiplier = low + (high - low) * stable_seed
-        base_price = min(case_price, max(1, round(case_price * multiplier)))
-        minimum = min(base_price, max(1, round(case_price * 0.800)))
-        await db.execute(
-            """UPDATE market_items
-               SET price_gold=$1,base_price_gold=$1,price_min_gold=$2,
-                   price_max_gold=$3,case_price_basis_gold=$4,
-                   next_price_change_at=NOW()+(6+random()*6)*INTERVAL '1 hour',
-                   price_updated_at=NOW(),updated_at=NOW()
-               WHERE id=$5""",
-            str(base_price), str(minimum), str(case_price), str(case_price), item_id
+        rarity_name = str(row["rarity"] or "").strip().casefold()
+        rarity = rarity_map.get(rarity_id) or next(
+            (value for value in CASE_RARITIES if value.casefold() == rarity_name), None
         )
+        if not rarity:
+            continue
+        item_type = str(row["item_type"])
+        candidates_by_type[item_type].append({
+            "id":int(row["id"]),"price":item_price,"rarity":rarity,
+            "drop_weight":max(1,int(row["drop_weight"] or 1))
+        })
+    type_counts = {"weapon_skin":23,"knife_skin":5,"glove_skin":4,"sticker":2,"charm":1}
+    rarity_ranges = {
+        "Rare":(0.45,0.68),"Epic":(0.62,0.82),"Legendary":(0.76,0.91),
+        "Arcane":(0.87,0.98),"Nameless":(0.95,1.00)
+    }
+    global_usage = {}
+    assignment_rows = []
+    for case_id, case_price in priced_cases.items():
+        odds = definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]
+        weights = {rarity:max(0,int(odds.get(rarity,0) or 0)) for rarity in CASE_RARITIES}
+        total_weight = sum(weights.values())
+        if total_weight <= 0:
+            weights = dict(CASE_DEFINITIONS["starter"]["odds"])
+            total_weight = sum(weights.values())
+        # The five knife entries are selected separately by knife_weight.
+        # Only the remaining 30 entries follow the case's five rarity odds.
+        rarity_counts = {rarity:1 for rarity in CASE_RARITIES}
+        remaining = 30-len(CASE_RARITIES)
+        exact = {rarity:remaining*weights[rarity]/total_weight for rarity in CASE_RARITIES}
+        for rarity in CASE_RARITIES:
+            rarity_counts[rarity] += int(math.floor(exact[rarity]))
+        left = 30-sum(rarity_counts.values())
+        for rarity in sorted(CASE_RARITIES,key=lambda v:exact[v]-math.floor(exact[v]),reverse=True)[:left]:
+            rarity_counts[rarity] += 1
+        non_knife_types = [
+            kind for kind,count in type_counts.items() if kind != "knife_skin"
+            for _ in range(count)
+        ]
+        non_knife_rarities = [
+            rarity for rarity,count in rarity_counts.items() for _ in range(count)
+        ]
+        rng = random.Random(f"{case_id}:{case_price}:{signature}")
+        rng.shuffle(non_knife_types)
+        rng.shuffle(non_knife_rarities)
+        slots = list(zip(non_knife_types,non_knife_rarities))
+        knife_rarities = list(CASE_RARITIES)
+        rng.shuffle(knife_rarities)
+        slots.extend(("knife_skin",rarity) for rarity in knife_rarities)
+        cheap_indices = set([
+            i for i,(_,rarity) in enumerate(slots) if rarity in ("Rare","Epic")
+        ][:2])
+        selected = set()
+        for index,(item_type,rarity) in enumerate(slots):
+            pool_items = [
+                item for item in candidates_by_type[item_type]
+                if item["id"] not in selected and item["price"] <= case_price
+            ]
+            if not pool_items:
+                log.warning(
+                    "Keeping previous assignments for %s: no %s item in the database costs at most %s GOLD",
+                    case_id, item_type, case_price
+                )
+                return
+            if index in cheap_indices:
+                low,high,target,ceiling = case_price*.20,case_price*.40,case_price*.30,case_price*.50
+            else:
+                lo,hi = rarity_ranges[rarity]
+                low,high = case_price*lo,case_price*hi
+                target,ceiling = (low+high)/2,case_price
+            same_band = [x for x in pool_items if x["rarity"]==rarity and low<=x["price"]<=high]
+            any_band = [x for x in pool_items if low<=x["price"]<=high]
+            same_fallback = [x for x in pool_items if x["rarity"]==rarity and x["price"]<=ceiling]
+            any_fallback = [x for x in pool_items if x["price"]<=ceiling]
+            choices = same_band or any_band or same_fallback or any_fallback or pool_items
+            chosen = min(choices,key=lambda x:(global_usage.get(x["id"],0),abs(x["price"]-target),x["id"]))
+            selected.add(chosen["id"])
+            global_usage[chosen["id"]] = global_usage.get(chosen["id"],0)+1
+            assignment_rows.append((case_id,chosen["id"],"price_match"))
+        if len(selected)!=35:
+            raise RuntimeError(f"Case {case_id} does not contain exactly 35 unique items")
+    async with db.transaction():
+        case_ids=list(priced_cases.keys())
+        await db.execute("DELETE FROM case_item_assignments WHERE case_id=ANY($1::text[])",case_ids)
+        await db.executemany(
+            """INSERT INTO case_item_assignments(case_id,item_id,source) VALUES($1,$2,$3)
+               ON CONFLICT(case_id,item_id) DO UPDATE SET source=EXCLUDED.source""",
+            assignment_rows
+        )
+        await db.execute(
+            """INSERT INTO runtime_settings(key,value) VALUES('case_item_price_assignment_signature_v1',$1)
+               ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value""",
+            signature
+        )
+    log.info("Selected %s existing database items for %s cases using unchanged GOLD prices",
+             len(assignment_rows),len(priced_cases))
 
 
 @app.post("/api/cases")
@@ -2608,7 +2669,7 @@ async def cases_list(request: Request):
     async with pool.acquire() as db:
         definitions = await load_case_definitions(db)
         if is_next_engine:
-            await sync_case_item_prices(db, definitions)
+            await sync_case_item_assignments_by_price(db, definitions)
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
@@ -2713,7 +2774,7 @@ async def case_open(request: Request):
                 return jsonb_object(previous["result_json"])
             definitions = await load_case_definitions(db)
             if str(body.get("engine", "")) == "next":
-                await sync_case_item_prices(db, definitions)
+                await sync_case_item_assignments_by_price(db, definitions)
             definition = definitions.get(case_id)
             if not definition:
                 raise HTTPException(400,"Неизвестный кейс")
