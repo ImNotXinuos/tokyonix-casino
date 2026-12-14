@@ -2598,7 +2598,11 @@ async def admin_market(request: Request):
     body, admin_id = await require_owner(request)
     action=str(body.get("action","list"))
     async with pool.acquire() as db:
-        if action=="delete":
+        if action=="toggle":
+            item_id=int(body.get("id",0))
+            await db.execute("UPDATE market_items SET enabled=NOT enabled,updated_at=NOW() WHERE id=$1",item_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'market_toggle',$2)",admin_id,item_id)
+        elif action=="delete":
             item_id=int(body.get("id",0))
             owned=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM player_inventory WHERE item_id=$1)
                 OR EXISTS(SELECT 1 FROM daily_showcase_days WHERE item_id=$1)
@@ -2917,6 +2921,10 @@ async def admin_promos(request: Request):
             promo_id=int(body.get("id",0))
             await db.execute("UPDATE promo_codes SET enabled=NOT enabled WHERE id=$1",promo_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'promo_toggle',$2)",admin_id,promo_id)
+        elif action=="delete":
+            promo_id=int(body.get("id",0))
+            await db.execute("DELETE FROM promo_codes WHERE id=$1",promo_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'promo_delete',$2)",admin_id,promo_id)
         rows=await db.fetch("SELECT id,code,reward_gold,max_uses,used_count,enabled,expires_at FROM promo_codes ORDER BY id DESC")
     return {"promos":[{"id":r["id"],"code":r["code"],"reward_gold":str(gold_to_int(r["reward_gold"])),"max_uses":r["max_uses"],"used_count":r["used_count"],"enabled":r["enabled"],"expires_at":r["expires_at"].isoformat() if r["expires_at"] else None} for r in rows]}
 
