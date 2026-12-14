@@ -21,7 +21,7 @@ const releaseHistory = [
   { version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }
 ];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
-type AdminSection = 'home' | 'games' | 'promos' | 'players' | 'cases';
+type AdminSection = 'home' | 'promos' | 'players' | 'cases' | 'market';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
@@ -38,7 +38,7 @@ const formatDate = (value: string) => {
 const RADIO_GENRES = [
   {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],exclude:[],match:[],related:[]},
   {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
-  {id:'phonk',label:'Phonk',names:['phonk','drift phonk'],match:['phonk','drift phonk','house phonk'],related:['drift','house'],allowed:[],exclude:['cliamp','ncs phonk']}
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','drift house'],match:['phonk','drift phonk','house phonk','aggressive phonk','drift house'],related:['drift','house','aggressive','hard'],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
@@ -185,13 +185,11 @@ export default function App() {
   const [adminSelected, setAdminSelected] = useState<Record<string,any>|null>(null);
   const [adminEdit, setAdminEdit] = useState<Record<string,any>>({});
   const [adminLocked, setAdminLocked] = useState(false);
-  const [adminGames, setAdminGames] = useState<Record<string,boolean>>({});
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminError, setAdminError] = useState('');
   const [adminMessage, setAdminMessage] = useState('');
   const [adminPromos,setAdminPromos]=useState<Record<string,any>[]>([]);
-  const [caseCatalogItems,setCaseCatalogItems]=useState<Record<string,any>[]>([]);
-  const [caseCatalogDraft,setCaseCatalogDraft]=useState({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'});
+  const [adminMarketItems,setAdminMarketItems]=useState<Record<string,any>[]>([]);
   const [caseConfigList,setCaseConfigList]=useState<Record<string,any>[]>([]);
   const [caseConfigDraft,setCaseConfigDraft]=useState<Record<string,any>|null>(null);
   const [promoDraft,setPromoDraft]=useState({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true});
@@ -294,13 +292,17 @@ export default function App() {
       const data=await response.json();
       return Array.isArray(data)?data:[];
     };
-    // Radio discovery is intentionally name-only; station tags are unreliable metadata.
+    // Search both station names and genre tags: many Phonk streams have generic names.
     const names=query?[query]:[...config.names];
+    const tags=query?[]:(radioGenre==='phonk'?['phonk','drift phonk','house phonk']:[]);
     for(const base of servers){
-      const jobs=names.map(name=>{
+      const jobs=[...names.map(name=>{
         const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
         return fetchList(base,'/stations/search',params);
-      });
+      }),...tags.map(tag=>{
+        const params=new URLSearchParams({tag,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
+        return fetchList(base,'/stations/search',params);
+      })];
       const settled=await Promise.allSettled(jobs);
       for(const result of settled){
         if(result.status==='fulfilled')rows.push(...result.value);
@@ -316,10 +318,12 @@ export default function App() {
     };
     const genreScore=(station:Record<string,any>)=>{
       const name=String(station.name||'');
+      const tagsText=String(station.tags||'');
+      const searchable=name+' '+tagsText;
       if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
       if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
-      const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,100):best,0);
-      const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(name,term)?Math.max(best,45):best,0);
+      const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,100):best,0);
+      const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,45):best,0);
       return Math.max(direct,related);
     };
     const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
@@ -513,6 +517,14 @@ export default function App() {
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить промокод.');}
     finally{setAdminBusy(false);}
   };
+  const deleteAdminPromo = async (id:number) => {
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    if(!window.confirm('Удалить этот промокод? Его больше нельзя будет активировать.'))return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{promos:Record<string,any>[]}>( '/api/admin/promos',initData,{action:'delete',id});setAdminPromos(data.promos||[]);if(Number(promoDraft.id)===id)setPromoDraft({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true});setAdminMessage('Промокод удалён.');}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось удалить промокод.');}
+    finally{setAdminBusy(false);}
+  };
   const toggleAdminPromo = async (id:number) => {
     const initData=getTelegramInitData();if(!initData)return;
     setAdminBusy(true);setAdminError('');
@@ -526,60 +538,65 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
-  const refreshCaseCatalog=useCallback(async()=>{
+  const refreshAdminMarket=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
-    try{const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'list'});setCaseCatalogItems((data.items||[]).filter((item:any)=>['weapon_skin','knife_skin','charm','sticker'].includes(item.type)));}
-    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить каталог кейсов.');}
+    try{const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'list'});setAdminMarketItems(data.items||[]);}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить рынок.');}
     finally{setAdminBusy(false);}
   },[isOwner]);
+  const toggleAdminMarketItem=async(id:number)=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'toggle',id});setAdminMarketItems(data.items||[]);setAdminMessage('Доступность товара обновлена.');}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить доступность товара.');}
+    finally{setAdminBusy(false);}
+  };
+  useEffect(()=>{if(screen==='Админка'&&adminSection==='market'&&loadState==='ready'&&isOwner)void refreshAdminMarket();},[screen,adminSection,loadState,isOwner,refreshAdminMarket]);
   const refreshCaseConfig=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     try{
       const data=await postApi<{cases:Record<string,any>[]}>('/api/admin/cases',initData,{action:'list'});
       const cases=data.cases||[];setCaseConfigList(cases);
-      setCaseConfigDraft(current=>current||(()=>{const first=cases[0];return first?{case_id:first.id,price_gold:String(first.price||0),knife_weight:String(first.knife_weight||0),enabled:!!first.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(first.odds?.[k]??'')]))}:null})());
+      setCaseConfigDraft(current=>current||(()=>{const first=cases[0];return first?{case_id:first.id,price_gold:String(first.price||0),knife_weight:String((Number(first.knife_weight||0)/100).toFixed(2)),enabled:!!first.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(first.odds?.[k]||0)/100).toFixed(2))]))}:null})());
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить настройки кейсов.');}
   },[isOwner]);
+  useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner)void refreshCaseConfig();},[screen,adminSection,loadState,isOwner,refreshCaseConfig]);
   const selectCaseConfig=(caseId:string)=>{
     const item=caseConfigList.find(x=>x.id===caseId);if(!item)return;
-    setCaseConfigDraft({case_id:item.id,price_gold:String(item.price||0),knife_weight:String(item.knife_weight||0),enabled:!!item.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(item.odds?.[k]??'')]))});
+    setCaseConfigDraft({case_id:item.id,price_gold:String(item.price||0),knife_weight:String((Number(item.knife_weight||0)/100).toFixed(2)),enabled:!!item.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(item.odds?.[k]||0)/100).toFixed(2))]))});
+  };
+  const saveCaseConfigFor=async(next:any)=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    setAdminBusy(true);setAdminError('');setAdminMessage('');
+    try{
+      const payload={action:'save',case_id:next.id,price_gold:Number(next.price||0),knife_weight:Number(next.knife_weight||0),enabled:!!next.enabled,odds:next.odds||{}};
+      const data=await postApi<{cases:Record<string,any>[]}>( '/api/admin/cases',initData,payload);
+      setCaseConfigList(data.cases||[]);setAdminMessage('Доступность кейса обновлена.');void refreshCases();
+    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить кейс.');}
+    finally{setAdminBusy(false);}
   };
   const saveCaseConfig=async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner||!caseConfigDraft)return;
     setAdminBusy(true);setAdminError('');setAdminMessage('');
     try{
-      const payload={action:'save',case_id:caseConfigDraft.case_id,price_gold:Number(caseConfigDraft.price_gold||0),knife_weight:Number(caseConfigDraft.knife_weight||0),enabled:!!caseConfigDraft.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,Number(caseConfigDraft.odds?.[k]||0)]))};
+      const payload={action:'save',case_id:caseConfigDraft.case_id,price_gold:Number(caseConfigDraft.price_gold||0),knife_weight:Math.round(Number(caseConfigDraft.knife_weight||0)*100),enabled:!!caseConfigDraft.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,Math.round(Number(caseConfigDraft.odds?.[k]||0)*100)]))};
       const data=await postApi<{cases:Record<string,any>[]}>('/api/admin/cases',initData,payload);
       setCaseConfigList(data.cases||[]);setAdminMessage('Настройки кейса сохранены.');void refreshCases();
-      const saved=(data.cases||[]).find(x=>x.id===caseConfigDraft.case_id);if(saved)setCaseConfigDraft({case_id:saved.id,price_gold:String(saved.price||0),knife_weight:String(saved.knife_weight||0),enabled:!!saved.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String(saved.odds?.[k]??'')]))});
+      const saved=(data.cases||[]).find(x=>x.id===caseConfigDraft.case_id);if(saved)setCaseConfigDraft({case_id:saved.id,price_gold:String(saved.price||0),knife_weight:String((Number(saved.knife_weight||0)/100).toFixed(2)),enabled:!!saved.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(saved.odds?.[k]||0)/100).toFixed(2))]))});
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить настройки кейса.');}
     finally{setAdminBusy(false);}
   };
-  const saveCaseCatalogItem=async()=>{
-    const initData=getTelegramInitData();if(!initData||!isOwner)return;
-    if(!caseCatalogDraft.name.trim()||!caseCatalogDraft.game_model.trim()||!caseCatalogDraft.skin_name.trim()||!caseCatalogDraft.image_url.trim()){setAdminError('Заполни название, модель, название скина и ссылку на изображение.');return;}
-    setAdminBusy(true);setAdminError('');setAdminMessage('');
-    try{
-      const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'save',...caseCatalogDraft,price_gold:0,price_stars:0,enabled:true,auctionable:false,tradable:false,drop_weight:Number(caseCatalogDraft.drop_weight||100)});
-      setCaseCatalogItems((data.items||[]).filter((item:any)=>['weapon_skin','knife_skin','charm','sticker'].includes(item.type)));
-      setCaseCatalogDraft({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'});
-      setAdminMessage('Предмет каталога сохранён.');void refreshCases();
-    }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось сохранить предмет каталога.');}
-    finally{setAdminBusy(false);}
-  };
-  useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner){void refreshCaseCatalog();void refreshCaseConfig();}},[screen,adminSection,loadState,isOwner,refreshCaseCatalog,refreshCaseConfig]);
   const refreshAdmin = useCallback(async () => {
     const initData=getTelegramInitData(); if(!initData || !isOwner)return;
     setAdminBusy(true);setAdminError('');
     try {
-      const [overview,players,lock,games]=await Promise.all([
+      const [overview,players,lock]=await Promise.all([
         postApi<Record<string,any>>('/api/admin/overview',initData),
         postApi<{players:Record<string,any>[]}>('/api/admin/players',initData),
-        postApi<{enabled:boolean}>('/api/admin/app-lock',initData),
-        postApi<{games:Record<string,boolean>}>('/api/admin/games',initData)
+        postApi<{enabled:boolean}>('/api/admin/app-lock',initData)
       ]);
-      setAdminOverview(overview);setAdminPlayers(players.players||[]);setAdminLocked(lock.enabled);setAdminGames(games.games||{});
+      setAdminOverview(overview);setAdminPlayers(players.players||[]);setAdminLocked(lock.enabled);
       await loadAdminPromos();
     } catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить админ-панель.');}
     finally{setAdminBusy(false);}
@@ -612,13 +629,6 @@ export default function App() {
     setAdminBusy(true);setAdminError('');
     try{const data=await postApi<{enabled:boolean}>('/api/admin/app-lock',initData,{save:true,enabled:!adminLocked});setAdminLocked(data.enabled);setAdminMessage(data.enabled?'Блокировка приложения включена.':'Блокировка приложения выключена.');}
     catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить блокировку.');}
-    finally{setAdminBusy(false);}
-  };
-  const toggleAdminGame = async (key:string) => {
-    const initData=getTelegramInitData();if(!initData)return;
-    setAdminBusy(true);setAdminError('');
-    try{const data=await postApi<{games:Record<string,boolean>}>('/api/admin/games',initData,{save:true,game:key,enabled:!adminGames[key]});setAdminGames(data.games);setAdminMessage('Настройки игр обновлены.');}
-    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить игру.');}
     finally{setAdminBusy(false);}
   };
   const refreshLeaderboard = useCallback(async () => {
@@ -845,50 +855,29 @@ export default function App() {
             <div className="admin-control-card"><div><b>Блокировка приложения</b><small>{adminLocked?'Включена — пользователи не могут войти':'Выключена — вход доступен'}</small></div><button disabled={adminBusy} className={adminLocked?'admin-danger':'admin-action'} onClick={()=>void toggleAppLock()}>{adminLocked?'Отключить':'Включить'}</button></div>
             <div className="section-title"><span>Разделы управления</span><small>OWNER PANEL</small></div>
             <div className="admin-section-grid">
-              <button className="admin-section-card" onClick={()=>setAdminSection('games')}><span>🎮</span><b>Игры и настройки</b><small>Доступность игровых режимов</small><em>Открыть →</em></button>
               <button className="admin-section-card" onClick={()=>setAdminSection('promos')}><span>🎟️</span><b>Промокоды</b><small>Создание, редактирование и активация</small><em>Открыть →</em></button>
               <button className="admin-section-card" onClick={()=>setAdminSection('players')}><span>👥</span><b>Игроки</b><small>Поиск, баланс, уровни и ограничения</small><em>Открыть →</em></button>
-              <button className="admin-section-card" onClick={()=>setAdminSection('cases')}><span>🔫</span><b>Каталог кейсов</b><small>Скины, ножи, брелоки и наклейки</small><em>Открыть →</em></button>
+              <button className="admin-section-card" onClick={()=>setAdminSection('cases')}><span>🎁</span><b>Кейсы</b><small>Шансы выпадения и доступность кейсов</small><em>Открыть →</em></button>
+              <button className="admin-section-card" onClick={()=>setAdminSection('market')}><span>🛍️</span><b>Рынок</b><small>Включение и отключение товаров</small><em>Открыть →</em></button>
             </div>
           </>}
           {adminSection === 'cases' && <>
-            <div className="section-title"><span>Настройка 20 кейсов</span><small>OWNER ONLY · DROP RATES</small></div>
+            <div className="section-title"><span>Управление кейсами</span><small>ШАНСЫ И ДОСТУПНОСТЬ</small></div>
+            <div className="admin-promo-list">{caseConfigList.map(item=><article className="admin-promo-row" key={item.id}>
+              <div><b>{item.name}</b><small>{item.enabled?'Доступен игрокам':'Скрыт от игроков'} · {formatGold(item.price||0)} GOLD</small></div>
+              <button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>{const current:Record<string,any>|undefined=caseConfigList.find((x:Record<string,any>)=>x.id===item.id);if(!current)return;const next:Record<string,any>={...current,enabled:!current.enabled};setCaseConfigDraft({case_id:next.id,price_gold:String(next.price||0),knife_weight:String(next.knife_weight||0),enabled:next.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(next.odds?.[k]||0)/100).toFixed(2))]))});void saveCaseConfigFor(next);}}>{item.enabled?'Выключить':'Включить'}</button>
+            </article>)}</div>
             <div className="admin-edit-card">
-              <b>Параметры выбранного кейса</b>
-              <label>Кейс<select value={caseConfigDraft?.case_id||''} onChange={e=>selectCaseConfig(e.target.value)}>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <b>Шансы выпадения · {caseConfigDraft?.case_id||''}</b>
+              <label>Выбрать кейс<select value={caseConfigDraft?.case_id||''} onChange={e=>selectCaseConfig(e.target.value)}>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               {caseConfigDraft && <>
-                <div className="admin-checks"><label><input type="checkbox" checked={!!caseConfigDraft.enabled} onChange={e=>setCaseConfigDraft(v=>v?({...v,enabled:e.target.checked}):v)}/> Включить кейс для игроков</label></div>
+                <p className="admin-catalog-hint">Укажи вероятность каждой редкости в процентах. Сумма всех редкостей и шанса ножа должна составлять 100%.</p>
+                {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(key=><label key={key}>{key} · %<input type="number" min="0" max="100" step="0.01" value={caseConfigDraft.odds?.[key]??''} onChange={e=>setCaseConfigDraft(v=>v?({...v,odds:{...v.odds,[key]:e.target.value}}):v)}/></label>)}
+                <label>Шанс ножа · % (меньше 2)<input type="number" min="0" max="1.99" step="0.01" value={caseConfigDraft.knife_weight??'0'} onChange={e=>setCaseConfigDraft(v=>v?({...v,knife_weight:e.target.value}):v)}/></label>
                 <label>Цена открытия · GOLD<input type="number" min="1" value={caseConfigDraft.price_gold} onChange={e=>setCaseConfigDraft(v=>v?({...v,price_gold:e.target.value}):v)}/></label>
-                <label>Общий шанс ножей · базисные пункты (1 = 0,01%; максимум 199)<input type="number" min="0" max="199" value={caseConfigDraft.knife_weight} onChange={e=>setCaseConfigDraft(v=>v?({...v,knife_weight:e.target.value}):v)}/></label>
-                <div className="section-title"><span>Веса редкостей</span><small>Сумма + ножи = 10000</small></div>
-                {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(key=><label key={key}>{key} · вес<input type="number" min="0" value={caseConfigDraft.odds?.[key]??''} onChange={e=>setCaseConfigDraft(v=>v?({...v,odds:{...v.odds,[key]:e.target.value}}):v)}/></label>)}
-                <p className="admin-catalog-hint">1 базисный пункт = 0,01%. Шанс ножей ограничен значением ниже 2%. Чтобы включить кейс, сумма весов пяти редкостей и ножей должна быть ровно 10000.</p>
-                <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseConfig()}>Сохранить параметры кейса</button>
+                <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseConfig()}>Сохранить шансы</button>
               </>}
             </div>
-            <div className="section-title"><span>Каталог Standoff 2</span><small>OWNER ONLY · 12 ITEMS PER CASE</small></div>
-            <div className="admin-edit-card">
-              <b>{caseCatalogDraft.id?'Редактирование предмета':'Добавить предмет в кейс'}</b>
-              <p className="admin-catalog-hint">Используй только проверенные изображения с прозрачным фоном PNG/WebP. Один предмет относится только к одному кейсу. В каждом кейсе должно быть ровно 12 предметов: скины оружия, ножи, брелоки и наклейки.</p>
-              <label>Название предмета<input value={caseCatalogDraft.name} onChange={e=>setCaseCatalogDraft(v=>({...v,name:e.target.value}))} placeholder='Например, AKR «Mirage Menace»'/></label>
-              <label>Модель оружия / ножа / предмета<input value={caseCatalogDraft.game_model} onChange={e=>setCaseCatalogDraft(v=>({...v,game_model:e.target.value}))} placeholder="AKR, Karambit, Charm…"/></label>
-              <label>Название скина<input value={caseCatalogDraft.skin_name} onChange={e=>setCaseCatalogDraft(v=>({...v,skin_name:e.target.value}))} placeholder="Mirage Menace"/></label>
-              <label>Категория<select value={caseCatalogDraft.item_type} onChange={e=>setCaseCatalogDraft(v=>({...v,item_type:e.target.value}))}><option value="weapon_skin">Скин оружия</option><option value="knife_skin">Скин ножа</option><option value="charm">Брелок</option><option value="sticker">Наклейка</option></select></label>
-              <label>Кейс<select value={caseCatalogDraft.case_id} onChange={e=>setCaseCatalogDraft(v=>({...v,case_id:e.target.value}))}>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label>Официальная редкость<select value={caseCatalogDraft.rarity} onChange={e=>setCaseCatalogDraft(v=>({...v,rarity:e.target.value}))}><option value="Rare">Rare</option><option value="Epic">Epic</option><option value="Legendary">Legendary</option><option value="Arcane">Arcane</option><option value="Nameless">Nameless</option></select></label>
-              <label>Ссылка на прозрачное изображение<input value={caseCatalogDraft.image_url} onChange={e=>setCaseCatalogDraft(v=>({...v,image_url:e.target.value}))} placeholder="https://…/skin.webp"/></label>
-              <label>Вес внутри редкости<input type="number" min="1" max="100000" value={caseCatalogDraft.drop_weight} onChange={e=>setCaseCatalogDraft(v=>({...v,drop_weight:e.target.value}))}/></label>
-              <label>Описание<input value={caseCatalogDraft.description} onChange={e=>setCaseCatalogDraft(v=>({...v,description:e.target.value}))} placeholder="Необязательно"/></label>
-              <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseCatalogItem()}>{caseCatalogDraft.id?'Сохранить предмет':'Добавить в каталог'}</button>
-              {caseCatalogDraft.id>0&&<button className="small-action" onClick={()=>setCaseCatalogDraft({id:0,name:'',description:'',rarity:'Rare',item_type:'weapon_skin',case_id:'starter',game_model:'',skin_name:'',image_url:'',drop_weight:'100'})}>Отменить редактирование</button>}
-            </div>
-            <div className="section-title"><span>Добавленные предметы</span><small>{caseCatalogItems.length} В КАТАЛОГЕ</small></div>
-            <div className="admin-promo-list">{caseCatalogItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.skin_name||item.name}</b><small>{item.game_model} · {item.rarity} · {item.case_id} · {({weapon_skin:'Оружие',knife_skin:'Нож',charm:'Брелок',sticker:'Наклейка'} as Record<string,string>)[item.type]||item.type}</small></div><button className="small-action" onClick={()=>setCaseCatalogDraft({id:Number(item.id),name:item.name,description:item.description||'',rarity:item.rarity||'Rare',item_type:item.type,case_id:item.case_id||'starter',game_model:item.game_model||'',skin_name:item.skin_name||'',image_url:item.image_url||'',drop_weight:String(item.drop_weight||100)})}>Изменить</button></article>)}</div>
-            <button className="small-action" onClick={()=>void refreshCaseCatalog()}>Обновить каталог</button>
-          </>}
-          {adminSection === 'games' && <>
-            <div className="section-title"><span>Доступность игр</span><small>SERVER SETTINGS</small></div>
-            <div className="admin-game-list">{(['slots','roulette','blackjack','dice','coin','crash'] as const).map(key=><div key={key}><span>{({slots:'Слоты',roulette:'Рулетка',blackjack:'Blackjack',dice:'Кости',coin:'Монетка',crash:'Crash'} as Record<string,string>)[key]}</span><button disabled={adminBusy} className={adminGames[key]?'admin-action':'admin-danger'} onClick={()=>void toggleAdminGame(key)}>{adminGames[key]?'Включена':'Отключена'}</button></div>)}</div>
           </>}
           {adminSection === 'promos' && <>
           <div className="section-title"><span>Промокоды</span><small>OWNER ONLY</small></div>
@@ -901,7 +890,11 @@ export default function App() {
             <button className="primary-action" disabled={adminBusy} onClick={()=>void saveAdminPromo()}>{promoDraft.id?'Сохранить промокод':'Создать промокод'}</button>
             {promoDraft.id>0 && <button className="small-action" onClick={()=>setPromoDraft({id:0,code:'',reward_gold:'1000',max_uses:'0',expires_at:'',enabled:true})}>Отменить редактирование</button>}
           </div>
-          <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} GOLD · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button></div></article>)}</div>
+          <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} GOLD · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button><button className="small-action" disabled={adminBusy} onClick={()=>void deleteAdminPromo(Number(p.id))}>Удалить</button></div></article>)}</div>
+          </>}
+          {adminSection === 'market' && <>
+            <div className="section-title"><span>Доступность рынка</span><small>{adminMarketItems.length} ТОВАРОВ</small></div>
+            <div className="admin-promo-list">{adminMarketItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.name}</b><small>{item.type} · {formatGold(item.price_gold||0)} GOLD · {item.enabled?'Доступен':'Скрыт'}</small></div><button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>void toggleAdminMarketItem(Number(item.id))}>{item.enabled?'Выключить':'Включить'}</button></article>)}</div>
           </>}
           {adminSection === 'players' && <>
           <div className="section-title"><span>Управление игроками</span><small>OWNER ONLY</small></div>
