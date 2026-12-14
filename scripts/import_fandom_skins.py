@@ -26,7 +26,7 @@ def normalize(value):
 
 
 RARITIES = {
-    "uncommon": "Uncommon", "rare": "Rare", "epic": "Epic",
+    "rare": "Rare", "epic": "Epic",
     "legendary": "Legendary", "arcane": "Arcane", "nameless": "Nameless",
     "mythical": "Nameless", "mythic": "Nameless", "arcade": "Arcane",
 }
@@ -76,6 +76,9 @@ def parse_collection_items(page_title, case_id):
             label = normalize(heading.group(2))
             if label in RARITIES:
                 rarity = RARITIES[label]
+                continue
+            if label in {"common", "uncommon"}:
+                rarity = None
                 continue
             if any(word in label for word in ("sticker",)):
                 category = "sticker"
