@@ -161,6 +161,42 @@ async def sync_case_skin_catalog(db):
             if key not in item_by_key or key in seen:
                 raise RuntimeError(f"Case {case_id} has an unknown or duplicate item key")
             seen.add(key)
+
+        case_items = [item_by_key[key] for key in seen]
+        expected_type_counts = {
+            "weapon_skin": 23, "knife_skin": 5, "glove_skin": 4,
+            "sticker": 2, "charm": 1,
+        }
+        actual_type_counts = {
+            item_type: sum(1 for item in case_items if item.get("item_type") == item_type)
+            for item_type in CASE_ITEM_TYPES
+        }
+        if actual_type_counts != expected_type_counts:
+            raise RuntimeError(
+                f"Case {case_id} has an invalid item-type distribution: {actual_type_counts}"
+            )
+        weapon_models = {
+            str(item.get("model", "")) for item in case_items
+            if item.get("item_type") == "weapon_skin"
+        }
+        knife_models = {
+            str(item.get("model", "")) for item in case_items
+            if item.get("item_type") == "knife_skin"
+        }
+        stattrack_count = sum(
+            1 for item in case_items
+            if item.get("item_type") == "weapon_skin"
+            and "stattrack" in str(item.get("name", "")).casefold()
+        )
+        if len(weapon_models) != 23 or len(knife_models) != 5:
+            raise RuntimeError(
+                f"Case {case_id} must have 23 weapon models and 5 knife models"
+            )
+        if not 3 <= stattrack_count <= 8:
+            raise RuntimeError(
+                f"Case {case_id} has an unbalanced StatTrack mix: {stattrack_count}"
+            )
+        for key in seen:
             assignment_rows.append((case_id, key))
 
     if len(assignment_rows) != 700:
