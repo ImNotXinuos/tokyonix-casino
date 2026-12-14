@@ -2718,7 +2718,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             ))
             chosen = choices[0]
             selected.add(chosen["id"])
-            case_assignments.append((case_id, chosen["id"], "balanced_35", weight))
+            case_assignments.append((case_id, chosen["id"], "price_match", weight))
             return True
 
         # The two deliberately more frequent weapon skins are Legendary and
@@ -2742,7 +2742,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         else:
             for item in cheap_legendary[:2]:
                 selected.add(item["id"])
-                case_assignments.append((case_id, item["id"], "balanced_35", 300))
+                case_assignments.append((case_id, item["id"], "price_match", 300))
 
         # 21 remaining weapons: six Rare, six Epic, three Legendary,
         # four Arcane and two Nameless.
@@ -2792,10 +2792,13 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         for _, item_id, _, _ in case_assignments:
             global_usage[item_id] = global_usage.get(item_id, 0) + 1
 
-        counts = {kind: sum(
-            1 for _, item_id, _, _ in case_assignments
-            if next((item["id"] for item in candidates_by_type[kind] if item["id"] == item_id), None)
-        ) for kind in CASE_ITEM_TYPES}
+        counts = {
+            kind: sum(
+                1 for _, item_id, _, _ in case_assignments
+                if any(item["id"] == item_id for item in candidates_by_type[kind])
+            )
+            for kind in CASE_ITEM_TYPES
+        }
         prices = [item["price"] for kind in CASE_ITEM_TYPES for item in candidates_by_type[kind]
                   if item["id"] in selected]
         log.info(
