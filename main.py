@@ -290,7 +290,28 @@ async def sync_case_skin_catalog(db):
         if len(ids) != len(item_rows):
             raise RuntimeError("Not all catalogue items were saved to the database")
         resolved_assignments = [(case_id, ids[key], "knifedrop") for case_id, key in assignment_rows]
-        await db.execute("DELETE FROM case_item_assignments WHERE source='knifedrop'")
+        # A complete price_match set is authoritative for that case. Do not
+        # append the archived 35-item set on top of it during startup.
+        price_match_cases = await db.fetch(
+            """SELECT case_id FROM case_item_assignments
+               WHERE source='price_match'
+               GROUP BY case_id HAVING COUNT(*)=35"""
+        )
+        protected_case_ids = {str(row["case_id"]) for row in price_match_cases}
+        all_case_ids = sorted({case_id for case_id, _ in assignment_rows})
+        reset_case_ids = [case_id for case_id in all_case_ids if case_id not in protected_case_ids]
+        resolved_assignments = [
+            row for row in resolved_assignments if row[0] not in protected_case_ids
+        ]
+        # Replace incomplete/stale sets atomically; preserve only complete
+        # price-selected sets. This keeps every case at exactly 35 assignments.
+        if reset_case_ids:
+            await db.execute(
+                """DELETE FROM case_item_assignments
+                   WHERE case_id=ANY($1::text[])
+                     AND source IN ('knifedrop','price_match')""",
+                reset_case_ids
+            )
         await db.executemany(
             """INSERT INTO case_item_assignments(case_id,item_id,source)
                VALUES($1,$2,$3)
@@ -2811,7 +2832,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_price_assignment_signature_v2',$1)
+               VALUES('case_item_price_assignment_signature_v3',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
