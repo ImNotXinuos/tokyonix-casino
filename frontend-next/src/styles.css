@@ -950,3 +950,82 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell.theme-winter .title-manager-options input{accent-color:#83d7ff!important}
 .app-shell.theme-winter .promo-redeem-card>div button{border-color:#8bd5ff88!important;background:linear-gradient(120deg,#438fc5,#315b94)!important;color:#f4fbff!important}
 .app-shell.theme-winter .promo-redeem-card>small{color:#bceaff!important}
+
+/* Actual post-authentication entrance: a full-screen branded handoff, not the loading card. */
+.app-intro-overlay{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#173b58 0%,#0a1422 48%,#050912 100%);pointer-events:none;will-change:opacity,transform}
+.app-intro-overlay:before,.app-intro-overlay:after{position:absolute;inset:-20%;content:"";pointer-events:none}
+.app-intro-overlay:before{background:radial-gradient(circle,#b8eaff55 1px,transparent 2px);background-size:46px 46px;opacity:.34;animation:intro-snow-drift 9s linear infinite}
+.app-intro-overlay:after{background:radial-gradient(ellipse at 50% 50%,#6acbff20,transparent 52%);filter:blur(20px)}
+.app-intro-logo{position:relative;z-index:1;display:grid;place-items:center;width:138px;height:138px}
+.app-intro-logo img{position:relative;z-index:2;width:98px;height:98px;object-fit:contain;filter:drop-shadow(0 0 22px #75cfffaa)}
+.app-intro-logo span{position:absolute;inset:5px;border:1px solid #9de3ff88;border-radius:34px;box-shadow:0 0 34px #62caff55,inset 0 0 24px #62caff22;animation:intro-overlay-ring 2.4s ease-out infinite}
+.app-intro-logo span+span{inset:-10px;border-color:#d6f5ff55;animation-delay:1.15s}
+.app-intro-wordmark{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;letter-spacing:.28em}
+.app-intro-wordmark b{font-size:19px;color:#effaff;text-shadow:0 0 22px #8bd5ff88}
+.app-intro-wordmark small{font-size:9px;color:#8bd5ff;letter-spacing:.48em}
+.app-intro-progress{position:relative;z-index:1;width:116px;height:2px;overflow:hidden;border-radius:3px;background:#8bd5ff30}
+.app-intro-progress i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#67c7ff,#e7fbff);box-shadow:0 0 12px #8bd5ff}
+@keyframes intro-overlay-ring{0%{transform:scale(.78) rotate(-8deg);opacity:.15}45%{opacity:.9}100%{transform:scale(1.2) rotate(8deg);opacity:0}}
+@keyframes intro-snow-drift{to{transform:translate3d(-24px,46px,0)}}
+.app-shell.theme-default .app-intro-overlay{background:radial-gradient(ellipse at 50% 42%,#29234a 0%,#10111e 48%,#080912 100%)}
+.app-shell.theme-default .app-intro-logo span{border-color:#b69aff88;box-shadow:0 0 34px #9675ff55,inset 0 0 24px #9675ff22}
+.app-shell.theme-default .app-intro-wordmark small{color:#b69aff}
+.app-shell.theme-default .app-intro-progress{background:#a58aff30}
+.app-shell.theme-default .app-intro-progress i{background:linear-gradient(90deg,#8065ff,#d9ceff)}
+@media(prefers-reduced-motion:reduce){.app-intro-overlay:before,.app-intro-logo span{animation:none}}
+
+/* Winter GOLD balance card: remove the violet halo and violet orb left from the default theme. */
+.app-shell.theme-winter .balance-card{background:linear-gradient(125deg,#18364d 0%,#12283a 55%,#102131 100%)!important;border-color:#8bd5ff66!important}
+.app-shell.theme-winter .balance-card:after{background:#63c8ff28!important}
+.app-shell.theme-winter .balance-card .balance-orb{border-color:#a6e5ff88!important;background:linear-gradient(145deg,#8bdcff,#315b94)!important;box-shadow:0 0 32px #65caff55!important;color:#f2fbff}
+.app-shell.theme-winter .balance-card em,.app-shell.theme-winter .balance-card small{color:#c6eaff!important}
+.app-shell.theme-winter .balance-card .card-caption{color:#8fbad4!important}
+
+/* Release history: stable version/date row and a clear full-width navigation control. */
+.release-list{width:100%;min-width:0;gap:12px}
+.release-detail-card{min-width:0;overflow:hidden}
+.release-detail-card .release-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;padding:0 0 13px;border-bottom:1px solid #ffffff20}
+.release-detail-card .release-row b{min-width:0;overflow-wrap:anywhere}
+.release-detail-card .release-row time{flex:0 0 auto;white-space:nowrap}
+.release-detail-card ul{margin:14px 0 0}
+.release-detail-card li{overflow-wrap:anywhere}
+.release-more{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:12px;padding:10px 13px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff08;color:#d9d3f0;text-align:left}
+.release-more span:last-child{font-size:16px;transition:transform .2s ease}
+.release-more:active span:last-child{transform:translate(2px,-2px)}
+.app-shell.theme-winter .release-more{border-color:#8bd5ff55!important;background:#438fc51b!important;color:#dff4ff!important}
+.app-shell.theme-winter .release-detail-card .release-row{border-color:#8bd5ff35}
+
+/* Title manager must span the whole profile grid; compact, predictable title choices. */
+.profile-card>.title-manager{grid-column:1/-1;width:100%;min-width:0;align-self:stretch}
+.title-manager{display:block;box-sizing:border-box;min-width:0;overflow:hidden}
+.title-manager-heading{align-items:flex-start;flex-wrap:wrap}
+.title-manager-heading small{max-width:100%;text-align:right}
+.title-manager-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+.title-manager-options label{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;min-height:42px;padding:8px 10px;overflow:hidden;border-radius:11px;line-height:1.25}
+.title-manager-options label span{min-width:0;overflow-wrap:anywhere}
+.title-manager-options input{flex:0 0 17px;width:17px;height:17px;margin:0}
+.title-manager>.small-action{width:100%;min-height:42px}
+@media(max-width:390px){.title-manager{padding:12px}.title-manager-options{grid-template-columns:1fr}.title-manager-heading small{text-align:left}}
+
+/* Inventory is deliberately reduced to the two requested elements: item name and equip toggle. */
+.profile-inventory-grid{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0}
+.profile-inventory-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:58px;padding:10px 12px;border:1px solid #ffffff1b;border-radius:13px;background:linear-gradient(145deg,#192638,#101a27)}
+.profile-inventory-name{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#f1f6fc;font-size:12px;font-weight:750;line-height:1.35}
+.inventory-toggle{flex:0 0 auto;min-width:92px;min-height:38px;padding:8px 12px;border:1px solid #8bd5ff66;border-radius:10px;background:#438fc522;color:#dff4ff;font-size:10px;font-weight:850}
+.inventory-toggle.equipped{border-color:#6ad7ad66;background:#1a74502b;color:#a6f2d1}
+.inventory-toggle:disabled{opacity:.55}
+.app-shell.theme-winter .profile-inventory-item{border-color:#8bd5ff42!important;background:linear-gradient(145deg,#17344a,#102131)!important}
+.app-shell.theme-winter .inventory-toggle{border-color:#8bd5ff66;background:#438fc533;color:#e5f7ff}
+@media(max-width:390px){.profile-inventory-item{gap:8px;padding:9px}.profile-inventory-name{font-size:11px}.inventory-toggle{min-width:78px;padding:7px 9px}}
+
+/* Case accent palette is keyed by the actual API case IDs, not artwork aliases. */
+.case-card{--case-accent:#8bd5ff}
+.case-card.selected{border-color:var(--case-accent)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 28%,#111522),color-mix(in srgb,var(--case-accent) 8%,#0d111b) 72%)!important;animation:selected-case-breathe 2.55s ease-in-out infinite!important}
+.case-card.selected:before{background:radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--case-accent) 38%,transparent),transparent 72%)!important}
+.case-card.selected .case-art-image{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--case-accent) 65%,transparent))!important;transform:translateY(-3px) scale(1.055)!important}
+@keyframes selected-case-breathe{
+  0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 42%,transparent),0 0 14px color-mix(in srgb,var(--case-accent) 34%,transparent),inset 0 0 18px color-mix(in srgb,var(--case-accent) 16%,transparent)}
+  50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--case-accent) 90%,transparent),0 0 30px color-mix(in srgb,var(--case-accent) 72%,transparent),0 0 52px color-mix(in srgb,var(--case-accent) 35%,transparent),inset 0 0 32px color-mix(in srgb,var(--case-accent) 26%,transparent)}
+}
+.app-shell.theme-winter .case-card.selected{border-color:var(--case-accent)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 30%,#101722),#101722 72%)!important;animation:selected-case-breathe 2.55s ease-in-out infinite!important}
+@media(prefers-reduced-motion:reduce){.case-card.selected,.app-shell.theme-winter .case-card.selected{animation:selected-case-breathe 2.55s ease-in-out infinite!important}}
