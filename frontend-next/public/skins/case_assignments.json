@@ -1,0 +1,2911 @@
+{
+  "schema_version": 1,
+  "source": "TOKYONIX archived KnifeDrop skin catalogue",
+  "items_per_case": 35,
+  "total_cases": 20,
+  "total_assignments": 700,
+  "unique_catalog_items": 587,
+  "distribution": "Every unique catalogue item is assigned at least once. Additional slots reuse items only across different cases; no case contains duplicate item keys.",
+  "cases": [
+    {
+      "case_id": "abyss",
+      "items": [
+        {
+          "external_key": "knifedrop:a136cc06f4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:756e0c3800",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0fe44b91ae",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0e9afb584f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dd546b6824",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0c6d3388c3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b430b575c7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2193bfcff2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:06d5247e74",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:779861c586",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:000d774da3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e07d194b4b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e11dab8f7f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f8ebe4c510",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1cc06f772a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5a56705713",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:94c13c4a01",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:30dbac02b6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:be1d2ca5b5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:db8087ec9b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0b68967755",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2f71eea866",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:148be47370",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:89d91119d5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c99a4a0dee",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:da106ddf53",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:36a7e487c7",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:14277416cd",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:7d92f5a384",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:aef52a7a27",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:c98bc51ad5",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:863b19dab8",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:b856a6b6cc",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:fc35ecc585",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:854a428f8c",
+          "item_type": "sticker"
+        }
+      ]
+    },
+    {
+      "case_id": "frost",
+      "items": [
+        {
+          "external_key": "knifedrop:7be410e841",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:638c1d41c0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9f1ed72cf3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3c737b9e2b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ea5c9f8007",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:291ed69b3a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c910169b96",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e09183d8bb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c668b47aeb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c6e637dde7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9d393b7898",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a22ad91595",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f4074f1987",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:020b093199",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:118ce0ceb6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2a05bb6516",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dac5fab1a0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:739dd366a4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c29aa2d95d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:11379d8b93",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8f626eab7c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:31a1b18453",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d81f4d7df7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7a4885ce40",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:88372813d1",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:2ebc58dc2d",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1862f52f13",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:f7fd515dd5",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4d4188010a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:13332ad861",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:4595a3565a",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:9ba4703644",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:e3159be801",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:6b4ed14a56",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:ae78f94210",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "phantom",
+      "items": [
+        {
+          "external_key": "knifedrop:3c7c261218",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4f455a566b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3f0d1f8bc2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0062d6c749",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1d8764aeea",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:77eabc2799",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4b1383a46f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9af1768968",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4d852421cc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:05a6bdd5d8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5fd364cabe",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d36b2c9a6f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fbd5936254",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:09ea43345a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:057eccd541",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:279cfbff1e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:84e15302fc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:772820c36e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3b906bcd53",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3014c0e053",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8e27b56740",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:169333c71e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6ca731594e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b613296168",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4997160ea9",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:3d3581116a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1606359a42",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:ce56c46869",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fb03b30656",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fc9e8fe539",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:892d2e5996",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:87f46006e3",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:567b574513",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:030381f3a3",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:f41138843c",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "blaze",
+      "items": [
+        {
+          "external_key": "knifedrop:fb574f7b04",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fd30d63478",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b09f9f49b2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d70cc35e2a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:48b81ee9f6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:36f16ef38a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9547173c98",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:136f5cdb4b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9c5eae8213",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4f2d0cd3fd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:661697b5fc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:72ef19f782",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:43c5bdf81a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c26fe0786e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c362e5fa51",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:053c16fbcf",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7257d08aca",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a26c611864",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7781264d04",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0afaa8e144",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:75b2e7e1fd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:24dd229253",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c0d413761f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9ca5d22ca2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e0b83d7708",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:f5e9dd3fd5",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:a3d842778a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1f85fb499f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:0dd51c857b",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:83cc4ee6e2",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:3abc8625ed",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:c67a7d0804",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:c90640c3a4",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:b52285f313",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:567c29c9ca",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "starter",
+      "items": [
+        {
+          "external_key": "knifedrop:b6e61569a8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:bbadd43a8d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dce8bb6472",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c6c38e3ee8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:04b0f622ef",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1522f55ac6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:49f547243f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d8b25f6c85",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ac79510e1f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:496e79c6dd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1b3a07417f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b78aabc01d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4efde0a80d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:24d02c6277",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:33e7e64899",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6730104898",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f6e3acbf22",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:bc82337647",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dd4d4391f5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:59b83571d2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6f3a0e9226",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:18229a03c1",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e1c2d9c114",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:269a7c40ef",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:59b6a863a7",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:503feb40fa",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:7b20bd0eb3",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:a9621fb5e6",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:6eca09913b",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:bfa873886e",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:4e110e23aa",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:25280a2dda",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:49a47e66f0",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:f37f025755",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:4120affc22",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "blood",
+      "items": [
+        {
+          "external_key": "knifedrop:8c6979a990",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6d0add69de",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b17b4716fc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:002271095c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a6e6152c1a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f5d7393aab",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e3794cb6a2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:631734f03d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e162d3887f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8b23b40527",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:243d7bc194",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4dfffdcddc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:372951a3aa",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4247a2c495",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cdd1dce251",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:09b6236dc2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:bb9520f2c0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5f376852a2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1e6ab4b842",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:aac2c3608e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5df9731049",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c1471316a6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e897d8b901",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f9c0b98e3c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4b36fbfb4c",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:12e0b4c52a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4d8417773f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:922fd0e171",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:a6bf581e47",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:abd10de2da",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:3530f181b1",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:f7050124c0",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:543ebe0cab",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:2b08d2e0aa",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:ec6d694d7a",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "blizzard",
+      "items": [
+        {
+          "external_key": "knifedrop:e1459ca033",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8e3e951f8f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:24849fdb3b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:28859c8a34",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fed619504a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9bdde63638",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:97e4fbf791",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dd400dfe43",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:36b43240a8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d72c0add03",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b089241d05",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d9b6a15564",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f55bd25429",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5d0858f60d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a324bf00c7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:43465827e1",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cdcd5df4c9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f27defa9a5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3294b4e5e7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e162d5a5b9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:34a49b6bb3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:818458dddb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3c5c8822b8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b6ed2334d9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1dc50276be",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:c517a90cb3",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:7f4867f2f2",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:8e0dd7b4db",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1d91c34a73",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fd07c5c14a",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:7967fc98c2",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:bd6adc1216",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:9ca541e03f",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:46eabeec39",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:d143ed687d",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "relic",
+      "items": [
+        {
+          "external_key": "knifedrop:52103ddf1b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:04feb8a344",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:13fb89f079",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fc5e6719aa",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6f6bc45b0b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e766923c5f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:366fb398a9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1eb7e1527d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f9c0d335c8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c84f1c4c4f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dc9ce2ec18",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0536621771",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:63b10d8222",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5bb57c3957",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ead77dc42c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b5d128536b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f8a45a0a6f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:98959779cd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:47583d5bc7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cf99f7d6ec",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e8b6d5c970",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4099dfb0dc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4383eb5c5b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cf5bf9077a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e4c991d3f8",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:344a49fd09",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:746fb5bef2",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:6fe50e4b4f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:68c9f5cd92",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:9113b78412",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:9a22eedfa2",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:cc9113ded8",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:4428371842",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:12b3677ed3",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:42bddd6e6a",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "apex",
+      "items": [
+        {
+          "external_key": "knifedrop:851935ef31",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:653bd8875a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:eaf2f1e6ba",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:80df0f2c91",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a2bc60e803",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:21d48bf9c9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4b148cacaf",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7ae634aa3a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:336d46c041",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:48197e356b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4b2424eaaf",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7f36732003",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:04aab2e731",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7092071826",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1e35fdf2d9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dde4cd0478",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ec651bbdc4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5f80551fa8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b57012bf05",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:84f1a2b680",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:48f59ec24d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ad22f02def",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fb5f88515c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a1f57a9f8d",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:d8255e4249",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:ee63bdff2f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fa414f5e9a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:9127699324",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:6f4f4cca7f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1763fe5ed6",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:0a225afc8b",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:9335236234",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:7654c381db",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:ffed2dd166",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:fa7d197279",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "ronin",
+      "items": [
+        {
+          "external_key": "knifedrop:f1ab1e24f3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7856fbd2c7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9b08d1994d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0e1893d32e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:85b7deebd2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:de3dd94fef",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d93789c947",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:28cde1ea2e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:78e9699693",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5254d07fc3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:07e4ea925a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0c4f737c43",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e11cb6371a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d04231bea9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f8c366e641",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ed6a569f82",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a4ffdebbaa",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c500a9e56d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d0fdcf1b91",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6c63a97658",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d6645e666f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:24f9365f05",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0b82a5c381",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:bb6ceced15",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:3995df83af",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:8fdf38beb6",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4a39fed849",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:8b49dc1062",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:6b726e8594",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:ec2385c185",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:9813a47338",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:ea340e2adb",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:0ce0f69643",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:f960e3ed3a",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:5731498e39",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "pharaoh",
+      "items": [
+        {
+          "external_key": "knifedrop:da4a987bf7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6ccf85b453",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4934f4a872",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:caa47b0914",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6b9ead0cfd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a6be2c0fba",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:49e0d99f75",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c1763c4bff",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7705b30b6c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dad136c452",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a50a05af03",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:724fb0508c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cd4e5ec34f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:28aee08a1c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:bf1d58a849",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:604ade5997",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:79d70b5f31",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6c8d73fdcf",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7523af2469",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fde5c6feee",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dec8d1f988",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:628149edc1",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:70a40ad8e6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7688cd6fed",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:6c1d915c5f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4d48fad27d",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:c6a71169bc",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:464ca99784",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:d7364e9cab",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:258103c39d",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:3a9ab676be",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:5800b31eaa",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:290985d8fa",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:9d7b70b442",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:3545e6e1f3",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "cosmic",
+      "items": [
+        {
+          "external_key": "knifedrop:3d923ae1d9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:49ffac8c8c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cc72747ff9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:39a545780f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7063a9adec",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a800d9be43",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9629b5d21e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7617bf6d42",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9c7b898221",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:91fd671d9b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1eee7c5f04",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e07a718af8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b59bc19edb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:41d5e47024",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6a3f14ac45",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9037fc6518",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d1c8dcfa58",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ac2f0fdf8e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:79e36003fd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:569b4ce0b6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:edf6f7efbb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b2d2edbfd6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d9d912bdcf",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:80bdb868cb",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:ffd04747f8",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:17f0355407",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:78b293e899",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:c796339b1d",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:dbe9fdccf8",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fb3452644c",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:14ab62a7bb",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:2ce7974987",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:52ef2ec9a6",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:243aa0aa83",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:8c7e4d1648",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "carbon",
+      "items": [
+        {
+          "external_key": "knifedrop:3d6b936983",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a385db7df8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3458f57a50",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:eaab967cd9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d0bc04254b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ac3d419e1c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:46279c9878",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5fce76986b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:740033b2f0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:bab1dce0a0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:64a3ca905e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:faa903cbe5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:df20c82177",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a4838b2cab",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a22c7c8e06",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ac2dde13d1",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6a0bbfd476",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b5a184d022",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:896d0972af",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d6401577aa",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6a9bb25ae4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4df46d5ec8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:36b21fe1fc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:07646bb8fd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b721dfce1f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:f0b70b7c74",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:ea3ab90fa2",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:50341e3b63",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:2ba33149b4",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4262970e0b",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:7e24ad1484",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:b3a22e2d7a",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:0f6fb64abe",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:bf7be9b021",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:fdf2988cfb",
+          "item_type": "sticker"
+        }
+      ]
+    },
+    {
+      "case_id": "premium",
+      "items": [
+        {
+          "external_key": "knifedrop:4758fcee78",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:949f50cdbc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1833f0eb4e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a81a31dee6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f108b69176",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:805c8cd580",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0e1b50176c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:68176be682",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:df28306f7b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3c051fe096",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:88913829a8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:449d5e00ec",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:186fccb616",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:133d115b42",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0561a53471",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a980c5f5cb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cc2d4c3d63",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ab70141736",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9f7fef59e5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5d3b45ec58",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0444fec030",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9f2bb51996",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8e0f28db45",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6ceb802c8d",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:37e3f65ed8",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:2ed524d0cd",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:3c640c7510",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:d46fc3bd16",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:a92365b9ef",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:0d2df1ae3e",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:f421968395",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:719b9afdd3",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:07fcaa27b3",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:1d95e2104a",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:2ac1e9218a",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "shadow",
+      "items": [
+        {
+          "external_key": "knifedrop:3d23a4dd39",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0c7fe563ff",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6a6fb546de",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:87a5e9d76c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4290103ff2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:03ac577930",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7e2a78ad52",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a12f826fa7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cff44f356a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:08c5aed029",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:96e70e4220",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3b30cb7051",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a9b23a04bd",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3198e23230",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e707eb8973",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:26bfb8efb4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b0553ed423",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ea223f84fc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8778d753b1",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2f586cd089",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a17725d9f2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d1959178be",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:cd0dc7a240",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:65bff5dacc",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:8b0abf5d69",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:70b2b9c17f",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:038e74cf7b",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:58fde62d1b",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:88f8f84da3",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:be98d1e080",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:17ea4a735a",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:d88877d41a",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:e5844fc027",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:807973d318",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:e299545b5e",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "leviathan",
+      "items": [
+        {
+          "external_key": "knifedrop:6e8976be44",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ba5c55478d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1ddb2d2b85",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e23fcc8ee3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:43f55aa408",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:79c775339a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:013bada56f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:62db5902ed",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:786127aaae",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:67b5905855",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2f76ff0d17",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c30c66e0d6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d22c5bcc64",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:68ba2c2565",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:840b43425e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2b9e1d7ec2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8f8ebaec72",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:deb2d755c9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f70099dc35",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8c454737f2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e7e3e15667",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1cb7f13077",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4d414da7c5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:25fe428d01",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:ebf828dfdf",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:3ad4473986",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:86479b1da0",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1a1d9e1b65",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:8f57a8cbfb",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:706f0389a2",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:8275201336",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:b2fd16151e",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:4e59f7517b",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:1f22b1ecf7",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:d94ca7ff56",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "cyber",
+      "items": [
+        {
+          "external_key": "knifedrop:bbe3c976f0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c702a57a5f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a8e529aeaa",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:24b3277f9c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f2858481a3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:995db6df78",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ef5bbd1bc9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:724762fb2c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d79545e801",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:332d61c1b9",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2068ec9371",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3ce6ab339f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8e8b00bfb5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3ece30d172",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:30cf3ec918",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:07ac912cc0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a1cc78ce82",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a136cc06f4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:756e0c3800",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0fe44b91ae",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0e9afb584f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dd546b6824",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0c6d3388c3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b6dd5f25ab",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:32695db745",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:dce644a886",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:225929137b",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:c99a4a0dee",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:da106ddf53",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:87a3116cfe",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:faca0f4950",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:aef52a7a27",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:8c2c8092af",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:2c70ad2e08",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:bd43958995",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "reactor",
+      "items": [
+        {
+          "external_key": "knifedrop:b430b575c7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2193bfcff2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:06d5247e74",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:779861c586",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:000d774da3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e07d194b4b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e11dab8f7f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f8ebe4c510",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:1cc06f772a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5a56705713",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:94c13c4a01",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:30dbac02b6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:be1d2ca5b5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:db8087ec9b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0b68967755",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2f71eea866",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:148be47370",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:89d91119d5",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7be410e841",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:638c1d41c0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9f1ed72cf3",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3c737b9e2b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ea5c9f8007",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:36a7e487c7",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:14277416cd",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:7d92f5a384",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:88372813d1",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:2ebc58dc2d",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1862f52f13",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:c98bc51ad5",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:863b19dab8",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:b856a6b6cc",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:bed5a68f02",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:fc35ecc585",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:ae78f94210",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "venom",
+      "items": [
+        {
+          "external_key": "knifedrop:291ed69b3a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c910169b96",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:e09183d8bb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c668b47aeb",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c6e637dde7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9d393b7898",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:a22ad91595",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f4074f1987",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:020b093199",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:118ce0ceb6",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:2a05bb6516",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:dac5fab1a0",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:739dd366a4",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:c29aa2d95d",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:11379d8b93",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8f626eab7c",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:31a1b18453",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d81f4d7df7",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:7a4885ce40",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3c7c261218",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4f455a566b",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3f0d1f8bc2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:0062d6c749",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:f7fd515dd5",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4d4188010a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:4997160ea9",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:3d3581116a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:1606359a42",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:13332ad861",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:4595a3565a",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:9ba4703644",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:e3159be801",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:854a428f8c",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:6b4ed14a56",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:f41138843c",
+          "item_type": "charm"
+        }
+      ]
+    },
+    {
+      "case_id": "elite",
+      "items": [
+        {
+          "external_key": "knifedrop:1d8764aeea",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:77eabc2799",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4b1383a46f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:9af1768968",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:4d852421cc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:05a6bdd5d8",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:5fd364cabe",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:d36b2c9a6f",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fbd5936254",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:09ea43345a",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:057eccd541",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:279cfbff1e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:84e15302fc",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:772820c36e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3b906bcd53",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:3014c0e053",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:8e27b56740",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:169333c71e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:6ca731594e",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b613296168",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fb574f7b04",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:fd30d63478",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:b09f9f49b2",
+          "item_type": "weapon_skin"
+        },
+        {
+          "external_key": "knifedrop:ce56c46869",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fb03b30656",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:e0b83d7708",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:f5e9dd3fd5",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:a3d842778a",
+          "item_type": "knife_skin"
+        },
+        {
+          "external_key": "knifedrop:fc9e8fe539",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:892d2e5996",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:87f46006e3",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:567b574513",
+          "item_type": "glove_skin"
+        },
+        {
+          "external_key": "knifedrop:030381f3a3",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:b52285f313",
+          "item_type": "sticker"
+        },
+        {
+          "external_key": "knifedrop:567c29c9ca",
+          "item_type": "charm"
+        }
+      ]
+    }
+  ]
+}
