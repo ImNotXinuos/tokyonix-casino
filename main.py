@@ -2376,7 +2376,8 @@ async def cases_list(request: Request):
                     ROW_NUMBER() OVER(PARTITION BY case_id,item_type ORDER BY id ASC) AS pool_rank
                 FROM market_items
                 WHERE enabled=TRUE AND case_id=ANY($1::text[])
-                  AND item_type=ANY($2::text[]) AND image_url<>''
+                  AND item_type=ANY($2::text[])
+                  AND (item_type='knife_skin' OR image_url<>'')
             )
             SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
             FROM ranked WHERE item_type='knife_skin' OR pool_rank<=12 ORDER BY case_id,id""",
