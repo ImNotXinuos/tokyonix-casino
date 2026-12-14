@@ -2649,7 +2649,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     pool_signature.sort()
 
     signature_payload = {
-        "algorithm": "balanced-35-v1",
+        "algorithm": "balanced-35-v2-price-tier",
         "cases": [
             (case_id, price, [
                 int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
