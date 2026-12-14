@@ -395,9 +395,9 @@ async def init_db():
                 ('Префикс · Мастер','Для настоящих мастеров игры.','25000000','Мифический','prefix','[MASTER]')
             ) AS v(name,description,price_gold,rarity,item_type,effect_value)
             WHERE NOT EXISTS(SELECT 1 FROM market_items m WHERE m.name=v.name)""")
-        # Hide visually redundant legacy frames without deleting owned items or inventory history.
-        await db.execute("""UPDATE market_items SET enabled=FALSE
-            WHERE name IN ('Аметистовая рамка','Золотая рамка','Рамка · Императорская')""")
+        # Retire old cosmetic catalogue entries without touching player ownership or transaction records.
+        await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
+            WHERE name IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Рамка · Императорская')""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -2232,7 +2232,11 @@ async def cases_list(request: Request):
             for item in knife_items:
                 item["drop_chance"] = round(knife_budget * case_item_weight(item) / knife_total_weight, 4) if knife_total_weight else 0
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
-            FROM case_openings c WHERE c.telegram_id=$1 ORDER BY c.id DESC LIMIT 8""",telegram_id)
+            FROM case_openings c
+            WHERE c.telegram_id=$1
+              AND COALESCE(c.result_json->'item'->>'name','') NOT IN
+                ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
+            ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"] if is_next_engine else value.get("legacy_name", value["name"]),"art_key":value["art_key"],
         "image_url":"/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
@@ -2376,7 +2380,7 @@ async def market_list(request: Request):
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
             (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
             EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE AND m.item_type NOT IN ('nickname_font','avatar') AND NOT (m.item_type='decoration' AND m.name IN ('Золотая корона','Джекпот')) ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.item_type NOT IN ('nickname_font','avatar') AND m.name NOT IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд') ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -2411,7 +2415,7 @@ async def market_buy(request: Request):
                 FROM market_items
                 WHERE id=$2 AND enabled=TRUE
                   AND item_type NOT IN ('nickname_font','avatar')
-                  AND NOT (item_type='decoration' AND name IN ('Золотая корона','Джекпот'))
+                  AND name NOT IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
             ),
             purchase_state AS MATERIALIZED (
                 SELECT lp.balance, lp.is_vip, si.id, si.name,
@@ -2665,7 +2669,7 @@ async def admin_market(request: Request):
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
         market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
         rows=await db.fetch("""SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight
-            FROM market_items WHERE item_type NOT IN ('decoration','avatar','nickname_font') ORDER BY id DESC""")
+            FROM market_items WHERE item_type NOT IN ('decoration','avatar','nickname_font') AND name NOT IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд') ORDER BY id DESC""")
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows],"market_enabled":market_enabled}
 
 
