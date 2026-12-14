@@ -487,7 +487,7 @@ export default function App() {
           const currentX=Number(gsap.getProperty(track,'x'))||0;
           const targetX=currentX+(windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2));
           gsap.set(track,{x:currentX});
-          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:2.8,ease:'expo.out',overwrite:true,onComplete:resolve}));
+          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:5.2,ease:'expo.out',overwrite:true,onComplete:resolve}));
         }
       }
       setCaseRolling(false);setCaseReveal(true);
@@ -1169,7 +1169,6 @@ export default function App() {
                 <b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'ОТКРЫТИЕ КЕЙСА'}</b>
               </div>
               {!caseReveal&&caseResult&&<div className="case-reel-shell">
-                <div className="case-reel-topline"><span>● LIVE DROP</span></div>
                 <div className="case-reel-window"><div className={caseResult?.pending?"case-reel-track is-pending":"case-reel-track"} ref={caseReelTrackRef}>
                   {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                     {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}
