@@ -410,6 +410,51 @@ async def init_db():
         }.items():
             await db.execute("INSERT INTO runtime_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING", key, value)
     await migrate_legacy_sqlite()
+
+    # Seed only verified, locally bundled Fandom renders. The importer refuses partial
+    # case pools, so enabled cases never point at missing or backgrounded images.
+    skin_manifest_path = os.path.join("static", "next-engine", "skins", "manifest.json")
+    if os.path.isfile(skin_manifest_path):
+        with open(skin_manifest_path, "r", encoding="utf-8") as skin_file:
+            skin_manifest = json.load(skin_file)
+        skin_items = skin_manifest.get("items", [])
+        expected_cases = skin_manifest.get("cases", [])
+        if len(skin_items) == 36 and set(expected_cases) == {"starter", "premium", "elite"}:
+            valid_items = []
+            for skin in skin_items:
+                local_file = os.path.join("static", "next-engine", "skins", os.path.basename(str(skin.get("file", ""))))
+                if os.path.isfile(local_file) and skin.get("image_url", "").startswith("/static/next-engine/skins/"):
+                    valid_items.append(skin)
+            if len(valid_items) == 36:
+                expected_keys = [f'{s["case_id"]}:{s["game_model"]}:{s["skin_name"]}' for s in valid_items]
+                async with pool.acquire() as db:
+                    await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
+                        WHERE case_id=ANY($1::text[]) AND NOT (case_id||':'||game_model||':'||skin_name)=ANY($2::text[])""",
+                        expected_cases, expected_keys)
+                    for skin in valid_items:
+                        await db.execute("""UPDATE market_items SET
+                            name=$4,description=$5,price_gold='0',price_stars=0,rarity=$6,enabled=TRUE,
+                            item_type=$7,effect_value='',case_id=$1,game_model=$2,skin_name=$3,
+                            drop_weight=$8,image_url=$9,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+                            WHERE case_id=$1 AND game_model=$2 AND skin_name=$3""",
+                            skin["case_id"],skin["game_model"],skin["skin_name"],
+                            f'{skin["game_model"]} "{skin["skin_name"]}"',
+                            f'{skin["collection"]} · Standoff 2 Wiki (Fandom)',
+                            skin["rarity"],skin["type"],int(skin.get("drop_weight",100)),skin["image_url"])
+                        await db.execute("""INSERT INTO market_items
+                            (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,
+                             case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
+                            SELECT $4,$5,'0',0,$6,TRUE,$7,'',$1,$2,$3,$8,$9,FALSE,FALSE
+                            WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE case_id=$1 AND game_model=$2 AND skin_name=$3)""",
+                            skin["case_id"],skin["game_model"],skin["skin_name"],
+                            f'{skin["game_model"]} "{skin["skin_name"]}"',
+                            f'{skin["collection"]} · Standoff 2 Wiki (Fandom)',
+                            skin["rarity"],skin["type"],int(skin.get("drop_weight",100)),skin["image_url"])
+                log.info("Imported %s Fandom skin assets into the three enabled cases", len(valid_items))
+            else:
+                log.warning("Fandom skin manifest exists but only %s/36 image files are present; case pools left unchanged", len(valid_items))
+        else:
+            log.warning("Fandom skin manifest is incomplete or has unexpected case IDs; case pools left unchanged")
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
@@ -1452,18 +1497,22 @@ async def update_equipped_titles(request: Request):
     if len(titles) > 3:
         raise HTTPException(400, "Можно выбрать не более трёх титулов")
     async with pool.acquire() as db:
-        rows = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1", telegram_id)
-        unlocked = {str(row["title"]) for row in rows if row["title"]}
-        if str(telegram_id) == OWNER_TELEGRAM_ID:
-            unlocked.add("Разработчик")
-        is_vip = await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id)
-        if is_vip:
-            unlocked.add("VIP")
-        if any(title not in unlocked for title in titles):
-            raise HTTPException(403, "Можно применять только открытые префиксы")
-        await db.execute("DELETE FROM player_equipped_titles WHERE telegram_id=$1", telegram_id)
-        for position, title in enumerate(titles):
-            await db.execute("INSERT INTO player_equipped_titles(telegram_id,title,position) VALUES($1,$2,$3)",telegram_id,title,position)
+        async with db.transaction():
+            rows = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1", telegram_id)
+            unlocked = {str(row["title"]) for row in rows if row["title"]}
+            if str(telegram_id) == OWNER_TELEGRAM_ID:
+                unlocked.add("Разработчик")
+            is_vip = await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id)
+            if is_vip:
+                unlocked.add("VIP")
+            if any(title not in unlocked for title in titles):
+                raise HTTPException(403, "Можно применять только открытые префиксы")
+            await db.execute("DELETE FROM player_equipped_titles WHERE telegram_id=$1", telegram_id)
+            for position, title in enumerate(titles):
+                await db.execute("INSERT INTO player_equipped_titles(telegram_id,title,position) VALUES($1,$2,$3)",telegram_id,title,position)
+            prefix_value = " · ".join(titles)
+            prefix_description = "Префиксы участника" if titles else ""
+            await db.execute("UPDATE players SET prefix_value=$1,prefix_description=$2 WHERE telegram_id=$3",prefix_value,prefix_description,telegram_id)
     return {"success":True,"titles":titles,"message":"Префиксы обновлены"}
 
 @app.post("/api/player/profile")
@@ -2371,6 +2420,105 @@ async def case_open(request: Request):
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
     return result
 
+@app.post("/api/upgrade")
+async def skin_upgrade(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    action = str(body.get("action", "options")).lower()
+    rarity_value = {"rare": 1.0, "uncommon": 0.75, "epic": 2.0, "legendary": 5.0, "arcane": 12.0, "nameless": 30.0,
+                    "обычный": 0.75, "необычный": 0.75, "редкий": 1.0, "эпический": 2.0, "легендарный": 5.0, "тайный": 12.0, "мифический": 30.0}
+    def item_value(row):
+        rarity = str(row["rarity"] or "").strip().casefold()
+        value = rarity_value.get(rarity, 1.0)
+        if str(row["item_type"]) == "knife_skin":
+            value *= 1.5
+        return value
+    def chance_for(source, target):
+        return max(100, min(9000, int(8000 * item_value(source) / item_value(target))))
+    async with pool.acquire() as db:
+        if action == "options":
+            try:
+                source_id = int(body.get("source_id", 0))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Некорректный исходный предмет")
+            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type FROM market_items m
+                JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
+                AND m.item_type IN ('weapon_skin','knife_skin')""", telegram_id, source_id)
+            if not source:
+                raise HTTPException(404, "Этот скин не найден в твоём инвентаре")
+            targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url
+                FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
+                AND m.image_url<>'' AND m.id<>$1
+                AND (CASE WHEN lower(m.rarity) IN ('nameless','мифический') THEN 30
+                          WHEN lower(m.rarity) IN ('arcane','тайный') THEN 12
+                          WHEN lower(m.rarity) IN ('legendary','легендарный') THEN 5
+                          WHEN lower(m.rarity) IN ('epic','эпический') THEN 2
+                          WHEN lower(m.rarity) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
+                    * CASE WHEN m.item_type='knife_skin' THEN 1.5 ELSE 1 END >
+                    (CASE WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('nameless','мифический') THEN 30
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('arcane','тайный') THEN 12
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('legendary','легендарный') THEN 5
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('epic','эпический') THEN 2
+                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
+                    * CASE WHEN (SELECT item_type FROM market_items WHERE id=$1)='knife_skin' THEN 1.5 ELSE 1 END
+                AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
+                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+                ORDER BY m.id DESC LIMIT 300""", source_id, telegram_id)
+            result = []
+            for target in targets:
+                chance = chance_for(source, target)
+                if chance < 1000:
+                    continue
+                result.append({"id": int(target["id"]), "name": target["name"], "rarity": target["rarity"],
+                    "type": target["item_type"], "image_url": target["image_url"], "chance_percent": round(chance / 100, 2)})
+            result.sort(key=lambda item: (-item["chance_percent"], item["name"]))
+            return {"source": {"id": int(source["id"]), "name": source["name"], "rarity": source["rarity"]}, "targets": result}
+        if action != "attempt":
+            raise HTTPException(400, "Неизвестное действие")
+        try:
+            source_id = int(body.get("source_id", 0))
+            target_id = int(body.get("target_id", 0))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Некорректные предметы апгрейда")
+        if source_id <= 0 or target_id <= 0 or source_id == target_id:
+            raise HTTPException(400, "Выбери два разных скина")
+        async with db.transaction():
+            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type FROM market_items m
+                JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
+                AND m.item_type IN ('weapon_skin','knife_skin') FOR UPDATE OF i""", telegram_id, source_id)
+            if not source:
+                raise HTTPException(404, "Исходный скин уже отсутствует в инвентаре")
+            target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url FROM market_items m
+                WHERE id=$1 AND enabled=TRUE AND item_type IN ('weapon_skin','knife_skin') AND image_url<>''
+                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+                FOR UPDATE""", target_id)
+            if not target:
+                raise HTTPException(404, "Целевой скин больше недоступен")
+            if item_value(target) <= item_value(source):
+                raise HTTPException(400, "Целевой скин должен быть ценнее исходного")
+            owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
+            if owned:
+                raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
+            blocked = await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=ANY($1::bigint[]) AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""", [source_id, target_id])
+            if blocked:
+                raise HTTPException(409, "Скин участвует в обмене или аукционе")
+            chance = chance_for(source, target)
+            success = secrets.randbelow(10000) < chance
+            await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, source_id)
+            if success:
+                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING", telegram_id, target_id)
+            await db.execute("""INSERT INTO account_events(telegram_id,event,details)
+                VALUES($1,$2,$3::jsonb)""", telegram_id, "skin_upgrade_success" if success else "skin_upgrade_failed",
+                json.dumps({"source_id":source_id,"target_id":target_id,"chance_percent":round(chance/100,2)}, ensure_ascii=False))
+            return {"success": success, "chance_percent": round(chance / 100, 2),
+                "source": {"id":source_id,"name":source["name"],"rarity":source["rarity"]},
+                "item": {"id":int(target["id"]),"name":target["name"],"rarity":target["rarity"],
+                         "type":target["item_type"],"image_url":target["image_url"]} if success else None}
+
 @app.post("/api/market")
 async def market_list(request: Request):
     if not BOT_TOKEN:
@@ -2384,7 +2532,7 @@ async def market_list(request: Request):
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
             (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
             EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.case_id='' AND m.item_type IN ('weapon_skin','knife_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -2418,7 +2566,7 @@ async def market_buy(request: Request):
                 SELECT id, name, price_gold::numeric AS base_price
                 FROM market_items
                 WHERE id=$2 AND enabled=TRUE
-                  AND item_type IN ('weapon_skin','knife_skin','charm','sticker')
+                  AND COALESCE(case_id,'')='' AND item_type IN ('weapon_skin','knife_skin','charm','sticker')
             ),
             purchase_state AS MATERIALIZED (
                 SELECT lp.balance, lp.is_vip, si.id, si.name,
@@ -2647,7 +2795,7 @@ async def admin_market(request: Request):
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
-            if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
+            if image_url and not image_url.startswith(("https://","http://","/static/next-engine/skins/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным скином из Fandom")
             if item_type not in {"weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
             if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
                 if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")

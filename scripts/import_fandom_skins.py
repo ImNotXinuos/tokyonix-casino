@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Download transparent Standoff 2 skin renders from the Standoff 2 Fandom wiki."""
+from __future__ import annotations
+import json, re, sys, time, urllib.parse, urllib.request
+from difflib import SequenceMatcher
+from pathlib import Path
+from statistics import median
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+
+ROOT = Path(__file__).resolve().parents[1]
+INPUT = ROOT / "scripts" / "fandom_case_items.json"
+OUT = ROOT / "static" / "next-engine" / "skins"
+API = "https://standoff-2.fandom.com/api.php"
+HEADERS = {"User-Agent": "TOKYONIX-PROJECT-SkinAssetImporter/1.0", "Accept": "application/json,image/*"}
+_COLLECTION_IMAGES = {}
+_REMBG_SESSION = None
+
+def request_json(params):
+    url = API + "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=35) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+def normalize(value):
+    return re.sub(r"[^a-z0-9]+", " ", str(value).casefold()).strip()
+
+def find_file(item):
+    wanted_skin = normalize(item["skin_name"])
+    skin_tokens = set(wanted_skin.split())
+    model_tokens = set(normalize(item["game_model"]).split())
+    banned = {"logo", "icon", "banner", "background", "wallpaper", "poster", "collection", "skins", "skin", "preview", "render"}
+    category_words = {
+        "weapon_skin": {"charm", "sticker", "tanto", "kunai", "karambit", "dagger", "daggers"},
+        "knife_skin": {"charm", "sticker", "rifle", "pistol", "shotgun", "smg"},
+        "charm": {"sticker", "knife", "kunai", "tanto", "karambit"},
+        "sticker": {"charm", "knife", "kunai", "tanto", "karambit"},
+    }
+    model_aliases = {
+        "f s": {"five seven", "f s"},
+        "tec 9": {"tec 9", "tec9"},
+        "akr12": {"akr12", "akr 12"},
+        "kunai": {"kunai", "jkommando", "j kommando"},
+    }
+
+    def score_title(title):
+        actual = normalize(title.removeprefix("File:"))
+        actual = re.sub(r"\\b(png|jpg|jpeg|webp|gif)\\b", " ", actual)
+        tokens = set(actual.split())
+        if tokens & banned or not skin_tokens or tokens & category_words.get(item["type"], set()):
+            return -1
+        # Require the full finish name, not a loose partial match.
+        coverage = len(skin_tokens & tokens) / len(skin_tokens)
+        if coverage < 1.0:
+            return -1
+        if item["type"] in {"weapon_skin", "knife_skin"}:
+            aliases = model_aliases.get(normalize(item["game_model"]), {normalize(item["game_model"])})
+            if not any(set(alias.split()).issubset(tokens) for alias in aliases if alias):
+                return -1
+        category_bonus = 0.8 if item["type"] in {"charm", "sticker"} and item["type"] in tokens else 0
+        model_bonus = 1.0 if model_tokens & tokens else 0
+        return 4 + model_bonus + category_bonus + SequenceMatcher(None, wanted_skin, actual).ratio()
+
+    candidates = {}
+    collection_title = item["wiki_page"].replace("_", " ")
+    if collection_title not in _COLLECTION_IMAGES:
+        payload = request_json({"action":"query","titles":collection_title,"prop":"images",
+                                "imlimit":500,"format":"json"})
+        page = next(iter(payload.get("query", {}).get("pages", {}).values()), {})
+        _COLLECTION_IMAGES[collection_title] = [image.get("title","") for image in page.get("images", [])]
+    for title in _COLLECTION_IMAGES[collection_title]:
+        if title.lower().startswith("file:"):
+            score = score_title(title)
+            if score >= 0:
+                candidates[title.casefold()] = (score, title)
+
+    # Fallback to Fandom's File namespace search, but reject collection logos and
+    # require the complete finish name so a nearby logo can never be mistaken for a skin.
+    for query in (item["wiki_search"], item["skin_name"]):
+        payload = request_json({"action":"query","list":"search","srnamespace":6,
+                                "srsearch":query,"srlimit":30,"format":"json"})
+        for result in payload.get("query", {}).get("search", []):
+            title = result.get("title", "")
+            if title.lower().startswith("file:"):
+                score = score_title(title)
+                if score >= 0:
+                    candidates[title.casefold()] = (score, title)
+        time.sleep(0.15)
+
+    ranked = sorted(candidates.values(), reverse=True)
+    if not ranked:
+        raise RuntimeError(f'No matching Fandom skin render found for {item["game_model"]} "{item["skin_name"]}"')
+    title = ranked[0][1]
+    payload = request_json({"action":"query","titles":title,"prop":"imageinfo",
+                            "iiprop":"url|mime|size","iiurlwidth":1200,"format":"json"})
+    page = next(iter(payload.get("query", {}).get("pages", {}).values()), {})
+    info = (page.get("imageinfo") or [{}])[0]
+    url = info.get("thumburl") or info.get("url")
+    if not url or info.get("mime") not in {"image/png","image/jpeg","image/webp","image/gif"}:
+        raise RuntimeError(f"Fandom file is not a supported raster image: {title}")
+    return title, url, info.get("descriptionurl", "")
+
+def download(url):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=45) as response:
+        return response.read()
+
+def background_to_alpha(image):
+    image = ImageOps.exif_transpose(image).convert("RGBA")
+    alpha = image.getchannel("A")
+    if alpha.getextrema()[0] < 250:
+        return image
+
+    rgb = image.convert("RGB")
+    w, h = rgb.size
+    points = [(2,2),(w-3,2),(2,h-3),(w-3,h-3)]
+    corners = [rgb.getpixel(point) for point in points]
+    bg = tuple(int(median([p[channel] for p in corners])) for channel in range(3))
+    spread = max(max(abs(p[c]-bg[c]) for c in range(3)) for p in corners)
+
+    # Fast, conservative edge flood-fill for flat studio backgrounds.
+    if spread <= 42:
+        diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, bg)).convert("L")
+        candidate = diff.point(lambda value: 255 if value <= 34 else 0)
+        for point in points:
+            if candidate.getpixel(point) == 255:
+                ImageDraw.floodfill(candidate, point, 128, thresh=0)
+        alpha_mask = candidate.point(lambda value: 0 if value == 128 else 255)
+        alpha_mask = alpha_mask.filter(ImageFilter.GaussianBlur(0.65))
+        bbox = alpha_mask.getbbox()
+        kept = sum(1 for value in alpha_mask.getdata() if value > 32)
+        if bbox and w*h*0.035 <= kept <= w*h*0.96:
+            image.putalpha(alpha_mask)
+            return image
+
+    # Fandom also hosts renders on textured or gradient backdrops. Use a real
+    # foreground segmentation model for those; never ship an opaque backdrop.
+    try:
+        from rembg import remove, new_session
+        global _REMBG_SESSION
+        if _REMBG_SESSION is None:
+            _REMBG_SESSION = new_session("u2net")
+        cutout = remove(image.convert("RGB"), session=_REMBG_SESSION).convert("RGBA")
+        cutout_alpha = cutout.getchannel("A")
+        bbox = cutout_alpha.getbbox()
+        if not bbox:
+            raise RuntimeError("AI background removal returned an empty silhouette")
+        kept = sum(1 for value in cutout_alpha.getdata() if value > 32)
+        if kept < w*h*0.025 or kept > w*h*0.97:
+            raise RuntimeError("AI background removal failed silhouette sanity check")
+        return cutout
+    except Exception as exc:
+        raise RuntimeError(f"background removal could not produce a safe transparent cutout: {exc}") from exc
+
+def prepare_image(raw, target):
+    from io import BytesIO
+    image = Image.open(BytesIO(raw))
+    image.load()
+    image = background_to_alpha(image)
+    bbox = image.getchannel("A").getbbox()
+    if not bbox:
+        raise RuntimeError("empty transparent image")
+    image = image.crop(bbox)
+    canvas = Image.new("RGBA", (512,512), (0,0,0,0))
+    image.thumbnail((460,460), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(image, ((512-image.width)//2,(512-image.height)//2))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(target, "PNG", optimize=True)
+
+def main():
+    source = json.loads(INPUT.read_text(encoding="utf-8"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    results, failures = [], []
+    for index, item in enumerate(source["items"], 1):
+        target = OUT / (item["id"] + ".png")
+        try:
+            file_title, image_url, file_page = find_file(item)
+            prepare_image(download(image_url), target)
+            results.append({**item,"file":str(target.relative_to(ROOT)).replace("\\","/"),
+                "image_url":"/static/next-engine/skins/"+target.name,
+                "fandom_file":file_title,"fandom_file_page":file_page,
+                "fandom_image_url":image_url,
+                "source_page":"https://standoff-2.fandom.com/wiki/"+urllib.parse.quote(item["wiki_page"]),
+                "attribution":"Standoff 2 Wiki (Fandom community contributors)",
+                "license":source["license"]})
+            print(f'[{index}/{len(source["items"])}] OK {item["game_model"]} {item["skin_name"]} -> {file_title}', flush=True)
+        except Exception as exc:
+            failures.append(f'{item["game_model"]} "{item["skin_name"]}": {exc}')
+            print(f'[{index}/{len(source["items"])}] FAIL {failures[-1]}', file=sys.stderr, flush=True)
+    if failures:
+        raise SystemExit("Fandom skin import incomplete; refusing partial case pools:\n- " + "\n- ".join(failures))
+    manifest = {"source":source["source"],"license_note":source["license"],
+                "items":results,"cases":source["cases"],"total":len(results)}
+    (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (OUT/"ATTRIBUTION.md").write_text(
+        "# Skin image attribution\n\n"
+        "Images are sourced from the Standoff 2 Wiki on Fandom. Each image's exact File page, "
+        "source collection page, and image URL are recorded in manifest.json. Fandom pages "
+        "display community-content licensing (CC BY-SA); check each individual File page for "
+        "specific attribution or a different license before redistributing.\n",encoding="utf-8")
+    print(f"Imported {len(results)} transparent Fandom skin renders.")
+
+if __name__ == "__main__":
+    main()
