@@ -157,6 +157,7 @@ export default function App() {
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [caseReveal,setCaseReveal]=useState(false);
   const [caseSellBusy,setCaseSellBusy]=useState(false);
+  const [caseClaiming,setCaseClaiming]=useState(false);
   const [selectedCase,setSelectedCase]=useState('');
   const selectedCaseRef=useRef('');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
@@ -459,7 +460,7 @@ export default function App() {
   };
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy)return;
-    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);
+    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseClaiming(false);setCaseReelItems([]);
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
@@ -480,19 +481,19 @@ export default function App() {
         const paddingLeft=parseFloat(trackStyle.paddingLeft||'12')||12;
         const targetX=-(stopIndex*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
         gsap.set(track,{x:0});
-        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:5.2,ease:'power4.out',overwrite:true,onComplete:resolve}));
+        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:3.4,ease:'power4.out',overwrite:true,onComplete:resolve}));
       }
       setCaseRolling(false);setCaseReveal(true);
       const balance=String(result.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
-      await refreshCases();
+      void refreshCases();
       void refreshCollection();
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');setCaseRolling(false);}
     finally{setCaseBusy(false);}
   };
   const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-      {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+      {item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<div className="case-item-placeholder">✦</div>}
       <span className="case-item-price">{formatGold(item.price_gold)} <GoldIcon/></span>
       <b>{item.name}</b>
       <small className="case-item-rarity">{item.rarity}</small>
@@ -1116,7 +1117,7 @@ export default function App() {
           {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
             <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
             {marketError && <p className="game-error">{marketError}</p>}
-            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}>{item.image_url ? <div className="profile-inventory-art"><img src={item.image_url} alt="" loading="lazy"/></div> : null}<b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button>{['weapon_skin','knife_skin'].includes(String(item.type||''))&&<button type="button" className="inventory-upgrade" onClick={()=>void openUpgrade(item)}>АПГРЕЙД ↗</button>}</div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}>{item.image_url ? <div className="profile-inventory-art"><img src={item.image_url} alt="" loading="lazy" decoding="async"/></div> : null}<b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button>{['weapon_skin','knife_skin'].includes(String(item.type||''))&&<button type="button" className="inventory-upgrade" onClick={()=>void openUpgrade(item)}>АПГРЕЙД ↗</button>}</div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
             {upgradeSource&&<div className="upgrade-panel"><div className="upgrade-panel-head"><div><small>SKIN UPGRADE</small><b>Улучшение предмета</b><span>Ставка: {upgradeSource.skin_name||upgradeSource.name}</span></div><button type="button" onClick={()=>{setUpgradeSource(null);setUpgradeTargets([]);setUpgradeMessage('');}}>×</button></div><label>Целевой скин</label><select value={upgradeTargetId} onChange={e=>setUpgradeTargetId(e.target.value)} disabled={!upgradeTargets.length||upgradeBusy}><option value="">Выбери предмет</option>{upgradeTargets.map(target=><option key={target.id} value={String(target.id)}>{target.name} · {target.rarity} · {target.chance_percent}%</option>)}</select>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)&&<div className="upgrade-chance"><span>Шанс успеха</span><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent}%</b></div>}<p>{upgradeMessage}</p><button type="button" className="primary-action" disabled={!upgradeTargetId||upgradeBusy||!upgradeTargets.length} onClick={()=>void runUpgrade()}>{upgradeBusy?'ПРОВЕРЯЕМ ШАНС…':'УЛУЧШИТЬ СКИН'}</button><small>При неудаче исходный скин сгорает. Результат определяется сервером.</small></div>}
           </section></div>,document.body)}
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
@@ -1168,22 +1169,22 @@ export default function App() {
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
-            {(caseRolling||caseReveal)&&caseResult&&createPortal(<div className="case-opening-stage">
-              <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'Открываем контейнер…'}</b></div>
-              {!caseReveal&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
+            {(caseRolling||caseReveal)&&createPortal(<div className="case-opening-stage" role="dialog" aria-modal="true" aria-label="Открытие кейса">
+              <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':caseResult?'Открываем контейнер…':'Подготавливаем рулетку…'}</b></div>
+              {!caseReveal&&caseResult&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                   {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}
                   <b>{item.name}</b><small>{item.rarity}</small>
                 </div>)}
               </div><i className="case-reel-pointer"></i></div>}
-              {caseRolling&&<div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>}
-              {caseResult&&caseReveal&&<div className="case-win">
+              {caseRolling&&<div className="case-opening-status"><i></i> {caseResult?'ПОДБИРАЕМ ПРЕДМЕТ':'СОЕДИНЯЕМСЯ С СЕРВЕРОМ'}</div>}
+              {caseResult&&caseReveal&&<div className={'case-win'+(caseClaiming?' is-claiming':'')+(caseSellBusy?' is-selling':'')}>
                 <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
-                {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" /> : <div className="case-win-art">✦</div>}
+                {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}
                 <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
                 {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  <button className="case-claim-button" disabled={caseClaiming||caseSellBusy} onClick={()=>{if(caseClaiming)return;setCaseClaiming(true);window.setTimeout(()=>{setCaseClaiming(false);setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');},620);}}>{caseClaiming?'ПРЕДМЕТ ПОЛУЧЕН':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
                   <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
               </div>}</div>,document.body)}
