@@ -424,7 +424,7 @@ export default function App() {
         {id:'cosmic',name:'Cosmic',image_url:'/static/next-engine/cases/cosmic.webp'},
         {id:'carbon',name:'Carbon',image_url:'/static/next-engine/cases/carbon.webp'}
       ];
-      const cases=[...received,...artworkFallback.filter(item=>!received.some((entry:any)=>entry.id===item.id)).map(item=>({...item,enabled:false,ready:false,price_gold:'0',items_count:0,contents:[]}))];
+      const cases=received.length?received:artworkFallback.map(item=>({...item,enabled:false,ready:false,price_gold:'0',items_count:0,contents:[]}));
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
