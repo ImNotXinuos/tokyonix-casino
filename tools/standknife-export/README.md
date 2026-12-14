@@ -18,6 +18,7 @@ The browser viewer uses Three.js + OBJLoader and the original material manifest.
 - Karambit — Ancient, Blue Carbon, Claw, Gold, Ice Dragon, Neon Ice, Radiation, Scratch, Universe
 - M9 Bayonet — Ancient, Blue Blood, Galaxy, Graffiti, Dragon Glass, Poison, Rings, Scratch, Snow Ice, Universe
 - Scorpion — Camouflage, Green, Neon, Scratch, Sky, Cold Flame, Holiday Frost, default
+- Butterfly — default, Blue Shadow, Bubblegum, Christmas Blood, Dragon Glass, Gold, Hologram, Malachite, New1, Red, Starfall, Cold Flame, Kumo
 - Jagdkommando — original base material
 
 The viewer defers WebGL context creation and model/texture downloads until a preview approaches the viewport, then releases its renderer and geometry when unmounted. This reduces simultaneous GPU contexts on long mobile lists.
