@@ -448,12 +448,11 @@ export default function App() {
     const initData=getTelegramInitData(),reward=caseResult,item=reward?.item;
     if(!initData||!item?.id||!reward?.request_id||reward.duplicate||caseSellBusy)return;
     setCaseSellBusy(true);setCaseError('');
-    setCaseResult(null);setCaseReveal(false);
     try{
       const sold=await postApi<Record<string,any>>('/api/cases/sell',initData,{item_id:item.id,request_id:reward.request_id});
       const balance=String(sold.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
-      setCaseError('Предмет продан · +'+formatGold(sold.amount)+' GOLD');
+      setCaseResult(null);setCaseReveal(false);setCaseError('');
       void refreshCollection();
     }catch(err){
       setCaseResult(reward);setCaseReveal(true);
@@ -480,15 +479,16 @@ export default function App() {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
       if(track&&track.children.length>stopIndex){
-        const first=track.children[0] as HTMLElement;
-        const cardWidth=first.getBoundingClientRect().width;
-        const trackStyle=window.getComputedStyle(track);
-        const gap=parseFloat(trackStyle.columnGap||trackStyle.gap||'12')||12;
-        const viewport=track.parentElement?.getBoundingClientRect().width||window.innerWidth;
-        const paddingLeft=parseFloat(trackStyle.paddingLeft||'12')||12;
-        const targetX=-(stopIndex*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
-        gsap.set(track,{x:0});
-        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?1.15:4.65,ease:'expo.out',overwrite:true,onComplete:resolve}));
+        const winningCard=track.children[stopIndex] as HTMLElement;
+        const reelWindow=track.parentElement;
+        if(winningCard&&reelWindow){
+          const cardRect=winningCard.getBoundingClientRect();
+          const windowRect=reelWindow.getBoundingClientRect();
+          const currentX=Number(gsap.getProperty(track,'x'))||0;
+          const targetX=currentX+(windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2));
+          gsap.set(track,{x:currentX});
+          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:2.8,ease:'expo.out',overwrite:true,onComplete:resolve}));
+        }
       }
       setCaseRolling(false);setCaseReveal(true);
       const balance=String(result.balance||'').replace(/^G/,'');
@@ -1167,10 +1167,9 @@ export default function App() {
                 <span className="case-opening-emblem">✦</span>
                 <small>{caseReveal?'НАГРАДА ПОЛУЧЕНА':'TOKYONIX · CASE OPENING'}</small>
                 <b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'ОТКРЫТИЕ КЕЙСА'}</b>
-                {caseReveal&&<p>Предмет добавлен в твою коллекцию</p>}
               </div>
               {!caseReveal&&caseResult&&<div className="case-reel-shell">
-                <div className="case-reel-topline"><span>СОДЕРЖИМОЕ КЕЙСА</span><span>● LIVE DROP</span></div>
+                <div className="case-reel-topline"><span>● LIVE DROP</span></div>
                 <div className="case-reel-window"><div className={caseResult?.pending?"case-reel-track is-pending":"case-reel-track"} ref={caseReelTrackRef}>
                   {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                     {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}
@@ -1185,7 +1184,7 @@ export default function App() {
                 <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
                 {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" disabled={caseSellBusy} onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');void refreshCollection();}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  <button className="case-claim-button" disabled={caseSellBusy} onClick={(event)=>{const button=event.currentTarget;gsap.fromTo(button,{scale:1},{scale:.94,duration:.09,yoyo:true,repeat:1,overwrite:true,onComplete:()=>{setCaseResult(null);setCaseReveal(false);setCaseError('');void refreshCollection();}});}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
                   <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
               </div>}</div>,document.body)}
