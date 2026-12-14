@@ -437,25 +437,46 @@ export default function App() {
     const initData=getTelegramInitData();if(!initData||caseBusy)return;
     setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+    let tickAudio:AudioContext|null=null;
+    try{tickAudio=new AudioContext();void tickAudio.resume();}catch{tickAudio=null;}
     try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
-      const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
-      const reel=Array.from({length:27},(_,index)=>pool.length?pool[index%pool.length]:result.item).concat([result.item]);
-      reel[27]=result.item;
+      const fillerPool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
+      for(let i=fillerPool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[fillerPool[i],fillerPool[j]]=[fillerPool[j],fillerPool[i]];}
+      const reel=Array.from({length:45},(_,index)=>fillerPool.length?fillerPool[index%fillerPool.length]:result.item);
+      reel.push(result.item);
       setCaseReelItems(reel);setCaseResult(result);
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
-      if(track&&track.children.length>27){
+      if(track&&track.children.length>45){
         const first=track.children[0] as HTMLElement;
         const cardWidth=first.getBoundingClientRect().width;
         const trackStyle=window.getComputedStyle(track);
         const gap=parseFloat(trackStyle.columnGap||trackStyle.gap||'12')||12;
         const viewport=track.parentElement?.getBoundingClientRect().width||window.innerWidth;
         const paddingLeft=parseFloat(trackStyle.paddingLeft||'12')||12;
-        const targetX=-(27*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
+        const targetX=-(45*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
+        let lastTick=-1;
+        const playTick=(step:number)=>{
+          if(!tickAudio||tickAudio.state==='closed')return;
+          try{
+            const oscillator=tickAudio.createOscillator();
+            const gain=tickAudio.createGain();
+            oscillator.type='square';oscillator.frequency.value=step>37?920:680;
+            gain.gain.setValueAtTime(0.0001,tickAudio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.035,tickAudio.currentTime+0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001,tickAudio.currentTime+0.032);
+            oscillator.connect(gain);gain.connect(tickAudio.destination);
+            oscillator.start();oscillator.stop(tickAudio.currentTime+0.036);
+          }catch{}
+        };
         gsap.set(track,{x:0});
-        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:5.2,ease:'power4.out',overwrite:true,onComplete:resolve}));
+        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:7.5,ease:'power4.out',overwrite:true,onUpdate:()=>{
+          const travelled=Math.max(0,Math.min(1,Math.abs((Number(gsap.getProperty(track,'x'))||0)/targetX)));
+          const step=Math.min(45,Math.floor(travelled*45));
+          if(step>lastTick){lastTick=step;playTick(step);}
+        },onComplete:resolve}));
       }
       setCaseRolling(false);setCaseReveal(true);
       const balance=String(result.balance||'').replace(/^G/,'');
@@ -463,7 +484,7 @@ export default function App() {
       await refreshCases();
       void refreshCollection();
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');setCaseRolling(false);}
-    finally{setCaseBusy(false);}
+    finally{if(tickAudio&&tickAudio.state!=='closed')void tickAudio.close();setCaseBusy(false);}
   };
   const refreshMarket = useCallback(async () => {
     const initData = getTelegramInitData();
@@ -1118,7 +1139,7 @@ export default function App() {
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.length!==12?'НУЖНО РОВНО 12 ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {caseRolling&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
