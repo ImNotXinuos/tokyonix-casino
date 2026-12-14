@@ -883,3 +883,48 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 .chat-title-chip{display:inline-flex;align-items:center;padding:3px 7px;border:1px solid #a68cff55;border-radius:7px;background:#8b78ff16;color:#d9ceff;font-size:9px;font-weight:700;letter-spacing:.02em}
 .app-shell.theme-winter .chat-title-chip{border-color:#8bd5ff55;background:#438fc522;color:#d7efff}
+
+
+/* Winter theme audit: remove the default violet accents from every interactive surface. */
+.app-shell.theme-winter{--winter-line:#8bd5ff66;--winter-soft:#8bd5ff22;--winter-fill:#16334b;--winter-text:#dff4ff}
+.app-shell.theme-winter .topbar,.app-shell.theme-winter .bottom-nav,.app-shell.theme-winter .radio-dock,
+.app-shell.theme-winter .market-filter-panel,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,
+.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,.app-shell.theme-winter .title-manager,
+.app-shell.theme-winter .chat-panel,.app-shell.theme-winter .case-detail,.app-shell.theme-winter .case-hero,
+.app-shell.theme-winter .state-card,.app-shell.theme-winter .empty-card,.app-shell.theme-winter .promo-redeem-card,
+.app-shell.theme-winter .daily-showcase-card,.app-shell.theme-winter .release-row,.app-shell.theme-winter .home-release-card,
+.app-shell.theme-winter .release-detail-card{border-color:var(--winter-line)!important}
+.app-shell.theme-winter .bottom-nav,.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,
+.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,
+.app-shell.theme-winter .market-filter-panel{background:linear-gradient(145deg,#172d40f2,#0e1b29f2)!important}
+.app-shell.theme-winter .nav-svg,.app-shell.theme-winter .profile-progress-icon,.app-shell.theme-winter .profile-inventory-art,
+.app-shell.theme-winter .section-title>span,.app-shell.theme-winter .online-counter i{color:#a9ddff!important}
+.app-shell.theme-winter .bottom-nav button,.app-shell.theme-winter .leader-tabs button,.app-shell.theme-winter .community-tabs button,
+.app-shell.theme-winter .settings-tabs button,.app-shell.theme-winter .account-tabs button{color:#b7d1e4}
+.app-shell.theme-winter .bottom-nav button.active,.app-shell.theme-winter .leader-tabs button.active,
+.app-shell.theme-winter .community-tabs button.active,.app-shell.theme-winter .settings-tabs button.active,
+.app-shell.theme-winter .account-tabs button.active,.app-shell.theme-winter .market-tabs button.active,
+.app-shell.theme-winter .choice.active{border-color:#9bdcff88!important;background:linear-gradient(120deg,#438fc5,#315b94)!important;color:#f4fbff!important;box-shadow:0 0 18px #65bde833}
+.app-shell.theme-winter button:not(.case-card):not(.primary-action):not(.bottom-nav button):not(.leader-tabs button):not(.community-tabs button):not(.settings-tabs button):not(.account-tabs button){--winter-button-border:#8bd5ff55}
+.app-shell.theme-winter .small-action,.app-shell.theme-winter .market-action,.app-shell.theme-winter .release-more,
+.app-shell.theme-winter .radio-dock>button,.app-shell.theme-winter .title-manager-options label.chosen,
+.app-shell.theme-winter .activity-filters button.active{border-color:#8bd5ff66!important;background:#438fc526!important;color:#dff4ff!important}
+.app-shell.theme-winter .title-manager-options label.chosen,.app-shell.theme-winter .title-manager-options input{accent-color:#83d7ff}
+.app-shell.theme-winter .promo-redeem-card,.app-shell.theme-winter .economy-form,.app-shell.theme-winter .admin-section-card,
+.app-shell.theme-winter .admin-overview>div,.app-shell.theme-winter .profile-inventory-item,
+.app-shell.theme-winter .leader-row,.app-shell.theme-winter .chat-message{border-color:#8bd5ff35!important;background:linear-gradient(145deg,#172c3fdd,#101d2bdd)!important}
+.app-shell.theme-winter .release-row b,.app-shell.theme-winter .home-release-head b,
+.app-shell.theme-winter .promo-redeem-card>b,.app-shell.theme-winter .leader-name b{color:#e5f6ff}
+.app-shell.theme-winter .home-release-card li:before,.app-shell.theme-winter .release-detail-card li:before{background:#9be2ff;box-shadow:0 0 10px #8bd5ff88}
+.app-shell.theme-winter .online-counter i{background:#8bd5ff!important;box-shadow:0 0 12px #8bd5ff}
+.app-shell.theme-winter .case-card{border-color:#8bd5ff38}
+.app-shell.theme-winter .case-card.selected{border-color:var(--case-accent)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 25%,#101722),#101722 72%)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 72%,transparent),0 0 24px color-mix(in srgb,var(--case-accent) 58%,transparent),0 0 42px color-mix(in srgb,var(--case-accent) 25%,transparent),inset 0 0 28px color-mix(in srgb,var(--case-accent) 22%,transparent)!important}
+
+/* Per-case accent colors: the selected card glow follows its own case artwork. */
+.case-card{--case-accent:#8bd5ff;position:relative;isolation:isolate;transition:border-color .25s ease,background .25s ease,box-shadow .25s ease}
+.case-card.selected{border-color:color-mix(in srgb,var(--case-accent) 72%,#ffffff)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 27%,#111522),color-mix(in srgb,var(--case-accent) 7%,#0d111b) 72%)!important;animation:selected-case-breathe 2.35s ease-in-out infinite!important}
+.case-card.selected:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--case-accent) 34%,transparent),transparent 72%);opacity:.95;pointer-events:none}
+@keyframes selected-case-breathe{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 42%,transparent),0 0 15px color-mix(in srgb,var(--case-accent) 35%,transparent),inset 0 0 18px color-mix(in srgb,var(--case-accent) 16%,transparent)}50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--case-accent) 88%,transparent),0 0 32px color-mix(in srgb,var(--case-accent) 72%,transparent),0 0 52px color-mix(in srgb,var(--case-accent) 35%,transparent),inset 0 0 34px color-mix(in srgb,var(--case-accent) 28%,transparent)}}
+.screen-content{animation:app-content-enter .72s cubic-bezier(.16,1,.3,1) both}
+@media(prefers-reduced-motion:reduce){.screen-content{animation:none!important}}
+.leader-tabs-two{grid-template-columns:repeat(2,minmax(0,1fr))}
