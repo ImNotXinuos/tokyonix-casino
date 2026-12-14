@@ -1966,3 +1966,83 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   --ui-panel:rgba(10,27,43,.98);--ui-panel-soft:rgba(139,213,255,.055);
   --ui-text:#eff9ff;--ui-muted:#a9c5d8;--ui-border:rgba(139,213,255,.34);
 }
+
+/* Follow-up winter audit: profile wardrobe and every radio sub-control. */
+.app-shell.theme-winter .profile-avatar,
+.app-shell.theme-winter .profile-menu-trigger-avatar,
+.app-shell.theme-winter .profile-menu-avatar{
+  border-color:#8bd5ff77!important;background:linear-gradient(145deg,#438fc5,#214a70)!important;color:#effaff!important;
+}
+.app-shell.theme-winter .prefix-wardrobe{
+  border-color:#8bd5ff55!important;background:linear-gradient(145deg,#142e43ed,#0d1b29e8)!important;
+}
+.app-shell.theme-winter .prefix-wardrobe-heading small,
+.app-shell.theme-winter .prefix-wardrobe-heading>span{color:#a9c5d8!important}
+.app-shell.theme-winter .prefix-wardrobe-item{
+  border-color:#8bd5ff38!important;background:linear-gradient(145deg,#18364bee,#0d1b2af7)!important;color:#effaff!important;
+}
+.app-shell.theme-winter .prefix-wardrobe-item.equipped{
+  border-color:#8bd5ffb8!important;box-shadow:0 0 18px #65bde833,inset 0 0 16px #65bde822!important;
+}
+.app-shell.theme-winter .prefix-wardrobe-preview{
+  border-color:#8bd5ff77!important;background:linear-gradient(110deg,#285b7c88,#14283a)!important;
+}
+.app-shell.theme-winter .prefix-save{
+  border-color:#8bd5ff88!important;background:linear-gradient(110deg,#438fc5,#315b94)!important;color:#f4fbff!important;
+  box-shadow:0 8px 24px #2f83b633!important;
+}
+.app-shell.theme-winter .prefix-message{color:#aee4ff!important}
+.app-shell.theme-winter .profile-identity small,
+.app-shell.theme-winter .profile-level,
+.app-shell.theme-winter .profile-meta,
+.app-shell.theme-winter .profile-description,
+.app-shell.theme-winter .profile-balance small{color:#b2c7d9!important}
+
+/* Radio station search, station labels, player panel and dock all use ice-blue. */
+.app-shell.theme-winter .radio-search input{
+  border-color:#8bd5ff44!important;background:#0b1a29!important;color:#effaff!important;
+}
+.app-shell.theme-winter .radio-search input:focus{border-color:#8bd5ff!important;box-shadow:0 0 0 3px #8bd5ff20!important}
+.app-shell.theme-winter .radio-search button,
+.app-shell.theme-winter .radio-controls button:first-child,
+.app-shell.theme-winter .radio-show-more{
+  border:1px solid #8bd5ff66!important;background:linear-gradient(120deg,#438fc5,#315b94)!important;color:#f4fbff!important;
+}
+.app-shell.theme-winter .radio-station{
+  border-color:#8bd5ff35!important;background:#112235d9!important;color:#effaff!important;
+}
+.app-shell.theme-winter .radio-station.selected{border-color:#8bd5ff99!important;background:#1a3b55!important}
+.app-shell.theme-winter .radio-station-icon{background:#438fc522!important;color:#aee4ff!important}
+.app-shell.theme-winter .radio-station-copy b,
+.app-shell.theme-winter .radio-player-top b,
+.app-shell.theme-winter .radio-dock-copy b{color:#effaff!important}
+.app-shell.theme-winter .radio-station-copy small,
+.app-shell.theme-winter .radio-player-top span,
+.app-shell.theme-winter .radio-track,
+.app-shell.theme-winter .radio-volume,
+.app-shell.theme-winter .radio-dock-copy span{color:#a9c5d8!important}
+.app-shell.theme-winter .radio-station-action,
+.app-shell.theme-winter .radio-player-top small,
+.app-shell.theme-winter .radio-dock-copy small{color:#9bdfff!important}
+.app-shell.theme-winter .radio-player,
+.app-shell.theme-winter .radio-dock{
+  border-color:#8bd5ff55!important;background:linear-gradient(145deg,#17344bf5,#0d1b2af7)!important;
+}
+.app-shell.theme-winter .radio-dock>button{
+  border-color:#8bd5ff55!important;background:#438fc522!important;color:#dff4ff!important;
+}
+.app-shell.theme-winter .radio-volume b{color:#effaff!important}
+.app-shell.theme-winter .radio-volume input[type="range"]{accent-color:#9bdfff!important}
+.app-shell.theme-winter .radio-volume input[type="range"]::-webkit-slider-runnable-track{
+  height:6px;border-radius:99px;background:transparent;
+}
+.app-shell.theme-winter .radio-volume input[type="range"]::-moz-range-track{
+  height:6px;border-radius:99px;background:#203b50;
+}
+.app-shell.theme-winter .setting-row small{color:#a9c5d8!important}
+.app-shell.theme-winter .setting-toggle{
+  border-color:#8bd5ff45!important;background:#11283a!important;color:#b8d7e9!important;
+}
+.app-shell.theme-winter .setting-toggle.on{
+  border-color:#8bd5ff88!important;background:#1c5b7d!important;color:#e5f7ff!important;
+}
