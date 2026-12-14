@@ -142,8 +142,31 @@ async def sync_case_skin_catalog(db):
         image_path = (public_root / image_url.lstrip("/")).resolve()
         if public_root.resolve() not in image_path.parents or not image_path.is_file():
             raise RuntimeError(f"Local skin image is missing: {image_url}")
+        rarity_id = int(item.get("rarity_id", 0) or 0)
+        rarity_labels = {
+            1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic",
+            5: "Legendary", 6: "Arcane", 7: "Nameless",
+        }
+        rarity = str(item.get("rarity", "")).strip()
+        rarity_color = str(item.get("rarity_color", "")).strip()
+        rarity_background = str(item.get("rarity_background", "")).strip()
+        source_price = int(item.get("source_price_gold", 0) or 0)
+        source_price_method = str(item.get("source_price_method", "")).strip()
+        if rarity_id not in rarity_labels or rarity != rarity_labels[rarity_id]:
+            raise RuntimeError(f"Skin {name} has missing or inconsistent KnifeDrop rarity metadata")
+        if not rarity_color.startswith("#") or not rarity_background.startswith("linear-gradient("):
+            raise RuntimeError(f"Skin {name} has incomplete KnifeDrop rarity styling")
+        if source_price <= 0 or source_price_method not in {"upgrade_exact", "case_page_median"}:
+            raise RuntimeError(f"Skin {name} has no verified starting GOLD price")
+        price_min = max(1, source_price // 2)
+        price_max = max(price_min, source_price * 5 // 2)
         item_by_key[key] = item
-        item_rows.append((name, f"{model} — {skin_name}", item_type, model, skin_name, image_url, key))
+        item_rows.append((
+            name, f"{model} — {skin_name}", str(source_price), rarity, item_type,
+            model, skin_name, image_url, key, rarity_id, rarity_color,
+            rarity_background, str(source_price), source_price_method,
+            str(price_min), str(price_max),
+        ))
 
     expected_cases = set(CASE_DEFINITIONS)
     case_ids = [str(case.get("case_id", "")) for case in cases]
@@ -204,16 +227,57 @@ async def sync_case_skin_catalog(db):
         raise RuntimeError("Expected exactly 700 case-item assignments")
 
     async with db.transaction():
+        # Repair old skin rows without changing item IDs already referenced by inventories.
+        legacy_rows = [
+            (row[0], row[1], row[2], row[3], row[4], row[9], row[10], row[11],
+             row[12], row[13], row[14], row[15])
+            for row in item_rows
+        ]
+        await db.executemany(
+            """UPDATE market_items AS m
+                SET description=$2,
+                    price_gold=CASE WHEN m.source_price_gold='0' OR m.price_gold='0'
+                        THEN $3 ELSE m.price_gold END,
+                    rarity=$4,rarity_id=$6,rarity_color=$7,rarity_background=$8,
+                    source_price_gold=$9,source_price_method=$10,
+                    base_price_gold=CASE WHEN m.base_price_gold='0' THEN $9 ELSE m.base_price_gold END,
+                    price_min_gold=CASE WHEN m.price_min_gold='0' THEN $11 ELSE m.price_min_gold END,
+                    price_max_gold=CASE WHEN m.price_max_gold='0' THEN $12 ELSE m.price_max_gold END,
+                    next_price_change_at=COALESCE(m.next_price_change_at,NOW()+(6+random()*6)*INTERVAL '1 hour'),
+                    price_updated_at=COALESCE(m.price_updated_at,NOW()),updated_at=NOW()
+                WHERE m.external_key='' AND m.item_type=$5
+                  AND (m.name=$1 OR m.description=$2)""",
+            legacy_rows
+        )
         await db.executemany(
             """INSERT INTO market_items
                 (name,description,price_gold,price_stars,rarity,enabled,item_type,case_id,
-                 game_model,skin_name,drop_weight,image_url,external_key,auctionable,tradable)
-                VALUES($1,$2,'0',0,'Rare',TRUE,$3,'__catalog__',$4,$5,100,$6,$7,FALSE,FALSE)
+                 game_model,skin_name,drop_weight,image_url,external_key,auctionable,tradable,
+                 rarity_id,rarity_color,rarity_background,source_price_gold,source_price_method,
+                 base_price_gold,price_min_gold,price_max_gold,next_price_change_at,price_updated_at)
+                VALUES($1,$2,$3,0,$4,TRUE,$5,'__catalog__',$6,$7,100,$8,$9,FALSE,FALSE,
+                       $10,$11,$12,$13,$14,$13,$15,$16,
+                       NOW()+(6+random()*6)*INTERVAL '1 hour',NOW())
                 ON CONFLICT (external_key) WHERE external_key <> '' DO UPDATE SET
                     name=EXCLUDED.name,description=EXCLUDED.description,enabled=TRUE,
                     item_type=EXCLUDED.item_type,case_id='__catalog__',
                     game_model=EXCLUDED.game_model,skin_name=EXCLUDED.skin_name,
                     drop_weight=100,image_url=EXCLUDED.image_url,
+                    rarity=EXCLUDED.rarity,rarity_id=EXCLUDED.rarity_id,
+                    rarity_color=EXCLUDED.rarity_color,rarity_background=EXCLUDED.rarity_background,
+                    source_price_gold=EXCLUDED.source_price_gold,
+                    source_price_method=EXCLUDED.source_price_method,
+                    price_gold=CASE
+                        WHEN regexp_replace(market_items.price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*$'
+                        THEN market_items.price_gold ELSE EXCLUDED.price_gold END,
+                    base_price_gold=CASE WHEN market_items.base_price_gold='0'
+                        THEN EXCLUDED.base_price_gold ELSE market_items.base_price_gold END,
+                    price_min_gold=CASE WHEN market_items.price_min_gold='0'
+                        THEN EXCLUDED.price_min_gold ELSE market_items.price_min_gold END,
+                    price_max_gold=CASE WHEN market_items.price_max_gold='0'
+                        THEN EXCLUDED.price_max_gold ELSE market_items.price_max_gold END,
+                    next_price_change_at=COALESCE(market_items.next_price_change_at,EXCLUDED.next_price_change_at),
+                    price_updated_at=COALESCE(market_items.price_updated_at,EXCLUDED.price_updated_at),
                     auctionable=FALSE,tradable=FALSE,updated_at=NOW()""",
             item_rows
         )
@@ -371,6 +435,11 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_max_gold TEXT NOT NULL DEFAULT '0'")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS next_price_change_at TIMESTAMPTZ")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_updated_at TIMESTAMPTZ")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_id SMALLINT NOT NULL DEFAULT 0")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_color TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS rarity_background TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS source_price_gold TEXT NOT NULL DEFAULT '0'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS source_price_method TEXT NOT NULL DEFAULT ''")
         await db.execute("""CREATE TABLE IF NOT EXISTS market_price_history (
             id BIGSERIAL PRIMARY KEY, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             old_price_gold TEXT NOT NULL, new_price_gold TEXT NOT NULL,
@@ -2447,7 +2516,8 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,m.price_gold,
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                m.source_price_gold,m.item_type,m.image_url,m.price_gold,
                 m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
             FROM market_items m
             LEFT JOIN case_item_assignments a ON a.item_id=m.id
@@ -2459,6 +2529,8 @@ async def cases_list(request: Request):
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
+                "rarity_id":int(r["rarity_id"] or 0),"rarity_color":r["rarity_color"],
+                "rarity_background":r["rarity_background"],"source_price_gold":str(gold_to_int(r["source_price_gold"])),
                 "type":r["item_type"],"image_url":r["image_url"],"price_gold":str(gold_to_int(r["price_gold"])),"drop_weight":int(r["drop_weight"] or 1)})
         for case_id, contents in case_contents.items():
             knife_items = [item for item in contents if item["type"] == "knife_skin"]
@@ -2515,7 +2587,8 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
-            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,
+            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                    m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
                     m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
                 FROM market_items m
                 LEFT JOIN case_item_assignments a ON a.item_id=m.id
@@ -2541,7 +2614,11 @@ async def case_open(request: Request):
                         selected_rarity = rarity
                         break
                 rarity_aliases = {
-                    "rare": {"rare", "редкий", "редкая", "редкое"},
+                    "rare": {
+                        "rare", "редкий", "редкая", "редкое",
+                        "common", "обычный", "обычная", "обычное",
+                        "uncommon", "необычный", "необычная", "необычное",
+                    },
                     "epic": {"epic", "эпический", "эпическая", "эпическое"},
                     "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
                     "arcane": {"arcane", "тайный", "тайная", "тайное"},
@@ -2594,8 +2671,12 @@ async def case_open(request: Request):
                 "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
                 "compensation":str(refund),"item":{"id":int(reward["id"]),"name":reward["name"],
                 "skin_name":reward["skin_name"],"game_model":reward["game_model"],
-                "description":reward["description"],"rarity":reward["rarity"],"type":reward["item_type"],
-                "effect_value":reward["effect_value"],"image_url":reward["image_url"],
+                "description":reward["description"],"rarity":reward["rarity"],
+                "rarity_id":int(reward["rarity_id"] or 0),"rarity_color":reward["rarity_color"],
+                "rarity_background":reward["rarity_background"],
+                "price_gold":str(gold_to_int(reward["price_gold"])),
+                "source_price_gold":str(gold_to_int(reward["source_price_gold"])),
+                "type":reward["item_type"],"effect_value":reward["effect_value"],"image_url":reward["image_url"],
                 "auctionable":bool(reward["auctionable"]),"tradable":bool(reward["tradable"])}}
             await db.execute("""INSERT INTO case_openings(request_id,telegram_id,case_id,paid_gold,item_id,result_json)
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
