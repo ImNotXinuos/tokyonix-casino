@@ -14,7 +14,9 @@ jobs:
   capture:
     runs-on: ubuntu-latest
     steps:
-      - name: Capture public upgrade page and referenced frontend assets
+      - name: Checkout TOKYONIX catalogue
+        uses: actions/checkout@v4
+      - name: Capture public upgrade page, case pages and referenced frontend assets
         shell: bash
         run: |
           set -euo pipefail
@@ -57,7 +59,21 @@ jobs:
               except Exception as exc:
                   manifest.append({"url": url, "error": str(exc)})
           (root / "assets.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-          print("Captured", len(manifest), "referenced assets")
+          catalog = json.loads(Path("frontend-next/public/skins/catalog.json").read_text(encoding="utf-8"))
+          pages = sorted({page for item in catalog.get("items", []) for page in item.get("source_pages", []) if page.startswith("https://knifedrop.win/cases/")})
+          page_manifest = []
+          for index, page in enumerate(pages, 1):
+              try:
+                  req = Request(page, headers={"User-Agent": "Mozilla/5.0 (compatible; TOKYONIX metadata audit)"})
+                  with urlopen(req, timeout=30) as response:
+                      data = response.read()
+                  name = hashlib.sha256(page.encode()).hexdigest()[:16] + ".html"
+                  (root / name).write_bytes(data)
+                  page_manifest.append({"url": page, "file": name, "bytes": len(data)})
+              except Exception as exc:
+                  page_manifest.append({"url": page, "error": str(exc)})
+          (root / "case-pages.json").write_text(json.dumps(page_manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          print("Captured", len(manifest), "assets and", len(pages), "case pages")
           PY
       - name: Upload source bundle
         uses: actions/upload-artifact@v4
