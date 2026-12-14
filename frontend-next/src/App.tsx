@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
 import ScrollMotionBlur from './ScrollMotionBlur';
