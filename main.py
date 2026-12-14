@@ -2483,7 +2483,8 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,m.price_gold,
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                m.source_price_gold,m.item_type,m.image_url,m.price_gold,
                 m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
             FROM market_items m
             LEFT JOIN case_item_assignments a ON a.item_id=m.id
@@ -2495,6 +2496,8 @@ async def cases_list(request: Request):
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
+                "rarity_id":int(r["rarity_id"] or 0),"rarity_color":r["rarity_color"],
+                "rarity_background":r["rarity_background"],"source_price_gold":str(gold_to_int(r["source_price_gold"])),
                 "type":r["item_type"],"image_url":r["image_url"],"price_gold":str(gold_to_int(r["price_gold"])),"drop_weight":int(r["drop_weight"] or 1)})
         for case_id, contents in case_contents.items():
             knife_items = [item for item in contents if item["type"] == "knife_skin"]
@@ -2551,7 +2554,8 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
-            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,
+            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                    m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
                     m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
                 FROM market_items m
                 LEFT JOIN case_item_assignments a ON a.item_id=m.id
@@ -2634,8 +2638,12 @@ async def case_open(request: Request):
                 "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
                 "compensation":str(refund),"item":{"id":int(reward["id"]),"name":reward["name"],
                 "skin_name":reward["skin_name"],"game_model":reward["game_model"],
-                "description":reward["description"],"rarity":reward["rarity"],"type":reward["item_type"],
-                "effect_value":reward["effect_value"],"image_url":reward["image_url"],
+                "description":reward["description"],"rarity":reward["rarity"],
+                "rarity_id":int(reward["rarity_id"] or 0),"rarity_color":reward["rarity_color"],
+                "rarity_background":reward["rarity_background"],
+                "price_gold":str(gold_to_int(reward["price_gold"])),
+                "source_price_gold":str(gold_to_int(reward["source_price_gold"])),
+                "type":reward["item_type"],"effect_value":reward["effect_value"],"image_url":reward["image_url"],
                 "auctionable":bool(reward["auctionable"]),"tradable":bool(reward["tradable"])}}
             await db.execute("""INSERT INTO case_openings(request_id,telegram_id,case_id,paid_gold,item_id,result_json)
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
