@@ -9,7 +9,6 @@ import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
-  { version: 'v1.3.0', date: '14 декабря 2026', changes: ['Улучшено управление кейсами и доступностью рынка в панели владельца.'] },
   { version: 'v1.2.0', date: '14 декабря 2026', changes: [
     'Обновлён профиль участника: теперь в нём отображаются уровень, опыт, титулы и инвентарь.',
     'Профили других участников получили новое оформление; переход к профилю из чата работает прямо из сообщения.',
@@ -753,6 +752,7 @@ export default function App() {
   }, [screen, loadState]);
 
   const player = profile?.player;
+  useEffect(()=>{if(screen!=='Профиль'||loadState!=='ready')return;const initData=getTelegramInitData();if(!initData)return;void postApi<{items:Record<string,any>[]}>('/api/inventory',initData).then(data=>setInventoryItems(data.items||[])).catch(()=>{});},[screen,loadState]);
   useEffect(()=>{setTitleSelection(null);setTitlesMessage('');},[player?.id]);
   const marketCategories = [...new Set(marketItems.map(item=>String(item.type||'other')))].sort();
   const filteredMarketItems = marketItems.filter(item => {
@@ -848,7 +848,6 @@ export default function App() {
     </div>}
 
     <section key={`${loadState}-${screen}`} className={blur ? 'screen-content scroll-blur-enabled' : 'screen-content'}>
-      <div className="eyebrow">TOKYONIX PROJECT · TELEGRAM MINI APP</div>
       {loadState === 'loading' && <div className="state-card"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Подключаем аккаунт</b><p>Проверяем доступ и загружаем данные с сервера…</p></div>}
       {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
       {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
@@ -869,8 +868,7 @@ export default function App() {
           {publicProfile ? createPortal(<div className="public-profile-backdrop" role="presentation" onClick={()=>setPublicProfile(null)}><section className="public-profile-card" role="dialog" aria-modal="true" aria-label="Профиль участника" onClick={e=>e.stopPropagation()}>
             <div className="public-profile-topline"><span>УЧАСТНИК TOKYONIX PROJECT</span><button type="button" aria-label="Закрыть профиль" onClick={()=>setPublicProfile(null)}>×</button></div>
             <div className="public-profile-identity"><div className="public-profile-avatar">{publicProfile.player?.avatar?<img src={publicProfile.player.avatar} alt="" loading="lazy"/>:'✦'}</div><div className="profile-identity"><b>{publicProfile.player?.first_name || publicProfile.player?.username || 'Игрок'}</b><small>ID участника · {publicProfile.player?.id}</small><span>{publicProfile.player?.prefix || (publicProfile.player?.vip?'VIP':'Участник')}</span></div><div className="public-profile-level">LVL <b>{publicProfile.player?.level||1}</b></div></div>
-            <div className="public-profile-stats"><div><small>ОПЫТ</small><b>{formatGold(publicProfile.player?.xp||0)} XP</b></div><div><small>ПРЕДМЕТЫ ДЛЯ ОБМЕНА</small><b>{formatGold(publicProfile.tradable_items?.length||0)}</b></div><div><small>ТИТУЛЫ</small><b>{formatGold(publicProfile.player?.task_titles?.length||0)}</b></div></div>
-            {publicProfile.player?.task_titles?.length>0 && <div className="title-chips">{publicProfile.player.task_titles.map((t:string)=><span key={t}>{t}</span>)}</div>}
+            <div className="public-profile-stats"><div><small>ОПЫТ</small><b>{formatGold(publicProfile.player?.xp||0)} XP</b></div><div><small>ПРЕДМЕТЫ ДЛЯ ОБМЕНА</small><b>{formatGold(publicProfile.tradable_items?.length||0)}</b></div><div><small>ПРЕФИКС</small><b>{publicProfile.player?.prefix||'—'}</b></div></div>
             {publicProfile.can_trade && publicProfile.tradable_items?.length>0 && inventoryItems.some(i=>i.trade_available) && <div className="profile-trade-form"><b>Обмен предметами</b><label>Твой предмет<select value={tradeOfferedItem} onChange={e=>setTradeOfferedItem(e.target.value)}><option value="">Выбери свой предмет</option>{inventoryItems.filter(i=>i.trade_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Предмет участника<select value={tradeRequestedItem} onChange={e=>setTradeRequestedItem(e.target.value)}><option value="">Выбери предмет участника</option>{publicProfile.tradable_items.map((i:Record<string,any>)=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><button className="primary-action" disabled={!tradeOfferedItem||!tradeRequestedItem||marketBusy} onClick={()=>void tradeAction('create',{to_player_id:Number(publicProfile.player.id),offered_item_id:Number(tradeOfferedItem),requested_item_id:Number(tradeRequestedItem)})}>Предложить обмен</button></div>}
           </section></div>, document.body) : <div className="leader-list">{leaderboard.map((item,index)=><button className="leader-row" key={item.id} onClick={()=>void openPublicProfile(Number(item.id))}><span className="leader-place">#{index+1}</span><span className="leader-name"><b>{item.first_name||item.username||'Игрок'}</b><small>{item.prefix||'Уровень '+item.level}</small></span><strong>{formatGold(item.value)}{leaderboardType==='gold'?' G':leaderboardType==='level'?' LVL':''}</strong></button>)}</div>}
         </>}
@@ -1028,15 +1026,16 @@ export default function App() {
             <div className="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <em>GOLD</em></strong></div>
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
-            {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
-            <div className="title-manager">
-              <div className="title-manager-heading"><b>Активные титулы</b><small>Можно выбрать до 3 одновременно</small></div>
-              <div className="title-manager-options">{Array.from(new Set(player.unlocked_titles||player.task_titles||[])).map(title=>{const checked=(titleSelection??player.task_titles??[]).includes(title);return <label key={title} className={checked?'chosen':''} title={title}>
-                <input type="checkbox" aria-label={title} checked={checked} onChange={e=>{const current=[...(titleSelection??player.task_titles??[])];if(e.target.checked){if(current.length>=3){setTitlesMessage('Одновременно можно применить максимум 3 титула.');return;}if(!current.includes(title))current.push(title);}else{const index=current.indexOf(title);if(index>=0)current.splice(index,1);}setTitleSelection(current);setTitlesMessage('');}}/>
-                <span>{title}</span>
-              </label>;})}</div>
-              <button className="small-action" disabled={titlesBusy} onClick={async()=>{setTitlesBusy(true);setTitlesMessage('');try{const selected=titleSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:selected});setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:result.titles}}):prev);setTitleSelection(result.titles);setTitlesMessage('Титулы применены');}catch(err){setTitlesMessage(err instanceof Error?err.message:'Не удалось применить титулы');}finally{setTitlesBusy(false);}}}>СОХРАНИТЬ ТИТУЛЫ</button>
-              {titlesMessage&&<small className="title-manager-message">{titlesMessage}</small>}
+            <div className="prefix-wardrobe">
+              <div className="prefix-wardrobe-heading"><div><b>Коллекция префиксов</b><small>Один префикс рядом с ником</small></div><span>{inventoryItems.filter(item=>item.type==='prefix').length} ОТКРЫТО</span></div>
+              <div className="prefix-wardrobe-grid">
+                {inventoryItems.filter(item=>item.type==='prefix').length ? inventoryItems.filter(item=>item.type==='prefix').map(item=><article className={item.equipped?'prefix-wardrobe-item equipped':'prefix-wardrobe-item'} key={item.id}>
+                  <div className="prefix-wardrobe-preview"><span>{item.effect_value||'TOKYO'}</span></div>
+                  <b>{item.name.replace(/^Префикс\s*[·—-]\s*/,'')}</b>
+                  <small>{item.description||item.rarity}</small>
+                  <button type="button" disabled={marketBusy||item.equipped} onClick={()=>void equipInventoryItem(Number(item.id),'equip')}>{item.equipped?'УСТАНОВЛЕН':'УСТАНОВИТЬ'}</button>
+                </article>) : <div className="prefix-wardrobe-empty">Префиксы появятся здесь после получения. Открой кейс или приобрети префикс на рынке.</div>}
+              </div>
             </div>
           {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
           </div>
@@ -1045,7 +1044,7 @@ export default function App() {
             <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
             <div><span className="profile-progress-icon">⌁</span><small>ОПЫТ</small><b>{formatGold(player.xp||0)}</b><em>Очки прогресса</em></div>
             <div><span className="profile-progress-icon">◇</span><small>ИНВЕНТАРЬ</small><b>{formatGold(inventoryItems.length)}</b><em>Предметов собрано</em></div>
-            <div><span className="profile-progress-icon">♧</span><small>ТИТУЛЫ</small><b>{formatGold(player.task_titles?.length||0)}</b><em>Открыто титулов</em></div>
+            <div><span className="profile-progress-icon">✧</span><small>ПРЕФИКС</small><b>{player.prefix ? 'АКТИВЕН' : 'НЕТ'}</b><em>Статус участника</em></div>
           </div>
           <div className="profile-inventory-launch"><div><b>Инвентарь TOKYONIX</b><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div><button className="primary-action" onClick={()=>setInventoryOpen(true)}>ОТКРЫТЬ ИНВЕНТАРЬ ↗</button></div>
           <div className="promo-redeem-card"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
@@ -1172,6 +1171,5 @@ export default function App() {
       </>}
     </section>
     {loadState==='ready' && <nav className="bottom-nav" aria-label="Основная навигация">{screens.map(item => <button key={item} className={screen===item?'active':''} onClick={() => setScreen(item)}><span className="nav-icon"><NavIcon name={item}/></span><small>{item}</small></button>)}</nav>}
-    <footer>REACT · PIXIJS · GSAP · LIVE BACKEND</footer>
   </main>;
 }
