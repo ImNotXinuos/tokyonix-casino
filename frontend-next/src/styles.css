@@ -1236,3 +1236,11 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 .app-shell.theme-winter .online-counter i,
 .app-shell.theme-winter .fps i{background:var(--theme-accent)!important;box-shadow:0 0 10px #8bd5ff99!important}
+
+.app-shell.theme-winter .home-release-card,
+.app-shell.theme-winter .release-detail-card{
+  border-color:var(--theme-border)!important;
+  background:linear-gradient(145deg,#17344d 0%,#101d2c 72%,#0b1623 100%)!important;
+}
+.app-shell.theme-winter .home-release-card ul,
+.app-shell.theme-winter .release-detail-card ul{background:transparent}
