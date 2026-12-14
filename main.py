@@ -2385,7 +2385,6 @@ async def market_list(request: Request):
 
 @app.post("/api/market/buy")
 async def market_buy(request: Request):
-    raise HTTPException(503, "Рынок временно закрыт на разработку")
     if not BOT_TOKEN:
         raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
@@ -2400,6 +2399,9 @@ async def market_buy(request: Request):
     # transaction log in one SQL statement. This avoids several serial Neon round-trips.
     reference_id = "market:" + str(telegram_id) + ":" + str(item_id) + ":" + secrets.token_hex(8)
     async with pool.acquire() as db:
+        market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
+        if not market_enabled:
+            raise HTTPException(503, "Рынок временно закрыт владельцем проекта")
         result = await db.fetchrow("""WITH locked_player AS MATERIALIZED (
                 SELECT telegram_id, substring(gold from 2)::numeric AS balance, is_vip
                 FROM players WHERE telegram_id=$1 FOR UPDATE

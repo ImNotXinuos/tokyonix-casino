@@ -29,7 +29,7 @@ type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
-const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#f0a34a',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#b8c5d6',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#43d17d',venom:'#80c83e'};
+const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#f2c65b',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#cbd3df',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#55e08a',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
 
 const formatDate = (value: string) => {
@@ -616,12 +616,14 @@ export default function App() {
     const initData=getTelegramInitData(); if(!initData || !isOwner)return;
     setAdminBusy(true);setAdminError('');
     try {
-      const [overview,players,lock]=await Promise.all([
+      const [overview,players,lock,market]=await Promise.all([
         postApi<Record<string,any>>('/api/admin/overview',initData),
         postApi<{players:Record<string,any>[]}>('/api/admin/players',initData),
-        postApi<{enabled:boolean}>('/api/admin/app-lock',initData)
+        postApi<{enabled:boolean}>('/api/admin/app-lock',initData),
+        postApi<{items:Record<string,any>[],market_enabled:boolean}>('/api/admin/market',initData,{action:'list'})
       ]);
       setAdminOverview(overview);setAdminPlayers(players.players||[]);setAdminLocked(lock.enabled);
+      setAdminMarketItems(market.items||[]);setMarketEnabled(market.market_enabled!==false);
       await loadAdminPromos();
     } catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить админ-панель.');}
     finally{setAdminBusy(false);}
@@ -878,6 +880,7 @@ export default function App() {
           {adminSection === 'home' && <>
             <div className="admin-overview"><div><small>Игроков</small><b>{formatGold(adminOverview?.players||0)}</b></div><div><small>Активны 15 мин</small><b>{formatGold(adminOverview?.active||0)}</b></div><div><small>Игр сыграно</small><b>{formatGold(adminOverview?.games||0)}</b></div><div><small>Оборот GOLD</small><b>{formatGold(adminOverview?.wagered||0)}</b></div></div>
             <div className="admin-control-card"><div><b>Блокировка приложения</b><small>{adminLocked?'Включена — пользователи не могут войти':'Выключена — вход доступен'}</small></div><button disabled={adminBusy} className={adminLocked?'admin-danger':'admin-action'} onClick={()=>void toggleAppLock()}>{adminLocked?'Отключить':'Включить'}</button></div>
+            <div className="admin-control-card"><div><b>Рынок</b><small>{marketEnabled?'Включён — раздел доступен игрокам':'Выключен — покупки и каталог закрыты'}</small></div><button disabled={adminBusy} className={marketEnabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminMarket()}>{marketEnabled?'Выключить':'Включить'}</button></div>
             <div className="section-title"><span>Разделы управления</span><small>OWNER PANEL</small></div>
             <div className="admin-section-grid">
               <button className="admin-section-card" onClick={()=>setAdminSection('promos')}><span>🎟️</span><b>Промокоды</b><small>Создание, редактирование и активация</small><em>Открыть →</em></button>
@@ -925,7 +928,6 @@ export default function App() {
           </>}
           {adminSection === 'market' && <>
             <div className="section-title"><span>Управление рынком</span><small>{adminMarketItems.length} АКТУАЛЬНЫХ ТОВАРОВ</small></div>
-            <div className="admin-edit-card market-master-toggle"><div><b>Рынок целиком</b><small>{marketEnabled?'Раздел доступен игрокам':'Раздел закрыт для всех игроков'}</small></div><button disabled={adminBusy} className={marketEnabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminMarket()}>{marketEnabled?'Выключить рынок':'Включить рынок'}</button></div>
             <div className="admin-promo-list">{adminMarketItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.name}</b><small>{item.type} · {formatGold(item.price_gold||0)} GOLD · {item.enabled?'Доступен':'Скрыт'}</small></div><button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>void toggleAdminMarketItem(Number(item.id))}>{item.enabled?'Выключить':'Включить'}</button></article>)}</div>
           </>}
           {adminSection === 'players' && <>
@@ -1128,11 +1130,11 @@ export default function App() {
           <div className="notice"><b>Важно:</b> результат определяет сервер. При ошибке интерфейс не подменяет исход и не списывает ставку повторно с новым идентификатором автоматически.</div>
         </>}
         {screen === 'Рынок' && <>
-          <p className="lead">Раздел рынка временно недоступен.</p>
+          <p className="lead">{marketEnabled?'Покупай предметы за GOLD и собирай собственный стиль.':'Рынок временно закрыт владельцем проекта.'}</p>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
 
-          {false && marketSection==='market' && <>
+          {marketEnabled && marketSection==='market' && <>
             <div className="market-filter-panel">
               <input className="market-search" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск предметов…" aria-label="Поиск предметов"/>
               <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select><select value={marketCategory} onChange={e=>setMarketCategory(e.target.value)} aria-label="Категория"><option value="all">Все категории</option>{marketCategories.map(type=><option key={type} value={type}>{({prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}</select></div>
