@@ -1027,16 +1027,16 @@ export default function App() {
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             <div className="prefix-wardrobe">
-              <div className="prefix-wardrobe-heading"><div><b>Мои префиксы</b><small>Открывай их за прогресс и выбирай оформление рядом с ником</small></div><span>{(player.unlocked_titles||[]).length} ОТКРЫТО</span></div>
+              <div className="prefix-wardrobe-heading"><div><b>Мои префиксы</b><small>Открывай их за прогресс и выбирай оформление рядом с ником</small></div><span>{new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])]).size} ОТКРЫТО</span></div>
               <div className="prefix-wardrobe-grid">
-                {Array.from(new Set(player.unlocked_titles||player.task_titles||[])).length ? Array.from(new Set(player.unlocked_titles||player.task_titles||[])).map(prefix=>{const selected=(prefixSelection??player.task_titles??[]).includes(prefix);return <label className={selected?'prefix-wardrobe-item equipped':'prefix-wardrobe-item'} key={prefix}>
+                {Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).length ? Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).map(prefix=>{const selected=(prefixSelection??player.task_titles??[]).includes(prefix);return <label className={selected?'prefix-wardrobe-item equipped':'prefix-wardrobe-item'} key={prefix}>
                   <input type="checkbox" checked={selected} onChange={e=>{const current=[...(prefixSelection??player.task_titles??[])];if(e.target.checked){if(current.length>=3){setPrefixMessage('Можно выбрать не более трёх префиксов.');return;}if(!current.includes(prefix))current.push(prefix);}else{const index=current.indexOf(prefix);if(index>=0)current.splice(index,1);}setPrefixSelection(current);setPrefixMessage('');}}/>
                   <div className="prefix-wardrobe-preview"><span>{prefix}</span></div>
                   <b>{prefix}</b>
                   <small>{selected?'Выбран для отображения':'Нажми, чтобы выбрать'}</small>
                 </label>;}) : <div className="prefix-wardrobe-empty">Пока нет открытых префиксов. Выполняй задания и повышай прогресс участника.</div>}
               </div>
-              <button type="button" className="prefix-save" disabled={prefixBusy} onClick={async()=>{setPrefixBusy(true);setPrefixMessage('');try{const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:prefixSelection??player.task_titles??[]});setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:result.titles}}):prev);setPrefixSelection(result.titles);setPrefixMessage('Префиксы сохранены');}catch(err){setPrefixMessage(err instanceof Error?err.message:'Не удалось сохранить префиксы');}finally{setPrefixBusy(false);}}}>{prefixBusy?'СОХРАНЯЕМ…':'СОХРАНИТЬ ПРЕФИКСЫ'}</button>
+              <button type="button" className="prefix-save" disabled={prefixBusy} onClick={async()=>{setPrefixBusy(true);setPrefixMessage('');try{const requested=prefixSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:requested});const saved=Array.isArray(result.titles)?result.titles:requested;setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:saved}}):prev);setPrefixSelection(saved);setPrefixMessage('Префиксы сохранены');}catch(err){setPrefixMessage(err instanceof Error?err.message:'Не удалось сохранить префиксы');}finally{setPrefixBusy(false);}}}>{prefixBusy?'СОХРАНЯЕМ…':'СОХРАНИТЬ ПРЕФИКСЫ'}</button>
               {prefixMessage&&<small className="prefix-message">{prefixMessage}</small>}
             </div>
           {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
@@ -1046,7 +1046,7 @@ export default function App() {
             <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
             <div><span className="profile-progress-icon">⌁</span><small>ОПЫТ</small><b>{formatGold(player.xp||0)}</b><em>Очки прогресса</em></div>
             <div><span className="profile-progress-icon">◇</span><small>ИНВЕНТАРЬ</small><b>{formatGold(inventoryItems.length)}</b><em>Предметов собрано</em></div>
-            <div><span className="profile-progress-icon">✧</span><small>ПРЕФИКС</small><b>{(player.task_titles?.length||0)>0 ? formatGold(player.task_titles.length) : 'НЕТ'}</b><em>Статус участника</em></div>
+            
           </div>
           <div className="profile-inventory-launch"><div><b>Инвентарь TOKYONIX</b><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div><button className="primary-action" onClick={()=>setInventoryOpen(true)}>ОТКРЫТЬ ИНВЕНТАРЬ ↗</button></div>
           <div className="promo-redeem-card"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
