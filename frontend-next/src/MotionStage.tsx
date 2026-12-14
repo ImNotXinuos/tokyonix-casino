@@ -32,7 +32,7 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
   const host=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!enabled)return;
-    let app:Application|undefined,disposed=false,resizeObserver:ResizeObserver|undefined;
+    let app:Application|undefined,disposed=false,resizeObserver:ResizeObserver|undefined,removeResize:(()=>void)|undefined;
     const particles:MovingParticle[]=[];
     const start=async()=>{
       const element=host.current;if(!element)return;
@@ -88,10 +88,10 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
         });
       };
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(element);
-      window.addEventListener('resize',resize,{passive:true});
+      window.addEventListener('resize',resize,{passive:true});removeResize=()=>window.removeEventListener('resize',resize);
     };
     void start();
-    return ()=>{disposed=true;resizeObserver?.disconnect();window.removeEventListener('resize',resize);if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
+    return ()=>{disposed=true;resizeObserver?.disconnect();removeResize?.();if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
   },[enabled,theme]);
   if(!enabled)return null;
   return <div className="motion-stage" ref={host} aria-hidden="true"/>;
