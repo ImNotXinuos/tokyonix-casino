@@ -2360,13 +2360,14 @@ async def load_case_definitions(db):
         defaults = json.loads(json.dumps(CASE_DEFINITIONS))
         await db.execute("INSERT INTO runtime_settings(key,value) VALUES('case_definitions_v1',$1) ON CONFLICT(key) DO NOTHING",
                          json.dumps(defaults, ensure_ascii=False))
-        return defaults
-    try:
-        stored = json.loads(row["value"])
-        if not isinstance(stored, dict):
-            raise ValueError("invalid case settings")
-    except (TypeError, ValueError):
         stored = {}
+    else:
+        try:
+            stored = json.loads(row["value"])
+            if not isinstance(stored, dict):
+                raise ValueError("invalid case settings")
+        except (TypeError, ValueError):
+            stored = {}
     merged = json.loads(json.dumps(CASE_DEFINITIONS))
     manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_catalog.json")
     if os.path.isfile(manifest_path):
