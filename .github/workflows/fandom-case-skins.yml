@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install image processor
-        run: python -m pip install --upgrade Pillow
+        run: python -m pip install --upgrade Pillow 'rembg[cpu]'
       - name: Download and cut out Fandom skin renders
         run: python scripts/import_fandom_skins.py
       - name: Commit generated transparent assets
