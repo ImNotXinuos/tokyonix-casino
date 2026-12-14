@@ -42,7 +42,7 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
       if(disposed||!host.current){instance.destroy({removeView:true},{children:true,texture:true});return;}
       element.appendChild(instance.canvas);
       const stage=new Container();instance.stage.addChild(stage);
-      const colors=PALETTES[theme];
+      const w=instance.screen.width,h=instance.screen.height,colors=PALETTES[theme];
       const count=36;
       const columns=Math.max(3,Math.ceil(w/150));
       const rows=Math.ceil(count/columns);
