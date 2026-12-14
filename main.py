@@ -2516,15 +2516,26 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
-                m.source_price_gold,m.item_type,m.image_url,m.price_gold,
-                m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
-            FROM market_items m
-            LEFT JOIN case_item_assignments a ON a.item_id=m.id
-            WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=ANY($1::text[])
-              AND m.item_type=ANY($2::text[]) AND m.image_url<>''
-            ORDER BY COALESCE(a.case_id,m.case_id),m.id""",
-            list(definitions.keys()), list(CASE_ITEM_TYPES))
+        if is_next_engine:
+            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                    m.source_price_gold,m.item_type,m.image_url,m.price_gold,
+                    m.game_model,m.skin_name,a.case_id AS case_id,m.drop_weight
+                FROM market_items m
+                JOIN case_item_assignments a ON a.item_id=m.id
+                WHERE m.enabled=TRUE AND a.case_id=ANY($1::text[])
+                  AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+                ORDER BY a.case_id,m.id""",
+                list(definitions.keys()), list(CASE_ITEM_TYPES))
+        else:
+            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                    m.source_price_gold,m.item_type,m.image_url,m.price_gold,
+                    m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
+                FROM market_items m
+                LEFT JOIN case_item_assignments a ON a.item_id=m.id
+                WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=ANY($1::text[])
+                  AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+                ORDER BY COALESCE(a.case_id,m.case_id),m.id""",
+                list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
@@ -2587,14 +2598,25 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
-            rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
-                    m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
-                    m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
-                FROM market_items m
-                LEFT JOIN case_item_assignments a ON a.item_id=m.id
-                WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=$1
-                  AND m.item_type=ANY($2::text[]) AND m.image_url<>''
-                ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
+            is_next_engine = str(body.get("engine", "")) == "next"
+            if is_next_engine:
+                rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                        m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
+                        m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
+                    FROM market_items m
+                    JOIN case_item_assignments a ON a.item_id=m.id
+                    WHERE m.enabled=TRUE AND a.case_id=$1
+                      AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+                    ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
+            else:
+                rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                        m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
+                        m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
+                    FROM market_items m
+                    LEFT JOIN case_item_assignments a ON a.item_id=m.id
+                    WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=$1
+                      AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+                    ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
             if not rows:
