@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics } from 'pixi.js';
-import { gsap } from 'gsap';
 
 type Theme='default'|'winter';
 const PALETTES:Record<Theme,number[]> = {
@@ -34,7 +33,6 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
   useEffect(()=>{
     if(!enabled)return;
     let app:Application|undefined,disposed=false,resizeObserver:ResizeObserver|undefined;
-    const tweens:gsap.core.Tween[]=[];
     const particles:MovingParticle[]=[];
     const start=async()=>{
       const element=host.current;if(!element)return;
@@ -90,11 +88,10 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
         });
       };
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(element);
-      const resize=()=>{if(app&&host.current)app.renderer.resize(host.current.clientWidth,host.current.clientHeight);};
       window.addEventListener('resize',resize,{passive:true});
     };
     void start();
-    return ()=>{disposed=true;resizeObserver?.disconnect();window.removeEventListener('resize',resize);tweens.forEach(t=>t.kill());if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
+    return ()=>{disposed=true;resizeObserver?.disconnect();window.removeEventListener('resize',resize);if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
   },[enabled,theme]);
   if(!enabled)return null;
   return <div className="motion-stage" ref={host} aria-hidden="true"/>;
