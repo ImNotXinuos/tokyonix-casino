@@ -152,39 +152,79 @@ def parse_collection_items(page_title, case_id):
     return found
 
 def expand_collection_catalog(source):
+    # Fandom collections are source catalogs only. Case assignment is based on
+    # rarity/value tier and is deliberately independent of the source collection.
     items = list(source.get("items", []))
-    seen = {(str(x["case_id"]), normalize(x["game_model"]), normalize(x["skin_name"])) for x in items}
+    seen = {(normalize(x["game_model"]), normalize(x["skin_name"])) for x in items}
     for group in source.get("collection_sources", []):
-        case_id = group["case_id"]
         for page_title in group.get("pages", []):
             try:
-                extracted = parse_collection_items(page_title, case_id)
+                extracted = parse_collection_items(page_title, "pool")
                 added = 0
                 for item in extracted:
-                    key = (case_id, normalize(item["game_model"]), normalize(item["skin_name"]))
+                    key = (normalize(item["game_model"]), normalize(item["skin_name"]))
                     if key in seen:
                         continue
                     seen.add(key)
-                    slug = normalize(item["game_model"] + " " + item["skin_name"]).replace(" ", "-")
-                    item["id"] = f"{case_id}-{slug}"[:110].strip("-")
+                    item["id"] = "pool-" + normalize(item["game_model"] + " " + item["skin_name"]).replace(" ", "-")[:100].strip("-")
                     items.append(item)
                     added += 1
-                print(f"[COLLECTION] {page_title}: {added} new supported drops", flush=True)
+                print(f"[COLLECTION SOURCE] {page_title}: {added} new supported drops", flush=True)
             except Exception as exc:
-                print(f"[COLLECTION] SKIP {page_title}: {exc}", file=sys.stderr, flush=True)
-    _COLLECTION_CATALOG.clear()
+                print(f"[COLLECTION SOURCE] SKIP {page_title}: {exc}", file=sys.stderr, flush=True)
+
+    # Interleave source collections within each rarity. No case is a disguised
+    # single-collection case: each case is a rarity/value tier spanning sources.
+    rarity_order = ["Rare", "Epic", "Legendary", "Arcane", "Nameless"]
+    grouped = {}
     for item in items:
+        rarity = str(item.get("rarity", "Rare")).title()
+        if rarity not in rarity_order:
+            continue
+        collection = str(item.get("collection") or item.get("wiki_page") or "Unknown")
+        grouped.setdefault(rarity, {}).setdefault(collection, []).append(item)
+
+    assigned = []
+    for rarity in rarity_order:
+        collections = grouped.get(rarity, {})
+        queues = [collections[key] for key in sorted(collections)]
+        sequence = []
+        while any(queues):
+            next_queues = []
+            for queue in queues:
+                if queue:
+                    sequence.append(queue.pop(0))
+                if queue:
+                    next_queues.append(queue)
+            queues = next_queues
+        for index, item in enumerate(sequence):
+            if rarity in {"Rare", "Epic"}:
+                case_id = "starter" if index % 3 != 2 else "premium"
+            elif rarity == "Legendary":
+                case_id = "premium" if index % 3 != 2 else "elite"
+            else:
+                case_id = "elite"
+            item["case_id"] = case_id
+            slug = normalize(item["game_model"] + " " + item["skin_name"]).replace(" ", "-")
+            item["id"] = f"{case_id}-{slug}"[:110].strip("-")
+            assigned.append(item)
+
+    _COLLECTION_CATALOG.clear()
+    for item in assigned:
         _COLLECTION_CATALOG.setdefault(item["wiki_page"].replace("_", " "), []).append(item)
-    counts = {case_id: sum(1 for item in items if item["case_id"] == case_id) for case_id in source["cases"]}
+
+    counts = {case_id: sum(1 for item in assigned if item["case_id"] == case_id) for case_id in source["cases"]}
     minimums = source.get("minimum_case_items", {})
     for case_id in source["cases"]:
         minimum = int(minimums.get(case_id, 25))
         if counts.get(case_id, 0) < minimum:
-            raise SystemExit(f"Collection parser produced only {counts.get(case_id, 0)} drops for {case_id}; minimum is {minimum}. Refusing a small/incomplete case pool.")
-    if len(items) <= 36:
-        raise SystemExit(f"Expanded catalog still contains only {len(items)} items; refusing to treat the original 36 as complete.")
-    source["items"] = items
-    print("[CATALOG] Expanded drop counts: " + ", ".join(f"{key}={counts[key]}" for key in source["cases"]), flush=True)
+            raise SystemExit(f"Mixed catalog produced only {counts.get(case_id, 0)} drops for {case_id}; minimum is {minimum}. Refusing an incomplete case pool.")
+    if len(assigned) <= 100:
+        raise SystemExit(f"Only {len(assigned)} verified catalog entries found; refusing to publish a small catalog.")
+
+    source["items"] = assigned
+    print("[MIXED CASE COUNTS] " + ", ".join(f"{key}={counts[key]}" for key in source["cases"]), flush=True)
+    print("[SOURCE COLLECTIONS] " + str(len(source.get("collection_sources", [{}])[0].get("pages", []))), flush=True)
     return source
 
 def find_file(item):
