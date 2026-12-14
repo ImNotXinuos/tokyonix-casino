@@ -2713,7 +2713,7 @@ async def market_list(request: Request):
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,m.game_model,m.skin_name,
             (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
             EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE AND m.case_id='' AND m.item_type IN ('weapon_skin','knife_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.case_id='' AND m.item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -2747,7 +2747,7 @@ async def market_buy(request: Request):
                 SELECT id, name, price_gold::numeric AS base_price
                 FROM market_items
                 WHERE id=$2 AND enabled=TRUE
-                  AND COALESCE(case_id,'')='' AND item_type IN ('weapon_skin','knife_skin','charm','sticker')
+                  AND COALESCE(case_id,'')='' AND item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')
             ),
             purchase_state AS MATERIALIZED (
                 SELECT lp.balance, lp.is_vip, si.id, si.name,
@@ -3002,7 +3002,7 @@ async def admin_market(request: Request):
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
         market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
         rows=await db.fetch("""SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight
-            FROM market_items WHERE item_type IN ('weapon_skin','knife_skin','charm','sticker') ORDER BY id DESC""")
+            FROM market_items WHERE item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker') ORDER BY id DESC""")
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows],"market_enabled":market_enabled}
 
 
