@@ -129,6 +129,10 @@ export default function App() {
   const [marketMinPrice, setMarketMinPrice] = useState('');
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
+  const [inventoryOpen,setInventoryOpen]=useState(false);
+  const [titleSelection,setTitleSelection]=useState<string[]|null>(null);
+  const [titlesBusy,setTitlesBusy]=useState(false);
+  const [titlesMessage,setTitlesMessage]=useState('');
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
   const [marketSection,setMarketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
@@ -674,7 +678,7 @@ export default function App() {
     return ()=>{cancelled=true;window.clearInterval(timer);};
   },[loadState,appActive]);
   useEffect(() => {
-    gsap.fromTo('.screen-content', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' });
+    gsap.fromTo('.screen-content', { opacity: 0, y: 22, scale: .992, filter: 'blur(7px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .72, ease: 'power3.out', clearProps: 'transform,filter' });
   }, [screen, loadState]);
 
   const player = profile?.player;
@@ -796,7 +800,7 @@ export default function App() {
           <p className="lead">Глобальный чат TOKYONIX. Сообщения и ограничения синхронизируются с сервером.</p>
           {communityError && <p className="game-error">{communityError}</p>}
           {chatMuted && <div className="notice">Тебе временно запрещено отправлять сообщения. Ограничение действует до {formatDate(chatMuted)}.</div>}
-          <div className="chat-panel"><div className="chat-messages">{chatMessages.map(msg=><article className="chat-message" key={msg.id}><div className="chat-message-head"><b>{msg.name}</b>{msg.prefix && <span>{msg.prefix}</span>}<small>{formatDate(msg.created_at)}</small></div><p>{msg.message}</p><button onClick={()=>{setScreen('Игроки');void openPublicProfile(Number(msg.player_id));}}>Профиль · ID {msg.player_id}</button></article>)}</div>
+          <div className="chat-panel"><div className="chat-messages">{chatMessages.map(msg=><article className="chat-message" key={msg.id}><div className="chat-message-head"><b>{msg.name}</b>{msg.prefix && <span>{msg.prefix}</span>}{msg.task_titles?.slice(0,3).map((title:string)=><span className="chat-title-chip" key={title}>{title}</span>)}<small>{formatDate(msg.created_at)}</small></div><p>{msg.message}</p><button onClick={()=>{setScreen('Игроки');void openPublicProfile(Number(msg.player_id));}}>Профиль · ID {msg.player_id}</button></article>)}</div>
           <div className="chat-compose"><textarea value={chatText} maxLength={400} rows={2} placeholder="Напиши сообщение…" onChange={e=>setChatText(e.target.value)}/><button disabled={chatBusy || !chatText.trim() || !!chatMuted} onClick={()=>void sendChatMessage()}>{chatBusy?'…':'Отправить'}</button></div></div>
         </>}
         {screen === 'Админка' && isOwner && <>
@@ -948,7 +952,7 @@ export default function App() {
         </>}
 
         {screen === 'Профиль' && (player ? <>
-          <p className="lead">Твой профиль участника TOKYONIX PROJECT: прогресс, коллекция и персональные достижения.</p>
+          <p className="lead">Твой профиль участника TOKYONIX PROJECT: прогресс, инвентарь и персональные достижения.</p>
           <div className="profile-card">
             <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
             <div className="profile-identity"><b>{player.first_name || player.username || 'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix || (player.vip ? 'VIP' : 'Игрок')}</span></div>
@@ -957,22 +961,30 @@ export default function App() {
             <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
             {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
             {player.task_titles?.length > 0 && <div className="title-chips">{player.task_titles.map(title => <span key={title}>{title}</span>)}</div>}
+            <div className="title-manager">
+              <div className="title-manager-heading"><b>Активные титулы</b><small>Можно выбрать до 3 одновременно</small></div>
+              <div className="title-manager-options">{(player.unlocked_titles||player.task_titles||[]).map(title=><label key={title} className={(titleSelection??player.task_titles??[]).includes(title)?'chosen':''}>
+                <input type="checkbox" checked={(titleSelection??player.task_titles??[]).includes(title)} onChange={e=>{const current=titleSelection??[...(player.task_titles||[])];if(e.target.checked){if(current.length>=3){setTitlesMessage('Одновременно можно применить максимум 3 титула.');return;}setTitleSelection([...current,title]);}else{setTitleSelection(current.filter(t=>t!==title));}setTitlesMessage('');}}/>
+                <span>{title}</span>
+              </label>)}</div>
+              <button className="small-action" disabled={titlesBusy} onClick={async()=>{setTitlesBusy(true);setTitlesMessage('');try{const selected=titleSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:selected});setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:result.titles}}):prev);setTitleSelection(result.titles);setTitlesMessage('Титулы применены');}catch(err){setTitlesMessage(err instanceof Error?err.message:'Не удалось применить титулы');}finally{setTitlesBusy(false);}}}>СОХРАНИТЬ ТИТУЛЫ</button>
+              {titlesMessage&&<small className="title-manager-message">{titlesMessage}</small>}
+            </div>
           {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
           </div>
           <div className="section-title"><span>Прогресс участника</span><small>PROJECT PROFILE</small></div>
           <div className="profile-progress-grid">
             <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
             <div><span className="profile-progress-icon">⌁</span><small>ОПЫТ</small><b>{formatGold(player.xp||0)}</b><em>Очки прогресса</em></div>
-            <div><span className="profile-progress-icon">◇</span><small>КОЛЛЕКЦИЯ</small><b>{formatGold(inventoryItems.length)}</b><em>Собрано предметов</em></div>
+            <div><span className="profile-progress-icon">◇</span><small>ИНВЕНТАРЬ</small><b>{formatGold(inventoryItems.length)}</b><em>Предметов собрано</em></div>
             <div><span className="profile-progress-icon">♧</span><small>ТИТУЛЫ</small><b>{formatGold(player.task_titles?.length||0)}</b><em>Открыто титулов</em></div>
           </div>
-          <div className="section-title"><span>Инвентарь</span><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div>
-          {marketError && <p className="game-error">{marketError}</p>}
-          <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}>
-            <div className="profile-inventory-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
-            <div className="profile-inventory-copy"><small>{item.rarity||'Предмет'} · {item.type||'Коллекционный предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет TOKYONIX PROJECT'}</em></div>
-            <button className={item.equipped?'market-action owned':'market-action'} disabled={marketBusy||item.equipped} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
-          </article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+          <div className="profile-inventory-launch"><div><b>Инвентарь TOKYONIX</b><small>{inventoryItems.length} ПРЕДМЕТОВ</small></div><button className="primary-action" onClick={()=>setInventoryOpen(true)}>ОТКРЫТЬ ИНВЕНТАРЬ ↗</button></div>
+          {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
+            <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
+            {marketError && <p className="game-error">{marketError}</p>}
+            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}><div className="profile-inventory-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><div className="profile-inventory-copy"><small>{item.rarity||'Предмет'} · {item.type||'Предмет'}</small><b>{item.skin_name||item.name}</b><em>{item.game_model||item.description||'Предмет TOKYONIX PROJECT'}</em></div><button className={item.equipped?'market-action owned':'market-action'} disabled={marketBusy||item.equipped} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+          </section></div>,document.body)}
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
 
 
@@ -1061,7 +1073,7 @@ export default function App() {
         {screen === 'Рынок' && <>
           <p className="lead">Рынок временно закрыт на разработку. Каталог и данные предметов сохранены.</p>
           <div className="promo-redeem-card"><b>Есть промокод?</b><div><input value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small>{promoMessage}</small>}</div>
-          <div className="market-tabs market-tabs-two"><button className={marketSection==='market'?'active':''} onClick={()=>setMarketSection('market')}>Рынок · закрыт</button><button className={marketSection==='inventory'?'active':''} onClick={()=>setMarketSection('inventory')}>Инвентарь <span>{inventoryItems.length}</span></button></div>
+          <div className="market-tabs market-tabs-two"><button className="active" onClick={()=>setMarketSection('market')}>Рынок · закрыт</button></div>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
           {marketSection==='market' && <div className="market-maintenance">
@@ -1082,11 +1094,6 @@ export default function App() {
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} GOLD</strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
           </article>)}</div>{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
-          {marketSection==='inventory' && <div className="market-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="market-item" key={item.id}>
-            <div className="market-item-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}</div>
-            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет из твоего инвентаря'}</p><strong>{item.equipped?'Уже используется':'В коллекции'}</strong></div>
-            <button disabled={marketBusy || item.equipped} className={item.equipped?'market-action owned':'market-action'} onClick={()=>void equipInventoryItem(Number(item.id))}>{item.equipped?'Надето':'Применить'}</button>
-          </article>) : <div className="empty-card">Инвентарь пока пуст. Загляни на рынок.</div>}</div>}
           {false && marketSection==='auction' && <>
             <div className="economy-form"><b>Выставить предмет на аукцион</b><label>Предмет из инвентаря<select value={auctionItemId} onChange={e=>setAuctionItemId(e.target.value)}><option value="">Выбери предмет</option>{inventoryItems.filter(i=>i.auction_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><div className="economy-form-row"><label>Стартовая цена GOLD<input type="number" min="10000" value={auctionStart} onChange={e=>setAuctionStart(e.target.value)}/></label><label>Срок<select value={auctionHours} onChange={e=>setAuctionHours(e.target.value)}><option value="1">1 час</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option><option value="48">48 часов</option><option value="72">72 часа</option></select></label></div><button className="primary-action" disabled={marketBusy||!auctionItemId} onClick={()=>void auctionAction('create',{item_id:Number(auctionItemId),starting_price:Number(auctionStart),hours:Number(auctionHours)})}>Выставить на аукцион</button><small>Минимальная стартовая цена — 10 000 GOLD. Пока на предмет нет ставок, его можно снять.</small></div>
             <div className="section-title"><span>Активные аукционы</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
