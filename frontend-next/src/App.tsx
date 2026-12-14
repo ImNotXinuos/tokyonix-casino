@@ -334,7 +334,7 @@ export default function App() {
         const interim=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
         const relevant=interim.filter(st=>{
           const stream=String(st.url_resolved||st.url||'');
-          return /^https:\/\//i.test(stream)&&Number(st.lastcheckok)!==0&&
+          return /^https:\/\//i.test(stream)&&Number((st as Record<string,any>).lastcheckok)!==0&&
             (query?normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word)):genreScore(st)>0);
         });
         if(relevant.length>=8)break;
@@ -342,7 +342,7 @@ export default function App() {
       const unique=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
       const playable:Record<string,any>[]=unique.map(st=>({...st,url_resolved:st.url_resolved||st.url||''})).filter(st=>{
         const stream=String(st.url_resolved||'');
-        if(!/^https:\/\//i.test(stream)||Number(st.lastcheckok)===0)return false;
+        if(!/^https:\/\//i.test(stream)||Number((st as Record<string,any>).lastcheckok)===0)return false;
         if(query)return normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word));
         return genreScore(st)>0;
       }).sort((a,b)=>query?Number((b as Record<string,any>).clickcount||0)-Number((a as Record<string,any>).clickcount||0):genreScore(b)-genreScore(a)||Number((b as Record<string,any>).clickcount||0)-Number((a as Record<string,any>).clickcount||0)).slice(0,40);
