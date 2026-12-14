@@ -347,6 +347,10 @@ async def init_db():
         await db.execute("""UPDATE players SET profile_prefix_item_id=(SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1)
             WHERE telegram_id::text=$1""",OWNER_TELEGRAM_ID)
         await db.execute("UPDATE market_items SET enabled=FALSE WHERE item_type IN ('avatar','decoration')")
+        # Retire the previous cosmetic catalog (55 legacy entries): keep only the unified
+        # prefix system and Standoff 2 case drops. Existing ownership/history rows stay intact.
+        await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+            WHERE item_type NOT IN ('prefix','weapon_skin','knife_skin','charm','sticker')""")
         await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,auctionable,tradable)
             SELECT v.name,v.description,v.price_gold,0,v.rarity,TRUE,v.item_type,v.effect_value,FALSE,FALSE
             FROM (VALUES
@@ -2380,7 +2384,7 @@ async def market_list(request: Request):
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
             (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
             EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE AND m.item_type NOT IN ('nickname_font','avatar') AND m.name NOT IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд') ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('prefix','weapon_skin','knife_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -2414,8 +2418,7 @@ async def market_buy(request: Request):
                 SELECT id, name, price_gold::numeric AS base_price
                 FROM market_items
                 WHERE id=$2 AND enabled=TRUE
-                  AND item_type NOT IN ('nickname_font','avatar')
-                  AND name NOT IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
+                  AND item_type IN ('prefix','weapon_skin','knife_skin','charm','sticker')
             ),
             purchase_state AS MATERIALIZED (
                 SELECT lp.balance, lp.is_vip, si.id, si.name,
@@ -2645,7 +2648,7 @@ async def admin_market(request: Request):
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://")): raise HTTPException(400,"Изображение должно иметь HTTP(S)-ссылку")
-            if item_type not in {"frame","nickname_color","prefix","collectible","weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Неизвестный тип предмет")
+            if item_type not in {"prefix","weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только префиксы и предметы Standoff 2")
             if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
                 if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
                 if not game_model or not skin_name or not image_url: raise HTTPException(400,"Для предмета Standoff 2 нужны модель, название скина и ссылка на изображение")
@@ -2669,7 +2672,7 @@ async def admin_market(request: Request):
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
         market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
         rows=await db.fetch("""SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight
-            FROM market_items WHERE item_type NOT IN ('decoration','avatar','nickname_font') AND name NOT IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд') ORDER BY id DESC""")
+            FROM market_items WHERE item_type IN ('prefix','weapon_skin','knife_skin','charm','sticker') ORDER BY id DESC""")
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows],"market_enabled":market_enabled}
 
 
