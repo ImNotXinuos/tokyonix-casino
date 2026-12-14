@@ -854,6 +854,7 @@ async def prevent_stale_frontend_html_cache(request: Request, call_next):
 
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/skins", StaticFiles(directory=str(Path(__file__).resolve().parent / "frontend-next" / "public" / "skins")), name="skins")
 
 
 @app.get("/", response_class=HTMLResponse)
