@@ -2236,3 +2236,26 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   .case-static-item{flex-basis:72px;width:72px;height:82px}
   .case-static-item img{width:64px;height:64px}
 }
+
+/* Match the online counter and its breathing indicator to the active theme. */
+.online-counter{
+  border-color:color-mix(in srgb,var(--season-a,#a58aff) 38%,transparent)!important;
+  background:color-mix(in srgb,var(--season-a,#a58aff) 12%,#111322)!important;
+  color:var(--season-a,#c5bbff)!important;
+}
+.online-counter i{
+  background:var(--season-a,#a58aff)!important;
+  box-shadow:0 0 8px var(--season-a,#a58aff),0 0 16px color-mix(in srgb,var(--season-a,#a58aff) 55%,transparent)!important;
+}
+.online-counter i:after{border-color:color-mix(in srgb,var(--season-a,#a58aff) 65%,transparent)!important}
+.app-shell.theme-winter .online-counter{
+  border-color:#9bdfff66!important;background:#102b3cdd!important;color:#d7f2ff!important;
+}
+.app-shell.theme-winter .online-counter i{
+  background:#9bdfff!important;box-shadow:0 0 8px #9bdfff,0 0 16px #9bdfff88!important;
+}
+.app-shell.theme-winter .online-counter i:after{border-color:#9bdfff77!important}
+
+/* Do not let the old enter keyframe cancel the new open/close transition. */
+.profile-menu-panel{animation:none!important}
+.profile-menu-panel.is-open{animation:none!important}
