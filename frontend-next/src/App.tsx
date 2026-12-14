@@ -1180,7 +1180,7 @@ export default function App() {
                 <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
                 {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError('Предмет находится в инвентаре.');}}>ЗАБРАТЬ</button>
+                  <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
                   <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
               </div>}
