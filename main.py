@@ -2946,7 +2946,8 @@ async def admin_market(request: Request):
             if image_url and not image_url.startswith(("https://","http://","/static/items/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным файлом каталога предметов")
             if item_type not in {"weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
             if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
-                if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
+                known_cases = await load_case_definitions(db)
+                if case_id not in known_cases: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
                 if not game_model or not skin_name or not image_url: raise HTTPException(400,"Для предмета Standoff 2 нужны модель, название скина и ссылка на изображение")
             elif case_id or game_model or skin_name:
                 raise HTTPException(400,"Поля Standoff 2 доступны только для игровых скинов, брелоков и наклеек")
