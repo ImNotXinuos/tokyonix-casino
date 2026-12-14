@@ -399,7 +399,7 @@ async def init_db():
         await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
             WHERE name IN ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Рамка · Императорская')""")
         # Retire the previous cosmetic catalog (55 legacy entries): keep only the unified
-        # prefix system and Standoff 2 case drops. Existing ownership/history rows stay intact.
+        # Standoff 2 case drops; participant prefixes are now earned through progress. Existing ownership/history rows stay intact.
         await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
             WHERE item_type NOT IN ('weapon_skin','knife_skin','charm','sticker')""")
         for key, value in {
@@ -2981,7 +2981,7 @@ async def daily_showcase(request: Request):
             ) g WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date
             GROUP BY telegram_id HAVING COUNT(*)>0
         ) SELECT p.player_id,p.first_name,p.username,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,d.net,
-          CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
+          CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE((SELECT string_agg(et.title,' · ' ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),COALESCE(mi.effect_value,'')) END AS prefix_value,
           CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
           FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
           LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
