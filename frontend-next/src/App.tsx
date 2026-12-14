@@ -61,7 +61,7 @@ function NavIcon({name}:{name:string}) {
     'Настройки':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64',
     'Обновления':'M20 11a8 8 0 1 0 2 5m-2-5V5m0 6h-6m-2-5v6l4 2'
   };
-  return <svg className="nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]||paths['Главная']}/></svg>;
+  return <svg className="nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]||paths['Кейсы']}/></svg>;
 }
 
 export default function App() {
