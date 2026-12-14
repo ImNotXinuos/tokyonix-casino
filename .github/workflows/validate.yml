@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: "20"
       - name: Check Python syntax
-        run: python -m compileall -q main.py
+        run: python -m compileall -q main.py scripts/sync_knifedrop_catalog.py
       - name: Check JavaScript syntax
         run: node --check static/app.js
 

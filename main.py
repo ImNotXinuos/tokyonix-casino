@@ -107,72 +107,6 @@ def postgres_dsn_and_ssl(raw_url):
     return clean_url, ("require" if sslmode in ("require", "verify-ca", "verify-full") else None)
 
 
-# 60 verified original StandKnife model/material combinations.
-STANDKNIFE_CASE_ITEMS = [
-    {"game_model":"Kunai","skin_name":"Bone","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Reaper","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Poison","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Radiation","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Neon","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Luxury","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Hentai","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Default","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Flow","rarity":"Rare"},
-    {"game_model":"Tanto","skin_name":"Malachite","rarity":"Legendary"},
-    {"game_model":"Tanto","skin_name":"Abe","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Angel","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Cyber","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Dojo","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Mafia","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Pearl Abyss","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Restless","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Transistor","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Year of The Tiger","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Ancient","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Blue Carbon","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Claw","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Gold","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Ice Dragon","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Neon Ice","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Radiation","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Scratch","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Universe","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Ancient","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Blue Blood","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Galaxy","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Graffiti","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Dragon Glass","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Poison","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Rings","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Scratch","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Snow Ice","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Universe","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Camouflage","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Green","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Neon","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Scratch","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Sky","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Cold Flame","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Holiday Frost","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Default","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Default","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Blue Shadow","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Bubblegum","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Christmas Blood","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Dragon Glass","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Gold","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Hologram","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Malachite","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"New1","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Red","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Starfall","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Cold Flame","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Kumo","rarity":"Arcane"},
-    {"game_model":"Jagdkommando","skin_name":"Default","rarity":"Arcane"},
-]
-STANDKNIFE_CASES = ("starter", "premium", "elite")
-
-
 async def init_db():
     global pool
     dsn, ssl_setting = postgres_dsn_and_ssl(DATABASE_URL)
@@ -292,6 +226,8 @@ async def init_db():
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS drop_weight INTEGER NOT NULL DEFAULT 100")
         await db.execute("CREATE INDEX IF NOT EXISTS market_items_case_pool_idx ON market_items(case_id,enabled,item_type)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS external_key TEXT NOT NULL DEFAULT ''")
+        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_items_external_key_unique ON market_items(external_key) WHERE external_key <> ''")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("""DO $market_migration$
@@ -467,7 +403,7 @@ async def init_db():
         # Retire the previous cosmetic catalog (55 legacy entries): keep only the unified
         # Standoff 2 case drops; participant prefixes are now earned through progress. Existing ownership/history rows stay intact.
         await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
-            WHERE item_type NOT IN ('weapon_skin','knife_skin','charm','sticker')""")
+            WHERE item_type NOT IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')""")
         for key, value in {
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
@@ -496,21 +432,11 @@ async def init_db():
                 OR EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id)
                 OR EXISTS(SELECT 1 FROM trade_offers t WHERE t.offered_item_id=m.id OR t.requested_item_id=m.id)
             )""")
-    # Seed the original knife entries independently; no Fandom case fillers are reused.
-    async with pool.acquire() as db:
-        await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE case_id=ANY($1::text[]) AND item_type='knife_skin'", list(STANDKNIFE_CASES))
-        for target_case in STANDKNIFE_CASES:
-            for knife in STANDKNIFE_CASE_ITEMS:
-                await db.execute("""UPDATE market_items SET name=$4,description='Original knife skin',
-                    price_gold='0',price_stars=0,rarity=$5,enabled=TRUE,item_type='knife_skin',effect_value='',
-                    case_id=$1,game_model=$2,skin_name=$3,drop_weight=$6,image_url='',auctionable=FALSE,tradable=FALSE,updated_at=NOW()
-                    WHERE case_id=$1 AND game_model=$2 AND skin_name=$3""", target_case,knife['game_model'],knife['skin_name'],
-                    f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],100)
-                await db.execute("""INSERT INTO market_items
-                    (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                    SELECT $4,'Original knife skin','0',0,$5,TRUE,'knife_skin','',$1,$2,$3,100,'',FALSE,FALSE
-                    WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE case_id=$1 AND game_model=$2 AND skin_name=$3)""",
-                    target_case,knife['game_model'],knife['skin_name'],f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'])
+    # Retire the old image-less 60-knife placeholder pool. The full KnifeDrop
+    # catalogue is synced from the checked-in manifest when the cases API is used.
+    await pool.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+        WHERE case_id=ANY(ARRAY['starter','premium','elite']::text[])
+          AND item_type='knife_skin' AND image_url='' AND external_key=''""")
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
@@ -2283,7 +2209,7 @@ CASE_DEFINITIONS = {
 }
 CASE_DISPLAY_ORDER = ("abyss", "frost", "phantom", "blaze", "starter", "blood", "blizzard", "relic", "apex", "ronin", "pharaoh", "cosmic", "carbon", "premium", "shadow", "leviathan", "cyber", "reactor", "venom", "elite")
 CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
-CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "charm", "sticker")
+CASE_ITEM_TYPES = ("weapon_skin", "knife_skin", "glove_skin", "charm", "sticker")
 CASE_RARITY_FACTORS = {
     "rare": 1000, "uncommon": 1500, "common": 2000, "epic": 500,
     "legendary": 200, "arcane": 50, "nameless": 5,
@@ -2299,23 +2225,106 @@ def case_item_weight(item):
     return max(1, int(item["drop_weight"] or 1)) * CASE_RARITY_FACTORS.get(rarity_key, 100)
 
 
+CATALOG_SYNCED = False
+
+async def sync_knifedrop_catalog(db):
+    """Idempotently load the checked-in KnifeDrop metadata manifest into PostgreSQL."""
+    global CATALOG_SYNCED
+    if CATALOG_SYNCED:
+        return
+    manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_catalog.json")
+    if not os.path.isfile(manifest_path):
+        CATALOG_SYNCED = True
+        return
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as handle:
+            manifest = json.load(handle)
+    except (OSError, ValueError) as exc:
+        log.warning("KnifeDrop catalogue manifest unavailable: %s", exc)
+        return
+    cases = manifest.get("cases", [])
+    if not isinstance(cases, list) or not cases:
+        log.warning("KnifeDrop catalogue manifest contains no cases; skipping sync")
+        return
+    active_external_keys = []
+    records = []
+    for case in cases:
+        case_id = str(case.get("id", ""))[:60]
+        if not case_id.startswith("kd_"):
+            continue
+        for item in case.get("items", []):
+            image_url = str(item.get("image_url", "")).strip()
+            if not image_url.startswith("https://"):
+                continue
+            external_key = hashlib.sha256((case_id + "|" + image_url).encode("utf-8")).hexdigest()
+            active_external_keys.append(external_key)
+            records.append((
+                str(item.get("name", "Предмет"))[:120],
+                "2D-изображение предмета из каталога KnifeDrop.",
+                str(item.get("rarity", "Rare"))[:40],
+                str(item.get("item_type", "weapon_skin")),
+                case_id, str(item.get("game_model", ""))[:100],
+                str(item.get("skin_name", ""))[:120],
+                max(1, min(100000, int(item.get("drop_weight", 1)))),
+                image_url[:1000], external_key))
+    if records:
+        await db.executemany("""INSERT INTO market_items
+            (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,
+             case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable,external_key)
+            VALUES($1,$2,'0',0,$3,TRUE,$4,'',$5,$6,$7,$8,$9,TRUE,TRUE,$10)
+            ON CONFLICT (external_key) WHERE external_key <> '' DO UPDATE SET
+                name=EXCLUDED.name,description=EXCLUDED.description,rarity=EXCLUDED.rarity,
+                enabled=TRUE,item_type=EXCLUDED.item_type,case_id=EXCLUDED.case_id,
+                game_model=EXCLUDED.game_model,skin_name=EXCLUDED.skin_name,
+                drop_weight=EXCLUDED.drop_weight,image_url=EXCLUDED.image_url,
+                auctionable=TRUE,tradable=TRUE,updated_at=NOW()""", records)
+    if active_external_keys:
+        await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+            WHERE external_key<>'' AND NOT (external_key=ANY($1::text[]))""", active_external_keys)
+    CATALOG_SYNCED = True
+    log.info("KnifeDrop catalogue synced: %s cases, %s items",
+             len(cases), sum(len(x.get("items", [])) for x in cases))
+
+
 async def load_case_definitions(db):
     row = await db.fetchrow("SELECT value FROM runtime_settings WHERE key='case_definitions_v1'")
     if not row:
         defaults = json.loads(json.dumps(CASE_DEFINITIONS))
         await db.execute("INSERT INTO runtime_settings(key,value) VALUES('case_definitions_v1',$1) ON CONFLICT(key) DO NOTHING",
                          json.dumps(defaults, ensure_ascii=False))
-        return defaults
-    try:
-        stored = json.loads(row["value"])
-        if not isinstance(stored, dict):
-            raise ValueError("invalid case settings")
-    except (TypeError, ValueError):
         stored = {}
+    else:
+        try:
+            stored = json.loads(row["value"])
+            if not isinstance(stored, dict):
+                raise ValueError("invalid case settings")
+        except (TypeError, ValueError):
+            stored = {}
     merged = json.loads(json.dumps(CASE_DEFINITIONS))
+    manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_catalog.json")
+    if os.path.isfile(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as handle:
+                catalog = json.load(handle)
+            for case in catalog.get("cases", []):
+                case_id = str(case.get("id", ""))
+                if not case_id.startswith("kd_"):
+                    continue
+                merged[case_id] = {
+                    "name": str(case.get("name", case_id)),
+                    "art_key": str(case.get("art_key", case_id)),
+                    "image_url": str(case.get("image_url", "")),
+                    "price": max(0, int(case.get("price", 0))),
+                    "knife_weight": max(0, min(199, int(case.get("knife_weight", 0)))),
+                    "odds": {str(k): int(v) for k, v in case.get("odds", {}).items()},
+                    "enabled": bool(case.get("enabled", False)),
+                    "source_url": str(case.get("source_url", "")),
+                }
+        except (OSError, ValueError, TypeError) as exc:
+            log.warning("Could not read KnifeDrop case definitions: %s", exc)
     for case_id, value in stored.items():
-        if case_id in merged and isinstance(value, dict):
-            merged[case_id].update(value)
+        if isinstance(value, dict):
+            merged.setdefault(case_id, {}).update(value)
     return merged
 
 
@@ -2326,21 +2335,19 @@ async def cases_list(request: Request):
     body, telegram_id = await authenticated_user(request)
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
+        await sync_knifedrop_catalog(db)
         definitions = await load_case_definitions(db)
         if is_next_engine:
-            definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
+            ordered_keys = [key for key in CASE_DISPLAY_ORDER if key in definitions]
+            ordered_keys.extend(sorted(key for key in definitions if key not in CASE_DISPLAY_ORDER))
+            definitions = {key: definitions[key] for key in ordered_keys}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""WITH ranked AS (
-                SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight,
-                    ROW_NUMBER() OVER(PARTITION BY case_id,item_type ORDER BY id ASC) AS pool_rank
-                FROM market_items
-                WHERE enabled=TRUE AND case_id=ANY($1::text[])
-                  AND item_type=ANY($2::text[])
-                  AND (item_type='knife_skin' OR image_url<>'')
-            )
-            SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
-            FROM ranked WHERE item_type='knife_skin' OR pool_rank<=12 ORDER BY case_id,id""",
+        rows = await db.fetch("""SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
+            FROM market_items
+            WHERE enabled=TRUE AND case_id=ANY($1::text[])
+              AND item_type=ANY($2::text[]) AND image_url<>''
+            ORDER BY case_id,id""",
             list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
@@ -2360,11 +2367,11 @@ async def cases_list(request: Request):
                 ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
             ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"] if is_next_engine else value.get("legacy_name", value["name"]),"art_key":value["art_key"],
-        "image_url":"/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
+        "image_url":value.get("image_url") or "/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
         "items_count":len(case_contents[key]),
-        "ready":bool(value.get("enabled",False) and sum(1 for item in case_contents[key] if item["type"]!="knife_skin")==12 and sum(1 for item in case_contents[key] if item["type"]=="knife_skin")==60 and {"weapon_skin","charm","sticker"}.issubset({item["type"] for item in case_contents[key]})),
+        "ready":bool(value.get("enabled",False) and len(case_contents[key])>0),
         "contents":case_contents[key]} for key,value in definitions.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
@@ -2376,11 +2383,10 @@ async def case_open(request: Request):
     body, telegram_id = await authenticated_user(request)
     case_id = str(body.get("case_id",""))
     request_id = str(body.get("requestId",""))[:100]
-    if case_id not in CASE_DEFINITIONS:
-        raise HTTPException(400,"Неизвестный кейс")
     if not request_id:
         raise HTTPException(400,"Не указан идентификатор открытия")
     async with pool.acquire() as db:
+        await sync_knifedrop_catalog(db)
         async with db.transaction():
             previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
             if previous:
@@ -2389,7 +2395,9 @@ async def case_open(request: Request):
                 return jsonb_object(previous["result_json"])
             definitions = await load_case_definitions(db)
             definition = definitions.get(case_id)
-            if not definition or not definition.get("enabled") or int(definition.get("price",0)) <= 0:
+            if not definition:
+                raise HTTPException(400,"Неизвестный кейс")
+            if not definition.get("enabled") or int(definition.get("price",0)) <= 0:
                 raise HTTPException(400,"Этот кейс пока не настроен владельцем.")
             if int(definition.get("knife_weight",0)) < 0 or int(definition.get("knife_weight",0)) >= 200:
                 raise HTTPException(503,"Некорректный шанс выпадения ножей.")
@@ -2410,12 +2418,10 @@ async def case_open(request: Request):
                 ORDER BY CASE WHEN item_type='knife_skin' THEN 1 ELSE 0 END,id ASC""",case_id,list(CASE_ITEM_TYPES))
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
-            if len(non_knife_rows) != 12 or len(knife_rows) != 60:
-                raise HTTPException(503,"В кейсе должно быть 12 обычных предметов и 60 оригинальных ножевых скинов.")
-            required_categories = {"weapon_skin","charm","sticker","knife_skin"}
-            configured_categories = {str(r["item_type"]) for r in rows}
-            if not required_categories.issubset(configured_categories):
-                raise HTTPException(503,"В кейсе должны быть все 4 категории: скины оружия, ножи, брелоки и наклейки.")
+            if not rows:
+                raise HTTPException(503,"В кейсе пока нет предметов с изображениями.")
+            if not non_knife_rows and not knife_rows:
+                raise HTTPException(503,"В кейсе пока нет доступных предметов.")
             if secrets.randbelow(10000) < int(definition["knife_weight"]):
                 reward_pool = knife_rows
             else:
@@ -2856,7 +2862,7 @@ async def admin_market(request: Request):
             description=str(body.get("description","")).strip()[:500]
             rarity=str(body.get("rarity","Обычный")).strip()[:40]
             item_type=str(body.get("item_type","collectible")).strip()
-            case_id=str(body.get("case_id","")).strip()[:30]
+            case_id=str(body.get("case_id","")).strip()[:60]
             game_model=str(body.get("game_model","")).strip()[:100]
             skin_name=str(body.get("skin_name","")).strip()[:120]
             try: drop_weight=max(1,min(100000,int(body.get("drop_weight",100))))
@@ -2865,9 +2871,10 @@ async def admin_market(request: Request):
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
             if image_url and not image_url.startswith(("https://","http://","/static/items/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным файлом каталога предметов")
-            if item_type not in {"weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
-            if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
-                if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
+            if item_type not in {"weapon_skin","knife_skin","glove_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
+            if item_type in {"weapon_skin","knife_skin","glove_skin","charm","sticker"}:
+                known_cases = await load_case_definitions(db)
+                if case_id not in known_cases: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
                 if not game_model or not skin_name or not image_url: raise HTTPException(400,"Для предмета Standoff 2 нужны модель, название скина и ссылка на изображение")
             elif case_id or game_model or skin_name:
                 raise HTTPException(400,"Поля Standoff 2 доступны только для игровых скинов, брелоков и наклеек")
