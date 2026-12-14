@@ -1634,3 +1634,46 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 @media(prefers-reduced-motion:reduce){
   .case-opening-stage .case-reel-track.is-pending{animation-duration:8s}
 }
+
+
+/* Case roulette alignment and tactile action feedback */
+.case-opening-stage .case-reel-shell{
+  width:100%;
+  max-width:none;
+  align-self:stretch;
+  box-sizing:border-box;
+}
+.case-opening-stage .case-reel-window{
+  width:100%;
+  max-width:none;
+  box-sizing:border-box;
+}
+.case-opening-stage .case-reel-topline{
+  justify-content:center;
+  text-align:center;
+}
+.case-opening-stage .case-win-actions button{
+  position:relative;
+  transform:translateZ(0);
+  transform-origin:center;
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s ease,box-shadow .16s ease;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.case-opening-stage .case-win-actions button:active{
+  transform:scale(.95) translateY(1px);
+  filter:brightness(1.22);
+  box-shadow:0 0 24px color-mix(in srgb,var(--case-accent) 32%,transparent);
+}
+.case-opening-stage .case-win-actions button:focus-visible{
+  outline:2px solid var(--case-accent);
+  outline-offset:3px;
+}
+.case-opening-stage .case-win.is-selling .case-sell-button{
+  animation:case-sell-press .42s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes case-sell-press{
+  0%{transform:scale(1);filter:brightness(1)}
+  38%{transform:scale(.96);filter:brightness(1.3);box-shadow:0 0 26px color-mix(in srgb,var(--case-accent) 38%,transparent)}
+  100%{transform:scale(1);filter:brightness(1.08)}
+}
