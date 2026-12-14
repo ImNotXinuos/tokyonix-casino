@@ -414,20 +414,23 @@ export default function App() {
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
   useEffect(()=>{if(!selectedCase)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[selectedCase]);
+  const liveDropsFetchInFlight=useRef(false);
+  const refreshLiveDrops=useCallback(async()=>{
+    const initData=getTelegramInitData();
+    if(!initData||liveDropsFetchInFlight.current)return;
+    liveDropsFetchInFlight.current=true;
+    try{
+      const data=await postApi<{drops:Record<string,any>[]}>( '/api/live-drops',initData);
+      setLiveDrops(Array.isArray(data.drops)?data.drops.slice(0,12):[]);
+    }catch{ /* Keep the last confirmed feed visible during temporary network issues. */ }
+    finally{liveDropsFetchInFlight.current=false;}
+  },[]);
   useEffect(()=>{
     if(loadState!=='ready'||!appActive)return;
-    let cancelled=false;
-    const refreshLiveDrops=async()=>{
-      const initData=getTelegramInitData();if(!initData)return;
-      try{
-        const data=await postApi<{drops:Record<string,any>[]}>( '/api/live-drops',initData);
-        if(!cancelled)setLiveDrops(Array.isArray(data.drops)?data.drops.slice(0,8):[]);
-      }catch{ /* Keep the last confirmed feed visible during temporary network issues. */ }
-    };
     void refreshLiveDrops();
-    const timer=window.setInterval(()=>void refreshLiveDrops(),7000);
-    return()=>{cancelled=true;window.clearInterval(timer);};
-  },[loadState,appActive]);
+    const timer=window.setInterval(()=>void refreshLiveDrops(),5000);
+    return()=>window.clearInterval(timer);
+  },[loadState,appActive,refreshLiveDrops]);
 
   const sellCaseReward=async()=>{
     const initData=getTelegramInitData(),reward=caseResult,item=reward?.item;
@@ -456,6 +459,7 @@ export default function App() {
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+      void refreshLiveDrops();
       const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
       for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
       const stopIndex=Math.min(27,pool.length);
@@ -930,15 +934,33 @@ export default function App() {
     </header>
     {promoModalOpen && createPortal(<div className={"promo-modal-backdrop theme-"+theme} role="presentation" onClick={()=>setPromoModalOpen(false)}><section className="promo-modal" role="dialog" aria-modal="true" aria-label="Активация промокода" onClick={e=>e.stopPropagation()}><div className="promo-modal-head"><div><small>TOKYONIX PROJECT</small><b>Промокод</b></div><button type="button" aria-label="Закрыть окно промокода" onClick={()=>setPromoModalOpen(false)}>×</button></div><p>Введи промокод, чтобы получить награду на баланс.</p><div className="promo-modal-form"><input autoComplete="off" value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button type="button" disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small className="promo-modal-message">{promoMessage}</small>}</section></div>,document.body)}
     {loadState==='ready' && <section className="global-live-drops" aria-label="Последние дропы">
-      <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ПРЕДМЕТЫ</small></div>
+      <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ОТКРЫТИЯ · {liveDrops.length}</small></div>
       <div className="global-live-drops-track">
-        {liveDrops.length ? liveDrops.map((drop,index)=>{const dropId=String(drop.id||drop.created_at||index);const detailsOpen=liveDropDetailsId===dropId;return <button type="button" className={'global-live-drop-card'+(detailsOpen?' details-open':'')} key={dropId} aria-expanded={detailsOpen} aria-label={`Дроп: ${drop.item?.name||'Предмет'}, ${formatGold(drop.item?.price_gold||0)} GOLD. Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок: ${drop.player_username?'@'+drop.player_username:(drop.player_name||'Игрок')}`} onClick={()=>setLiveDropDetailsId(current=>current===dropId?null:dropId)}>
-          <span className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt={drop.item?.name||'Скин'} loading="lazy" decoding="async"/>:<span>✦</span>}</span>
-          <span className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong>
-            <span className="live-drop-player">{drop.player_avatar?<img src={drop.player_avatar} alt="" loading="lazy" decoding="async"/>:<i>{String(drop.player_name||'И').trim().charAt(0).toUpperCase()}</i>}<small>{drop.player_username?'@'+drop.player_username:(drop.player_name||'Игрок')}</small></span>
-          </span>
-          <span className="live-drop-details"><span><b>КЕЙС</b>{drop.case_name||drop.case_id||'Неизвестный кейс'}</span><span className="live-drop-details-player"><b>ИГРОК</b><span>{drop.player_avatar?<img src={drop.player_avatar} alt="" loading="lazy" decoding="async"/>:<i>{String(drop.player_name||'И').trim().charAt(0).toUpperCase()}</i>}{drop.player_username?'@'+drop.player_username:(drop.player_name||'Игрок')}</span></span></span>
-        </button>}) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
+        {liveDrops.length ? liveDrops.map((drop,index)=>{
+          const dropId=String(drop.id||drop.created_at||index);
+          const caseMode=liveDropDetailsId===dropId;
+          const playerName=drop.player_name||'Игрок';
+          const rarityColor=String(drop.item?.rarity_color||'#a58aff');
+          return <button type="button" className={'global-live-drop-card'+(caseMode?' case-mode':'')} key={dropId} aria-expanded={caseMode}
+            aria-label={`Дроп ${drop.item?.name||'Предмет'} из кейса ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок ${playerName}. Нажми, чтобы переключить вид.`}
+            style={{'--drop-rarity-color':rarityColor,'--drop-rarity-background':drop.item?.rarity_background||'linear-gradient(145deg,#191a29,#11121d)'} as React.CSSProperties}
+            onClick={()=>setLiveDropDetailsId(current=>current===dropId?null:dropId)}>
+            <span className="global-live-drop-art">
+              {drop.item?.image_url?<img className="live-drop-item-art" src={drop.item.image_url} alt={drop.item?.name||'Предмет'} loading="lazy" decoding="async"/>:<span className="live-drop-item-placeholder">✦</span>}
+              {drop.case_image_url&&<img className="live-drop-case-art" src={drop.case_image_url} alt={drop.case_name||'Кейс'} loading="lazy" decoding="async"/>}
+              <span className="live-drop-rarity-label">{drop.item?.rarity||'DROP'}</span>
+            </span>
+            <span className="global-live-drop-copy">
+              <span className="live-drop-title"><b className="live-drop-item-name">{drop.item?.name||'Предмет'}</b><b className="live-drop-case-name">{drop.case_name||drop.case_id||'Кейс'}</b></span>
+              <strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong>
+              <span className="live-drop-player">
+                {drop.player_avatar?<img src={drop.player_avatar} alt="" loading="lazy" decoding="async"/>:<i>{String(playerName).trim().charAt(0).toUpperCase()}</i>}
+                <span className="live-drop-player-names"><b>{playerName}</b>{drop.player_username&&<small>@{drop.player_username}</small>}</span>
+              </span>
+            </span>
+            <span className="live-drop-case-hint">НАЖМИ · КЕЙС</span>
+          </button>
+        }) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
       </div>
     </section>}
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
