@@ -9,16 +9,23 @@ import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
-  { version: 'v1.2.0', date: '14 декабря 2026', changes: [
-    'Обновлён профиль участника: теперь в нём отображаются уровень, опыт, префиксы и инвентарь.',
-    'Профили других участников получили новое оформление; переход к профилю из чата работает прямо из сообщения.',
-    'Глобальный чат открывается сразу как отдельное окно, без переключателя между игроками и чатом.',
-    'В верхней панели теперь отображается количество игроков онлайн.',
-    'Обновлены логотип и экран входа, добавлена плавная анимация появления приложения.',
-    'Улучшено выделение выбранного кейса и оформление зимней темы.',
-    'Поиск радиостанций теперь точнее учитывает название станции.'
+  { version: 'v1.3.0', date: '14 декабря 2026', changes: [
+    'Восстановлен поиск радиостанций Phonk и улучшена проверка доступности потоков.',
+    'Обычная и зимняя темы получили отдельные фоновые эффекты без большой цветной заливки.',
+    'Исправлены категории ножей и брелоков, включая Chibi.',
+    'В кейсах предметы отсортированы по цене, а шанс выпадения показан у каждой карточки.',
+    'Состав кейсов закреплён: он не меняется при перезаходе в приложение.'
   ]},
-  { version: 'v1.1.0', date: '13 декабря 2026', changes: ['Ускорена загрузка: локальные данные показываются сразу, актуальные значения обновляются с сервера.', 'Синхронизация баланса и списка лидеров работает только пока приложение открыто.', 'Добавлены поиск, категории, фильтры цены и сортировка предметов на рынке.', 'Обновлена навигация и добавлена история версий.', 'Игровые сцены получили отдельную графику и анимации, привязанные к результатам сервера.', 'Обновлены сезонные фоновые эффекты и оформление профиля игрока.'] }
+  { version: 'v1.2.0', date: '14 декабря 2026', changes: [
+    'Обновлён профиль: уровень, опыт, префиксы и инвентарь собраны в одном месте.',
+    'Добавлены отдельные профили участников, глобальный чат и счётчик игроков онлайн.',
+    'Обновлены экран входа, логотип и оформление зимней темы.'
+  ]},
+  { version: 'v1.1.0', date: '13 декабря 2026', changes: [
+    'Ускорена загрузка приложения и синхронизация данных аккаунта.',
+    'Добавлены поиск, категории, фильтры и сортировка предметов на рынке.',
+    'Обновлены навигация, игровые сцены и история версий.'
+  ]}
 ];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'promos' | 'players' | 'cases' | 'market';
@@ -312,6 +319,7 @@ export default function App() {
     const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
     const phraseMatch=(source:string,phrase:string)=>{const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');return !!needle&&(' '+hay+' ').includes(' '+needle+' ');};
     const searchable=(station:Record<string,any>)=>String(station.name||'')+' '+String(station.tags||'');
+    const isBroken=(station:Record<string,any>)=>station.lastcheckok===0||station.lastcheckok===false||station.lastcheckok==='0';
     const genreScore=(station:Record<string,any>)=>{
       const name=String(station.name||''),all=searchable(station);
       if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
@@ -334,7 +342,7 @@ export default function App() {
         const interim=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
         const relevant=interim.filter(st=>{
           const stream=String(st.url_resolved||st.url||'');
-          return /^https:\/\//i.test(stream)&&Number((st as Record<string,any>).lastcheckok)!==0&&
+          return /^https:\/\//i.test(stream)&&!isBroken(st)&&
             (query?normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word)):genreScore(st)>0);
         });
         if(relevant.length>=8)break;
@@ -342,7 +350,7 @@ export default function App() {
       const unique=[...new Map(rows.filter(st=>st?.stationuuid).map(st=>[String(st.stationuuid),st])).values()];
       const playable:Record<string,any>[]=unique.map(st=>({...st,url_resolved:st.url_resolved||st.url||''})).filter(st=>{
         const stream=String(st.url_resolved||'');
-        if(!/^https:\/\//i.test(stream)||Number((st as Record<string,any>).lastcheckok)===0)return false;
+        if(!/^https:\/\//i.test(stream)||isBroken(st))return false;
         if(query)return normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word));
         return genreScore(st)>0;
       }).sort((a,b)=>query?Number((b as Record<string,any>).clickcount||0)-Number((a as Record<string,any>).clickcount||0):genreScore(b)-genreScore(a)||Number((b as Record<string,any>).clickcount||0)-Number((a as Record<string,any>).clickcount||0)).slice(0,40);
@@ -413,6 +421,7 @@ export default function App() {
   };
   const stopRadio = () => {const audio=audioRef.current;if(audio){audio.pause();audio.currentTime=0;}setRadioPlaying(false);setRadioStatus('Остановлено');};
 
+  const sortCaseContents=(items:Record<string,any>[])=>[...items].sort((a,b)=>Number(a.price_gold||0)-Number(b.price_gold||0)||String(a.name||'').localeCompare(String(b.name||''),'ru'));
   const refreshCases=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData)return;
     setCaseError('');
@@ -423,7 +432,7 @@ export default function App() {
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
-      else setCaseContents(selected.contents||[]);
+      else setCaseContents(sortCaseContents(selected.contents||[]));
       setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
@@ -461,13 +470,13 @@ export default function App() {
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');setCaseRolling(false);}
     finally{setCaseBusy(false);}
   };
-  const renderCaseItem=(item:Record<string,any>,isKnife=false)=>(
+  const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
       {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
       <span className="case-item-price">{formatGold(item.price_gold)} <GoldIcon/></span>
       <b>{item.name}</b>
       <small className="case-item-rarity">{item.rarity}</small>
-      {isKnife&&<small className="case-item-chance">{Number(item.drop_chance||0).toFixed(3)}% шанс</small>}
+      <small className="case-item-chance">{Number(item.drop_chance||0).toFixed(5)}% шанс</small>
     </article>
   );
   const refreshMarket = useCallback(async () => {
@@ -1101,7 +1110,7 @@ export default function App() {
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
           <div className="case-grid">
-            {caseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(item.contents||[]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+            {caseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
@@ -1132,7 +1141,7 @@ export default function App() {
             </div>
             <div className="section-title"><span>Ножи</span><small>{caseContents.filter(item=>item.type==='knife_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type==='knife_skin').map(item=>renderCaseItem(item,true))}
+              {caseContents.filter(item=>item.type==='knife_skin').map(item=>renderCaseItem(item))}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>

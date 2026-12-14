@@ -297,6 +297,20 @@ async def sync_case_skin_catalog(db):
                ON CONFLICT(case_id,item_id) DO UPDATE SET source=EXCLUDED.source""",
             resolved_assignments
         )
+        # Correct older market rows whose category was inferred incorrectly.
+        knife_models = ["Butterfly","Dual Daggers","Fang","Karambit","Kukri","Kunai","M9 Bayonet","Mantis","Scorpion","Stiletto","Sting","Tanto","jKommando"]
+        await db.execute(
+            """UPDATE market_items SET item_type='knife_skin'
+               WHERE item_type='weapon_skin' AND game_model=ANY($1::text[])""",
+            knife_models
+        )
+        await db.execute(
+            """UPDATE market_items SET item_type='charm'
+               WHERE item_type<>'charm' AND
+                 (LOWER(COALESCE(game_model,''))='chibi'
+                  OR LOWER(name) LIKE 'chibi %'
+                  OR LOWER(COALESCE(description,'')) LIKE 'chibi %')"""
+        )
 
     log.info("Synced %s unique skin items into %s case slots (35 per case)",
              len(item_rows), len(resolved_assignments))
@@ -2543,12 +2557,43 @@ async def cases_list(request: Request):
                 "rarity_id":int(r["rarity_id"] or 0),"rarity_color":r["rarity_color"],
                 "rarity_background":r["rarity_background"],"source_price_gold":str(gold_to_int(r["source_price_gold"])),
                 "type":r["item_type"],"image_url":r["image_url"],"price_gold":str(gold_to_int(r["price_gold"])),"drop_weight":int(r["drop_weight"] or 1)})
+        rarity_aliases = {
+            "rare": {"rare", "uncommon", "common", "редкий", "необычный", "обычный"},
+            "epic": {"epic", "эпический", "эпическая", "эпическое"},
+            "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
+            "arcane": {"arcane", "тайный", "тайная", "тайное"},
+            "nameless": {"nameless", "безымянный", "безымянная", "безымянное"},
+        }
         for case_id, contents in case_contents.items():
+            definition = definitions[case_id]
             knife_items = [item for item in contents if item["type"] == "knife_skin"]
+            knife_weight = max(0, int(definition.get("knife_weight", 0)))
             knife_total_weight = sum(case_item_weight(item) for item in knife_items)
-            knife_budget = int(definitions[case_id].get("knife_weight", 0)) / 100
             for item in knife_items:
-                item["drop_chance"] = round(knife_budget * case_item_weight(item) / knife_total_weight, 4) if knife_total_weight else 0
+                item["drop_chance"] = round(
+                    (knife_weight / 10000) * 100 * case_item_weight(item) / knife_total_weight, 6
+                ) if knife_total_weight else 0
+
+            odds = definition.get("odds", {})
+            rarity_pools = {}
+            for rarity, weight in odds.items():
+                aliases = rarity_aliases.get(str(rarity).casefold(), {str(rarity).casefold()})
+                pool_items = [
+                    item for item in contents
+                    if item["type"] != "knife_skin"
+                    and str(item.get("rarity", "")).casefold() in aliases
+                ]
+                if pool_items:
+                    rarity_pools[str(rarity)] = (int(weight), pool_items)
+            available_weight = sum(weight for weight, _ in rarity_pools.values())
+            non_knife_probability = sum(int(value) for value in odds.values()) / 10000
+            for weight, pool_items in rarity_pools.values():
+                pool_weight = sum(case_item_weight(item) for item in pool_items)
+                for item in pool_items:
+                    item["drop_chance"] = round(
+                        non_knife_probability * (weight / available_weight) * 100
+                        * case_item_weight(item) / pool_weight, 6
+                    ) if available_weight and pool_weight else 0
         recent = await db.fetch("""SELECT c.case_id,c.result_json,c.created_at
             FROM case_openings c
             WHERE c.telegram_id=$1
