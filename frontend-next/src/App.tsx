@@ -1188,7 +1188,7 @@ export default function App() {
                   <button className="case-claim-button" onClick={()=>{setCaseResult(null);setCaseReveal(false);setCaseError(caseResult.duplicate?'Повторный предмет компенсирован.':'Предмет находится в инвентаре.');}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
                   <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
-              </div>},document.body)}
+              </div>}</div>,document.body)}
             {caseError&&<p className="case-error">{caseError}</p>}
           </div></div>,document.body) : null}
         </>}
