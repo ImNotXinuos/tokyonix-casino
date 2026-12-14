@@ -10,7 +10,7 @@ import { readCache, readCacheSync, writeCache } from './dataCache';
 const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
   { version: 'v1.2.0', date: '14 декабря 2026', changes: [
-    'Обновлён профиль участника: теперь в нём отображаются уровень, опыт, титулы и инвентарь.',
+    'Обновлён профиль участника: теперь в нём отображаются уровень, опыт, префиксы и инвентарь.',
     'Профили других участников получили новое оформление; переход к профилю из чата работает прямо из сообщения.',
     'Глобальный чат открывается сразу как отдельное окно, без переключателя между игроками и чатом.',
     'В верхней панели теперь отображается количество игроков онлайн.',
@@ -157,9 +157,6 @@ export default function App() {
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
   const [inventoryOpen,setInventoryOpen]=useState(false);
-  const [titleSelection,setTitleSelection]=useState<string[]|null>(null);
-  const [titlesBusy,setTitlesBusy]=useState(false);
-  const [titlesMessage,setTitlesMessage]=useState('');
   const [marketBusy, setMarketBusy] = useState(false);
   const [marketError, setMarketError] = useState('');
   const [marketSection]=useState<'market'|'inventory'|'auction'|'trades'>('market');
@@ -753,7 +750,6 @@ export default function App() {
 
   const player = profile?.player;
   useEffect(()=>{if(screen!=='Профиль'||loadState!=='ready')return;const initData=getTelegramInitData();if(!initData)return;void postApi<{items:Record<string,any>[]}>('/api/inventory',initData).then(data=>setInventoryItems(data.items||[])).catch(()=>{});},[screen,loadState]);
-  useEffect(()=>{setTitleSelection(null);setTitlesMessage('');},[player?.id]);
   const marketCategories = [...new Set(marketItems.map(item=>String(item.type||'other')))].sort();
   const filteredMarketItems = marketItems.filter(item => {
     if(['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(item.name||'')))return false;
