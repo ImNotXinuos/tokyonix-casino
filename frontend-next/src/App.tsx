@@ -7,7 +7,7 @@ import GameScene from './GameScene';
 import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
-const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
+const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
   { version: 'v1.3.0', date: '14 декабря 2026', changes: [
     'Восстановлен поиск радиостанций Phonk и улучшена проверка доступности потоков.',
@@ -53,7 +53,6 @@ const RADIO_GENRES = [
 
 function NavIcon({name}:{name:string}) {
   const paths:Record<string,string> = {
-    'Главная':'M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9 21v-7h6v7',
     'Кейсы':'M4 5h16v15H4zM4 9h16M8 5v4m8-4v4M8 13h3m2 0h3',
     'Рынок':'M3 8h18l-2 12H5L3 8Zm3 0 2-5h8l2 5M9 12v4m6-4v4',
     'Игроки':'M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7a4 4 0 0 1 0 7m2 4a4 4 0 0 1 3 4v1',
@@ -66,7 +65,7 @@ function NavIcon({name}:{name:string}) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('Главная');
+  const [screen, setScreen] = useState<Screen>('Кейсы');
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
   const [adminCaseTab, setAdminCaseTab] = useState<AdminCaseTab>('availability');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
@@ -148,6 +147,7 @@ export default function App() {
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>(() => readCacheSync('market', []));
   const [marketEnabled, setMarketEnabled] = useState(true);
   const [caseList,setCaseList]=useState<Record<string,any>[]>([]);
+  const [liveDrops,setLiveDrops]=useState<Record<string,any>[]>([]);
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
   const caseReelTrackRef=useRef<HTMLDivElement|null>(null);
@@ -452,6 +452,21 @@ export default function App() {
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
   useEffect(()=>{if(!selectedCase)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous;};},[selectedCase]);
+  useEffect(()=>{
+    if(loadState!=='ready'||!appActive)return;
+    let cancelled=false;
+    const refreshLiveDrops=async()=>{
+      const initData=getTelegramInitData();if(!initData)return;
+      try{
+        const data=await postApi<{drops:Record<string,any>[]}>( '/api/live-drops',initData);
+        if(!cancelled)setLiveDrops(Array.isArray(data.drops)?data.drops.slice(0,8):[]);
+      }catch{ /* Keep the last confirmed feed visible during temporary network issues. */ }
+    };
+    void refreshLiveDrops();
+    const timer=window.setInterval(()=>void refreshLiveDrops(),7000);
+    return()=>{cancelled=true;window.clearInterval(timer);};
+  },[loadState,appActive]);
+
   const sellCaseReward=async()=>{
     const initData=getTelegramInitData(),reward=caseResult,item=reward?.item;
     if(!initData||!item?.id||!reward?.request_id||reward.duplicate||caseSellBusy)return;
@@ -921,6 +936,15 @@ export default function App() {
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="online-counter"><i />{onlinePlayers===null?'Подключаемся…':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
     </header>
+    {loadState==='ready' && <section className="global-live-drops" aria-label="Последние дропы">
+      <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ПРЕДМЕТЫ</small></div>
+      <div className="global-live-drops-track">
+        {liveDrops.length ? liveDrops.map((drop,index)=><article className="global-live-drop-card" key={String(drop.id||drop.created_at||index)}>
+          <div className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
+          <div className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>{drop.player_name||('Игрок #'+(drop.player_id||'—'))}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></div>
+        </article>) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
+      </div>
+    </section>
     <audio ref={audioRef} preload="none" onPlaying={()=>{setRadioPlaying(true);setRadioStatus('ЭФИР · ВОСПРОИЗВОДИТСЯ');}} onPause={()=>setRadioPlaying(false)} onWaiting={()=>setRadioStatus('Подключаем эфир…')} onError={()=>{setRadioPlaying(false);setRadioStatus('Поток недоступен. Выбери другую станцию.');}} />
     {radioSelected && screen!=='Настройки' && <div className="radio-dock">
       <div className="radio-dock-copy"><small>ТОКИОНИКС RADIO</small><b>{radioSelected.name}</b><span>{radioStatus}</span></div>
@@ -935,12 +959,6 @@ export default function App() {
       {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
       {loadState === 'ready' && <>
-        <h1>{screen === 'Главная' ? <>Новая скорость.<br /><span>Твой TOKYONIX.</span></> : <>{screen}.<br /><span>Твой TOKYONIX.</span></>}</h1>
-        {screen === 'Главная' && <>
-          <p className="lead">Добро пожаловать в TOKYONIX PROJECT. Всё необходимое теперь находится в нижней панели навигации.</p>
-          <div className="balance-card"><div><small>ТВОЙ БАЛАНС</small><strong>{formatGold(player?.gold || 0)} <GoldIcon/></strong><span className="account-subline">Уровень {player?.level ?? 1} · {player?.vip ? 'VIP-статус' : 'Обычный аккаунт'}</span></div><div className="balance-orb">✦</div><span className="card-caption">LIVE ACCOUNT DATA</span></div>
-          <article className="home-release-card"><div className="home-release-head"><div><small>ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ</small><b>{releaseHistory[0].version}</b></div><time>{releaseHistory[0].date}</time></div><ul>{releaseHistory[0].changes.map((change,i)=><li key={i}>{change}</li>)}</ul><button type="button" className="release-more" aria-label="Открыть всю историю версий" onClick={()=>setScreen('Обновления')}><span>Вся история версий</span><span aria-hidden="true">↗</span></button></article>
-        </>}
 
         {screen === 'Игроки' && <>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
