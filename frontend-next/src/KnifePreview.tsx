@@ -64,13 +64,20 @@ const ASSETS: Record<string, Asset> = {
   'butterfly|starfall': { file: 'lod0_butterfly1.obj', material: 'Butterfly_Starfall_PBR' },
   'butterfly|cold flame': { file: 'lod0_butterfly1.obj', material: 'KnifeButterfly_ColdFlam_PBR' },
   'butterfly|kumo': { file: 'lod0_butterfly1.obj', material: 'KnifeButterfly_Kumo_PBR' },
-  'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' }
+  'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' },
+  'jagdkommando|ancient': { file: 'jagdkommando.obj', material: 'jKommando_Ancient_PBR' },
+  'jagdkommando|reaper': { file: 'jagdkommando.obj', material: 'jKommando_Reaper_PBR' },
+  'jagdkommando|luxury': { file: 'jagdkommando.obj', material: 'jKommando_Luxury_PBR' },
+  'jagdkommando|frozen': { file: 'jagdkommando.obj', material: 'jKommando_Frozen_PBR' },
+  'jagdkommando|augustite': { file: 'jagdkommando.obj', material: 'jKommando_Augustite_PBR' },
+  'jagdkommando|floral': { file: 'jagdkommando.obj', material: 'jKommando_Floral_PBR' },
+  'jagdkommando|neon': { file: 'jagdkommando.obj', material: 'jKommando_Neon_PBR' }
 };
 const modelKey = (value: string) => {
   const name = value.trim().toLowerCase().replace(/[_-]+/g, ' ');
   if (name.includes('m9')) return 'm9 bayonet';
   if (name.includes('butterfly') || name.includes('balisong')) return 'butterfly';
-  if (name.includes('jagd')) return 'jagdkommando';
+  if (name.includes('jagd') || name.includes('jkommando')) return 'jagdkommando';
   if (name.includes('karambit')) return 'karambit';
   if (name.includes('scorpion')) return 'scorpion';
   if (name.includes('kunai')) return 'kunai';
