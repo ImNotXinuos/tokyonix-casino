@@ -1151,3 +1151,23 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .profile-inventory-art{display:flex;align-items:center;justify-content:center;width:100%;height:104px;margin-bottom:8px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#6551a52a,transparent 70%)}
 .profile-inventory-art img{display:block;width:100%;height:100%;object-fit:contain}
 @media(max-width:480px){.profile-inventory-art{height:92px}}
+
+
+/* Case screen correction: enlarge actual skin cutouts, keep GOLD glyph compact. */
+.case-item{min-height:164px;gap:8px}
+.case-item img,.case-item-placeholder{width:92px!important;height:92px!important;max-width:100%;max-height:92px}
+.case-item img{object-fit:contain;transform:scale(1.12);transform-origin:center}
+.case-card>strong .gold-currency-icon{width:.82em!important;height:.82em!important;vertical-align:-.12em!important;margin-left:.08em!important}
+@media(max-width:390px){
+  .case-item{min-height:154px;padding:9px 5px}
+  .case-item img,.case-item-placeholder{width:86px!important;height:86px!important;max-height:86px}
+  .case-item img{transform:scale(1.1)}
+}
+@media(min-width:700px){
+  .case-item img,.case-item-placeholder{width:104px!important;height:104px!important;max-height:104px}
+  .case-item{min-height:178px}
+}
+@media(min-width:980px){
+  .case-item img,.case-item-placeholder{width:116px!important;height:116px!important;max-height:116px}
+  .case-item{min-height:190px}
+}
