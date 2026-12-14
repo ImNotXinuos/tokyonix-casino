@@ -50,7 +50,7 @@ def slug_id(url: str) -> str:
 def parse_item_alt(alt: str):
     value = re.sub(r"\s+", " ", (alt or "").strip())
     value = re.sub(r"\s+(?:StatTrack|ST)\s*$", "", value, flags=re.I)
-    match = re.match(r'^(.+?)\s+["“](.+?)["”]', value)
+    match = re.match(r"""^(.+?)\s+["'“](.+?)["'”]""", value)
     if match:
         model, skin = match.group(1).strip(), match.group(2).strip()
     else:
