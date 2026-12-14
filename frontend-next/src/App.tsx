@@ -427,23 +427,16 @@ export default function App() {
   };
   const stopRadio = () => {const audio=audioRef.current;if(audio){audio.pause();audio.currentTime=0;}setRadioPlaying(false);setRadioStatus('Остановлено');};
 
-  const CASE_RARITY_ORDER:Record<string,number>={common:0,uncommon:1,rare:2,epic:3,legendary:4,arcane:5,nameless:6};
-  const sortCaseContents=(items:Record<string,any>[])=>[...items].sort((a,b)=>(CASE_RARITY_ORDER[String(a.rarity||'').toLowerCase()]??99)-(CASE_RARITY_ORDER[String(b.rarity||'').toLowerCase()]??99)||String(a.name||'').localeCompare(String(b.name||''),'ru'));
+  const sortCaseContents=(items:Record<string,any>[])=>items
+    .map((item,index):Record<string,any>=>({...item,__originalOrder:index}))
+    .sort((a:Record<string,any>,b:Record<string,any>)=>(Number(b.price_gold)||0)-(Number(a.price_gold)||0)||a.__originalOrder-b.__originalOrder)
+    .map(({__originalOrder,...item}:Record<string,any>)=>item);
   const refreshCases=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData)return;
     setCaseError('');
     try{
       const data=await postApi<{ cases: Record<string, any>[]; recent: Record<string, any>[] }>('/api/cases',initData,{engine:'next'});
-      const received=data.cases||[];
-      const cases=received.filter((item:any)=>!String(item.id||'').startsWith('kd_'))
-        .map((item:any,index:number)=>({...item,__caseOriginalOrder:index}))
-        .sort((a:any,b:any)=>{
-          const priceA=Number(a.price_gold)||0;
-          const priceB=Number(b.price_gold)||0;
-          if(priceA!==priceB)return priceB-priceA;
-          return a.__caseOriginalOrder-b.__caseOriginalOrder;
-        })
-        .map(({__caseOriginalOrder,...item}:any)=>item);
+      const cases=(data.cases||[]).filter((item:any)=>!String(item.id||'').startsWith('kd_'));
       setCaseList(cases);
       const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
       if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
