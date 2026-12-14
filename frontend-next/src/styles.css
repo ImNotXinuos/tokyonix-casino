@@ -806,3 +806,25 @@
 .app-shell.theme-winter .online-counter i{background:#8bd5ff;box-shadow:0 0 8px #8bd5ff,0 0 16px #8bd5ff88}
 .app-shell.theme-winter .online-counter i:after{border-color:#8bd5ff77}
 @media(prefers-reduced-motion:reduce){.online-counter i:after{animation:none}}
+
+
+/* Public player profile: viewport-level overlay, independent of transformed app panels. */
+body:has(.public-profile-backdrop){overflow:hidden!important;overscroll-behavior:none}
+.public-profile-backdrop{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  z-index:2147483000!important;display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;padding:clamp(12px,2.5vw,28px)!important;margin:0!important;
+  overflow:hidden!important;overscroll-behavior:none!important;touch-action:none;
+  background:rgba(4,6,14,.82)!important;backdrop-filter:blur(16px) saturate(1.12)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.12)!important;
+}
+.public-profile-backdrop .public-profile-card{
+  box-sizing:border-box!important;width:min(560px,100%)!important;max-width:560px!important;
+  max-height:calc(100dvh - 32px)!important;max-height:calc(100vh - 32px)!important;
+  margin:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+}
+@media(max-width:600px){
+  .public-profile-backdrop{padding:10px!important}
+  .public-profile-backdrop .public-profile-card{width:100%!important;max-height:calc(100dvh - 20px)!important;max-height:calc(100vh - 20px)!important;border-radius:20px!important}
+}
