@@ -330,6 +330,9 @@ async def init_db():
             WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE name='Префикс · Разработчик')""")
         await db.execute("UPDATE market_items SET item_type='prefix',effect_value='[ADMIN]',enabled=FALSE,tradable=FALSE,auctionable=FALSE WHERE name='Префикс · Администратор'")
         await db.execute("UPDATE market_items SET item_type='prefix',effect_value='[DEVELOPER]',enabled=FALSE,tradable=FALSE,auctionable=FALSE WHERE name='Префикс · Разработчик'")
+        await db.execute("UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE WHERE name IN ('Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Ледяной ник')")
+        await db.execute("DELETE FROM player_inventory WHERE item_id IN (SELECT id FROM market_items WHERE name IN ('Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Ледяной ник'))")
+        await db.execute("UPDATE players SET nickname_color=CASE WHEN nickname_color='#58d9ff' THEN '' ELSE nickname_color END,profile_nickname_effect=CASE WHEN profile_nickname_effect='ice' THEN '' ELSE profile_nickname_effect END,profile_prefix_item_id=CASE WHEN profile_prefix_item_id IN (SELECT id FROM market_items WHERE name IN ('Префикс · Новичок')) THEN NULL ELSE profile_prefix_item_id END")
         await db.execute("UPDATE market_items SET item_type='nickname_color' WHERE item_type='nickname_effect'")
         await db.execute("""INSERT INTO player_inventory(telegram_id,item_id)
             SELECT au.telegram_id,mi.id FROM admin_users au CROSS JOIN market_items mi
@@ -1537,7 +1540,7 @@ async def transaction_history(request: Request):
 async def leaderboard(request: Request):
     body, telegram_id = await authenticated_user(request)
     record_type=str(body.get("record_type","gold"))
-    columns={"gold":"gold_balance","biggest_win":"biggest_win","wins":"wins","games":"games_played"}
+    columns={"gold":"r.gold_balance","level":"p.level"}
     if record_type not in columns: raise HTTPException(400,"Неизвестный тип рекорда")
     column=columns[record_type]
     async with pool.acquire() as db:
@@ -1558,14 +1561,19 @@ async def leaderboard(request: Request):
             FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
             LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
             LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            WHERE p.is_deleted=FALSE ORDER BY r.{column} DESC LIMIT 10""",OWNER_TELEGRAM_ID)
-        place=await db.fetchval(f"""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
-            WHERE p.is_deleted=FALSE AND r.{column}>(SELECT {column} FROM player_records WHERE telegram_id=$1)""",telegram_id)
-    labels={"gold":"GOLD на балансе","biggest_win":"Крупнейший выигрыш","wins":"Количество побед","games":"Сыграно игр"}
+            WHERE p.is_deleted=FALSE ORDER BY {column} DESC,p.xp DESC LIMIT 10""",OWNER_TELEGRAM_ID)
+        if record_type == "level":
+            place=await db.fetchval("""SELECT COUNT(*)+1 FROM players p WHERE p.is_deleted=FALSE
+                AND (p.level>(SELECT level FROM players WHERE telegram_id=$1)
+                  OR (p.level=(SELECT level FROM players WHERE telegram_id=$1) AND p.xp>(SELECT xp FROM players WHERE telegram_id=$1)))""",telegram_id)
+        else:
+            place=await db.fetchval("""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
+                WHERE p.is_deleted=FALSE AND r.gold_balance>(SELECT gold_balance FROM player_records WHERE telegram_id=$1)""",telegram_id)
+    labels={"gold":"GOLD на балансе","level":"Топ по уровню"}
     return {"record_type":record_type,"record_label":labels[record_type],"players":[
         {"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"level":r["level"],
          "prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "",
-         "gold":str(int(r["gold_balance"])),"value":str(int(r[column]))} for r in rows],"place":int(place)}
+         "gold":str(int(r["gold_balance"])),"value":str(int(r["gold_balance"]) if record_type=="gold" else int(r["level"]))} for r in rows],"place":int(place)}
 
 
 @app.post("/api/progress")
@@ -2461,7 +2469,7 @@ async def inventory_list(request: Request):
             i.acquired_at,p.avatar,p.profile_frame,p.nickname_color,p.profile_prefix_item_id,p.profile_nickname_font,p.profile_nickname_effect,p.profile_decoration_item_id
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             JOIN players p ON p.telegram_id=i.telegram_id
-            WHERE i.telegram_id=$1 ORDER BY i.acquired_at DESC""",telegram_id)
+            WHERE i.telegram_id=$1 AND m.name NOT IN ('Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд','Ледяной ник') ORDER BY i.acquired_at DESC""",telegram_id)
         player=await db.fetchrow("SELECT avatar,profile_frame,nickname_color,profile_prefix_item_id,profile_nickname_font,profile_nickname_effect,profile_decoration_item_id FROM players WHERE telegram_id=$1",telegram_id)
     active={"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"prefix_item_id":player["profile_prefix_item_id"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_item_id":player["profile_decoration_item_id"]}
     items=[]
