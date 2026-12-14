@@ -2657,6 +2657,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         "Arcane": (0.87, 0.98),
         "Nameless": (0.95, 1.00)
     }
+    log.info("Case selector candidate pool: %s", {kind: len(candidates_by_type[kind]) for kind in CASE_ITEM_TYPES})
     global_usage = {}
     assignment_rows = []
     successful_case_ids = []
@@ -2768,11 +2769,22 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         assignment_rows.extend(case_assignments)
         for _, item_id, _ in case_assignments:
             global_usage[item_id] = global_usage.get(item_id, 0) + 1
+        selected_prices = [
+            item["price"]
+            for item_type, _ in slots
+            for item in candidates_by_type[item_type]
+            if item["id"] in selected
+        ]
+        log.info(
+            "Prepared %s case: 35 unique items, %s–%s GOLD, ceiling %s GOLD",
+            case_id, min(selected_prices), max(selected_prices), case_price
+        )
 
     # Apply complete case sets only. A case that lacks a correctly priced item
-    # retains its previous assignments; it cannot block other cases.
-    if successful_case_ids:
-        async with db.transaction():
+    # retains its previous assignments; it cannot block other cases. Persisting
+    # the signature even when all cases are skipped avoids retrying on every API call.
+    async with db.transaction():
+        if successful_case_ids:
             await db.execute(
                 "DELETE FROM case_item_assignments WHERE case_id=ANY($1::text[])",
                 successful_case_ids
@@ -2783,12 +2795,12 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                    ON CONFLICT(case_id,item_id) DO UPDATE SET source=EXCLUDED.source""",
                 assignment_rows
             )
-            await db.execute(
-                """INSERT INTO runtime_settings(key,value)
-                   VALUES('case_item_price_assignment_signature_v2',$1)
-                   ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
-                signature
-            )
+        await db.execute(
+            """INSERT INTO runtime_settings(key,value)
+               VALUES('case_item_price_assignment_signature_v2',$1)
+               ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
+            signature
+        )
 
     for case_id, reason in skipped:
         log.warning("Keeping previous assignments for %s: %s", case_id, reason)
