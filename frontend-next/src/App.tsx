@@ -934,8 +934,10 @@ export default function App() {
       <div className="global-live-drops-track">
         {liveDrops.length ? liveDrops.map((drop,index)=>{const dropId=String(drop.id||drop.created_at||index);const detailsOpen=liveDropDetailsId===dropId;return <button type="button" className={'global-live-drop-card'+(detailsOpen?' details-open':'')} key={dropId} aria-expanded={detailsOpen} aria-label={`Дроп: ${drop.item?.name||'Предмет'}, ID участника ${drop.player_id||'—'}, ${formatGold(drop.item?.price_gold||0)} GOLD. Кейс: ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок: ${drop.player_name||'Игрок'}`} onClick={()=>setLiveDropDetailsId(current=>current===dropId?null:dropId)}>
           <span className={'global-live-drop-art rarity-'+String(drop.item?.rarity||'').toLowerCase()}>{drop.item?.image_url?<img src={drop.item.image_url} alt={drop.item?.name||'Скин'} loading="lazy" decoding="async"/>:<span>✦</span>}</span>
-          <span className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><small>ID · #{drop.player_id||'—'}</small><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong></span>
-          <span className="live-drop-details"><span><b>КЕЙС</b>{drop.case_name||drop.case_id||'Неизвестный кейс'}</span><span><b>ИГРОК</b>{drop.player_name||'Игрок'}</span></span>
+          <span className="global-live-drop-copy"><b>{drop.item?.name||'Предмет'}</b><strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong>
+            <span className="live-drop-player">{drop.player_avatar?<img src={drop.player_avatar} alt="" loading="lazy" decoding="async"/>:<i>{String(drop.player_name||'И').trim().charAt(0).toUpperCase()}</i>}<small>{drop.player_username?'@'+drop.player_username:(drop.player_name||'Игрок')}</small></span>
+          </span>
+          <span className="live-drop-details"><span><b>КЕЙС</b>{drop.case_name||drop.case_id||'Неизвестный кейс'}</span><span className="live-drop-details-player"><b>ИГРОК</b><span>{drop.player_avatar?<img src={drop.player_avatar} alt="" loading="lazy" decoding="async"/>:<i>{String(drop.player_name||'И').trim().charAt(0).toUpperCase()}</i>}{drop.player_username?'@'+drop.player_username:(drop.player_name||'Игрок')}</span></span></span>
         </button>}) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
       </div>
     </section>}
