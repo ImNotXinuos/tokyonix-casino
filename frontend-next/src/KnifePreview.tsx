@@ -5,12 +5,66 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 type KnifeItem = { game_model?: string; skin_name?: string; type?: string };
 type Asset = { file: string; material: string };
 const ASSETS: Record<string, Asset> = {
-  'kunai|bone': { file: 'kunai_004.obj', material: 'Kunai_Bone_PBR' },
+    'kunai|bone': { file: 'kunai_004.obj', material: 'Kunai_Bone_PBR' },
   'kunai|reaper': { file: 'kunai_004.obj', material: 'Kunai_Reaper_PBR' },
+  'kunai|poison': { file: 'kunai_004.obj', material: 'Kunai_Poison_PBR' },
+  'kunai|radiation': { file: 'kunai_004.obj', material: 'Kunai_Radiation_PBR' },
+  'kunai|neon': { file: 'kunai_004.obj', material: 'Kunai_Neon_PBR' },
+  'kunai|luxury': { file: 'kunai_004.obj', material: 'Kunai_Luxury_PBR' },
+  'kunai|hentai': { file: 'kunai_004.obj', material: 'Kunai_Hentai_PBR' },
+  'kunai|default': { file: 'kunai_004.obj', material: 'Kunai_PBR' },
   'tanto|flow': { file: 'tanto.obj', material: 'KnifeTanto_Flow_PBR' },
-  'tanto|malachite': { file: 'tanto.obj', material: 'KnifeTanto_Malachite_PBR' }
+  'tanto|malachite': { file: 'tanto.obj', material: 'KnifeTanto_Malachite_PBR' },
+  'tanto|abe': { file: 'tanto.obj', material: 'KnifeTanto_Abe_PBR' },
+  'tanto|angel': { file: 'tanto.obj', material: 'KnifeTanto_Angel_PBR' },
+  'tanto|cyber': { file: 'tanto.obj', material: 'KnifeTanto_Cyber_PBR' },
+  'tanto|dojo': { file: 'tanto.obj', material: 'KnifeTanto_Dojo_PBR' },
+  'tanto|mafia': { file: 'tanto.obj', material: 'KnifeTanto_Mafia_PBR' },
+  'tanto|pearl abyss': { file: 'tanto.obj', material: 'KnifeTanto_PearlAbyss_PBR' },
+  'tanto|restless': { file: 'tanto.obj', material: 'KnifeTanto_Restless_PBR' },
+  'tanto|transistor': { file: 'tanto.obj', material: 'KnifeTanto_Transistor_PBR' },
+  'tanto|year of the tiger': { file: 'tanto.obj', material: 'KnifeTanto_YearOfTheTiger_PBR' },
+  'karambit|ancient': { file: 'karambit_LOD0.obj', material: 'Karambit_Ancient_PBR' },
+  'karambit|blue carbon': { file: 'karambit_LOD0.obj', material: 'Karambit_BlueCarbon_PBR' },
+  'karambit|claw': { file: 'karambit_LOD0.obj', material: 'Karambit_Claw_PBR' },
+  'karambit|gold': { file: 'karambit_LOD0.obj', material: 'Karambit_Gold_PBR' },
+  'karambit|ice dragon': { file: 'karambit_LOD0.obj', material: 'Karambit_IceDragon_PBR' },
+  'karambit|neon ice': { file: 'karambit_LOD0.obj', material: 'Karambit_NeonIce_PBR' },
+  'karambit|radiation': { file: 'karambit_LOD0.obj', material: 'Karambit_Radiation_PBR' },
+  'karambit|scratch': { file: 'karambit_LOD0.obj', material: 'Karambit_Scratch_PBR' },
+  'karambit|universe': { file: 'karambit_LOD0.obj', material: 'Karambit_Universe_PBR' },
+  'm9 bayonet|ancient': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Ancient_PBR' },
+  'm9 bayonet|blue blood': { file: 'm9_bayonet.obj', material: 'M9Bayonet_BlueBlood_PBR' },
+  'm9 bayonet|galaxy': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Galaxy_PBR' },
+  'm9 bayonet|graffiti': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Graffiti_PBR' },
+  'm9 bayonet|dragon glass': { file: 'm9_bayonet.obj', material: 'M9Bayonet_GragonGlass_PBR' },
+  'm9 bayonet|poison': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Poison_PBR' },
+  'm9 bayonet|rings': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Rings_PBR' },
+  'm9 bayonet|scratch': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Scratch_PBR' },
+  'm9 bayonet|snow ice': { file: 'm9_bayonet.obj', material: 'M9Bayonet_SnowIce_PBR' },
+  'm9 bayonet|universe': { file: 'm9_bayonet.obj', material: 'M9Bayonet_Universe_PBR' },
+  'scorpion|camouflage': { file: 'scorpion_knife.obj', material: 'Scorpion_Camouflage_PBR' },
+  'scorpion|green': { file: 'scorpion_knife.obj', material: 'Scorpion_Green_PBR' },
+  'scorpion|neon': { file: 'scorpion_knife.obj', material: 'Scorpion_Neon_PBR' },
+  'scorpion|scratch': { file: 'scorpion_knife.obj', material: 'Scorpion_Scratch_PBR' },
+  'scorpion|sky': { file: 'scorpion_knife.obj', material: 'Scorpion_Sky_PBR' },
+  'scorpion|cold flame': { file: 'scorpion_knife.obj', material: 'ScorpionKnife_ColdFlame_PBR' },
+  'scorpion|holiday frost': { file: 'scorpion_knife.obj', material: 'ScorpionKnife_HolidayFrost_PBR' },
+  'scorpion|default': { file: 'scorpion_knife.obj', material: 'Scorpion_PBR' },
+  'jagdkommando|default': { file: 'jagdkommando.obj', material: 'JagdkomandoPBR' }
 };
-const keyOf = (item: KnifeItem) => `${String(item.game_model || '').trim().toLowerCase()}|${String(item.skin_name || '').trim().toLowerCase()}`;
+const modelKey = (value: string) => {
+  const name = value.trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (name.includes('m9')) return 'm9 bayonet';
+  if (name.includes('jagd')) return 'jagdkommando';
+  if (name.includes('karambit')) return 'karambit';
+  if (name.includes('scorpion')) return 'scorpion';
+  if (name.includes('kunai')) return 'kunai';
+  if (name.includes('tanto')) return 'tanto';
+  return name;
+};
+const skinKey = (value: string) => value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+const keyOf = (item: KnifeItem) => `${modelKey(String(item.game_model || ''))}|${skinKey(String(item.skin_name || ''))}`;
 export function hasStandKnifePreview(item: KnifeItem) {
   return (!item.type || item.type === 'knife_skin') && Boolean(ASSETS[keyOf(item)]);
 }
