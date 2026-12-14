@@ -1124,7 +1124,7 @@ export default function App() {
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
-                  {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}
+                  {hasStandKnifePreview(item)?<KnifePreview item={item}/>:item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<span>✦</span>}
                   <b>{item.name}</b><small>{item.rarity}</small>
                 </div>)}
               </div><i className="case-reel-pointer"></i></div>
