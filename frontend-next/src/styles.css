@@ -1667,3 +1667,8 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 @keyframes live-drop-pulse{50%{opacity:.45;box-shadow:0 0 3px #65e6a3}}
 @keyframes live-drop-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.global-live-drops{margin-bottom:10px;padding:9px 9px 10px;border-radius:13px}.global-live-drops-track{grid-template-columns:repeat(8,132px);gap:6px}.global-live-drop-art{width:38px;height:38px;flex-basis:38px}.global-live-drop-card{padding:6px}}
+
+
+.global-live-drop-card{position:relative;cursor:default}
+.global-live-drop-card::after{content:attr(data-tooltip);position:absolute;left:50%;bottom:calc(100% + 9px);z-index:20;width:max-content;max-width:min(260px,80vw);padding:8px 10px;border:1px solid #ffffff24;border-radius:9px;background:#11111bf5;color:#f5efff;font-size:10px;font-weight:650;line-height:1.45;white-space:normal;box-shadow:0 8px 24px #0008;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,4px);transition:opacity .16s ease,transform .16s ease,visibility .16s}
+.global-live-drop-card:hover::after,.global-live-drop-card:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0)}
