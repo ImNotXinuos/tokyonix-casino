@@ -1422,8 +1422,6 @@ async def profile_stats(request: Request):
     if player["is_vip"] and "VIP" not in unlocked_titles:
         unlocked_titles.append("VIP")
     title_list = [str(r["title"]) for r in equipped_titles if str(r["title"]) in unlocked_titles][:3]
-    if not title_list:
-        title_list = unlocked_titles[:3]
     return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":title_list,"unlocked_titles":unlocked_titles,"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
 
 
@@ -1499,8 +1497,6 @@ async def public_player_profile(request: Request):
     if player["is_vip"] and "VIP" not in unlocked_public_titles:
         unlocked_public_titles.append("VIP")
     public_titles=[str(row["title"]) for row in equipped_title_rows if str(row["title"]) in unlocked_public_titles][:3]
-    if not public_titles:
-        public_titles=unlocked_public_titles[:3]
     return {"can_trade":viewer_id != target_telegram_id,
         "player":{"id":int(player["player_id"]),"username":player["username"],
         "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
@@ -2769,7 +2765,7 @@ async def admin_reset_account(request: Request):
             # Remove all player-owned history and progress. Shared catalog/settings remain untouched.
             player_tables = (
                 "slot_games", "casino_games", "crash_bets", "transactions",
-                "daily_claims", "progress_claims", "player_task_titles",
+                "daily_claims", "progress_claims", "player_task_titles", "player_equipped_titles",
                 "player_inventory", "promo_code_claims", "global_chat_messages", "chat_mutes",
             )
             for table in player_tables:
