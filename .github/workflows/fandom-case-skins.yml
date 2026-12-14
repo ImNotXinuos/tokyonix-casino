@@ -18,7 +18,7 @@ concurrency:
 jobs:
   import-fandom-assets:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - name: Checkout branch
         uses: actions/checkout@v4
