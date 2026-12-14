@@ -119,21 +119,21 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
     const key = new THREE.DirectionalLight(0xffffff,3.2); key.position.set(3,5,6); scene.add(key);
     const fill = new THREE.DirectionalLight(0xaac2ff,1.2); fill.position.set(-4,1,-3); scene.add(fill);
     let resizeObserver: ResizeObserver | null = null;
-    const initialize = () => {
-      if (disposed || renderer) return;
-      try {
-      renderer = new THREE.WebGLRenderer({canvas:target,alpha:true,antialias:true,powerPreference:'low-power'});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
-    } catch { return; }
     const draw = () => {
       if (!renderer || disposed) return;
       const w=Math.max(1,node.clientWidth),h=Math.max(1,node.clientHeight);
       renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.render(scene,camera);
     };
-    resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
+    const initialize = () => {
+      if (disposed || renderer) return;
+      try {
+        renderer = new THREE.WebGLRenderer({canvas:target,alpha:true,antialias:true,powerPreference:'low-power'});
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+      } catch { return; }
+      resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(draw) : null;
     resizeObserver?.observe(node); window.addEventListener('resize',draw);
     Promise.all([
       createMaterial(asset.material),
@@ -149,8 +149,7 @@ export default function KnifePreview({ item, className = '' }: { item: KnifeItem
       camera.near=Math.max(.001,radius/100); camera.far=radius*30; camera.lookAt(0,0,0);
       draw();
     }).catch(()=>{ /* Keep the existing catalog artwork if WebGL or an asset is unavailable. */ });
-    draw();
-      } catch { renderer?.dispose(); renderer = null; }
+      draw();
     };
     let visibilityObserver: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== 'undefined') {
