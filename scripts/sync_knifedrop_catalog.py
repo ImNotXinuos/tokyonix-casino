@@ -191,7 +191,7 @@ def fetch_upgrader_metadata() -> tuple[dict[str, dict[str, object]], dict[str, l
             image_path = urlsplit(urljoin("https://assets.knifedrop.win", str(item.get("image", "")))).path
             if image_path:
                 by_image[image_path] = item
-            name_key = re.sub(r"\\s+", " ", str(item.get("name", "")).casefold()).strip()
+            name_key = re.sub(r"\s+", " ", str(item.get("name", "")).casefold()).strip()
             if name_key:
                 by_name[name_key].append(item)
             total += 1
@@ -279,7 +279,7 @@ def main() -> int:
         source_path = urlsplit(source_url).path
         source_item = upgrader_by_image.get(source_path)
         if source_item is None:
-            name_key = re.sub(r"\\s+", " ", str(item.get("name", "")).casefold()).strip()
+            name_key = re.sub(r"\s+", " ", str(item.get("name", "")).casefold()).strip()
             candidates = upgrader_by_name.get(name_key, [])
             source_item = candidates[0] if len(candidates) == 1 else None
         if source_item is not None:
