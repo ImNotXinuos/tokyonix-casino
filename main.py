@@ -854,6 +854,25 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="TOKYONIX PROJECT", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def prevent_stale_frontend_html_cache(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path in {"/", "/static/next-engine/index.html"}:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
+# Backward-compatible alias for already-open Mini App sessions that still
+# request the pre-fix /assets/standknife/... paths.
+app.mount(
+    "/assets",
+    StaticFiles(directory="static/next-engine/assets"),
+    name="next-engine-assets-compat",
+)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
