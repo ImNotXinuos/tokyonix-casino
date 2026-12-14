@@ -2589,10 +2589,11 @@ async def load_case_definitions(db):
 
 
 async def sync_case_item_assignments_by_price(db, definitions, force=False):
-    """Select existing, correctly priced database items for each priced case.
+    """Build balanced 35-item pools without tying skin values to the case price.
 
-    This routine only reads market_items and writes case_item_assignments /
-    runtime_settings. It must never update any market item price or metadata.
+    Each active case receives 23 weapons, 5 knives, 4 gloves, 2 stickers and
+    1 charm. Two Legendary weapon skins in the 10k–20k GOLD band are weighted
+    3x. Item prices and rarity metadata are read-only here.
     """
     priced_cases = {}
     for case_id in CASE_DISPLAY_ORDER:
@@ -2622,7 +2623,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             item_price = gold_to_int(row["price_gold"])
         except (TypeError, ValueError):
             continue
-        if item_price <= 0:
+        if item_price < 1000:
             continue
         rarity_name = str(row["rarity"] or "").strip()
         rarity_folded = rarity_name.casefold()
@@ -2640,158 +2641,145 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             continue
         item_type = str(row["item_type"])
         item_id = int(row["id"])
-        candidates_by_type[item_type].append({
-            "id": item_id,
-            "price": item_price,
-            "rarity": rarity
-        })
-        pool_signature.append((item_id, item_type, rarity, item_price))
+        candidate = {"id": item_id, "price": item_price, "rarity": rarity}
+        candidates_by_type[item_type].append(candidate)
+        # Current market price changes independently. It must not reshuffle a
+        # case on every market tick; only catalogue membership/type/rarity matter.
+        pool_signature.append((item_id, item_type, rarity))
     pool_signature.sort()
 
     signature_payload = {
+        "algorithm": "balanced-35-v1",
         "cases": [
             (case_id, price, [
                 int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
                 for rarity in CASE_RARITIES
-            ])
+            ], int(definitions[case_id].get("knife_weight", 0) or 0))
             for case_id, price in priced_cases.items()
         ],
         "pool": pool_signature
     }
     signature = json.dumps(signature_payload, separators=(",", ":"), ensure_ascii=False)
     signature_row = await db.fetchrow(
-        "SELECT value FROM runtime_settings WHERE key='case_item_price_assignment_signature_v3'"
+        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v4'"
     )
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
 
-    type_counts = {
-        "weapon_skin": 23,
-        "knife_skin": 5,
-        "glove_skin": 4,
-        "sticker": 2,
-        "charm": 1
+    # Weapon rarity mix keeps all five configured rarity pools represented.
+    # Common/Uncommon are intentionally not used as substitutes for Rare:
+    # the 52% Rare roll must always have genuine Rare items in its pool.
+    weapon_rarity_counts = {
+        "Rare": 6,
+        "Epic": 6,
+        "Legendary": 5,
+        "Arcane": 4,
+        "Nameless": 2,
     }
-    rarity_ranges = {
-        "Rare": (0.45, 0.68),
-        "Epic": (0.62, 0.82),
-        "Legendary": (0.76, 0.91),
-        "Arcane": (0.87, 0.98),
-        "Nameless": (0.95, 1.00)
+    required_counts = {
+        "knife_skin": {"Arcane": 5},
+        "glove_skin": {"Arcane": 4},
+        "sticker": {"Rare": 1, "Epic": 1},
+        "charm": {"Nameless": 1},
     }
-    log.info("Case selector candidate pool: %s", {kind: len(candidates_by_type[kind]) for kind in CASE_ITEM_TYPES})
+    log.info(
+        "Balanced case selector candidates (price >= 1000 GOLD): %s",
+        {kind: len(candidates_by_type[kind]) for kind in CASE_ITEM_TYPES}
+    )
+
     global_usage = {}
     assignment_rows = []
     successful_case_ids = []
     skipped = []
-    fallback_counts = {"same_rarity_band": 0, "other_rarity_band": 0}
 
     for case_id, case_price in priced_cases.items():
-        odds = definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]
-        weights = {rarity: max(0, int(odds.get(rarity, 0) or 0)) for rarity in CASE_RARITIES}
-        total_weight = sum(weights.values())
-        if total_weight <= 0:
-            weights = dict(CASE_DEFINITIONS["starter"]["odds"])
-            total_weight = sum(weights.values())
-
-        # Keep the project's five odds tiers. Common and Uncommon remain their
-        # own catalog rarities; they can only be used as alternate rarities.
-        rarity_counts = {rarity: 1 for rarity in CASE_RARITIES}
-        remaining = 30 - len(CASE_RARITIES)
-        exact = {rarity: remaining * weights[rarity] / total_weight for rarity in CASE_RARITIES}
-        for rarity in CASE_RARITIES:
-            rarity_counts[rarity] += int(math.floor(exact[rarity]))
-        left = 30 - sum(rarity_counts.values())
-        for rarity in sorted(
-            CASE_RARITIES,
-            key=lambda value: exact[value] - math.floor(exact[value]),
-            reverse=True
-        )[:left]:
-            rarity_counts[rarity] += 1
-
-        non_knife_types = [
-            item_type
-            for item_type, count in type_counts.items()
-            if item_type != "knife_skin"
-            for _ in range(count)
-        ]
-        non_knife_rarities = [
-            rarity for rarity, count in rarity_counts.items() for _ in range(count)
-        ]
-        rng = random.Random(f"{case_id}:{case_price}:{signature}")
-        rng.shuffle(non_knife_types)
-        rng.shuffle(non_knife_rarities)
-        slots = list(zip(non_knife_types, non_knife_rarities))
-        knife_rarities = list(CASE_RARITIES)
-        rng.shuffle(knife_rarities)
-        slots.extend(("knife_skin", rarity) for rarity in knife_rarities)
-
-        # Only two weapon slots are intentionally cheap. This prevents a
-        # missing low-cost sticker/glove from consuming the cheap-item allowance.
-        cheap_indices = set()
-        cheap_weapon_slots = [
-            index for index, (item_type, _) in enumerate(slots)
-            if item_type == "weapon_skin"
-        ][:2]
-        cheap_indices.update(cheap_weapon_slots)
-
+        rng = random.Random(f"balanced-35:{case_id}:{case_price}:{signature}")
         selected = set()
         case_assignments = []
         failure = None
-        for index, (item_type, desired_rarity) in enumerate(slots):
-            available = [
+
+        def pick(item_type, rarity, *, min_price=1000, max_price=None, weight=100):
+            choices = [
                 item for item in candidates_by_type[item_type]
-                if item["id"] not in selected and item["price"] <= case_price
+                if item["id"] not in selected
+                and item["rarity"] == rarity
+                and item["price"] >= min_price
+                and (max_price is None or item["price"] <= max_price)
             ]
-            if index in cheap_indices:
-                low = case_price * 0.20
-                high = case_price * 0.40
-                target = case_price * 0.30
-            else:
-                low_ratio, high_ratio = rarity_ranges[desired_rarity]
-                low = case_price * low_ratio
-                high = case_price * high_ratio
-                target = (low + high) / 2
-
-            # Preference order:
-            # 1) requested rarity in target band;
-            # 2) any rarity in target band;
-            # No below-band fallback: missing target tiers retain the previous
-            # complete case instead of introducing cheap filler.
-            same_rarity_band = [
-                item for item in available
-                if item["rarity"] == desired_rarity and low <= item["price"] <= high
-            ]
-            any_rarity_same_band = [
-                item for item in available
-                if low <= item["price"] <= high
-            ]
-            choices = []
-            if same_rarity_band:
-                fallback_counts["same_rarity_band"] += 1
-                choices = same_rarity_band
-            elif any_rarity_same_band:
-                fallback_counts["other_rarity_band"] += 1
-                choices = any_rarity_same_band
             if not choices:
-                failure = (
-                    f"no {item_type} item in target price band "
-                    f"{int(low)}–{int(high)} GOLD (requested rarity {desired_rarity})"
-                )
-                break
-
-            chosen = min(
-                choices,
-                key=lambda item: (
-                    global_usage.get(item["id"], 0),
-                    abs(item["price"] - target),
-                    item["id"]
-                )
-            )
+                return False
+            # Reuse an item in fewer cases first, then prefer stronger-valued
+            # examples within the same rarity. Stable tie-break keeps results
+            # reproducible until the catalogue itself changes.
+            choices.sort(key=lambda item: (
+                global_usage.get(item["id"], 0),
+                -item["price"],
+                item["id"]
+            ))
+            chosen = choices[0]
             selected.add(chosen["id"])
-            # Two cheap weapon slots get a 3x per-case weight after rarity selection.
-            assignment_weight = 300 if index in cheap_indices else 100
-            case_assignments.append((case_id, chosen["id"], "price_match", assignment_weight))
+            case_assignments.append((case_id, chosen["id"], "balanced_35", weight))
+            return True
+
+        # The two deliberately more frequent weapon skins are Legendary and
+        # cost 10k–20k GOLD. They are selected separately from the other 21.
+        cheap_legendary = [
+            item for item in candidates_by_type["weapon_skin"]
+            if item["id"] not in selected
+            and item["rarity"] == "Legendary"
+            and 10000 <= item["price"] <= 20000
+        ]
+        cheap_legendary.sort(key=lambda item: (
+            global_usage.get(item["id"], 0),
+            item["price"],
+            item["id"]
+        ))
+        if len(cheap_legendary) < 2:
+            failure = (
+                f"need 2 Legendary weapon skins priced 10k–20k GOLD; "
+                f"found {len(cheap_legendary)}"
+            )
+        else:
+            for item in cheap_legendary[:2]:
+                selected.add(item["id"])
+                case_assignments.append((case_id, item["id"], "balanced_35", 300))
+
+        # 21 remaining weapons: six Rare, six Epic, three Legendary,
+        # four Arcane and two Nameless.
+        remaining_weapon_counts = {
+            "Rare": 6,
+            "Epic": 6,
+            "Legendary": 3,
+            "Arcane": 4,
+            "Nameless": 2,
+        }
+        if not failure:
+            for rarity, count in remaining_weapon_counts.items():
+                for _ in range(count):
+                    if not pick("weapon_skin", rarity):
+                        failure = f"not enough priced weapon skins for rarity {rarity}"
+                        break
+                if failure:
+                    break
+
+        if not failure:
+            for item_type, rarity_counts in required_counts.items():
+                for rarity, count in rarity_counts.items():
+                    for _ in range(count):
+                        if not pick(item_type, rarity):
+                            failure = f"not enough priced {item_type} items for rarity {rarity}"
+                            break
+                    if failure:
+                        break
+                if failure:
+                    break
+
+        if not failure:
+            for _ in range(5):
+                if not pick("knife_skin", "Arcane"):
+                    failure = "not enough priced Arcane knives"
+                    break
+
         if failure:
             skipped.append((case_id, failure))
             continue
@@ -2803,20 +2791,18 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         assignment_rows.extend(case_assignments)
         for _, item_id, _, _ in case_assignments:
             global_usage[item_id] = global_usage.get(item_id, 0) + 1
-        selected_prices = [
-            item["price"]
-            for item_type, _ in slots
-            for item in candidates_by_type[item_type]
-            if item["id"] in selected
-        ]
+
+        counts = {kind: sum(
+            1 for _, item_id, _, _ in case_assignments
+            if next((item["id"] for item in candidates_by_type[kind] if item["id"] == item_id), None)
+        ) for kind in CASE_ITEM_TYPES}
+        prices = [item["price"] for kind in CASE_ITEM_TYPES for item in candidates_by_type[kind]
+                  if item["id"] in selected]
         log.info(
-            "Prepared %s case: 35 unique items, %s–%s GOLD, ceiling %s GOLD",
-            case_id, min(selected_prices), max(selected_prices), case_price
+            "Prepared %s balanced case: 35 unique items, %s–%s GOLD; type counts=%s",
+            case_id, min(prices), max(prices), counts
         )
 
-    # Apply complete case sets only. A case that lacks a correctly priced item
-    # retains its previous assignments; it cannot block other cases. Persisting
-    # the signature even when all cases are skipped avoids retrying on every API call.
     async with db.transaction():
         if successful_case_ids:
             await db.execute(
@@ -2832,7 +2818,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_price_assignment_signature_v3',$1)
+               VALUES('case_item_balanced_assignment_signature_v4',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
@@ -2840,8 +2826,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     for case_id, reason in skipped:
         log.warning("Keeping previous assignments for %s: %s", case_id, reason)
     log.info(
-        "Price-based case assignment complete: %s cases updated, %s cases retained, %s items assigned; fallback usage=%s; market item prices untouched",
-        len(successful_case_ids), len(skipped), len(assignment_rows), fallback_counts
+        "Balanced case assignment complete: %s cases updated, %s cases retained, %s items assigned; market item prices untouched",
+        len(successful_case_ids), len(skipped), len(assignment_rows)
     )
 
 
