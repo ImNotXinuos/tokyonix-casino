@@ -40,7 +40,7 @@ const formatDate = (value: string) => {
 const RADIO_GENRES = [
   {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],exclude:[],match:[],related:[]},
   {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
-  {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','drift house'],match:['phonk','drift phonk','house phonk','aggressive phonk','drift house'],related:['drift','house','aggressive','hard'],allowed:[],exclude:['cliamp','ncs phonk']}
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','Radio Record Phonk','PHONK RADIO','Phonk Nation Radio','Phonkio Radio','1.FM Full Throttle Phonk','Laut FM Phonk','S1lhoutte Phonk FM','DOPEPHONK'],match:['phonk','drift phonk','house phonk','aggressive phonk'],related:[],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
@@ -323,10 +323,10 @@ export default function App() {
     try {
       for(const base of servers){
         const jobs=[
-          ...names.map(name=>fetchList(base,'/stations/search',new URLSearchParams({name,limit:'100',order:'clickcount',reverse:'true'}))),
+          ...names.map(name=>fetchList(base,'/stations/search',new URLSearchParams({name,limit:'100',order:'clickcount',reverse:'true',hidebroken:'true'}))),
           ...tags.flatMap(tag=>[
-            fetchList(base,'/stations/search',new URLSearchParams({tag,limit:'100',order:'clickcount',reverse:'true'})),
-            fetchList(base,'/stations/bytag/'+encodeURIComponent(tag),new URLSearchParams({limit:'100',order:'clickcount',reverse:'true'}))
+            fetchList(base,'/stations/search',new URLSearchParams({tag,limit:'100',order:'clickcount',reverse:'true',hidebroken:'true'})),
+            fetchList(base,'/stations/bytagexact/'+encodeURIComponent(tag),new URLSearchParams({limit:'100',order:'clickcount',reverse:'true',hidebroken:'true'}))
           ])
         ];
         const settled=await Promise.allSettled(jobs);
@@ -435,20 +435,21 @@ export default function App() {
     try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
       const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
-      const reel=Array.from({length:27},(_,index)=>pool.length?pool[index%pool.length]:result.item).concat([result.item]);
-      reel[27]=result.item;
+      for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
+      const stopIndex=Math.min(27,pool.length);
+      const reel=[...pool.slice(0,stopIndex),result.item,...pool.slice(stopIndex)];
       setCaseReelItems(reel);setCaseResult(result);
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
-      if(track&&track.children.length>27){
+      if(track&&track.children.length>stopIndex){
         const first=track.children[0] as HTMLElement;
         const cardWidth=first.getBoundingClientRect().width;
         const trackStyle=window.getComputedStyle(track);
         const gap=parseFloat(trackStyle.columnGap||trackStyle.gap||'12')||12;
         const viewport=track.parentElement?.getBoundingClientRect().width||window.innerWidth;
         const paddingLeft=parseFloat(trackStyle.paddingLeft||'12')||12;
-        const targetX=-(27*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
+        const targetX=-(stopIndex*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
         gsap.set(track,{x:0});
         await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:5.2,ease:'power4.out',overwrite:true,onComplete:resolve}));
       }
@@ -460,6 +461,15 @@ export default function App() {
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');setCaseRolling(false);}
     finally{setCaseBusy(false);}
   };
+  const renderCaseItem=(item:Record<string,any>,isKnife=false)=>(
+    <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
+      {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
+      <span className="case-item-price">{formatGold(item.price_gold)} <GoldIcon/></span>
+      <b>{item.name}</b>
+      <small className="case-item-rarity">{item.rarity}</small>
+      {isKnife&&<small className="case-item-chance">{Number(item.drop_chance||0).toFixed(3)}% шанс</small>}
+    </article>
+  );
   const refreshMarket = useCallback(async () => {
     const initData = getTelegramInitData();
     if (!initData) return;
@@ -1106,38 +1116,23 @@ export default function App() {
             </div>
             <div className="section-title"><span>Оружие</span><small>{caseContents.filter(item=>item.type==='weapon_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type==='weapon_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
-              </article>)}
+              {caseContents.filter(item=>item.type==='weapon_skin').map(item=>renderCaseItem(item))}
             </div>
             <div className="section-title"><span>Перчатки</span><small>{caseContents.filter(item=>item.type==='glove_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type==='glove_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
-              </article>)}
+              {caseContents.filter(item=>item.type==='glove_skin').map(item=>renderCaseItem(item))}
             </div>
             <div className="section-title"><span>Наклейки</span><small>{caseContents.filter(item=>item.type==='sticker').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type==='sticker').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
-              </article>)}
+              {caseContents.filter(item=>item.type==='sticker').map(item=>renderCaseItem(item))}
             </div>
             <div className="section-title"><span>Брелоки</span><small>{caseContents.filter(item=>item.type==='charm').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type==='charm').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-                {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
-              </article>)}
+              {caseContents.filter(item=>item.type==='charm').map(item=>renderCaseItem(item))}
             </div>
             <div className="section-title"><span>Ножи</span><small>{caseContents.filter(item=>item.type==='knife_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
-              {caseContents.filter(item=>item.type==='knife_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
-                {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity} · {Number(item.drop_chance||0).toFixed(3)}% шанс</small>
-              </article>)}
+              {caseContents.filter(item=>item.type==='knife_skin').map(item=>renderCaseItem(item,true))}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>

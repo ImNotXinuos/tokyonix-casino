@@ -1171,3 +1171,76 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   .case-item img,.case-item-placeholder{width:116px!important;height:116px!important;max-height:116px}
   .case-item{min-height:190px}
 }
+
+
+/* TOKYONIX release headers: rounded and theme-aware on both Home and Updates. */
+.app-shell .home-release-head,
+.app-shell .release-detail-card .release-row{
+  min-width:0;
+  padding:13px 15px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#202039,#131727);
+  overflow:hidden;
+}
+.app-shell .release-detail-card .release-row b,
+.app-shell .home-release-head b{min-width:0;overflow-wrap:anywhere}
+.app-shell .release-detail-card .release-row time,
+.app-shell .home-release-head time{flex:0 0 auto;max-width:45%;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.app-shell .home-release-card li:before,
+.app-shell .release-detail-card li:before{background:var(--theme-accent,#a58aff);box-shadow:0 0 10px color-mix(in srgb,var(--theme-accent,#a58aff) 60%,transparent)}
+.app-shell.theme-winter .home-release-head,
+.app-shell.theme-winter .release-detail-card .release-row{
+  border-color:var(--theme-border)!important;
+  background:linear-gradient(145deg,#1b3b56,#102236 72%)!important;
+}
+.app-shell.theme-winter .home-release-head b,
+.app-shell.theme-winter .release-detail-card .release-row b{color:#eaf7ff}
+.app-shell.theme-winter .home-release-card li:before,
+.app-shell.theme-winter .release-detail-card li:before{background:#8bd5ff;box-shadow:0 0 10px #8bd5ff88}
+
+/* Keep rarity under the item name; show GOLD price independently in the top-right corner. */
+.case-item{position:relative;padding-top:27px!important}
+.case-item-price{position:absolute;z-index:4;top:7px;right:7px;display:inline-flex;align-items:center;gap:3px;max-width:calc(100% - 14px);padding:4px 6px;border:1px solid #d5bd7b55;border-radius:8px;background:#0b1014dc;color:#f2d88f;font-size:9px;font-weight:850;line-height:1;white-space:nowrap}
+.case-item-price .gold-currency-icon{width:.9em!important;height:.9em!important;margin:0!important;vertical-align:middle!important}
+.case-item>small.case-item-rarity{display:block;color:var(--rarity-color,#c4b38b);font-size:9px;font-weight:850}
+.case-item>small.case-item-chance{display:block;color:#aeb8c5;font-size:8px}
+
+/* Theme accent tokens for default and winter; all on/off controls follow the selected theme. */
+.app-shell.theme-default{
+  --theme-accent:#a58aff;
+  --theme-accent-strong:#8065d9;
+  --theme-accent-soft:rgba(165,138,255,.16);
+  --theme-border:rgba(165,138,255,.34);
+  --theme-border-soft:rgba(165,138,255,.20);
+}
+.app-shell.theme-default .online-counter i,
+.app-shell.theme-default .fps i{
+  background:var(--theme-accent)!important;
+  box-shadow:0 0 10px color-mix(in srgb,var(--theme-accent) 70%,transparent)!important;
+}
+.app-shell.theme-default .setting-toggle.on,
+.app-shell.theme-default .inventory-toggle.equipped{
+  border-color:var(--theme-border)!important;
+  background:var(--theme-accent-soft)!important;
+  color:#e5dcff!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme-accent) 14%,transparent);
+}
+.app-shell.theme-default input[type="checkbox"],
+.app-shell.theme-default input[type="radio"]{accent-color:var(--theme-accent)}
+.app-shell.theme-winter .setting-toggle.on,
+.app-shell.theme-winter .inventory-toggle.equipped{
+  border-color:var(--theme-border)!important;
+  background:rgba(67,143,197,.20)!important;
+  color:#dff4ff!important;
+}
+.app-shell.theme-winter .online-counter i,
+.app-shell.theme-winter .fps i{background:var(--theme-accent)!important;box-shadow:0 0 10px #8bd5ff99!important}
+
+.app-shell.theme-winter .home-release-card,
+.app-shell.theme-winter .release-detail-card{
+  border-color:var(--theme-border)!important;
+  background:linear-gradient(145deg,#17344d 0%,#101d2c 72%,#0b1623 100%)!important;
+}
+.app-shell.theme-winter .home-release-card ul,
+.app-shell.theme-winter .release-detail-card ul{background:transparent}
