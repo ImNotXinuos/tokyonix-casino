@@ -445,6 +445,7 @@ async def init_db():
             case_id TEXT NOT NULL, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
             source TEXT NOT NULL DEFAULT 'manual', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY(case_id,item_id))""")
+        await db.execute("ALTER TABLE case_item_assignments ADD COLUMN IF NOT EXISTS assignment_weight INTEGER NOT NULL DEFAULT 100")
         await db.execute("CREATE INDEX IF NOT EXISTS case_item_assignments_case_idx ON case_item_assignments(case_id)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
@@ -2662,7 +2663,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     assignment_rows = []
     successful_case_ids = []
     skipped = []
-    fallback_counts = {"same_rarity_band": 0, "other_rarity_band": 0, "same_rarity_below_band": 0, "other_rarity_below_band": 0}
+    fallback_counts = {"same_rarity_band": 0, "other_rarity_band": 0}
 
     for case_id, case_price in priced_cases.items():
         odds = definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]
@@ -2734,10 +2735,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             # Preference order:
             # 1) requested rarity in target band;
             # 2) any rarity in target band;
-            # 3) requested rarity below the band, still never above case price;
-            # 4) any remaining rarity below the band, closest to target.
-            # The last two fallbacks prevent one missing sticker/glove price tier
-            # from preserving an entire stale case set.
+            # No below-band fallback: missing target tiers retain the previous
+            # complete case instead of introducing cheap filler.
             same_rarity_band = [
                 item for item in available
                 if item["rarity"] == desired_rarity and low <= item["price"] <= high
@@ -2746,26 +2745,12 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 item for item in available
                 if low <= item["price"] <= high
             ]
-            same_rarity_under_band = [
-                item for item in available
-                if item["rarity"] == desired_rarity and item["price"] < low
-            ]
-            any_rarity_under_band = [
-                item for item in available
-                if item["price"] < low
-            ]
             if same_rarity_band:
                 fallback_counts["same_rarity_band"] += 1
                 choices = same_rarity_band
             elif any_rarity_same_band:
                 fallback_counts["other_rarity_band"] += 1
                 choices = any_rarity_same_band
-            elif same_rarity_under_band:
-                fallback_counts["same_rarity_below_band"] += 1
-                choices = same_rarity_under_band
-            else:
-                fallback_counts["other_rarity_below_band"] += 1
-                choices = any_rarity_under_band
             if not choices:
                 failure = (
                     f"no {item_type} item at or below case ceiling "
@@ -2782,7 +2767,9 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 )
             )
             selected.add(chosen["id"])
-            case_assignments.append((case_id, chosen["id"], "price_match"))
+            # Two cheap weapon slots get a 3x per-case weight after rarity selection.
+            assignment_weight = 300 if index in cheap_indices else 100
+            case_assignments.append((case_id, chosen["id"], "price_match", assignment_weight))
         if failure:
             skipped.append((case_id, failure))
             continue
@@ -2815,9 +2802,10 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 successful_case_ids
             )
             await db.executemany(
-                """INSERT INTO case_item_assignments(case_id,item_id,source)
-                   VALUES($1,$2,$3)
-                   ON CONFLICT(case_id,item_id) DO UPDATE SET source=EXCLUDED.source""",
+                """INSERT INTO case_item_assignments(case_id,item_id,source,assignment_weight)
+                   VALUES($1,$2,$3,$4)
+                   ON CONFLICT(case_id,item_id) DO UPDATE SET
+                     source=EXCLUDED.source,assignment_weight=EXCLUDED.assignment_weight""",
                 assignment_rows
             )
         await db.execute(
@@ -2851,7 +2839,7 @@ async def cases_list(request: Request):
         if is_next_engine:
             rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
                     m.source_price_gold,m.item_type,m.image_url,m.price_gold,
-                    m.game_model,m.skin_name,a.case_id AS case_id,m.drop_weight
+                    m.game_model,m.skin_name,a.case_id AS case_id,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
                 FROM market_items m
                 JOIN case_item_assignments a ON a.item_id=m.id
                 WHERE m.enabled=TRUE AND a.case_id=ANY($1::text[])
@@ -2861,7 +2849,7 @@ async def cases_list(request: Request):
         else:
             rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
                     m.source_price_gold,m.item_type,m.image_url,m.price_gold,
-                    m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
+                    m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
                 FROM market_items m
                 LEFT JOIN case_item_assignments a ON a.item_id=m.id
                 WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=ANY($1::text[])
@@ -2970,7 +2958,7 @@ async def case_open(request: Request):
             if is_next_engine:
                 rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
                         m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
-                        m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
+                        m.auctionable,m.tradable,m.game_model,m.skin_name,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
                     FROM market_items m
                     JOIN case_item_assignments a ON a.item_id=m.id
                     WHERE m.enabled=TRUE AND a.case_id=$1
@@ -2979,7 +2967,7 @@ async def case_open(request: Request):
             else:
                 rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
                         m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
-                        m.auctionable,m.tradable,m.game_model,m.skin_name,m.drop_weight
+                        m.auctionable,m.tradable,m.game_model,m.skin_name,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
                     FROM market_items m
                     LEFT JOIN case_item_assignments a ON a.item_id=m.id
                     WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=$1
