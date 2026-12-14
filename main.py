@@ -227,7 +227,31 @@ async def sync_case_skin_catalog(db):
         raise RuntimeError("Expected exactly 700 case-item assignments")
 
     async with db.transaction():
+        # Match old skin rows that predate external_key imports, so inventory references
+        # keep their item IDs while receiving the same source rarity and starting price.
+        legacy_rows = [
+            (row[0], row[1], row[2], row[3], row[4], row[9], row[10], row[11],
+             row[12], row[13], row[14], row[15])
+            for row in item_rows
+        ]
         await db.executemany(
+            """UPDATE market_items AS m
+                SET description=$2,
+                    price_gold=CASE WHEN m.source_price_gold='0' OR m.price_gold='0'
+                        THEN $3 ELSE m.price_gold END,
+                    rarity=$4,rarity_id=$6,rarity_color=$7,rarity_background=$8,
+                    source_price_gold=$9,source_price_method=$10,
+                    base_price_gold=CASE WHEN m.base_price_gold='0' THEN $9 ELSE m.base_price_gold END,
+                    price_min_gold=CASE WHEN m.price_min_gold='0' THEN $11 ELSE m.price_min_gold END,
+                    price_max_gold=CASE WHEN m.price_max_gold='0' THEN $12 ELSE m.price_max_gold END,
+                    next_price_change_at=COALESCE(m.next_price_change_at,NOW()+(6+random()*6)*INTERVAL '1 hour'),
+                    price_updated_at=COALESCE(m.price_updated_at,NOW()),updated_at=NOW()
+                WHERE m.external_key='' AND m.item_type=$5
+                  AND (m.name=$1 OR m.description=$2)""",
+            legacy_rows
+        )
+        await db.executemany(
+            """INSERT INTO market_items        await db.executemany(
             """INSERT INTO market_items
                 (name,description,price_gold,price_stars,rarity,enabled,item_type,case_id,
                  game_model,skin_name,drop_weight,image_url,external_key,auctionable,tradable,
