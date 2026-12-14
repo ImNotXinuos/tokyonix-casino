@@ -512,7 +512,30 @@ async def init_db():
             await db.execute("INSERT INTO runtime_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING", key, value)
     await migrate_legacy_sqlite()
 
+    # Permanently remove the retired casino cosmetics after legacy SQLite import.
+    # Only Standoff 2 skins and the two reserved staff prefixes remain as market items.
+    allowed_item_types = ("weapon_skin", "knife_skin", "glove_skin", "charm", "sticker")
+    reserved_prefix_names = ("Префикс · Разработчик", "Префикс · Администратор")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            legacy_ids = """SELECT id FROM market_items
+                WHERE COALESCE(item_type,'') NOT IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')
+                  AND name NOT IN ('Префикс · Разработчик','Префикс · Администратор')"""
+            await db.execute(f"DELETE FROM auction_listings WHERE item_id IN ({legacy_ids})")
+            await db.execute(f"DELETE FROM trade_offers WHERE offered_item_id IN ({legacy_ids}) OR requested_item_id IN ({legacy_ids})")
+            await db.execute(f"DELETE FROM daily_showcase_days WHERE item_id IN ({legacy_ids})")
+            await db.execute(f"UPDATE case_openings SET item_id=NULL WHERE item_id IN ({legacy_ids})")
+            await db.execute(f"DELETE FROM player_equipped_case_items WHERE item_id IN ({legacy_ids})")
+            await db.execute(f"DELETE FROM player_inventory WHERE item_id IN ({legacy_ids})")
+            await db.execute(f"""UPDATE players SET
+                profile_prefix_item_id=CASE WHEN profile_prefix_item_id IN ({legacy_ids}) THEN NULL ELSE profile_prefix_item_id END,
+                profile_decoration_item_id=CASE WHEN profile_decoration_item_id IN ({legacy_ids}) THEN NULL ELSE profile_decoration_item_id END,
+                avatar='',profile_frame='',nickname_color='',profile_nickname_effect=''""")
+            await db.execute(f"DELETE FROM market_items WHERE id IN ({legacy_ids})")
+            await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE
+                WHERE name IN ('Префикс · Разработчик','Префикс · Администратор')""")
     # Remove legacy Fandom drops from case pools. Keep referenced rows only as disabled
+    # historical records so existing inventory/auction/trade history remains intact. Keep referenced rows only as disabled
     # historical records so existing inventory/auction/trade history remains intact.
     legacy_asset = "(description ILIKE '%Fandom%' OR image_url LIKE '/static/next-engine/skins/%')"
     async with pool.acquire() as db:
