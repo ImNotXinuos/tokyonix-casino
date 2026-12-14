@@ -1119,7 +1119,7 @@ export default function App() {
             </button>)}
           </div>
           {selectedCase ? <div className="case-detail">
-            <div className="section-title"><span>Шансы выпадения</span><small>DROP RATES · 100%</small></div>
+            <div className="section-title"><span>Шансы выпадения</span><small>{caseList.find(x=>x.id===selectedCase)?.ready?'DROP RATES · 100%':'ПРЕДВАРИТЕЛЬНЫЕ ШАНСЫ'}</small></div>
             <div className="case-odds">
               {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
             </div>

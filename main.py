@@ -2574,7 +2574,9 @@ async def cases_list(request: Request):
                     (knife_weight / 10000) * 100 * case_item_weight(item) / knife_total_weight, 6
                 ) if knife_total_weight else 0
 
-            odds = definition.get("odds", {})
+            odds = definition.get("odds") or CASE_DEFINITIONS["starter"]["odds"]
+            if not definition.get("odds"):
+                knife_weight = int(CASE_DEFINITIONS["starter"]["knife_weight"])
             rarity_pools = {}
             for rarity, weight in odds.items():
                 aliases = rarity_aliases.get(str(rarity).casefold(), {str(rarity).casefold()})
@@ -2602,8 +2604,9 @@ async def cases_list(request: Request):
             ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"] if is_next_engine else value.get("legacy_name", value["name"]),"art_key":value["art_key"],
         "image_url":value.get("image_url") or "/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
-        "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
-        "knife_chance":int(value.get("knife_weight",0))/100,
+        "price_gold":str(value.get("price",0)),
+        "odds":value.get("odds") or CASE_DEFINITIONS["starter"]["odds"],
+        "knife_chance":int(value.get("knife_weight") or CASE_DEFINITIONS["starter"]["knife_weight"])/100,
         "items_count":len(case_contents[key]),
         "ready":bool(value.get("enabled",False) and len(case_contents[key])>0),
         "contents":case_contents[key]} for key,value in definitions.items()],
