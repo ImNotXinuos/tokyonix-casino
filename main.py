@@ -2662,6 +2662,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     assignment_rows = []
     successful_case_ids = []
     skipped = []
+    fallback_counts = {"same_rarity_band": 0, "other_rarity_band": 0, "same_rarity_below_band": 0, "other_rarity_below_band": 0}
 
     for case_id, case_price in priced_cases.items():
         odds = definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]
@@ -2730,21 +2731,45 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 high = case_price * high_ratio
                 target = (low + high) / 2
 
-            # First preference: the requested rarity in the target price band.
+            # Preference order:
+            # 1) requested rarity in target band;
+            # 2) any rarity in target band;
+            # 3) requested rarity below the band, still never above case price;
+            # 4) any remaining rarity below the band, closest to target.
+            # The last two fallbacks prevent one missing sticker/glove price tier
+            # from preserving an entire stale case set.
             same_rarity_band = [
                 item for item in available
                 if item["rarity"] == desired_rarity and low <= item["price"] <= high
             ]
-            # Required fallback: another rarity, but still in the same price band.
             any_rarity_same_band = [
                 item for item in available
                 if low <= item["price"] <= high
             ]
-            choices = same_rarity_band or any_rarity_same_band
+            same_rarity_under_band = [
+                item for item in available
+                if item["rarity"] == desired_rarity and item["price"] < low
+            ]
+            any_rarity_under_band = [
+                item for item in available
+                if item["price"] < low
+            ]
+            if same_rarity_band:
+                fallback_counts["same_rarity_band"] += 1
+                choices = same_rarity_band
+            elif any_rarity_same_band:
+                fallback_counts["other_rarity_band"] += 1
+                choices = any_rarity_same_band
+            elif same_rarity_under_band:
+                fallback_counts["same_rarity_below_band"] += 1
+                choices = same_rarity_under_band
+            else:
+                fallback_counts["other_rarity_below_band"] += 1
+                choices = any_rarity_under_band
             if not choices:
                 failure = (
-                    f"no {item_type} item priced in {int(low)}–{int(high)} GOLD "
-                    f"(case ceiling {case_price} GOLD; requested rarity {desired_rarity})"
+                    f"no {item_type} item at or below case ceiling "
+                    f"{case_price} GOLD (requested rarity {desired_rarity})"
                 )
                 break
 
@@ -2805,8 +2830,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     for case_id, reason in skipped:
         log.warning("Keeping previous assignments for %s: %s", case_id, reason)
     log.info(
-        "Price-based case assignment complete: %s cases updated, %s cases retained, %s items assigned; market item prices untouched",
-        len(successful_case_ids), len(skipped), len(assignment_rows)
+        "Price-based case assignment complete: %s cases updated, %s cases retained, %s items assigned; fallback usage=%s; market item prices untouched",
+        len(successful_case_ids), len(skipped), len(assignment_rows), fallback_counts
     )
 
 
