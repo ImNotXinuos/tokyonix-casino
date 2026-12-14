@@ -325,7 +325,7 @@ export default function App() {
         const jobs=[
           ...names.map(name=>fetchList(base,'/stations/search',new URLSearchParams({name,limit:'100',order:'clickcount',reverse:'true',hidebroken:'true'}))),
           ...tags.flatMap(tag=>[
-            fetchList(base,'/stations/search',new URLSearchParams({tag,limit:'100',order:'clickcount',reverse:'true'})),
+            fetchList(base,'/stations/search',new URLSearchParams({tag,limit:'100',order:'clickcount',reverse:'true',hidebroken:'true'})),
             fetchList(base,'/stations/bytagexact/'+encodeURIComponent(tag),new URLSearchParams({limit:'100',order:'clickcount',reverse:'true',hidebroken:'true'}))
           ])
         ];
