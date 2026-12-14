@@ -1281,8 +1281,11 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .online-counter{border-color:var(--theme-accent,#a58aff66)!important;box-shadow:0 0 16px color-mix(in srgb,var(--theme-accent,#a58aff) 14%,transparent)}
 .online-counter i{background:var(--theme-accent,#a58aff)!important;box-shadow:0 0 9px var(--theme-accent,#a58aff)!important}
 /* Small, low-cost transitions for settings and player subsections. */
-.settings-section,.settings-panel,.settings-group,.setting-section,.players-section,.player-section,.players-panel,.player-list,.players-list{animation:subsection-enter .24s ease both}
+.settings-section,.settings-panel,.settings-group,.setting-section,.players-section,.player-section,.players-panel,.player-list,.players-list,.leader-list,.leader-row,.radio-station-list,.radio-station{animation:subsection-enter .24s ease both}
+.screen-content:has(.settings-tabs)>.settings-tabs~*{animation:subsection-enter .24s ease both}
+.leader-tabs button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.leader-tabs button:active{transform:scale(.97)}
 .settings-tabs button,.player-tabs button,.players-tabs button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
 .settings-tabs button:active,.player-tabs button:active,.players-tabs button:active{transform:scale(.97)}
 @keyframes subsection-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.case-opening-stage,.case-win,.settings-section,.settings-panel,.settings-group,.setting-section,.players-section,.player-section,.players-panel,.player-list,.players-list{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.case-opening-stage,.case-win,.settings-section,.settings-panel,.settings-group,.setting-section,.players-section,.player-section,.players-panel,.player-list,.players-list,.leader-list,.leader-row,.radio-station-list,.radio-station{animation:none!important}}
