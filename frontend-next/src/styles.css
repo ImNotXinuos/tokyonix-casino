@@ -1125,7 +1125,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .upgrade-panel p{margin:0;color:#e5d19c;font-size:11px}
 @media(prefers-reduced-motion:reduce){.case-win img,.case-win:before{animation:none!important}}
 
-/* Transparent GOLD currency mark: a small standalone pile of polished coins. */
+/* Transparent Standoff 2 gold ingot asset. */
 .gold-currency-icon{display:inline-block;width:1.12em;height:1.12em;object-fit:contain;vertical-align:-.22em;margin-left:.12em;filter:drop-shadow(0 1px 2px #0008)}
 .balance-card .gold-currency-icon{width:1.05em;height:1.05em;vertical-align:-.16em}
 .profile-balance .gold-currency-icon{width:1.08em;height:1.08em}
