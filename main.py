@@ -2639,7 +2639,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     }
     signature = json.dumps(signature_payload, separators=(",", ":"), ensure_ascii=False)
     signature_row = await db.fetchrow(
-        "SELECT value FROM runtime_settings WHERE key='case_item_price_assignment_signature_v2'"
+        "SELECT value FROM runtime_settings WHERE key='case_item_price_assignment_signature_v3'"
     )
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
@@ -2745,6 +2745,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 item for item in available
                 if low <= item["price"] <= high
             ]
+            choices = []
             if same_rarity_band:
                 fallback_counts["same_rarity_band"] += 1
                 choices = same_rarity_band
@@ -2753,8 +2754,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 choices = any_rarity_same_band
             if not choices:
                 failure = (
-                    f"no {item_type} item at or below case ceiling "
-                    f"{case_price} GOLD (requested rarity {desired_rarity})"
+                    f"no {item_type} item in target price band "
+                    f"{int(low)}–{int(high)} GOLD (requested rarity {desired_rarity})"
                 )
                 break
 
@@ -2779,7 +2780,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
 
         successful_case_ids.append(case_id)
         assignment_rows.extend(case_assignments)
-        for _, item_id, _ in case_assignments:
+        for _, item_id, _, _ in case_assignments:
             global_usage[item_id] = global_usage.get(item_id, 0) + 1
         selected_prices = [
             item["price"]
