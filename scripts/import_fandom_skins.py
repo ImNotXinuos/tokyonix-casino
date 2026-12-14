@@ -13,6 +13,7 @@ OUT = ROOT / "static" / "next-engine" / "skins"
 API = "https://standoff-2.fandom.com/api.php"
 HEADERS = {"User-Agent": "TOKYONIX-PROJECT-SkinAssetImporter/1.0", "Accept": "application/json,image/*"}
 _COLLECTION_IMAGES = {}
+_COLLECTION_CATALOG = {}
 _REMBG_SESSION = None
 
 def request_json(params):
@@ -171,6 +172,9 @@ def expand_collection_catalog(source):
                 print(f"[COLLECTION] {page_title}: {added} new supported drops", flush=True)
             except Exception as exc:
                 print(f"[COLLECTION] SKIP {page_title}: {exc}", file=sys.stderr, flush=True)
+    _COLLECTION_CATALOG.clear()
+    for item in items:
+        _COLLECTION_CATALOG.setdefault(item["wiki_page"].replace("_", " "), []).append(item)
     counts = {case_id: sum(1 for item in items if item["case_id"] == case_id) for case_id in source["cases"]}
     minimums = source.get("minimum_case_items", {})
     for case_id in source["cases"]:
@@ -187,40 +191,62 @@ def find_file(item):
     wanted_skin = normalize(item["skin_name"])
     skin_tokens = set(wanted_skin.split())
     model_tokens = set(normalize(item["game_model"]).split())
+    collection_title = item["wiki_page"].replace("_", " ")
     banned = {"logo", "icon", "banner", "background", "wallpaper", "poster", "collection", "skins", "skin", "preview", "render"}
     category_words = {
-        "weapon_skin": {"charm", "sticker", "tanto", "kunai", "karambit", "dagger", "daggers"},
-        "knife_skin": {"charm", "sticker", "rifle", "pistol", "shotgun", "smg"},
-        "charm": {"sticker", "knife", "kunai", "tanto", "karambit"},
-        "sticker": {"charm", "knife", "kunai", "tanto", "karambit"},
+        "weapon_skin": {"charm", "sticker", "graffiti", "chibi", "gloves", "knife", "kunai", "tanto", "karambit", "dagger", "daggers"},
+        "knife_skin": {"charm", "sticker", "graffiti", "chibi", "gloves", "rifle", "pistol", "shotgun", "smg"},
+        "charm": {"sticker", "graffiti", "knife", "kunai", "tanto", "karambit", "dagger", "daggers", "gloves"},
+        "sticker": {"charm", "graffiti", "knife", "kunai", "tanto", "karambit", "dagger", "daggers", "gloves"},
     }
     model_aliases = {
         "f s": {"five seven", "f s"},
         "tec 9": {"tec 9", "tec9"},
         "akr12": {"akr12", "akr 12"},
         "kunai": {"kunai", "jkommando", "j kommando"},
+        "fn fal": {"fn fal", "fnfal"},
+        "mac10": {"mac10", "mac 10"},
+        "m4a1": {"m4a1", "m4 a1"},
+        "berettas": {"berettas", "dual berettas"},
     }
+
+    siblings = [
+        candidate for candidate in _COLLECTION_CATALOG.get(collection_title, [])
+        if normalize(candidate.get("skin_name", "")) == wanted_skin
+    ]
 
     def score_title(title):
         actual = normalize(title.removeprefix("File:"))
-        actual = re.sub(r"\\b(png|jpg|jpeg|webp|gif)\\b", " ", actual)
+        actual = re.sub(r"\b(png|jpg|jpeg|webp|gif)\b", " ", actual)
         tokens = set(actual.split())
         if tokens & banned or not skin_tokens or tokens & category_words.get(item["type"], set()):
             return -1
-        # Require the full finish name, not a loose partial match.
-        coverage = len(skin_tokens & tokens) / len(skin_tokens)
-        if coverage < 1.0:
+        # The complete finish name must match; partial names are never accepted.
+        if not skin_tokens.issubset(tokens):
             return -1
+
+        model_bonus = 0
         if item["type"] in {"weapon_skin", "knife_skin"}:
             aliases = model_aliases.get(normalize(item["game_model"]), {normalize(item["game_model"])})
-            if not any(set(alias.split()).issubset(tokens) for alias in aliases if alias):
+            model_match = any(set(alias.split()).issubset(tokens) for alias in aliases if alias)
+            if model_match:
+                model_bonus = 2
+            elif len(siblings) != 1:
+                # A model-less filename is safe only when this finish is unique
+                # on the exact collection page; otherwise it could be another weapon.
                 return -1
+        else:
+            # Charm/sticker files often omit their category in the filename.
+            # Accept a category-less title only when the exact finish is unique
+            # across all supported items on this collection page.
+            has_category = item["type"] in tokens
+            if not has_category and len(siblings) != 1:
+                return -1
+
         category_bonus = 0.8 if item["type"] in {"charm", "sticker"} and item["type"] in tokens else 0
-        model_bonus = 1.0 if model_tokens & tokens else 0
         return 4 + model_bonus + category_bonus + SequenceMatcher(None, wanted_skin, actual).ratio()
 
     candidates = {}
-    collection_title = item["wiki_page"].replace("_", " ")
     if collection_title not in _COLLECTION_IMAGES:
         payload = request_json({"action":"query","titles":collection_title,"prop":"images",
                                 "imlimit":500,"format":"json"})
@@ -232,8 +258,8 @@ def find_file(item):
             if score >= 0:
                 candidates[title.casefold()] = (score, title)
 
-    # Fallback to Fandom's File namespace search, but reject collection logos and
-    # require the complete finish name so a nearby logo can never be mistaken for a skin.
+    # Fallback to the File namespace only when the exact collection page has no
+    # matching render. The same strict finish/category checks still apply.
     for query in (() if candidates else (item["wiki_search"], item["skin_name"])):
         payload = request_json({"action":"query","list":"search","srnamespace":6,
                                 "srsearch":query,"srlimit":30,"format":"json"})
@@ -247,7 +273,7 @@ def find_file(item):
 
     ranked = sorted(candidates.values(), reverse=True)
     if not ranked:
-        raise RuntimeError(f'No matching Fandom skin render found for {item["game_model"]} "{item["skin_name"]}"')
+        raise RuntimeError(f'No unambiguous matching Fandom render found for {item["game_model"]} "{item["skin_name"]}"')
     title = ranked[0][1]
     payload = request_json({"action":"query","titles":title,"prop":"imageinfo",
                             "iiprop":"url|mime|size","iiurlwidth":1200,"format":"json"})
@@ -345,10 +371,17 @@ def main():
         except Exception as exc:
             failures.append(f'{item["game_model"]} "{item["skin_name"]}": {exc}')
             print(f'[{index}/{len(source["items"])}] FAIL {failures[-1]}', file=sys.stderr, flush=True)
-    if failures:
-        raise SystemExit("Fandom skin import incomplete; refusing partial case pools:\n- " + "\n- ".join(failures))
+    result_counts = {case_id: sum(1 for item in results if item["case_id"] == case_id) for case_id in source["cases"]}
+    minimums = source.get("minimum_case_items", {})
+    for case_id in source["cases"]:
+        minimum = int(minimums.get(case_id, 25))
+        if result_counts.get(case_id, 0) < minimum:
+            raise SystemExit(f"Verified Fandom images for {case_id}: {result_counts.get(case_id, 0)}; minimum is {minimum}. Refusing incomplete case pool.")
+    if len(results) <= 100:
+        raise SystemExit(f"Only {len(results)} verified Fandom images imported; refusing to publish a small catalog.")
     manifest = {"source":source["source"],"license_note":source["license"],
-                "items":results,"cases":source["cases"],"total":len(results)}
+                "items":results,"cases":source["cases"],"total":len(results),
+                "case_counts":result_counts,"skipped_items":len(failures)}
     (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"ATTRIBUTION.md").write_text(
         "# Skin image attribution\n\n"
@@ -356,7 +389,8 @@ def main():
         "source collection page, and image URL are recorded in manifest.json. Fandom pages "
         "display community-content licensing (CC BY-SA); check each individual File page for "
         "specific attribution or a different license before redistributing.\n",encoding="utf-8")
-    print(f"Imported {len(results)} transparent Fandom skin renders.")
+    print(f"Imported {len(results)} transparent Fandom skin renders; skipped {len(failures)} ambiguous or unavailable items.")
+    print("[VERIFIED COUNTS] " + ", ".join(f"{key}={result_counts[key]}" for key in source["cases"]))
 
 if __name__ == "__main__":
     main()
