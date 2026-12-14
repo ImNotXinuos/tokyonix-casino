@@ -755,6 +755,7 @@ export default function App() {
   useEffect(()=>{setPrefixSelection(null);setPrefixMessage('');},[player?.id]);
   const marketCategories = [...new Set(marketItems.map(item=>String(item.type||'other')))].sort();
   const filteredMarketItems = marketItems.filter(item => {
+    if(!['weapon_skin','knife_skin','charm','sticker'].includes(String(item.type||'')))return false;
     if(['Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд'].includes(String(item.name||'')))return false;
     const name=String(item.name||'').toLocaleLowerCase('ru'); const price=Number(item.price_gold||0);
     return (!marketSearch.trim() || name.includes(marketSearch.trim().toLocaleLowerCase('ru'))) && (marketCategory==='all' || String(item.type||'other')===marketCategory) && (marketMinPrice==='' || price>=Number(marketMinPrice)) && (marketMaxPrice==='' || price<=Number(marketMaxPrice));
