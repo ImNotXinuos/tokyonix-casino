@@ -28,20 +28,37 @@ def find_file(item):
     wanted_skin = normalize(item["skin_name"])
     skin_tokens = set(wanted_skin.split())
     model_tokens = set(normalize(item["game_model"]).split())
-    banned = {"logo", "icon", "banner", "background", "wallpaper", "poster", "collection"}
+    banned = {"logo", "icon", "banner", "background", "wallpaper", "poster", "collection", "skins", "skin", "preview", "render"}
+    category_words = {
+        "weapon_skin": {"charm", "sticker", "tanto", "kunai", "karambit", "dagger", "daggers"},
+        "knife_skin": {"charm", "sticker", "rifle", "pistol", "shotgun", "smg"},
+        "charm": {"sticker", "knife", "kunai", "tanto", "karambit"},
+        "sticker": {"charm", "knife", "kunai", "tanto", "karambit"},
+    }
+    model_aliases = {
+        "f s": {"five seven", "f s"},
+        "tec 9": {"tec 9", "tec9"},
+        "akr12": {"akr12", "akr 12"},
+        "kunai": {"kunai", "jkommando", "j kommando"},
+    }
 
     def score_title(title):
         actual = normalize(title.removeprefix("File:"))
-        actual = re.sub(r"\b(png|jpg|jpeg|webp|gif)\b", " ", actual)
+        actual = re.sub(r"\\b(png|jpg|jpeg|webp|gif)\\b", " ", actual)
         tokens = set(actual.split())
-        if tokens & banned or not skin_tokens:
+        if tokens & banned or not skin_tokens or tokens & category_words.get(item["type"], set()):
             return -1
+        # Require the full finish name, not a loose partial match.
         coverage = len(skin_tokens & tokens) / len(skin_tokens)
-        model_coverage = len(model_tokens & tokens) / len(model_tokens) if item["type"] in {"weapon_skin","knife_skin"} and model_tokens else 0
-        if coverage < 0.75:
+        if coverage < 1.0:
             return -1
-        # A complete finish-name match is required; model-name overlap is a bonus.
-        return coverage * 3 + model_coverage + SequenceMatcher(None, wanted_skin, actual).ratio()
+        if item["type"] in {"weapon_skin", "knife_skin"}:
+            aliases = model_aliases.get(normalize(item["game_model"]), {normalize(item["game_model"])})
+            if not any(set(alias.split()).issubset(tokens) for alias in aliases if alias):
+                return -1
+        category_bonus = 0.8 if item["type"] in {"charm", "sticker"} and item["type"] in tokens else 0
+        model_bonus = 1.0 if model_tokens & tokens else 0
+        return 4 + model_bonus + category_bonus + SequenceMatcher(None, wanted_skin, actual).ratio()
 
     candidates = {}
     collection_title = item["wiki_page"].replace("_", " ")
