@@ -2322,6 +2322,7 @@ async def sync_knifedrop_catalog(db):
     if not isinstance(cases, list) or not cases:
         log.warning("KnifeDrop catalogue manifest contains no cases; skipping sync")
         return
+    active_external_keys = []
     for case in cases:
         case_id = str(case.get("id", ""))[:60]
         if not case_id.startswith("kd_"):
@@ -2331,6 +2332,7 @@ async def sync_knifedrop_catalog(db):
             if not image_url.startswith("https://"):
                 continue
             external_key = hashlib.sha256((case_id + "|" + image_url).encode("utf-8")).hexdigest()
+            active_external_keys.append(external_key)
             await db.execute("""INSERT INTO market_items
                 (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,
                  case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable,external_key)
@@ -2349,6 +2351,9 @@ async def sync_knifedrop_catalog(db):
                 str(item.get("skin_name", ""))[:120],
                 max(1, min(100000, int(item.get("drop_weight", 1)))),
                 image_url[:1000], external_key)
+    if active_external_keys:
+        await db.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+            WHERE external_key<>'' AND NOT (external_key=ANY($1::text[]))""", active_external_keys)
     CATALOG_SYNCED = True
     log.info("KnifeDrop catalogue synced: %s cases, %s items",
              len(cases), sum(len(x.get("items", [])) for x in cases))
