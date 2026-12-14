@@ -1,12 +1,9 @@
 name: Inspect public KnifeDrop frontend metadata
 
 on:
-  pull_request:
-    branches:
-      - main
   push:
     branches:
-      - inspect-knifedrop-source
+      - main
     paths:
       - .github/workflows/inspect-knifedrop-source.yml
 
