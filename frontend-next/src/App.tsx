@@ -481,7 +481,7 @@ export default function App() {
         const paddingLeft=parseFloat(trackStyle.paddingLeft||'12')||12;
         const targetX=-(stopIndex*(cardWidth+gap)+cardWidth/2+paddingLeft-viewport/2);
         gsap.set(track,{x:0});
-        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:3.4,ease:'power4.out',overwrite:true,onComplete:resolve}));
+        await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?1.15:4.65,ease:'expo.out',overwrite:true,onComplete:resolve}));
       }
       setCaseRolling(false);setCaseReveal(true);
       const balance=String(result.balance||'').replace(/^G/,'');
@@ -1170,16 +1170,26 @@ export default function App() {
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||!caseContents.length} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {(caseRolling||caseReveal)&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Открытие кейса">
-              <div className="case-opening-head"><small>{caseReveal?'РЕЗУЛЬТАТ ОТКРЫТИЯ':'ТОЛЬКО ЧТО ЗАПУЩЕНО'}</small><b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':caseResult?'Открываем контейнер…':'Подготавливаем рулетку…'}</b></div>
-              {!caseReveal&&caseResult&&<div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
-                {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
-                  {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}
-                  <b>{item.name}</b><small>{item.rarity}</small>
-                </div>)}
-              </div><i className="case-reel-pointer"></i></div>}
-              {caseRolling&&<div className="case-opening-status"><i></i> {caseResult?'ПОДБИРАЕМ ПРЕДМЕТ':'СОЕДИНЯЕМСЯ С СЕРВЕРОМ'}</div>}
+              <div className="case-opening-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div className="case-opening-head">
+                <span className="case-opening-emblem">✦</span>
+                <small>{caseReveal?'НАГРАДА ПОЛУЧЕНА':'TOKYONIX · CASE OPENING'}</small>
+                <b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':caseResult?'УДАЧИ. СЕЙЧАС УЗНАЕМ…':'ГОТОВИМ ОТКРЫТИЕ'}</b>
+                <p>{caseReveal?'Предмет добавлен в твою коллекцию':'Следи за остановкой рулетки'}</p>
+              </div>
+              {!caseReveal&&caseResult&&<div className="case-reel-shell">
+                <div className="case-reel-topline"><span>СОДЕРЖИМОЕ КЕЙСА</span><span>● LIVE DROP</span></div>
+                <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
+                  {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
+                    {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}
+                    <b>{item.name}</b><small>{item.rarity}</small>
+                  </div>)}
+                </div><i className="case-reel-pointer"></i><div className="case-reel-center-glow"></div></div>
+              </div>}
+              {caseRolling&&<div className="case-opening-status"><i></i> {caseResult?'ОПРЕДЕЛЯЕМ ВЫПАВШИЙ ПРЕДМЕТ':'СОЕДИНЯЕМСЯ С СЕРВЕРОМ'}</div>}
               {caseResult&&caseReveal&&<div className={'case-win'+(caseClaiming?' is-claiming':'')+(caseSellBusy?' is-selling':'')}>
-                <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'КЕЙС ОТКРЫТ · ТВОЯ НАГРАДА'}</small>
+                <div className="case-win-aura"></div>
+                <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
                 {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}
                 <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
                 {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
