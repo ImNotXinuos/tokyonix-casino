@@ -335,7 +335,7 @@ export default function App() {
         const relevant=interim.filter(st=>{
           const stream=String(st.url_resolved||st.url||'');
           return /^https:\/\//i.test(stream)&&Number(st.lastcheckok)!==0&&
-            (query?normalizeWords(searchable(st)).some(word=>normalizeWords(query).includes(word))||normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word)):genreScore(st)>0);
+            (query?normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word)):genreScore(st)>0);
         });
         if(relevant.length>=8)break;
       }
@@ -345,7 +345,7 @@ export default function App() {
         if(!/^https:\/\//i.test(stream)||Number(st.lastcheckok)===0)return false;
         if(query)return normalizeWords(query).every(word=>normalizeWords(searchable(st)).includes(word));
         return genreScore(st)>0;
-      }).sort((a,b)=>query?Number(b.clickcount||0)-Number(a.clickcount||0):genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)).slice(0,40);
+      }).sort((a,b)=>query?Number((b as Record<string,any>).clickcount||0)-Number((a as Record<string,any>).clickcount||0):genreScore(b)-genreScore(a)||Number((b as Record<string,any>).clickcount||0)-Number((a as Record<string,any>).clickcount||0)).slice(0,40);
       if(playable.length){
         setRadioStations(playable);setRadioError('');
         try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),stations:playable}));}catch{}
