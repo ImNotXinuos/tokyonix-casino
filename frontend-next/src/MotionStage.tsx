@@ -43,7 +43,6 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
       element.appendChild(instance.canvas);
       const stage=new Container();instance.stage.addChild(stage);
       const w=instance.screen.width,h=instance.screen.height,colors=PALETTES[theme];
-      const atmosphere=new Graphics().ellipse(w*.5,h*.48,w*.52,h*.5).fill({color:colors[0],alpha:.035});stage.addChild(atmosphere);
       const count=36;
       const columns=Math.max(3,Math.ceil(w/150));
       const rows=Math.ceil(count/columns);

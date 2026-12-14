@@ -5896,7 +5896,7 @@
       "name": "Chibi \"FOG\"",
       "model": "Chibi",
       "skin_name": "FOG",
-      "item_type": "weapon_skin",
+      "item_type": "charm",
       "image_url": "/skins/weapon_skin/chibi-fog-3014c0e053.webp",
       "source_image_url": "https://assets.knifedrop.win/assets/items/5273.2180ed28.webp",
       "source_pages": [
@@ -5917,7 +5917,7 @@
       "name": "Chibi \"RIA\"",
       "model": "Chibi",
       "skin_name": "RIA",
-      "item_type": "weapon_skin",
+      "item_type": "charm",
       "image_url": "/skins/weapon_skin/chibi-ria-8e27b56740.webp",
       "source_image_url": "https://assets.knifedrop.win/assets/items/5318.1cb32996.webp",
       "source_pages": [
@@ -5937,7 +5937,7 @@
       "name": "Chibi \"Surfer\"",
       "model": "Chibi",
       "skin_name": "Surfer",
-      "item_type": "weapon_skin",
+      "item_type": "charm",
       "image_url": "/skins/weapon_skin/chibi-surfer-169333c71e.webp",
       "source_image_url": "https://assets.knifedrop.win/assets/items/5250.c55a93d0.webp",
       "source_pages": [
