@@ -477,23 +477,29 @@ async def init_db():
             await db.execute("INSERT INTO runtime_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING", key, value)
     await migrate_legacy_sqlite()
 
-    # Seed original 3D knives into each active case. Keep exactly twelve regular drops.
+    # Remove legacy Fandom drops from case pools. Keep referenced rows only as disabled
+    # historical records so existing inventory/auction/trade history remains intact.
+    legacy_asset = "(description ILIKE '%Fandom%' OR image_url LIKE '/static/next-engine/skins/%')"
+    async with pool.acquire() as db:
+        await db.execute(f"""UPDATE market_items m SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+            WHERE {legacy_asset} AND (
+                EXISTS(SELECT 1 FROM player_inventory i WHERE i.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM player_equipped_case_items ei WHERE ei.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM daily_showcase_days d WHERE d.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM trade_offers t WHERE t.offered_item_id=m.id OR t.requested_item_id=m.id)
+            )""")
+        await db.execute(f"""DELETE FROM market_items m WHERE {legacy_asset} AND NOT (
+                EXISTS(SELECT 1 FROM player_inventory i WHERE i.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM player_equipped_case_items ei WHERE ei.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM daily_showcase_days d WHERE d.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id)
+                OR EXISTS(SELECT 1 FROM trade_offers t WHERE t.offered_item_id=m.id OR t.requested_item_id=m.id)
+            )""")
+    # Seed the original knife entries independently; no Fandom case fillers are reused.
     async with pool.acquire() as db:
         await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE case_id=ANY($1::text[]) AND item_type='knife_skin'", list(STANDKNIFE_CASES))
-        filler_sets = (
-            ("starter","premium",(("F/S","Enforcer"),("AKR12","Transistor"))),
-            ("premium","elite",(("M40","Daybreak"),("SM1014","Triton"))),
-            ("elite","starter",(("G22","White Carbon"),("TEC-9","Reactor"))),
-        )
-        for target_case, source_case, fillers in filler_sets:
-            for game_model, skin_name in fillers:
-                await db.execute("""INSERT INTO market_items
-                    (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                    SELECT m.name,'Case filler: '||m.description,'0',0,m.rarity,TRUE,m.item_type,'',$1,m.game_model,m.skin_name,m.drop_weight,m.image_url,FALSE,FALSE
-                    FROM market_items m WHERE m.enabled=TRUE AND m.case_id=$2 AND m.game_model=$3 AND m.skin_name=$4
-                      AND m.item_type<>'knife_skin' AND m.image_url<>''
-                      AND NOT EXISTS(SELECT 1 FROM market_items x WHERE x.case_id=$1 AND x.game_model=m.game_model AND x.skin_name=m.skin_name)
-                    LIMIT 1""",target_case,source_case,game_model,skin_name)
+        for target_case in STANDKNIFE_CASES:
             for knife in STANDKNIFE_CASE_ITEMS:
                 await db.execute("""UPDATE market_items SET name=$4,description='Original knife skin',
                     price_gold='0',price_stars=0,rarity=$5,enabled=TRUE,item_type='knife_skin',effect_value='',
@@ -2858,7 +2864,7 @@ async def admin_market(request: Request):
             effect_value=str(body.get("effect_value","")).strip()[:120]
             image_url=str(body.get("image_url","")).strip()[:1000]
             auctionable=bool(body.get("auctionable",True)); tradable=bool(body.get("tradable",True))
-            if image_url and not image_url.startswith(("https://","http://","/static/next-engine/skins/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным файлом проекта")
+            if image_url and not image_url.startswith(("https://","http://","/static/items/")): raise HTTPException(400,"Изображение должно быть ссылкой HTTP(S) или локальным файлом каталога предметов")
             if item_type not in {"weapon_skin","knife_skin","charm","sticker"}: raise HTTPException(400,"Разрешены только предметы Standoff 2")
             if item_type in {"weapon_skin","knife_skin","charm","sticker"}:
                 if case_id not in CASE_DEFINITIONS: raise HTTPException(400,"Выбери корректный кейс для предмета Standoff 2")
