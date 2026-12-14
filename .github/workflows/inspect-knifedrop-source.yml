@@ -208,11 +208,11 @@ jobs:
                   card=img.find_parent("div",style=lambda v: bool(v and "background-image:linear-gradient" in v))
                   if card is None: continue
                   bar=card.select_one("span[style*=background-color]")
-                  m=re.search(r"background-color:\\s*(#[0-9a-fA-F]{6})",bar.get("style","") if bar else "")
+                  m=re.search(r"background-color:\s*(#[0-9a-fA-F]{6})",bar.get("style","") if bar else "")
                   color=m.group(1).lower() if m else None
                   text=list(card.stripped_strings)
                   last=text[-1].strip() if text else ""
-                  price=int(re.sub(r"\\D","",last)) if re.fullmatch(r"[0-9\\u00a0 ]+",last) else 0
+                  price=int(re.sub(r"\D","",last)) if re.fullmatch(r"[0-9\u00a0 ]+",last) else 0
                   case_data.setdefault(path,[]).append({"color":color,"price":price,"page":page})
           catalog=json.loads(Path("frontend-next/public/skins/catalog.json").read_text(encoding="utf-8"))
           exact=0; fallback=0; missing=[]; rarity_counts={x:0 for x in labels.values()}; methods={}
@@ -254,7 +254,7 @@ jobs:
               (root/"metadata-missing.json").write_text(json.dumps(missing,ensure_ascii=False,indent=2),encoding="utf-8")
               raise SystemExit("Refusing partial import; missing metadata for %d catalogue items" % len(missing))
           out=root/"catalog-enriched.json"
-          out.write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          out.write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           summary={"catalog_items":len(catalog["items"]),"exact_upgrader_prices":exact,"case_price_fallbacks":fallback,"rarities":rarity_counts,"price_methods":methods,"rarity_conflicts":len(mismatches),"unmatched":0,"min_price":min(int(x["source_price_gold"]) for x in catalog["items"]),"max_price":max(int(x["source_price_gold"]) for x in catalog["items"])}
           (root/"metadata-summary-final.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
           print("COMPLETE METADATA:",json.dumps(summary,ensure_ascii=False))
