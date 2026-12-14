@@ -157,6 +157,11 @@ export default function App() {
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
   const [inventoryOpen,setInventoryOpen]=useState(false);
+  const [upgradeSource,setUpgradeSource]=useState<Record<string,any>|null>(null);
+  const [upgradeTargets,setUpgradeTargets]=useState<Record<string,any>[]>([]);
+  const [upgradeTargetId,setUpgradeTargetId]=useState('');
+  const [upgradeBusy,setUpgradeBusy]=useState(false);
+  const [upgradeMessage,setUpgradeMessage]=useState('');
   const [prefixSelection,setPrefixSelection]=useState<string[]|null>(null);
   const [prefixBusy,setPrefixBusy]=useState(false);
   const [prefixMessage,setPrefixMessage]=useState('');
@@ -282,74 +287,62 @@ export default function App() {
   const loadRadioStations = useCallback(async (customQuery='') => {
     const query=customQuery.trim().toLowerCase();
     const config=RADIO_GENRES.find(x=>x.id===radioGenre)||RADIO_GENRES[0];
-    setRadioLoading(true);setRadioError('');setRadioShowAll(false);setRadioStations([]);
-    const servers=['https://de1.api.radio-browser.info/json','https://nl1.api.radio-browser.info/json','https://all.api.radio-browser.info/json'];
-    let rows:Record<string,any>[]=[];let sourceErrors=0;
-    const fetchList=async(base:string,path:string,params:URLSearchParams)=>{
-      const response=await fetch(base+path+'?'+params.toString(),{
-        headers:{Accept:'application/json'},
-        signal:AbortSignal.timeout(9000),
-        cache:'no-store'
+    const cacheKey='tokyonix-radio-stations-v2:'+radioGenre+':'+(query||'default');
+    let cached:Record<string,any>[]=[];
+    try {
+      const raw=localStorage.getItem(cacheKey);
+      if(raw){const parsed=JSON.parse(raw);if(parsed&&Date.now()-Number(parsed.savedAt)<6*60*60*1000&&Array.isArray(parsed.stations))cached=parsed.stations;}
+    } catch {}
+    if(cached.length){setRadioStations(cached);setRadioError('');setRadioLoading(false);}
+    else {setRadioLoading(true);setRadioError('');setRadioStations([]);}
+    setRadioShowAll(false);
+    const fetchList=async(params:URLSearchParams)=>{
+      const response=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+params.toString(),{
+        headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500),cache:'default'
       });
       if(!response.ok)throw new Error('HTTP '+response.status);
-      const data=await response.json();
-      return Array.isArray(data)?data:[];
+      const data=await response.json();return Array.isArray(data)?data:[];
     };
-    // Search both station names and genre tags: many Phonk streams have generic names.
-    const names=query?[query]:[...config.names];
-    const tags=query?[]:(radioGenre==='phonk'?['phonk','drift phonk','house phonk','drift-phonk','house-phonk']:[]);
-    for(const base of servers){
-      const jobs=[...names.map(name=>{
-        const params=new URLSearchParams({name,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
-        return fetchList(base,'/stations/search',params);
-      }),...tags.flatMap(tag=>{
-        const params=new URLSearchParams({tag,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
-        const byTag=new URLSearchParams({hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'});
-        return [fetchList(base,'/stations/search',params),fetchList(base,'/stations/bytag/'+encodeURIComponent(tag),byTag)];
-      })];
-      const settled=await Promise.allSettled(jobs);
-      for(const result of settled){
-        if(result.status==='fulfilled')rows.push(...result.value);
-        else sourceErrors++;
+    try {
+      const names=query?[query]:[...config.names];
+      const tags=query?[]:(radioGenre==='phonk'?['phonk','drift phonk']:[]);
+      const jobs=[
+        ...names.map(name=>fetchList(new URLSearchParams({name,hidebroken:'true',limit:'80',order:'clickcount',reverse:'true'}))),
+        ...tags.map(tag=>fetchList(new URLSearchParams({tag,hidebroken:'true',limit:'100',order:'clickcount',reverse:'true'})))
+      ];
+      const batches=await Promise.all(jobs);
+      const unique=[...new Map(batches.flat().filter((st:Record<string,any>)=>st?.stationuuid).map((st:Record<string,any>)=>[String(st.stationuuid),st])).values()];
+      const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\\s+/).filter(Boolean);
+      const phraseMatch=(source:string,phrase:string)=>{const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');return !!needle&&(' '+hay+' ').includes(' '+needle+' ');};
+      const genreScore=(station:Record<string,any>)=>{
+        const name=String(station.name||''),searchable=name+' '+String(station.tags||'');
+        if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
+        if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
+        const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,100):best,0);
+        const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,45):best,0);
+        return Math.max(direct,related);
+      };
+      const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
+        const stream=String(st.url_resolved||'');
+        if(!/^https:\\/\\//i.test(stream)||Number(st.lastcheckok)===0)return false;
+        if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
+        if(query)return normalizeWords(String(st.name||'')).join(' ').includes(normalizeWords(query).join(' '));
+        return genreScore(st)>0;
+      }).sort((x:Record<string,any>,y:Record<string,any>)=>query
+        ?Number(y.clickcount||0)-Number(x.clickcount||0)
+        :genreScore(y)-genreScore(x)||Number(y.clickcount||0)-Number(x.clickcount||0)).slice(0,30);
+      if(playable.length){
+        setRadioStations(playable);setRadioError('');
+        try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),stations:playable}));}catch{}
+      } else if(!cached.length){
+        setRadioStations([]);setRadioError(query?'Совпадений пока нет. Попробуй другое название.':'Не удалось найти станции этого жанра. Попробуй обновить список позже.');
+      } else {
+        setRadioStations(cached);setRadioError('Не удалось обновить каталог. Показан сохранённый список станций.');
       }
-      if(rows.some(st=>/^https:\/\//i.test(String(st.url_resolved||st.url||'')) && /phonk|drift|house/i.test(String(st.name||'')+' '+String(st.tags||''))))break;
-    }
-    const unique=[...new Map(rows.filter(x=>x?.stationuuid).map(x=>[String(x.stationuuid),x])).values()];
-    const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
-    const phraseMatch=(source:string,phrase:string)=>{
-      const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');
-      return !!needle&&(' '+hay+' ').includes(' '+needle+' ');
-    };
-    const genreScore=(station:Record<string,any>)=>{
-      const name=String(station.name||'');
-      const tagsText=String(station.tags||'');
-      const searchable=name+' '+tagsText;
-      if((config.exclude||[]).some((term:string)=>phraseMatch(name,term)))return 0;
-      if(config.allowed)return config.allowed.some((term:string)=>phraseMatch(name,term))?150:0;
-      const direct=(config.match||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,100):best,0);
-      const related=(config.related||[]).reduce((best:number,term:string)=>phraseMatch(searchable,term)?Math.max(best,45):best,0);
-      return Math.max(direct,related);
-    };
-    const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
-      const stream=String(st.url_resolved||'');
-      if(!/^https:\/\//i.test(stream))return false;
-      if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
-      if(!query&&(config.exclude||[]).some((term:string)=>phraseMatch(String(st.name||''),term)))return false;
-      if(query){
-        const stationName=normalizeWords(String(st.name||'')).join(' ');
-        return normalizeWords(query).every(word=>(' '+stationName+' ').includes(' '+word+' '));
-      }
-      return genreScore(st)>0;
-    }).sort((a:Record<string,any>,b:Record<string,any>)=>query
-      ? Number(b.clickcount||0)-Number(a.clickcount||0)
-      : genreScore(b)-genreScore(a)||Number(b.clickcount||0)-Number(a.clickcount||0)
-    ).slice(0,12);
-    setRadioStations(playable);
-    if(!playable.length)setRadioError(sourceErrors>0
-      ?'Каталог радиостанций временно недоступен на доступных зеркалах. Попробуй обновить список позже.'
-      :query?'Совпадений пока нет. Попробуй другое название или жанр.':'Не удалось найти подходящие HTTPS-потоки. Каталог проверил несколько зеркал — попробуй обновить список позже.');
-    else if(sourceErrors)setRadioError('Часть зеркал каталога недоступна. Показаны найденные станции.');
-    setRadioLoading(false);
+    } catch {
+      if(!cached.length){setRadioStations([]);setRadioError('Каталог радиостанций временно недоступен. Попробуй позже.');}
+      else {setRadioStations(cached);setRadioError('Нет соединения с каталогом. Показан сохранённый список станций.');}
+    } finally {setRadioLoading(false);}
   },[radioGenre]);
 
   useEffect(()=>{if(screen==='Настройки' && settingsTab==='audio' && loadState==='ready')void loadRadioStations();},[screen,settingsTab,loadState,radioGenre,loadRadioStations]);
@@ -723,6 +716,28 @@ export default function App() {
     } catch(err) { setMarketError(err instanceof Error ? err.message : 'Покупка не выполнена.'); }
     finally { setMarketBusy(false); }
   };
+  const openUpgrade = async (item:Record<string,any>) => {
+    if(!['weapon_skin','knife_skin'].includes(String(item.type||'')))return;
+    const initData=getTelegramInitData();if(!initData)return;
+    setUpgradeSource(item);setUpgradeTargets([]);setUpgradeTargetId('');setUpgradeMessage('Загружаем цели апгрейда…');
+    try{
+      const data=await postApi<{targets:Record<string,any>[]}>('/api/upgrade',initData,{action:'options',source_id:Number(item.id)});
+      setUpgradeTargets(data.targets||[]);setUpgradeTargetId(String(data.targets?.[0]?.id||''));
+      setUpgradeMessage(data.targets?.length?'Выбери предмет, который хочешь получить.':'Нет доступных целей выше по редкости.');
+    }catch(err){setUpgradeMessage(err instanceof Error?err.message:'Не удалось загрузить цели апгрейда.');}
+  };
+  const runUpgrade = async () => {
+    const initData=getTelegramInitData();if(!initData||!upgradeSource||!upgradeTargetId||upgradeBusy)return;
+    setUpgradeBusy(true);setUpgradeMessage('');
+    try{
+      const result=await postApi<Record<string,any>>('/api/upgrade',initData,{action:'attempt',source_id:Number(upgradeSource.id),target_id:Number(upgradeTargetId)});
+      setUpgradeMessage(result.success?'УСПЕХ! Получен '+(result.item?.name||'новый скин')+'.':'НЕУДАЧА. Скин для апгрейда потерян.');
+      await refreshCollection();
+      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);setProfile(fresh);
+      setUpgradeSource(null);setUpgradeTargets([]);setUpgradeTargetId('');
+    }catch(err){setUpgradeMessage(err instanceof Error?err.message:'Не удалось выполнить апгрейд.');}
+    finally{setUpgradeBusy(false);}
+  };
   const equipInventoryItem = async (itemId:number,action:'equip'|'unequip') => {
     const initData=getTelegramInitData(); if(!initData)return;
     setMarketBusy(true); setMarketError('');
@@ -1053,7 +1068,8 @@ export default function App() {
           {inventoryOpen && createPortal(<div className="inventory-modal-backdrop" role="presentation" onClick={()=>setInventoryOpen(false)}><section className="inventory-modal" role="dialog" aria-modal="true" aria-label="Инвентарь TOKYONIX" onClick={e=>e.stopPropagation()}>
             <div className="inventory-modal-head"><div><small>TOKYONIX PROJECT</small><b>Твой инвентарь</b><span>{inventoryItems.length} предметов</span></div><button type="button" aria-label="Закрыть инвентарь" onClick={()=>setInventoryOpen(false)}>×</button></div>
             {marketError && <p className="game-error">{marketError}</p>}
-            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}><b className="profile-inventory-name">{item.skin_name||item.name}</b><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+            <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className="profile-inventory-item" key={item.id}><b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button>{['weapon_skin','knife_skin'].includes(String(item.type||''))&&<button type="button" className="inventory-upgrade" onClick={()=>void openUpgrade(item)}>АПГРЕЙД ↗</button>}</div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+            {upgradeSource&&<div className="upgrade-panel"><div className="upgrade-panel-head"><div><small>SKIN UPGRADE</small><b>Улучшение предмета</b><span>Ставка: {upgradeSource.skin_name||upgradeSource.name}</span></div><button type="button" onClick={()=>{setUpgradeSource(null);setUpgradeTargets([]);setUpgradeMessage('');}}>×</button></div><label>Целевой скин</label><select value={upgradeTargetId} onChange={e=>setUpgradeTargetId(e.target.value)} disabled={!upgradeTargets.length||upgradeBusy}><option value="">Выбери предмет</option>{upgradeTargets.map(target=><option key={target.id} value={String(target.id)}>{target.name} · {target.rarity} · {target.chance_percent}%</option>)}</select>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)&&<div className="upgrade-chance"><span>Шанс успеха</span><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent}%</b></div>}<p>{upgradeMessage}</p><button type="button" className="primary-action" disabled={!upgradeTargetId||upgradeBusy||!upgradeTargets.length} onClick={()=>void runUpgrade()}>{upgradeBusy?'ПРОВЕРЯЕМ ШАНС…':'УЛУЧШИТЬ СКИН'}</button><small>При неудаче исходный скин сгорает. Результат определяется сервером.</small></div>}
           </section></div>,document.body)}
         </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
 
