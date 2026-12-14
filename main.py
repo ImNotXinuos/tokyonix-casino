@@ -495,7 +495,9 @@ async def init_db():
                 expected_keys = [f'{s["case_id"]}:{s["game_model"]}:{s["skin_name"]}' for s in valid_items]
                 async with pool.acquire() as db:
                     await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
-                        WHERE case_id=ANY($1::text[]) AND NOT (case_id||':'||game_model||':'||skin_name)=ANY($2::text[])""",
+                        WHERE case_id=ANY($1::text[]) AND item_type<>'knife_skin'
+                          AND description NOT LIKE 'Case filler:%'
+                          AND NOT (case_id||':'||game_model||':'||skin_name)=ANY($2::text[])""",
                         expected_cases, expected_keys)
                     for skin in valid_items:
                         await db.execute("""UPDATE market_items SET
