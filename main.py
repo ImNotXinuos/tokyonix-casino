@@ -2402,21 +2402,19 @@ async def cases_list(request: Request):
     body, telegram_id = await authenticated_user(request)
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
+        await sync_knifedrop_catalog(db)
         definitions = await load_case_definitions(db)
         if is_next_engine:
-            definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
+            ordered_keys = [key for key in CASE_DISPLAY_ORDER if key in definitions]
+            ordered_keys.extend(sorted(key for key in definitions if key not in CASE_DISPLAY_ORDER))
+            definitions = {key: definitions[key] for key in ordered_keys}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""WITH ranked AS (
-                SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight,
-                    ROW_NUMBER() OVER(PARTITION BY case_id,item_type ORDER BY id ASC) AS pool_rank
-                FROM market_items
-                WHERE enabled=TRUE AND case_id=ANY($1::text[])
-                  AND item_type=ANY($2::text[])
-                  AND (item_type='knife_skin' OR image_url<>'')
-            )
-            SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
-            FROM ranked WHERE item_type='knife_skin' OR pool_rank<=12 ORDER BY case_id,id""",
+        rows = await db.fetch("""SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
+            FROM market_items
+            WHERE enabled=TRUE AND case_id=ANY($1::text[])
+              AND item_type=ANY($2::text[]) AND image_url<>''
+            ORDER BY case_id,id""",
             list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
@@ -2436,11 +2434,11 @@ async def cases_list(request: Request):
                 ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
             ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"] if is_next_engine else value.get("legacy_name", value["name"]),"art_key":value["art_key"],
-        "image_url":"/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
+        "image_url":value.get("image_url") or "/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
         "items_count":len(case_contents[key]),
-        "ready":bool(value.get("enabled",False) and sum(1 for item in case_contents[key] if item["type"]!="knife_skin")==12 and sum(1 for item in case_contents[key] if item["type"]=="knife_skin")==60 and {"weapon_skin","charm","sticker"}.issubset({item["type"] for item in case_contents[key]})),
+        "ready":bool(value.get("enabled",False) and len(case_contents[key])>0),
         "contents":case_contents[key]} for key,value in definitions.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
@@ -2452,11 +2450,10 @@ async def case_open(request: Request):
     body, telegram_id = await authenticated_user(request)
     case_id = str(body.get("case_id",""))
     request_id = str(body.get("requestId",""))[:100]
-    if case_id not in CASE_DEFINITIONS:
-        raise HTTPException(400,"Неизвестный кейс")
     if not request_id:
         raise HTTPException(400,"Не указан идентификатор открытия")
     async with pool.acquire() as db:
+        await sync_knifedrop_catalog(db)
         async with db.transaction():
             previous = await db.fetchrow("SELECT telegram_id,result_json FROM case_openings WHERE request_id=$1",request_id)
             if previous:
@@ -2465,7 +2462,9 @@ async def case_open(request: Request):
                 return jsonb_object(previous["result_json"])
             definitions = await load_case_definitions(db)
             definition = definitions.get(case_id)
-            if not definition or not definition.get("enabled") or int(definition.get("price",0)) <= 0:
+            if not definition:
+                raise HTTPException(400,"Неизвестный кейс")
+            if not definition.get("enabled") or int(definition.get("price",0)) <= 0:
                 raise HTTPException(400,"Этот кейс пока не настроен владельцем.")
             if int(definition.get("knife_weight",0)) < 0 or int(definition.get("knife_weight",0)) >= 200:
                 raise HTTPException(503,"Некорректный шанс выпадения ножей.")
@@ -2486,12 +2485,10 @@ async def case_open(request: Request):
                 ORDER BY CASE WHEN item_type='knife_skin' THEN 1 ELSE 0 END,id ASC""",case_id,list(CASE_ITEM_TYPES))
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
-            if len(non_knife_rows) != 12 or len(knife_rows) != 60:
-                raise HTTPException(503,"В кейсе должно быть 12 обычных предметов и 60 оригинальных ножевых скинов.")
-            required_categories = {"weapon_skin","charm","sticker","knife_skin"}
-            configured_categories = {str(r["item_type"]) for r in rows}
-            if not required_categories.issubset(configured_categories):
-                raise HTTPException(503,"В кейсе должны быть все 4 категории: скины оружия, ножи, брелоки и наклейки.")
+            if not rows:
+                raise HTTPException(503,"В кейсе пока нет предметов с изображениями.")
+            if not non_knife_rows and not knife_rows:
+                raise HTTPException(503,"В кейсе пока нет доступных предметов.")
             if secrets.randbelow(10000) < int(definition["knife_weight"]):
                 reward_pool = knife_rows
             else:
