@@ -109,66 +109,66 @@ def postgres_dsn_and_ssl(raw_url):
 
 # 60 verified original StandKnife model/material combinations.
 STANDKNIFE_CASE_ITEMS = [
-    {"game_model":"Kunai","skin_name":"Bone","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Bone_A.png"},
-    {"game_model":"Kunai","skin_name":"Reaper","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Reaper_A.png"},
-    {"game_model":"Kunai","skin_name":"Poison","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Poison_A.png"},
-    {"game_model":"Kunai","skin_name":"Radiation","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Radiation_A.png"},
-    {"game_model":"Kunai","skin_name":"Neon","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Neon_A.png"},
-    {"game_model":"Kunai","skin_name":"Luxury","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Luxury_A.png"},
-    {"game_model":"Kunai","skin_name":"Hentai","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_Hentai_A.png"},
-    {"game_model":"Kunai","skin_name":"Default","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Kunai_A.png"},
-    {"game_model":"Tanto","skin_name":"Flow","rarity":"Rare","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Flow_A.png"},
-    {"game_model":"Tanto","skin_name":"Malachite","rarity":"Legendary","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Malachite_A.png"},
-    {"game_model":"Tanto","skin_name":"Abe","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Abe_A.png"},
-    {"game_model":"Tanto","skin_name":"Angel","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Angel_A.png"},
-    {"game_model":"Tanto","skin_name":"Cyber","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Cyber_A2.png"},
-    {"game_model":"Tanto","skin_name":"Dojo","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Dojo_A.png"},
-    {"game_model":"Tanto","skin_name":"Mafia","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Mafia_A.png"},
-    {"game_model":"Tanto","skin_name":"Pearl Abyss","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_PearlAbyss_A.png"},
-    {"game_model":"Tanto","skin_name":"Restless","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Restless_A.png"},
-    {"game_model":"Tanto","skin_name":"Transistor","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_Transistor_A.png"},
-    {"game_model":"Tanto","skin_name":"Year of The Tiger","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeTanto_YearOfTheTiger_A.png"},
-    {"game_model":"Karambit","skin_name":"Ancient","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_Ancient_A.png"},
-    {"game_model":"Karambit","skin_name":"Blue Carbon","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_BlueCarbon_A.png"},
-    {"game_model":"Karambit","skin_name":"Claw","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_Claw_A.png"},
-    {"game_model":"Karambit","skin_name":"Gold","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_Gold_A.png"},
-    {"game_model":"Karambit","skin_name":"Ice Dragon","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_IceDragon_A.png"},
-    {"game_model":"Karambit","skin_name":"Neon Ice","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_NeonIce_A.png"},
-    {"game_model":"Karambit","skin_name":"Radiation","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_Radiation_A.png"},
-    {"game_model":"Karambit","skin_name":"Scratch","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_Scratch_A.png"},
-    {"game_model":"Karambit","skin_name":"Universe","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Karambit_Universe_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Ancient","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Ancient_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Blue Blood","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_BlueBlood_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Galaxy","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Galaxy_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Graffiti","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Graffiti_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Dragon Glass","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_GragonGlass_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Poison","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Poison_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Rings","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Rings_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Scratch","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Scratch_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Snow Ice","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_SnowIce_A.png"},
-    {"game_model":"M9 Bayonet","skin_name":"Universe","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/M9Bayonet_Universe_A.png"},
-    {"game_model":"Scorpion","skin_name":"Camouflage","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Scorpion_Camouflage_A.png"},
-    {"game_model":"Scorpion","skin_name":"Green","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Scorpion_Green_A.png"},
-    {"game_model":"Scorpion","skin_name":"Neon","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Scorpion_Neon_A.png"},
-    {"game_model":"Scorpion","skin_name":"Scratch","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Scorpion_Scratch_A.png"},
-    {"game_model":"Scorpion","skin_name":"Sky","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Scorpion_Sky_A.png"},
-    {"game_model":"Scorpion","skin_name":"Cold Flame","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/ScorpionKnife_ColdFlame_A.png"},
-    {"game_model":"Scorpion","skin_name":"Holiday Frost","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/ScorpionKnife_HolidayFrost_A.png"},
-    {"game_model":"Scorpion","skin_name":"Default","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Scorpion_A.png"},
-    {"game_model":"Butterfly","skin_name":"Default","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Batterfly_A.png"},
-    {"game_model":"Butterfly","skin_name":"Blue Shadow","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_BlueShadow_A.png"},
-    {"game_model":"Butterfly","skin_name":"Bubblegum","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_Bubblegum_A.png"},
-    {"game_model":"Butterfly","skin_name":"Christmas Blood","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_ChristmasBlood_A.png"},
-    {"game_model":"Butterfly","skin_name":"Dragon Glass","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_DragonGlass_A.png"},
-    {"game_model":"Butterfly","skin_name":"Gold","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_Gold_A.png"},
-    {"game_model":"Butterfly","skin_name":"Hologram","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_Hologram_A.png"},
-    {"game_model":"Butterfly","skin_name":"Malachite","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_Malachite_A.png"},
-    {"game_model":"Butterfly","skin_name":"New1","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_New1_A.png"},
-    {"game_model":"Butterfly","skin_name":"Red","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_Red_A.png"},
-    {"game_model":"Butterfly","skin_name":"Starfall","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/Butterfly_Starfall_A.png"},
-    {"game_model":"Butterfly","skin_name":"Cold Flame","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeButterfly_ColdFlam_A.png"},
-    {"game_model":"Butterfly","skin_name":"Kumo","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/KnifeButterfly_Kumo_A.png"},
-    {"game_model":"Jagdkommando","skin_name":"Default","rarity":"Arcane","image_url":"/static/next-engine/assets/standknife/textures/jagdkommando_Albedo.png"},
+    {"game_model":"Kunai","skin_name":"Bone","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Reaper","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Poison","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Radiation","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Neon","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Luxury","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Hentai","rarity":"Arcane"},
+    {"game_model":"Kunai","skin_name":"Default","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Flow","rarity":"Rare"},
+    {"game_model":"Tanto","skin_name":"Malachite","rarity":"Legendary"},
+    {"game_model":"Tanto","skin_name":"Abe","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Angel","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Cyber","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Dojo","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Mafia","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Pearl Abyss","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Restless","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Transistor","rarity":"Arcane"},
+    {"game_model":"Tanto","skin_name":"Year of The Tiger","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Ancient","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Blue Carbon","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Claw","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Gold","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Ice Dragon","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Neon Ice","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Radiation","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Scratch","rarity":"Arcane"},
+    {"game_model":"Karambit","skin_name":"Universe","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Ancient","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Blue Blood","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Galaxy","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Graffiti","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Dragon Glass","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Poison","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Rings","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Scratch","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Snow Ice","rarity":"Arcane"},
+    {"game_model":"M9 Bayonet","skin_name":"Universe","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Camouflage","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Green","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Neon","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Scratch","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Sky","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Cold Flame","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Holiday Frost","rarity":"Arcane"},
+    {"game_model":"Scorpion","skin_name":"Default","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Default","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Blue Shadow","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Bubblegum","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Christmas Blood","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Dragon Glass","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Gold","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Hologram","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Malachite","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"New1","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Red","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Starfall","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Cold Flame","rarity":"Arcane"},
+    {"game_model":"Butterfly","skin_name":"Kumo","rarity":"Arcane"},
+    {"game_model":"Jagdkommando","skin_name":"Default","rarity":"Arcane"},
 ]
 STANDKNIFE_CASES = ("starter", "premium", "elite")
 
@@ -541,16 +541,16 @@ async def init_db():
                       AND NOT EXISTS(SELECT 1 FROM market_items x WHERE x.case_id=$1 AND x.game_model=m.game_model AND x.skin_name=m.skin_name)
                     LIMIT 1""",target_case,source_case,game_model,skin_name)
             for knife in STANDKNIFE_CASE_ITEMS:
-                await db.execute("""UPDATE market_items SET name=$4,description='Original StandKnife 3D model and material',
+                await db.execute("""UPDATE market_items SET name=$4,description='Original knife skin',
                     price_gold='0',price_stars=0,rarity=$5,enabled=TRUE,item_type='knife_skin',effect_value='',
-                    case_id=$1,game_model=$2,skin_name=$3,drop_weight=$6,image_url=$7,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+                    case_id=$1,game_model=$2,skin_name=$3,drop_weight=$6,image_url='',auctionable=FALSE,tradable=FALSE,updated_at=NOW()
                     WHERE case_id=$1 AND game_model=$2 AND skin_name=$3""", target_case,knife['game_model'],knife['skin_name'],
-                    f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],100,knife['image_url'])
+                    f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],100)
                 await db.execute("""INSERT INTO market_items
                     (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                    SELECT $4,'Original StandKnife 3D model and material','0',0,$5,TRUE,'knife_skin','',$1,$2,$3,100,$6,FALSE,FALSE
+                    SELECT $4,'Original knife skin','0',0,$5,TRUE,'knife_skin','',$1,$2,$3,100,'',FALSE,FALSE
                     WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE case_id=$1 AND game_model=$2 AND skin_name=$3)""",
-                    target_case,knife['game_model'],knife['skin_name'],f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],knife['image_url'])
+                    target_case,knife['game_model'],knife['skin_name'],f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'])
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
@@ -866,13 +866,6 @@ async def prevent_stale_frontend_html_cache(request: Request, call_next):
     return response
 
 
-# Backward-compatible alias for already-open Mini App sessions that still
-# request the pre-fix /assets/standknife/... paths.
-app.mount(
-    "/assets",
-    StaticFiles(directory="static/next-engine/assets"),
-    name="next-engine-assets-compat",
-)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
