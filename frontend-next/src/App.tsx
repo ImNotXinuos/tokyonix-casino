@@ -1079,7 +1079,7 @@ export default function App() {
             <div className="radio-player-top"><div><small>СЕЙЧАС ИГРАЕТ</small><b>{radioSelected?.name||'Радиостанция не выбрана'}</b><span>{radioStatus}</span></div><div className={radioPlaying?'radio-playing':'radio-idle'}>♫</div></div>
             <p className="radio-track">{radioTrack||'Информация о треке появится после выбора станции.'}</p>
             <div className="radio-controls"><button onClick={()=>void toggleRadioPlayback()}>{radioPlaying?'Пауза':'Играть'}</button><button onClick={stopRadio}>Стоп</button></div>
-            <label className="radio-volume">Громкость <input type="range" min="0" max="100" value={radioVolume} onChange={e=>setRadioVolume(Number(e.target.value))}/><b>{radioVolume}%</b></label>
+            <label className="radio-volume">Громкость <input type="range" min="0" max="100" value={radioVolume} style={{'--radio-volume-progress':radioVolume+'%'} as any} onChange={e=>setRadioVolume(Number(e.target.value))}/><b>{radioVolume}%</b></label>
           </div>
 
           <div className="notice"><b>Радио работает потоково.</b> Воспроизведение начинается только после выбора станции и нажатия пользователем, громкость сохраняется на устройстве.</div>
