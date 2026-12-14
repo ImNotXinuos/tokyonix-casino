@@ -2923,6 +2923,7 @@ async def admin_promos(request: Request):
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'promo_toggle',$2)",admin_id,promo_id)
         elif action=="delete":
             promo_id=int(body.get("id",0))
+            await db.execute("DELETE FROM promo_code_claims WHERE code_id=$1",promo_id)
             await db.execute("DELETE FROM promo_codes WHERE id=$1",promo_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'promo_delete',$2)",admin_id,promo_id)
         rows=await db.fetch("SELECT id,code,reward_gold,max_uses,used_count,enabled,expires_at FROM promo_codes ORDER BY id DESC")
