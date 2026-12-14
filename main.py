@@ -107,6 +107,72 @@ def postgres_dsn_and_ssl(raw_url):
     return clean_url, ("require" if sslmode in ("require", "verify-ca", "verify-full") else None)
 
 
+# 60 verified original StandKnife model/material combinations.
+STANDKNIFE_CASE_ITEMS = [
+    {"game_model":"Kunai","skin_name":"Bone","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Bone_A.png"},
+    {"game_model":"Kunai","skin_name":"Reaper","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Reaper_A.png"},
+    {"game_model":"Kunai","skin_name":"Poison","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Poison_A.png"},
+    {"game_model":"Kunai","skin_name":"Radiation","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Radiation_A.png"},
+    {"game_model":"Kunai","skin_name":"Neon","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Neon_A.png"},
+    {"game_model":"Kunai","skin_name":"Luxury","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Luxury_A.png"},
+    {"game_model":"Kunai","skin_name":"Hentai","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_Hentai_A.png"},
+    {"game_model":"Kunai","skin_name":"Default","rarity":"Arcane","image_url":"/assets/standknife/textures/Kunai_A.png"},
+    {"game_model":"Tanto","skin_name":"Flow","rarity":"Rare","image_url":"/assets/standknife/textures/KnifeTanto_Flow_A.png"},
+    {"game_model":"Tanto","skin_name":"Malachite","rarity":"Legendary","image_url":"/assets/standknife/textures/KnifeTanto_Malachite_A.png"},
+    {"game_model":"Tanto","skin_name":"Abe","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Abe_A.png"},
+    {"game_model":"Tanto","skin_name":"Angel","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Angel_A.png"},
+    {"game_model":"Tanto","skin_name":"Cyber","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Cyber_A2.png"},
+    {"game_model":"Tanto","skin_name":"Dojo","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Dojo_A.png"},
+    {"game_model":"Tanto","skin_name":"Mafia","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Mafia_A.png"},
+    {"game_model":"Tanto","skin_name":"Pearl Abyss","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_PearlAbyss_A.png"},
+    {"game_model":"Tanto","skin_name":"Restless","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Restless_A.png"},
+    {"game_model":"Tanto","skin_name":"Transistor","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_Transistor_A.png"},
+    {"game_model":"Tanto","skin_name":"Year of The Tiger","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeTanto_YearOfTheTiger_A.png"},
+    {"game_model":"Karambit","skin_name":"Ancient","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_Ancient_A.png"},
+    {"game_model":"Karambit","skin_name":"Blue Carbon","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_BlueCarbon_A.png"},
+    {"game_model":"Karambit","skin_name":"Claw","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_Claw_A.png"},
+    {"game_model":"Karambit","skin_name":"Gold","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_Gold_A.png"},
+    {"game_model":"Karambit","skin_name":"Ice Dragon","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_IceDragon_A.png"},
+    {"game_model":"Karambit","skin_name":"Neon Ice","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_NeonIce_A.png"},
+    {"game_model":"Karambit","skin_name":"Radiation","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_Radiation_A.png"},
+    {"game_model":"Karambit","skin_name":"Scratch","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_Scratch_A.png"},
+    {"game_model":"Karambit","skin_name":"Universe","rarity":"Arcane","image_url":"/assets/standknife/textures/Karambit_Universe_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Ancient","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Ancient_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Blue Blood","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_BlueBlood_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Galaxy","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Galaxy_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Graffiti","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Graffiti_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Dragon Glass","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_GragonGlass_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Poison","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Poison_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Rings","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Rings_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Scratch","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Scratch_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Snow Ice","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_SnowIce_A.png"},
+    {"game_model":"M9 Bayonet","skin_name":"Universe","rarity":"Arcane","image_url":"/assets/standknife/textures/M9Bayonet_Universe_A.png"},
+    {"game_model":"Scorpion","skin_name":"Camouflage","rarity":"Arcane","image_url":"/assets/standknife/textures/Scorpion_Camouflage_A.png"},
+    {"game_model":"Scorpion","skin_name":"Green","rarity":"Arcane","image_url":"/assets/standknife/textures/Scorpion_Green_A.png"},
+    {"game_model":"Scorpion","skin_name":"Neon","rarity":"Arcane","image_url":"/assets/standknife/textures/Scorpion_Neon_A.png"},
+    {"game_model":"Scorpion","skin_name":"Scratch","rarity":"Arcane","image_url":"/assets/standknife/textures/Scorpion_Scratch_A.png"},
+    {"game_model":"Scorpion","skin_name":"Sky","rarity":"Arcane","image_url":"/assets/standknife/textures/Scorpion_Sky_A.png"},
+    {"game_model":"Scorpion","skin_name":"Cold Flame","rarity":"Arcane","image_url":"/assets/standknife/textures/ScorpionKnife_ColdFlame_A.png"},
+    {"game_model":"Scorpion","skin_name":"Holiday Frost","rarity":"Arcane","image_url":"/assets/standknife/textures/ScorpionKnife_HolidayFrost_A.png"},
+    {"game_model":"Scorpion","skin_name":"Default","rarity":"Arcane","image_url":"/assets/standknife/textures/Scorpion_A.png"},
+    {"game_model":"Butterfly","skin_name":"Default","rarity":"Arcane","image_url":"/assets/standknife/textures/Batterfly_A.png"},
+    {"game_model":"Butterfly","skin_name":"Blue Shadow","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_BlueShadow_A.png"},
+    {"game_model":"Butterfly","skin_name":"Bubblegum","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_Bubblegum_A.png"},
+    {"game_model":"Butterfly","skin_name":"Christmas Blood","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_ChristmasBlood_A.png"},
+    {"game_model":"Butterfly","skin_name":"Dragon Glass","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_DragonGlass_A.png"},
+    {"game_model":"Butterfly","skin_name":"Gold","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_Gold_A.png"},
+    {"game_model":"Butterfly","skin_name":"Hologram","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_Hologram_A.png"},
+    {"game_model":"Butterfly","skin_name":"Malachite","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_Malachite_A.png"},
+    {"game_model":"Butterfly","skin_name":"New1","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_New1_A.png"},
+    {"game_model":"Butterfly","skin_name":"Red","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_Red_A.png"},
+    {"game_model":"Butterfly","skin_name":"Starfall","rarity":"Arcane","image_url":"/assets/standknife/textures/Butterfly_Starfall_A.png"},
+    {"game_model":"Butterfly","skin_name":"Cold Flame","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeButterfly_ColdFlam_A.png"},
+    {"game_model":"Butterfly","skin_name":"Kumo","rarity":"Arcane","image_url":"/assets/standknife/textures/KnifeButterfly_Kumo_A.png"},
+    {"game_model":"Jagdkommando","skin_name":"Default","rarity":"Arcane","image_url":"/assets/standknife/textures/jagdkommando_Albedo.png"},
+]
+STANDKNIFE_CASES = ("starter", "premium", "elite")
+
+
 async def init_db():
     global pool
     dsn, ssl_setting = postgres_dsn_and_ssl(DATABASE_URL)
@@ -429,7 +495,9 @@ async def init_db():
                 expected_keys = [f'{s["case_id"]}:{s["game_model"]}:{s["skin_name"]}' for s in valid_items]
                 async with pool.acquire() as db:
                     await db.execute("""UPDATE market_items SET enabled=FALSE,updated_at=NOW()
-                        WHERE case_id=ANY($1::text[]) AND NOT (case_id||':'||game_model||':'||skin_name)=ANY($2::text[])""",
+                        WHERE case_id=ANY($1::text[]) AND item_type<>'knife_skin'
+                          AND description NOT LIKE 'Case filler:%'
+                          AND NOT (case_id||':'||game_model||':'||skin_name)=ANY($2::text[])""",
                         expected_cases, expected_keys)
                     for skin in valid_items:
                         await db.execute("""UPDATE market_items SET
@@ -455,6 +523,34 @@ async def init_db():
                 log.warning("Fandom skin manifest exists but only %s/36 image files are present; case pools left unchanged", len(valid_items))
         else:
             log.warning("Fandom skin manifest is incomplete or has unexpected case IDs; case pools left unchanged")
+    # Seed original 3D knives into each active case. Keep exactly twelve regular drops.
+    async with pool.acquire() as db:
+        await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE case_id=ANY($1::text[]) AND item_type='knife_skin'", list(STANDKNIFE_CASES))
+        filler_sets = (
+            ("starter","premium",(("F/S","Enforcer"),("AKR12","Transistor"))),
+            ("premium","elite",(("M40","Daybreak"),("SM1014","Triton"))),
+            ("elite","starter",(("G22","White Carbon"),("TEC-9","Reactor"))),
+        )
+        for target_case, source_case, fillers in filler_sets:
+            for game_model, skin_name in fillers:
+                await db.execute("""INSERT INTO market_items
+                    (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
+                    SELECT m.name,'Case filler: '||m.description,'0',0,m.rarity,TRUE,m.item_type,'',$1,m.game_model,m.skin_name,m.drop_weight,m.image_url,FALSE,FALSE
+                    FROM market_items m WHERE m.enabled=TRUE AND m.case_id=$2 AND m.game_model=$3 AND m.skin_name=$4
+                      AND m.item_type<>'knife_skin' AND m.image_url<>''
+                      AND NOT EXISTS(SELECT 1 FROM market_items x WHERE x.case_id=$1 AND x.game_model=m.game_model AND x.skin_name=m.skin_name)
+                    LIMIT 1""",target_case,source_case,game_model,skin_name)
+            for knife in STANDKNIFE_CASE_ITEMS:
+                await db.execute("""UPDATE market_items SET name=$4,description='Original StandKnife 3D model and material',
+                    price_gold='0',price_stars=0,rarity=$5,enabled=TRUE,item_type='knife_skin',effect_value='',
+                    case_id=$1,game_model=$2,skin_name=$3,drop_weight=$6,image_url=$7,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+                    WHERE case_id=$1 AND game_model=$2 AND skin_name=$3""", target_case,knife['game_model'],knife['skin_name'],
+                    f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],100,knife['image_url'])
+                await db.execute("""INSERT INTO market_items
+                    (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
+                    SELECT $4,'Original StandKnife 3D model and material','0',0,$5,TRUE,'knife_skin','',$1,$2,$3,100,$6,FALSE,FALSE
+                    WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE case_id=$1 AND game_model=$2 AND skin_name=$3)""",
+                    target_case,knife['game_model'],knife['skin_name'],f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],knife['image_url'])
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
@@ -2265,13 +2361,13 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
         rows = await db.fetch("""WITH ranked AS (
                 SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight,
-                    ROW_NUMBER() OVER(PARTITION BY case_id ORDER BY id ASC) AS pool_rank
+                    ROW_NUMBER() OVER(PARTITION BY case_id,item_type ORDER BY id ASC) AS pool_rank
                 FROM market_items
                 WHERE enabled=TRUE AND case_id=ANY($1::text[])
                   AND item_type=ANY($2::text[]) AND image_url<>''
             )
             SELECT id,name,description,rarity,item_type,image_url,game_model,skin_name,case_id,drop_weight
-            FROM ranked WHERE pool_rank<=13 ORDER BY case_id,id""",
+            FROM ranked WHERE item_type='knife_skin' OR pool_rank<=12 ORDER BY case_id,id""",
             list(definitions.keys()), list(CASE_ITEM_TYPES))
         case_contents = {key: [] for key in definitions}
         for r in rows:
@@ -2295,7 +2391,7 @@ async def cases_list(request: Request):
         "price_gold":str(value.get("price",0)),"odds":value.get("odds",{}),
         "knife_chance":int(value.get("knife_weight",0))/100,
         "items_count":len(case_contents[key]),
-        "ready":bool(value.get("enabled",False) and len(case_contents[key])==12 and set(CASE_ITEM_TYPES).issubset({item["type"] for item in case_contents[key]})),
+        "ready":bool(value.get("enabled",False) and sum(1 for item in case_contents[key] if item["type"]!="knife_skin")==12 and sum(1 for item in case_contents[key] if item["type"]=="knife_skin")==60 and {"weapon_skin","charm","sticker"}.issubset({item["type"] for item in case_contents[key]})),
         "contents":case_contents[key]} for key,value in definitions.items()],
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
@@ -2338,12 +2434,12 @@ async def case_open(request: Request):
                 FROM market_items
                 WHERE enabled=TRUE AND case_id=$1
                   AND item_type=ANY($2::text[]) AND image_url<>''
-                ORDER BY id ASC LIMIT 13""",case_id,list(CASE_ITEM_TYPES))
-            if len(rows) != 12:
-                raise HTTPException(503,"Этот кейс ещё настраивается: в нём должно быть ровно 12 проверенных предметов.")
+                ORDER BY CASE WHEN item_type='knife_skin' THEN 1 ELSE 0 END,id ASC""",case_id,list(CASE_ITEM_TYPES))
             knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
             non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
-            required_categories = set(CASE_ITEM_TYPES)
+            if len(non_knife_rows) != 12 or len(knife_rows) != 60:
+                raise HTTPException(503,"В кейсе должно быть 12 обычных предметов и 60 оригинальных ножевых скинов.")
+            required_categories = {"weapon_skin","charm","sticker","knife_skin"}
             configured_categories = {str(r["item_type"]) for r in rows}
             if not required_categories.issubset(configured_categories):
                 raise HTTPException(503,"В кейсе должны быть все 4 категории: скины оружия, ножи, брелоки и наклейки.")
