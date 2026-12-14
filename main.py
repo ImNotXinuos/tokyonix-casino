@@ -2930,6 +2930,23 @@ async def cases_list(request: Request):
         "recent":[{"case_id":r["case_id"],"result":jsonb_object(r["result_json"]),"created_at":r["created_at"].isoformat()} for r in recent]}
 
 
+@app.post("/api/live-drops")
+async def live_drops(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    _, telegram_id = await authenticated_user(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT c.id,c.case_id,c.result_json,c.created_at,
+                    p.player_id,COALESCE(NULLIF(p.first_name,''),NULLIF(p.username,''),'Игрок') AS player_name
+            FROM case_openings c
+            JOIN players p ON p.telegram_id=c.telegram_id
+            WHERE c.item_id IS NOT NULL
+              AND COALESCE(c.result_json->'item'->>'name','') NOT IN
+                ('Золотая корона','Джекпот','Аметистовая рамка','Золотая рамка','Ледяной ник','Рубиновый ник','Цвет ника · Лазурь','Префикс · Новичок','Эффект ника · Лёд')
+            ORDER BY c.id DESC LIMIT 8""")
+    return {"drops":[{"id":int(r["id"]),"case_id":r["case_id"],"item":jsonb_object(r["result_json"]).get("item",{}),
+        "player_id":int(r["player_id"] or 0),"player_name":r["player_name"],"created_at":r["created_at"].isoformat()} for r in rows]}
+
 @app.post("/api/cases/open")
 async def case_open(request: Request):
     if not BOT_TOKEN:
