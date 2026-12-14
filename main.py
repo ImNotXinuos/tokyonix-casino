@@ -107,72 +107,6 @@ def postgres_dsn_and_ssl(raw_url):
     return clean_url, ("require" if sslmode in ("require", "verify-ca", "verify-full") else None)
 
 
-# 60 verified original StandKnife model/material combinations.
-STANDKNIFE_CASE_ITEMS = [
-    {"game_model":"Kunai","skin_name":"Bone","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Reaper","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Poison","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Radiation","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Neon","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Luxury","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Hentai","rarity":"Arcane"},
-    {"game_model":"Kunai","skin_name":"Default","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Flow","rarity":"Rare"},
-    {"game_model":"Tanto","skin_name":"Malachite","rarity":"Legendary"},
-    {"game_model":"Tanto","skin_name":"Abe","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Angel","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Cyber","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Dojo","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Mafia","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Pearl Abyss","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Restless","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Transistor","rarity":"Arcane"},
-    {"game_model":"Tanto","skin_name":"Year of The Tiger","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Ancient","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Blue Carbon","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Claw","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Gold","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Ice Dragon","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Neon Ice","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Radiation","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Scratch","rarity":"Arcane"},
-    {"game_model":"Karambit","skin_name":"Universe","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Ancient","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Blue Blood","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Galaxy","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Graffiti","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Dragon Glass","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Poison","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Rings","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Scratch","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Snow Ice","rarity":"Arcane"},
-    {"game_model":"M9 Bayonet","skin_name":"Universe","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Camouflage","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Green","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Neon","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Scratch","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Sky","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Cold Flame","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Holiday Frost","rarity":"Arcane"},
-    {"game_model":"Scorpion","skin_name":"Default","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Default","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Blue Shadow","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Bubblegum","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Christmas Blood","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Dragon Glass","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Gold","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Hologram","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Malachite","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"New1","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Red","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Starfall","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Cold Flame","rarity":"Arcane"},
-    {"game_model":"Butterfly","skin_name":"Kumo","rarity":"Arcane"},
-    {"game_model":"Jagdkommando","skin_name":"Default","rarity":"Arcane"},
-]
-STANDKNIFE_CASES = ("starter", "premium", "elite")
-
-
 async def init_db():
     global pool
     dsn, ssl_setting = postgres_dsn_and_ssl(DATABASE_URL)
@@ -498,21 +432,11 @@ async def init_db():
                 OR EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id)
                 OR EXISTS(SELECT 1 FROM trade_offers t WHERE t.offered_item_id=m.id OR t.requested_item_id=m.id)
             )""")
-    # Seed the original knife entries independently; no Fandom case fillers are reused.
-    async with pool.acquire() as db:
-        await db.execute("UPDATE market_items SET enabled=FALSE,updated_at=NOW() WHERE case_id=ANY($1::text[]) AND item_type='knife_skin'", list(STANDKNIFE_CASES))
-        for target_case in STANDKNIFE_CASES:
-            for knife in STANDKNIFE_CASE_ITEMS:
-                await db.execute("""UPDATE market_items SET name=$4,description='Original knife skin',
-                    price_gold='0',price_stars=0,rarity=$5,enabled=TRUE,item_type='knife_skin',effect_value='',
-                    case_id=$1,game_model=$2,skin_name=$3,drop_weight=$6,image_url='',auctionable=FALSE,tradable=FALSE,updated_at=NOW()
-                    WHERE case_id=$1 AND game_model=$2 AND skin_name=$3""", target_case,knife['game_model'],knife['skin_name'],
-                    f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'],100)
-                await db.execute("""INSERT INTO market_items
-                    (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable)
-                    SELECT $4,'Original knife skin','0',0,$5,TRUE,'knife_skin','',$1,$2,$3,100,'',FALSE,FALSE
-                    WHERE NOT EXISTS(SELECT 1 FROM market_items WHERE case_id=$1 AND game_model=$2 AND skin_name=$3)""",
-                    target_case,knife['game_model'],knife['skin_name'],f"{knife['game_model']} \"{knife['skin_name']}\"",knife['rarity'])
+    # Retire the old image-less 60-knife placeholder pool. The full KnifeDrop
+    # catalogue is synced from the checked-in manifest when the cases API is used.
+    await pool.execute("""UPDATE market_items SET enabled=FALSE,auctionable=FALSE,tradable=FALSE,updated_at=NOW()
+        WHERE case_id=ANY(ARRAY['starter','premium','elite']::text[])
+          AND item_type='knife_skin' AND image_url='' AND external_key=''""")
     log.info("Connected to persistent Neon PostgreSQL database")
 
 
