@@ -24,7 +24,7 @@ public static class StandKnifeAssetExporter
     [Serializable] private class RendererRecord
     {
         public string objectName, hierarchyPath, mesh, sourceMesh;
-        public float[] localPosition, localRotation, localScale;
+        public float[] localPosition, localRotation, localScale, rootLocalMatrix;
         public List<string> defaultMaterials = new List<string>();
     }
     [Serializable] private class SkinRecord { public int index; public string material, source; }
@@ -129,7 +129,8 @@ public static class StandKnifeAssetExporter
                         sourceMesh = AssetDatabase.GetAssetPath(mesh),
                         localPosition = V3(renderer.transform.localPosition),
                         localRotation = Q4(renderer.transform.localRotation),
-                        localScale = V3(renderer.transform.localScale)
+                        localScale = V3(renderer.transform.localScale),
+                        rootLocalMatrix = Matrix16(prefab.transform.worldToLocalMatrix * renderer.transform.localToWorldMatrix)
                     };
                     foreach (Material mat in renderer.sharedMaterials)
                     {
@@ -279,6 +280,15 @@ public static class StandKnifeAssetExporter
     }
     private static float[] V3(Vector3 v) { return new[] { v.x, v.y, v.z }; }
     private static float[] Q4(Quaternion q) { return new[] { q.x, q.y, q.z, q.w }; }
+    private static float[] Matrix16(Matrix4x4 m)
+    {
+        return new[] {
+            m.m00, m.m01, m.m02, m.m03,
+            m.m10, m.m11, m.m12, m.m13,
+            m.m20, m.m21, m.m22, m.m23,
+            m.m30, m.m31, m.m32, m.m33
+        };
+    }
     private static string F(float value) { return value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture); }
     private static string Safe(string value)
     {
