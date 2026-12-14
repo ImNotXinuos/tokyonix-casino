@@ -72,14 +72,15 @@ def fetch(url: str, timeout: int = 25) -> bytes:
 def parse_item_label(alt: str) -> tuple[str, str, str] | None:
     """Return (display name, model, skin name); ignore decorative images."""
     value = re.sub(r"\s+", " ", html.unescape(alt)).strip()
-    match = re.match(r'^(.+?)\s+["“](.+?)["”](?:\s+(?:StatTrack|ST))?$', value, re.I)
+    # Keep trailing item qualifiers, e.g. sticker finish "Major 2024 Shine".
+    match = re.match(r'^(.+?)\s+["“](.+?)["”](?:\s+(.+))?$', value, re.I)
     if not match:
         return None
-    model, skin = match.group(1).strip(), match.group(2).strip()
+    model = match.group(1).strip()
+    skin = " ".join(part for part in (match.group(2).strip(), (match.group(3) or "").strip()) if part)
     if not model or not skin:
         return None
     return value, model, skin
-
 
 def classify(model: str) -> str:
     key = re.sub(r"\s+", " ", model.casefold()).strip()
