@@ -1108,28 +1108,28 @@ export default function App() {
             <div className="case-item-grid">
               {caseContents.filter(item=>item.type==='weapon_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity}</small>
+                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
               </article>)}
             </div>
             <div className="section-title"><span>Перчатки</span><small>{caseContents.filter(item=>item.type==='glove_skin').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
               {caseContents.filter(item=>item.type==='glove_skin').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity}</small>
+                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
               </article>)}
             </div>
             <div className="section-title"><span>Наклейки</span><small>{caseContents.filter(item=>item.type==='sticker').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
               {caseContents.filter(item=>item.type==='sticker').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity}</small>
+                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
               </article>)}
             </div>
             <div className="section-title"><span>Брелоки</span><small>{caseContents.filter(item=>item.type==='charm').length} ПРЕДМЕТОВ</small></div>
             <div className="case-item-grid">
               {caseContents.filter(item=>item.type==='charm').map(item=><article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy"/>:<div className="case-item-placeholder">✦</div>}
-                <b>{item.name}</b><small>{item.rarity}</small>
+                <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
               </article>)}
             </div>
             <div className="section-title"><span>Ножи</span><small>{caseContents.filter(item=>item.type==='knife_skin').length} ПРЕДМЕТОВ</small></div>
@@ -1146,7 +1146,7 @@ export default function App() {
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                 {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                   {item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}
-                  <b>{item.name}</b><small>{item.rarity}</small>
+                  <b>{item.name}</b><small>{item.rarity} · {formatGold(item.price_gold)} <GoldIcon/></small>
                 </div>)}
               </div><i className="case-reel-pointer"></i></div>
               {caseRolling&&<div className="case-opening-status"><i></i> ПОДБИРАЕМ ПРЕДМЕТ</div>}
