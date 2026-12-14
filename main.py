@@ -2305,6 +2305,7 @@ async def cases_list(request: Request):
     body, telegram_id = await authenticated_user(request)
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
+        await sync_knifedrop_catalog(db)
         definitions = await load_case_definitions(db)
         if is_next_engine:
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
