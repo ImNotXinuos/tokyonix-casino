@@ -6,6 +6,7 @@ import hashlib
 import logging
 import math
 import secrets
+import random
 import asyncio
 import sqlite3
 import base64
@@ -365,6 +366,26 @@ async def init_db():
         await db.execute("CREATE INDEX IF NOT EXISTS case_item_assignments_case_idx ON case_item_assignments(case_id)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS auctionable BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS tradable BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS base_price_gold TEXT NOT NULL DEFAULT '0'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_min_gold TEXT NOT NULL DEFAULT '0'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_max_gold TEXT NOT NULL DEFAULT '0'")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS next_price_change_at TIMESTAMPTZ")
+        await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS price_updated_at TIMESTAMPTZ")
+        await db.execute("""CREATE TABLE IF NOT EXISTS market_price_history (
+            id BIGSERIAL PRIMARY KEY, item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
+            old_price_gold TEXT NOT NULL, new_price_gold TEXT NOT NULL,
+            change_percent NUMERIC(8,4) NOT NULL, direction TEXT NOT NULL,
+            changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("CREATE INDEX IF NOT EXISTS market_price_history_item_idx ON market_price_history(item_id,changed_at DESC)")
+        await db.execute("""UPDATE market_items
+            SET base_price_gold=price_gold,
+                price_min_gold=GREATEST(1,FLOOR(regexp_replace(price_gold,'[^0-9]','','g')::numeric*0.50))::text,
+                price_max_gold=GREATEST(1,CEIL(regexp_replace(price_gold,'[^0-9]','','g')::numeric*2.50))::text,
+                next_price_change_at=NOW()+(6+random()*6)*INTERVAL '1 hour',
+                price_updated_at=COALESCE(price_updated_at,NOW())
+            WHERE item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')
+              AND regexp_replace(price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*$'
+              AND (base_price_gold='0' OR next_price_change_at IS NULL)""")
         await db.execute("""DO $market_migration$
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM runtime_settings WHERE key='market_trade_auction_defaults_v1') THEN
@@ -871,12 +892,14 @@ async def lifespan(app: FastAPI):
     task = asyncio.create_task(dp.start_polling(bot)) if bot else None
     admin_log_task = asyncio.create_task(admin_log_forwarder()) if bot and ADMIN_LOG_CHANNEL else None
     auction_task = asyncio.create_task(auction_settlement_loop())
+    dynamic_price_task = asyncio.create_task(dynamic_skin_price_loop())
     if not bot:
         log.warning("BOT_TOKEN is not set; bot polling is disabled.")
     try:
         yield
     finally:
         auction_task.cancel()
+        dynamic_price_task.cancel()
         if admin_log_task:
             admin_log_task.cancel()
             try:
@@ -885,6 +908,10 @@ async def lifespan(app: FastAPI):
                 pass
         try:
             await auction_task
+        except asyncio.CancelledError:
+            pass
+        try:
+            await dynamic_price_task
         except asyncio.CancelledError:
             pass
         if task:
@@ -2420,7 +2447,7 @@ async def cases_list(request: Request):
             definitions = {key: definitions[key] for key in CASE_DISPLAY_ORDER if key in definitions}
         else:
             definitions = {key: definitions[key] for key in ("starter", "premium", "elite") if key in definitions}
-        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.image_url,m.price_gold,
                 m.game_model,m.skin_name,COALESCE(a.case_id,m.case_id) AS case_id,m.drop_weight
             FROM market_items m
             LEFT JOIN case_item_assignments a ON a.item_id=m.id
@@ -2432,7 +2459,7 @@ async def cases_list(request: Request):
         for r in rows:
             case_contents[r["case_id"]].append({"id":int(r["id"]),"name":r["name"],"skin_name":r["skin_name"],
                 "game_model":r["game_model"],"description":r["description"],"rarity":r["rarity"],
-                "type":r["item_type"],"image_url":r["image_url"],"drop_weight":int(r["drop_weight"] or 1)})
+                "type":r["item_type"],"image_url":r["image_url"],"price_gold":str(gold_to_int(r["price_gold"])),"drop_weight":int(r["drop_weight"] or 1)})
         for case_id, contents in case_contents.items():
             knife_items = [item for item in contents if item["type"] == "knife_skin"]
             knife_total_weight = sum(case_item_weight(item) for item in knife_items)
@@ -2686,7 +2713,7 @@ async def market_list(request: Request):
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,m.game_model,m.skin_name,
             (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
             EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$1 AND i.item_id=m.id) AS owned
-            FROM market_items m WHERE m.enabled=TRUE AND m.case_id='' AND m.item_type IN ('weapon_skin','knife_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
+            FROM market_items m WHERE m.enabled=TRUE AND m.case_id='' AND m.item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker') ORDER BY m.id DESC""", telegram_id)
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],
         "price_gold":str(gold_to_int(r["price_gold"])),"price_stars":int(r["price_stars"]),
         "rarity":r["rarity"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),
@@ -2720,7 +2747,7 @@ async def market_buy(request: Request):
                 SELECT id, name, price_gold::numeric AS base_price
                 FROM market_items
                 WHERE id=$2 AND enabled=TRUE
-                  AND COALESCE(case_id,'')='' AND item_type IN ('weapon_skin','knife_skin','charm','sticker')
+                  AND COALESCE(case_id,'')='' AND item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')
             ),
             purchase_state AS MATERIALIZED (
                 SELECT lp.balance, lp.is_vip, si.id, si.name,
@@ -2975,7 +3002,7 @@ async def admin_market(request: Request):
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
         market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
         rows=await db.fetch("""SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight
-            FROM market_items WHERE item_type IN ('weapon_skin','knife_skin','charm','sticker') ORDER BY id DESC""")
+            FROM market_items WHERE item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker') ORDER BY id DESC""")
     return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows],"market_enabled":market_enabled}
 
 
@@ -3292,6 +3319,50 @@ async def daily_showcase(request: Request):
           WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""",OWNER_TELEGRAM_ID)
     return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
 
+
+
+async def dynamic_skin_price_loop():
+    """Move every priced skin independently; rarity never affects direction or frequency."""
+    rng = random.SystemRandom()
+    while True:
+        try:
+            async with pool.acquire() as db:
+                async with db.transaction():
+                    due = await db.fetch("""SELECT id,price_gold,base_price_gold,price_min_gold,price_max_gold
+                        FROM market_items
+                        WHERE item_type=ANY($1::text[])
+                          AND regexp_replace(price_gold,'[^0-9]','','g') ~ '^[1-9][0-9]*$'
+                          AND next_price_change_at<=NOW()
+                        ORDER BY next_price_change_at
+                        FOR UPDATE SKIP LOCKED LIMIT 200""",
+                        ["weapon_skin","knife_skin","glove_skin","charm","sticker"])
+                    for item in due:
+                        old_price = max(1, int(re.sub(r"[^0-9]", "", str(item["price_gold"]))))
+                        base_price = max(1, int(re.sub(r"[^0-9]", "", str(item["base_price_gold"] or "0")) or old_price))
+                        minimum = max(1, int(re.sub(r"[^0-9]", "", str(item["price_min_gold"] or "0")) or max(1, base_price // 2)))
+                        maximum = max(minimum, int(re.sub(r"[^0-9]", "", str(item["price_max_gold"] or "0")) or base_price * 5 // 2))
+                        magnitude = rng.uniform(1.0, 4.0) if rng.randrange(100) < 90 else rng.uniform(4.0, 7.0)
+                        direction = 1 if rng.randrange(2) == 1 else -1
+                        delta = max(1, round(old_price * magnitude / 100))
+                        new_price = min(maximum, max(minimum, old_price + direction * delta))
+                        next_change_hours = rng.uniform(6.0, 12.0)
+                        if new_price != old_price:
+                            actual_percent = (new_price - old_price) * 100.0 / old_price
+                            await db.execute("""UPDATE market_items
+                                SET price_gold=$1,next_price_change_at=NOW()+($2::double precision*INTERVAL '1 hour'),
+                                    price_updated_at=NOW(),updated_at=NOW()
+                                WHERE id=$3""", str(new_price), next_change_hours, item["id"])
+                            await db.execute("""INSERT INTO market_price_history
+                                (item_id,old_price_gold,new_price_gold,change_percent,direction)
+                                VALUES($1,$2,$3,$4,$5)""", item["id"], str(old_price), str(new_price),
+                                round(actual_percent,4), "up" if new_price > old_price else "down")
+                        else:
+                            await db.execute("""UPDATE market_items
+                                SET next_price_change_at=NOW()+($1::double precision*INTERVAL '1 hour')
+                                WHERE id=$2""", next_change_hours, item["id"])
+        except Exception:
+            log.exception("Dynamic skin price update failed")
+        await asyncio.sleep(60)
 
 async def auction_settlement_loop():
     while True:
