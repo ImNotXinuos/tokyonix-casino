@@ -1029,3 +1029,23 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 .app-shell.theme-winter .case-card.selected{border-color:var(--case-accent)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 30%,#101722),#101722 72%)!important;animation:selected-case-breathe 2.55s ease-in-out infinite!important}
 @media(prefers-reduced-motion:reduce){.case-card.selected,.app-shell.theme-winter .case-card.selected{animation:selected-case-breathe 2.55s ease-in-out infinite!important}}
+
+
+/* Admin case controls: distinct subsections, touch-friendly numeric text entry. */
+.admin-subtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.admin-subtabs button{min-width:0;min-height:44px;padding:10px 12px;border:1px solid #ffffff20;border-radius:12px;background:#171929;color:#aaa7bd;font-size:11px;font-weight:800}
+.admin-subtabs button.active{border-color:#a58aff99;background:linear-gradient(120deg,#8065d933,#5144a422);color:#f5f2ff;box-shadow:inset 0 0 0 1px #a58aff22}
+.market-master-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.market-master-toggle>div{display:grid;gap:5px;min-width:0}
+.market-master-toggle small{color:#aaa7bd;font-size:10px;line-height:1.4}
+.market-master-toggle button{flex:0 0 auto;min-height:40px;padding:9px 12px}
+.case-hero-placeholder{display:grid;place-items:center;width:100%;height:150px;border:1px dashed #ffffff22;border-radius:16px;color:#a6a4b9;font-size:10px;font-weight:850;letter-spacing:.18em}
+.case-select-hint{margin:18px 0;padding:18px;text-align:center;color:#aaa7bd}
+.release-detail-card .release-row{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0 0 13px;border:0;border-bottom:1px solid #ffffff20;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+.release-detail-card .release-row b{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.release-detail-card .release-row time{flex:0 0 auto;max-width:48%;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.app-shell .case-card.selected{border-color:color-mix(in srgb,var(--case-accent) 78%,#ffffff)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 28%,#111522),color-mix(in srgb,var(--case-accent) 8%,#0d111b) 72%)!important;animation:selected-case-breathe 2.55s ease-in-out infinite!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 45%,transparent),0 0 22px color-mix(in srgb,var(--case-accent) 38%,transparent),inset 0 0 24px color-mix(in srgb,var(--case-accent) 18%,transparent)!important}
+.app-shell .case-card.selected:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--case-accent) 38%,transparent),transparent 72%)!important;pointer-events:none}
+.app-shell .case-card.selected .case-art-image{filter:drop-shadow(0 0 12px color-mix(in srgb,var(--case-accent) 70%,transparent))!important;transform:translateY(-3px) scale(1.055)!important}
+.app-shell.theme-winter .case-card.selected{background:linear-gradient(145deg,color-mix(in srgb,var(--case-accent) 30%,#101722),#101722 72%)!important}
+@media(max-width:420px){.market-master-toggle{align-items:flex-start;flex-direction:column}.market-master-toggle button{width:100%}.release-detail-card .release-row time{max-width:45%}}

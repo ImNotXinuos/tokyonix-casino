@@ -9,6 +9,7 @@ import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Главная', 'Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
+  { version: 'v1.3.0', date: '14 декабря 2026', changes: ['Улучшено управление кейсами и доступностью рынка в панели владельца.'] },
   { version: 'v1.2.0', date: '14 декабря 2026', changes: [
     'Обновлён профиль участника: теперь в нём отображаются уровень, опыт, титулы и инвентарь.',
     'Профили других участников получили новое оформление; переход к профилю из чата работает прямо из сообщения.',
@@ -22,12 +23,13 @@ const releaseHistory = [
 ];
 type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 'Админка';
 type AdminSection = 'home' | 'promos' | 'players' | 'cases' | 'market';
+type AdminCaseTab = 'availability' | 'odds';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
 type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
-const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#e7c56d',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#9ba5b6',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#a4d94c',venom:'#80c83e'};
+const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#f0a34a',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#b8c5d6',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#43d17d',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
 
 const formatDate = (value: string) => {
@@ -58,6 +60,7 @@ function NavIcon({name}:{name:string}) {
 export default function App() {
   const [screen, setScreen] = useState<Screen>('Главная');
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
+  const [adminCaseTab, setAdminCaseTab] = useState<AdminCaseTab>('availability');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
   const [accountSection, setAccountSection] = useState<'transactions'|'activity'|'management'>('transactions');
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
@@ -135,6 +138,7 @@ export default function App() {
   const [crashState, setCrashState] = useState<Record<string,any>|null>(null);
   const crashAnchor = useRef(0);
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>(() => readCacheSync('market', []));
+  const [marketEnabled, setMarketEnabled] = useState(true);
   const [caseList,setCaseList]=useState<Record<string,any>[]>([]);
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
@@ -145,8 +149,8 @@ export default function App() {
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [caseReveal,setCaseReveal]=useState(false);
-  const [selectedCase,setSelectedCase]=useState('starter');
-  const selectedCaseRef=useRef('starter');
+  const [selectedCase,setSelectedCase]=useState('');
+  const selectedCaseRef=useRef('');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
   const [marketSearch, setMarketSearch] = useState('');
   const [marketCategory, setMarketCategory] = useState('all');
@@ -414,8 +418,10 @@ export default function App() {
       ];
       const cases=[...received,...artworkFallback.filter(item=>!received.some((entry:any)=>entry.id===item.id)).map(item=>({...item,enabled:false,ready:false,price_gold:'0',items_count:0,contents:[]}))];
       setCaseList(cases);
-      const selected=cases.find((item:any)=>item.id===selectedCaseRef.current)||cases[0];
-      setCaseContents(selected?.contents||[]);setCaseRecent(data.recent||[]);
+      const selected=selectedCaseRef.current?cases.find((item:any)=>item.id===selectedCaseRef.current):null;
+      if(!selected){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);}
+      else setCaseContents(selected.contents||[]);
+      setCaseRecent(data.recent||[]);
     }catch(err){setCaseError(err instanceof Error?err.message:'Не удалось загрузить кейсы.');}
   },[]);
   useEffect(()=>{if(screen==='Кейсы'&&loadState==='ready'&&appActive)void refreshCases();},[screen,loadState,appActive,refreshCases]);
@@ -457,10 +463,11 @@ export default function App() {
     setMarketBusy(true); setMarketError('');
     try {
       const [market, inventory] = await Promise.all([
-        postApi<{items:Record<string,any>[]}>('/api/market', initData),
+        postApi<{items:Record<string,any>[],enabled?:boolean}>('/api/market', initData),
         postApi<{items:Record<string,any>[]}>('/api/inventory', initData)
       ]);
       setMarketItems(market.items || []);
+      if(typeof market.enabled==='boolean')setMarketEnabled(market.enabled);
       setInventoryItems(inventory.items || []);
     } catch (err) { setMarketError(err instanceof Error ? err.message : 'Не удалось загрузить рынок.'); }
     finally { setMarketBusy(false); }
@@ -552,10 +559,17 @@ export default function App() {
   const refreshAdminMarket=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
-    try{const data=await postApi<{items:Record<string,any>[],success?:boolean}>('/api/admin/market',initData,{action:'list'});setAdminMarketItems(data.items||[]);}
+    try{const data=await postApi<{items:Record<string,any>[],success?:boolean,market_enabled?:boolean}>('/api/admin/market',initData,{action:'list'});setAdminMarketItems(data.items||[]);setMarketEnabled(data.market_enabled!==false);}
     catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить рынок.');}
     finally{setAdminBusy(false);}
   },[isOwner]);
+  const toggleAdminMarket=async()=>{
+    const initData=getTelegramInitData();if(!initData||!isOwner)return;
+    setAdminBusy(true);setAdminError('');
+    try{const data=await postApi<{items:Record<string,any>[],market_enabled:boolean}>('/api/admin/market',initData,{action:'toggle_market'});setAdminMarketItems(data.items||[]);setMarketEnabled(!!data.market_enabled);setAdminMessage(data.market_enabled?'Рынок включён.':'Рынок выключен.');}
+    catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить доступность рынка.');}
+    finally{setAdminBusy(false);}
+  };
   const toggleAdminMarketItem=async(id:number)=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -569,7 +583,7 @@ export default function App() {
     try{
       const data=await postApi<{cases:Record<string,any>[]}>('/api/admin/cases',initData,{action:'list'});
       const cases=data.cases||[];setCaseConfigList(cases);
-      setCaseConfigDraft(current=>current||(()=>{const first=cases[0];return first?{case_id:first.id,price_gold:String(first.price||0),knife_weight:String((Number(first.knife_weight||0)/100).toFixed(2)),enabled:!!first.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(first.odds?.[k]||0)/100).toFixed(2))]))}:null})());
+      setCaseConfigDraft(current=>current&&cases.some(item=>item.id===current.case_id)?current:null);
     }catch(err){setAdminError(err instanceof Error?err.message:'Не удалось загрузить настройки кейсов.');}
   },[isOwner]);
   useEffect(()=>{if(screen==='Админка'&&adminSection==='cases'&&loadState==='ready'&&isOwner)void refreshCaseConfig();},[screen,adminSection,loadState,isOwner,refreshCaseConfig]);
@@ -868,29 +882,35 @@ export default function App() {
             <div className="admin-section-grid">
               <button className="admin-section-card" onClick={()=>setAdminSection('promos')}><span>🎟️</span><b>Промокоды</b><small>Создание, редактирование и активация</small><em>Открыть →</em></button>
               <button className="admin-section-card" onClick={()=>setAdminSection('players')}><span>👥</span><b>Игроки</b><small>Поиск, баланс, уровни и ограничения</small><em>Открыть →</em></button>
-              <button className="admin-section-card" onClick={()=>setAdminSection('cases')}><span>🎁</span><b>Кейсы</b><small>Шансы выпадения и доступность кейсов</small><em>Открыть →</em></button>
+              <button className="admin-section-card" onClick={()=>{setAdminSection('cases');setAdminCaseTab('availability');}}><span>🎁</span><b>Кейсы</b><small>Доступность и отдельная настройка шансов</small><em>Открыть →</em></button>
               <button className="admin-section-card" onClick={()=>setAdminSection('market')}><span>🛍️</span><b>Рынок</b><small>Включение и отключение товаров</small><em>Открыть →</em></button>
             </div>
           </>}
           {adminSection === 'cases' && <>
-            <div className="section-title"><span>Управление кейсами</span><small>ШАНСЫ И ДОСТУПНОСТЬ</small></div>
-            <div className="admin-promo-list">{caseConfigList.map(item=><article className="admin-promo-row" key={item.id}>
-              <div><b>{item.name}</b><small>{item.enabled?'Доступен игрокам':'Скрыт от игроков'} · {formatGold(item.price||0)} GOLD</small></div>
-              <button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>{const current:Record<string,any>|undefined=caseConfigList.find((x:Record<string,any>)=>x.id===item.id);if(!current)return;const next:Record<string,any>={...current,enabled:!current.enabled};setCaseConfigDraft({case_id:next.id,price_gold:String(next.price||0),knife_weight:String(next.knife_weight||0),enabled:next.enabled,odds:Object.fromEntries(['Rare','Epic','Legendary','Arcane','Nameless'].map(k=>[k,String((Number(next.odds?.[k]||0)/100).toFixed(2))]))});void saveCaseConfigFor(next);}}>{item.enabled?'Выключить':'Включить'}</button>
-            </article>)}</div>
-            <div className="admin-edit-card">
-              <b>Шансы выпадения · {caseConfigDraft?.case_id||''}</b>
-              <label>Выбрать кейс<select value={caseConfigDraft?.case_id||''} onChange={e=>selectCaseConfig(e.target.value)}>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              {caseConfigDraft && <>
-                <p className="admin-catalog-hint">Укажи вероятность каждой редкости в процентах. Сумма всех редкостей и шанса ножа должна составлять 100%.</p>
-                {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(key=><label key={key}>{key} · %<input type="number" min="0" max="100" step="0.01" value={caseConfigDraft.odds?.[key]??''} onChange={e=>setCaseConfigDraft(v=>v?({...v,odds:{...v.odds,[key]:e.target.value}}):v)}/></label>)}
-                <label>Шанс ножа · % (меньше 2)<input type="number" min="0" max="1.99" step="0.01" value={caseConfigDraft.knife_weight??'0'} onChange={e=>setCaseConfigDraft(v=>v?({...v,knife_weight:e.target.value}):v)}/></label>
-                <label>Цена открытия · GOLD<input type="number" min="1" value={caseConfigDraft.price_gold} onChange={e=>setCaseConfigDraft(v=>v?({...v,price_gold:e.target.value}):v)}/></label>
-                <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseConfig()}>Сохранить шансы</button>
-              </>}
+            <div className="section-title"><span>Управление кейсами</span><small>OWNER PANEL</small></div>
+            <div className="admin-subtabs">
+              <button className={adminCaseTab==='availability'?'active':''} onClick={()=>setAdminCaseTab('availability')}>Включение кейсов</button>
+              <button className={adminCaseTab==='odds'?'active':''} onClick={()=>setAdminCaseTab('odds')}>Шансы выпадения</button>
             </div>
-          </>}
-          {adminSection === 'promos' && <>
+            {adminCaseTab==='availability' && <>
+              <p className="admin-catalog-hint">Здесь меняется только доступность кейсов для игроков. Настройки выпадения находятся в соседнем подразделе.</p>
+              <div className="admin-promo-list">{caseConfigList.map(item=><article className="admin-promo-row" key={item.id}>
+                <div><b>{item.name}</b><small>{item.enabled?'Доступен игрокам':'Скрыт от игроков'} · {formatGold(item.price||0)} GOLD</small></div>
+                <button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>{const next={...item,enabled:!item.enabled};void saveCaseConfigFor(next);}}>{item.enabled?'Выключить':'Включить'}</button>
+              </article>)}</div>
+            </>}
+            {adminCaseTab==='odds' && <div className="admin-edit-card">
+              <b>Шансы выпадения</b>
+              <label>Выбрать кейс<select value={caseConfigDraft?.case_id||''} onChange={e=>selectCaseConfig(e.target.value)}><option value="">Выбери кейс</option>{caseConfigList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              {caseConfigDraft && <>
+                <p className="admin-catalog-hint">Вводи значения вручную в процентах. Сумма всех редкостей и шанса ножа должна составлять 100%.</p>
+                {(['Rare','Epic','Legendary','Arcane','Nameless'] as const).map(key=><label key={key}>{key} · %<input type="text" inputMode="decimal" pattern="[0-9]*[.,]?[0-9]*" value={caseConfigDraft.odds?.[key]??''} onChange={e=>setCaseConfigDraft(v=>v?({...v,odds:{...v.odds,[key]:e.target.value.replace(',','.')}}):v)}/></label>)}
+                <label>Шанс ножа · % (меньше 2)<input type="text" inputMode="decimal" pattern="[0-9]*[.,]?[0-9]*" value={caseConfigDraft.knife_weight??'0'} onChange={e=>setCaseConfigDraft(v=>v?({...v,knife_weight:e.target.value.replace(',','.')}):v)}/></label>
+                <label>Цена открытия · GOLD<input type="text" inputMode="numeric" pattern="[0-9]*" value={caseConfigDraft.price_gold} onChange={e=>setCaseConfigDraft(v=>v?({...v,price_gold:e.target.value.replace(/[^0-9]/g,'')}):v)}/></label>
+                <button className="primary-action" disabled={adminBusy} onClick={()=>void saveCaseConfig()}>Сохранить шансы для {caseConfigList.find(x=>x.id===caseConfigDraft.case_id)?.name||'кейса'}</button>
+              </>}
+            </div>}
+          </>}{adminSection === 'promos' && <>
           <div className="section-title"><span>Промокоды</span><small>OWNER ONLY</small></div>
           <div className="admin-edit-card">
             <b>{promoDraft.id?'Редактирование промокода':'Создать промокод'}</b>
@@ -904,7 +924,8 @@ export default function App() {
           <div className="admin-promo-list">{adminPromos.map(p=><article key={p.id} className="admin-promo-row"><div><b>{p.code}</b><small>+{formatGold(p.reward_gold)} GOLD · {p.used_count}/{p.max_uses||'∞'} · {p.enabled?'активен':'выключен'}</small></div><div><button className="small-action" onClick={()=>setPromoDraft({id:Number(p.id),code:p.code,reward_gold:String(p.reward_gold),max_uses:String(p.max_uses),expires_at:p.expires_at?new Date(p.expires_at).toISOString().slice(0,16):'',enabled:!!p.enabled})}>Изменить</button><button className={p.enabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminPromo(Number(p.id))}>{p.enabled?'Выключить':'Включить'}</button><button className="small-action" disabled={adminBusy} onClick={()=>void deleteAdminPromo(Number(p.id))}>Удалить</button></div></article>)}</div>
           </>}
           {adminSection === 'market' && <>
-            <div className="section-title"><span>Доступность рынка</span><small>{adminMarketItems.length} ТОВАРОВ</small></div>
+            <div className="section-title"><span>Управление рынком</span><small>{adminMarketItems.length} АКТУАЛЬНЫХ ТОВАРОВ</small></div>
+            <div className="admin-edit-card market-master-toggle"><div><b>Рынок целиком</b><small>{marketEnabled?'Раздел доступен игрокам':'Раздел закрыт для всех игроков'}</small></div><button disabled={adminBusy} className={marketEnabled?'admin-danger':'admin-action'} onClick={()=>void toggleAdminMarket()}>{marketEnabled?'Выключить рынок':'Включить рынок'}</button></div>
             <div className="admin-promo-list">{adminMarketItems.map(item=><article className="admin-promo-row" key={item.id}><div><b>{item.name}</b><small>{item.type} · {formatGold(item.price_gold||0)} GOLD · {item.enabled?'Доступен':'Скрыт'}</small></div><button disabled={adminBusy} className={item.enabled?'admin-action':'admin-danger'} onClick={()=>void toggleAdminMarketItem(Number(item.id))}>{item.enabled?'Выключить':'Включить'}</button></article>)}</div>
           </>}
           {adminSection === 'players' && <>
@@ -1028,7 +1049,7 @@ export default function App() {
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
           <div className="case-hero">
             <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
-            <div className="case-hero-art"><img src={caseList.find(x=>x.id===selectedCase)?.image_url||'/static/next-engine/cases/nebula.webp'} alt="" loading="eager" decoding="async"/></div>
+            <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
           <div className="case-grid">
@@ -1040,7 +1061,7 @@ export default function App() {
               <strong>{item.ready?formatGold(item.price_gold)+' GOLD':'СКОРО'}</strong>
             </button>)}
           </div>
-          <div className="case-detail">
+          {selectedCase ? <div className="case-detail">
             <div className="section-title"><span>Шансы выпадения</span><small>DROP RATES · 100%</small></div>
             <div className="case-odds">
               {Object.entries(caseList.find(x=>x.id===selectedCase)?.odds||{}).map(([rarity,weight])=><span key={rarity}><b>{rarity}</b><small>{(Number(weight)/100).toFixed(1)}%</small></span>)}<span><b>Ножи</b><small>{Number(caseList.find(x=>x.id===selectedCase)?.knife_chance||0).toFixed(2)}%</small></span>
@@ -1053,7 +1074,7 @@ export default function App() {
               </article>)}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
-            <button className="case-open-button" disabled={caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.length!==12?'НУЖНО РОВНО 12 ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!caseList.find(x=>x.id===selectedCase)?.ready||caseContents.length!==12} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!caseList.find(x=>x.id===selectedCase)?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':caseContents.length!==12?'НУЖНО РОВНО 12 ПРЕДМЕТОВ':'ОТКРЫТЬ ЗА '+formatGold(caseList.find(x=>x.id===selectedCase)?.price_gold||0)+' GOLD'}</button>
             {caseRolling&&caseResult&&<div className="case-opening-stage">
               <div className="case-opening-head"><small>ТОЛЬКО ЧТО ЗАПУЩЕНО</small><b>Открываем контейнер…</b></div>
               <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
@@ -1071,7 +1092,7 @@ export default function App() {
               <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
               {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} GOLD</em>}
             </div>}
-          </div>
+          </div> : <div className="empty-card case-select-hint">Выбери любой кейс выше, чтобы увидеть его шансы и предметы.</div>}
           {caseRecent.length>0&&<><div className="section-title"><span>Последние открытия</span><small>HISTORY</small></div><div className="case-history">{caseRecent.map((entry,i)=><div key={i}><span>{entry.case_id}</span><b>{entry.result?.item?.name||'Предмет'}</b><small>{entry.result?.item?.rarity||''}</small></div>)}</div></>}
         </>}
         {screen === 'Игры' && <>

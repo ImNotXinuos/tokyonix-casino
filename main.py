@@ -402,7 +402,7 @@ async def init_db():
             "daily_reward": "1000", "min_bet": "10", "max_bet": "1000000000",
             "stars_rate": "10000", "game_slots_enabled": "true",
             "game_roulette_enabled": "true", "game_blackjack_enabled": "true",
-            "game_dice_enabled": "true", "game_coin_enabled": "true", "game_crash_enabled": "true"
+            "game_dice_enabled": "true", "game_coin_enabled": "true", "game_crash_enabled": "true", "market_enabled": "true"
         }.items():
             await db.execute("INSERT INTO runtime_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING", key, value)
     await migrate_legacy_sqlite()
@@ -2369,6 +2369,9 @@ async def market_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
+        market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
+        if not market_enabled:
+            return {"items": [], "enabled": False}
         rows = await db.fetch("""SELECT m.id,m.name,m.description,m.price_gold,m.price_stars,m.rarity,
             m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,
             (SELECT COUNT(*) FROM transactions t WHERE t.kind='market' AND t.reference_id LIKE ('market:%:' || m.id::text || ':%')) AS purchase_count,
@@ -2601,7 +2604,12 @@ async def admin_market(request: Request):
     body, admin_id = await require_owner(request)
     action=str(body.get("action","list"))
     async with pool.acquire() as db:
-        if action=="toggle":
+        if action=="toggle_market":
+            current = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
+            market_enabled = not current
+            await db.execute("INSERT INTO runtime_settings(key,value,updated_at) VALUES('market_enabled',$1,NOW()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()", 'true' if market_enabled else 'false')
+            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_master_toggle',$2::jsonb)",admin_id,json.dumps({"enabled":market_enabled}))
+        elif action=="toggle":
             item_id=int(body.get("id",0))
             await db.execute("UPDATE market_items SET enabled=NOT enabled,updated_at=NOW() WHERE id=$1",item_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'market_toggle',$2)",admin_id,item_id)
@@ -2653,8 +2661,10 @@ async def admin_market(request: Request):
             else:
                 await db.execute("""INSERT INTO market_items(name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)""",name,description,str(gold),stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight)
             await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'market_save',$2::jsonb)",admin_id,json.dumps({"id":item_id,"name":name}))
-        rows=await db.fetch("SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight FROM market_items ORDER BY id DESC")
-    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows]}
+        market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
+        rows=await db.fetch("""SELECT id,name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,image_url,auctionable,tradable,case_id,game_model,skin_name,drop_weight
+            FROM market_items WHERE item_type NOT IN ('decoration','avatar','nickname_font') ORDER BY id DESC""")
+    return {"items":[{"id":r["id"],"name":r["name"],"description":r["description"],"price_gold":str(gold_to_int(r["price_gold"])),"price_stars":r["price_stars"],"rarity":r["rarity"],"enabled":r["enabled"],"type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":r["auctionable"],"tradable":r["tradable"],"case_id":r["case_id"],"game_model":r["game_model"],"skin_name":r["skin_name"],"drop_weight":r["drop_weight"]} for r in rows],"market_enabled":market_enabled}
 
 
 @app.post("/api/admin/broadcast")
