@@ -312,7 +312,7 @@ export default function App() {
       ];
       const batches=await Promise.all(jobs);
       const unique=[...new Map(batches.flat().filter((st:Record<string,any>)=>st?.stationuuid).map((st:Record<string,any>)=>[String(st.stationuuid),st])).values()];
-      const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\\s+/).filter(Boolean);
+      const normalizeWords=(value:string)=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
       const phraseMatch=(source:string,phrase:string)=>{const hay=normalizeWords(source).join(' '),needle=normalizeWords(phrase).join(' ');return !!needle&&(' '+hay+' ').includes(' '+needle+' ');};
       const genreScore=(station:Record<string,any>)=>{
         const name=String(station.name||''),searchable=name+' '+String(station.tags||'');
@@ -324,7 +324,7 @@ export default function App() {
       };
       const playable:Record<string,any>[]=unique.map((st:Record<string,any>)=>({...st,url_resolved:st.url_resolved||st.url||''})).filter((st:Record<string,any>)=>{
         const stream=String(st.url_resolved||'');
-        if(!/^https:\\/\\//i.test(stream)||Number(st.lastcheckok)===0)return false;
+        if(!/^https:\/\//i.test(stream)||Number(st.lastcheckok)===0)return false;
         if(Number(st.bitrate)>0&&Number(st.bitrate)<24)return false;
         if(query)return normalizeWords(String(st.name||'')).join(' ').includes(normalizeWords(query).join(' '));
         return genreScore(st)>0;
