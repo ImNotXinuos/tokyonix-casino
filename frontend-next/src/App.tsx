@@ -40,7 +40,7 @@ const formatDate = (value: string) => {
 const RADIO_GENRES = [
   {id:'hardcore',label:'Uptempo / Hardcore',names:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],allowed:['Happy Hardcore','HardbestFM Hardcore','Hardcore Power Radio','Technolovers Hardcore','Sunshine Love Hardcore'],exclude:[],match:[],related:[]},
   {id:'jumpstyle',label:'Jumpstyle / Hardstyle',names:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],allowed:['Radio Record Hardstyle','I Love Hardstyle','Kronehit Hardstyle','Real Hardstyle Radio','Technolovers Hardstyle'],exclude:[],match:[],related:[]},
-  {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','drift house'],match:['phonk','drift phonk','house phonk','aggressive phonk','drift house'],related:['drift','house','aggressive','hard'],allowed:[],exclude:['cliamp','ncs phonk']}
+  {id:'phonk',label:'Phonk',names:['phonk','drift phonk','house phonk','aggressive phonk','Radio Record Phonk','PHONK RADIO','Phonk Nation Radio','Phonkio Radio','1.FM Full Throttle Phonk','Laut FM Phonk','S1lhoutte Phonk FM','DOPEPHONK'],match:['phonk','drift phonk','house phonk','aggressive phonk'],related:[],allowed:[],exclude:['cliamp','ncs phonk']}
 ] as const;
 
 function NavIcon({name}:{name:string}) {
@@ -326,7 +326,7 @@ export default function App() {
           ...names.map(name=>fetchList(base,'/stations/search',new URLSearchParams({name,limit:'100',order:'clickcount',reverse:'true'}))),
           ...tags.flatMap(tag=>[
             fetchList(base,'/stations/search',new URLSearchParams({tag,limit:'100',order:'clickcount',reverse:'true'})),
-            fetchList(base,'/stations/bytag/'+encodeURIComponent(tag),new URLSearchParams({limit:'100',order:'clickcount',reverse:'true'}))
+            fetchList(base,'/stations/bytagexact/'+encodeURIComponent(tag),new URLSearchParams({limit:'100',order:'clickcount',reverse:'true'}))
           ])
         ];
         const settled=await Promise.allSettled(jobs);
