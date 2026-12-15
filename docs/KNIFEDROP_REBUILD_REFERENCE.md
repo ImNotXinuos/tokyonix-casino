@@ -91,3 +91,13 @@ The two fully inspected additional pools confirm that the contents list is not m
 - GTA category artwork is a transparent square WEBP logo rather than a flat background tile.
 - The upgrade arena has a circular dark metal display plate; the transparent default weapon image is layered over it.
 - Reuse the public GOLD icon only if licensing/usage is acceptable; otherwise use a TOKYONIX-owned currency mark with the same visual scale.
+
+## Image URL patterns verified from live pages
+- Case artwork route pattern: `https://assets.knifedrop.win/img/cases/collections-kd-v2/<case-slug>.webp`
+- Item artwork is served as transparent WEBP under `https://assets.knifedrop.win/assets/items/<numeric-id>.<content-hash>.webp`.
+- Examples inspected directly:
+  - Coral Reef case art: https://assets.knifedrop.win/img/cases/collections-kd-v2/elements-coral.webp
+  - M9 Bayonet item art: https://assets.knifedrop.win/assets/items/71005.b8b2c922.webp
+  - AKR item art: https://assets.knifedrop.win/assets/items/84402.5db58c26.webp
+  - Another weapon item art: https://assets.knifedrop.win/assets/items/240102.3c149827.webp
+- Item images have transparent backgrounds and are composed on the card/arena surface; they should not be rendered as square thumbnails with opaque backgrounds.
