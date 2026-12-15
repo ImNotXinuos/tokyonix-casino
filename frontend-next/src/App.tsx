@@ -122,6 +122,7 @@ export default function App() {
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [caseBatchResults,setCaseBatchResults]=useState<Record<string,any>[]>([]);
   const [caseQuantity,setCaseQuantity]=useState(1);
+  const [caseProgress,setCaseProgress]=useState(0);
   const [caseFastOpen,setCaseFastOpen]=useState(false);
   const [caseReveal,setCaseReveal]=useState(false);
   const [caseSellBusy,setCaseSellBusy]=useState(false);
@@ -501,7 +502,7 @@ export default function App() {
     const skipAnimation=caseFastOpen||reduceMotion;
     const totalPrice=caseUnitPrice*quantity;
     if(playerGold<totalPrice){setCaseError('Недостаточно GOLD для выбранного количества открытий.');return;}
-    setCaseBusy(true);setCaseRolling(!skipAnimation);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
+    setCaseBusy(true);setCaseProgress(0);setCaseRolling(!skipAnimation);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
     let reelAnimation:Animation|null=null;
     try{
       const preview=[...caseContents];
@@ -531,6 +532,7 @@ export default function App() {
             result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
           }
           results.push({...result,request_id:requestId});
+          setCaseProgress(results.length);
         }catch(error){failure=error;break;}
       }
       if(!results.length)throw failure||new Error('Не удалось открыть кейс.');
@@ -569,7 +571,7 @@ export default function App() {
       reelAnimation?.cancel();
       setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');
       setCaseRolling(false);setCaseResult(null);setCaseReelItems([]);
-    }finally{reelAnimation?.cancel();setCaseBusy(false);setCaseRolling(false);}
+    }finally{reelAnimation?.cancel();setCaseBusy(false);setCaseRolling(false);setCaseProgress(0);}
   };
   const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
@@ -1354,7 +1356,7 @@ export default function App() {
               <label className="case-fast-toggle"><input type="checkbox" checked={caseFastOpen} disabled={caseBusy} onChange={event=>setCaseFastOpen(event.target.checked)}/><span>Быстрое открытие</span></label>
               <small>Итого: {formatGold(caseUnitPrice*caseQuantity)} GOLD</small>
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<caseUnitPrice*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<caseUnitPrice*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(caseUnitPrice*caseQuantity)+' GOLD'}</button>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<caseUnitPrice*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'ОТКРЫВАЕТСЯ '+caseProgress+'/'+caseQuantity+'…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<caseUnitPrice*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(caseUnitPrice*caseQuantity)+' GOLD'}</button>
             {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
               {caseResult&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
                 <div className="case-win-aura"></div>
