@@ -8,8 +8,10 @@
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const prefixText = (value) => String(value||"").replace(/^\[|\]$/g,"");
   const imagePath = (url) => {
-    const value = String(url || "");
-    return value.startsWith("/skins/") ? value : "/skins/" + value.replace(/^\/+/, "");
+    const value = String(url || "").trim();
+    if (!value) return "";
+    if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
+    return "/skins/" + value.replace(/^\/+/, "");
   };
   async function api(path, payload = {}) {
     const response = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...payload, initData }) });
