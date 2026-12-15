@@ -869,17 +869,6 @@ export default function App() {
     }catch(err){setUpgradeMessage(err instanceof Error?err.message:'Не удалось выполнить апгрейд.');}
     finally{setUpgradeBusy(false);}
   };
-  const equipInventoryItem = async (itemId:number,action:'equip'|'unequip') => {
-    const initData=getTelegramInitData(); if(!initData)return;
-    setMarketBusy(true); setMarketError('');
-    try {
-      await postApi('/api/inventory/equip',initData,{item_id:itemId,action});
-      await refreshMarket();
-      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
-      setProfile(fresh);
-    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось изменить предмет.'); }
-    finally { setMarketBusy(false); }
-  };
   useEffect(() => {
     if(loadState!=='ready' || !appActive)return;
     let cancelled=false;
