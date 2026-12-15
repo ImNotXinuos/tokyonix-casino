@@ -2315,7 +2315,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         "Nameless": 2,
     }
     required_counts = {
-        "knife_skin": {"Arcane": 5},
+        "knife_skin": {"Arcane": 6},
         "glove_skin": {"Arcane": 4},
         "sticker": {"Rare": 1, "Epic": 1},
         "charm": {"Arcane": 1},
@@ -2338,7 +2338,9 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
 
         case_min_price = max(1000, min(10000, int(case_price * 0.02)))
 
-        def pick(item_type, rarity, *, min_price=case_min_price, max_price=case_price, weight=100):
+        case_max_price = min(900000, max(25000, case_price * 10))
+
+        def pick(item_type, rarity, *, min_price=case_min_price, max_price=case_max_price, weight=100):
             choices = [
                 item for item in candidates_by_type[item_type]
                 if item["id"] not in selected
@@ -2380,8 +2382,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             "Rare": 2,
             "Epic": 3,
             "Legendary": 8,
-            "Arcane": 8,
-            "Nameless": 2,
+            "Arcane": 9,
         }
         if not failure:
             for rarity, count in remaining_weapon_counts.items():
