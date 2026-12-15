@@ -31,7 +31,14 @@
     state.player = player;
     $("balance").textContent = fmt(player.gold);
     $("player-name").textContent = player.first_name || player.username || "Игрок";
+    if($("player-prefix"))$("player-prefix").textContent="";
     $("avatar").innerHTML = avatarHtml(player.avatar, player.first_name || player.username || "T");
+  }
+  async function refreshHeaderPrefix(){
+    try{
+      const profile=await api("/api/profile/stats");
+      if($("player-prefix"))$("player-prefix").textContent=profile.player?.prefix||"";
+    }catch(_){}
   }
   function artUrl(item) { return "/case-art/" + encodeURIComponent(item.art_key || item.id) + ".webp"; }
   function renderCases() {
@@ -234,6 +241,7 @@
       }
       if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1)}
       if(Number(result.xp_gained||0)>0)toast("Получено +"+result.xp_gained+" XP за открытие кейса");
+      refreshHeaderPrefix();
       closeDetails();
       showResult(result);
       state.preparedDrop = null;
@@ -277,6 +285,7 @@
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
+      await refreshHeaderPrefix();
       $("project-nav").hidden = false;
       if (!window.__tokyonixLockWatch) {
         window.__tokyonixLockWatch = setInterval(async () => {
@@ -560,6 +569,7 @@
       await renderUpgrade();
       if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1);if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}}
       if(result.success)toast("Успешный апгрейд: +5 XP");
+      if(result.success)refreshHeaderPrefix();
       const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
       outcome.textContent=result.success?"УСПЕХ":"НЕУДАЧА";
       requestAnimationFrame(()=>resultCenter.classList.add("has-outcome",result.success?"success":"fail"));
@@ -597,6 +607,7 @@
     try{
       const d=await api("/api/player/profile",{player_id:id}),p=d.player||{},s=d.stats||{};
       const developer=p.prefix==="Разработчик";
+    if($("player-prefix"))$("player-prefix").textContent=p.prefix||"";
       const auto=(p.automatic_prefixes||[]).map(x=>'<span class="page-chip auto-prefix">'+safe(x)+'</span>').join("");
       const level=Number(p.level||1),xp=Number(p.xp||0),start=100*(level-1)*(level-1),next=100*level*level,progress=level>=500?100:Math.max(0,Math.min(100,(xp-start)/Math.max(1,next-start)*100));
       const best=s.best_drop;
