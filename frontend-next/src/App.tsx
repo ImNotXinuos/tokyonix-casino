@@ -978,7 +978,7 @@ export default function App() {
           <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>АПГРЕЙД СКИНОВ</h1><p>Инвентарь слева · арена по центру · доступные цели справа. Шанс и исход всегда рассчитывает сервер.</p></div></div>
           <div className="upgrade-arena-layout">
             <section className="upgrade-select-section upgrade-inventory-column">
-              <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ТВОЙ ИНВЕНТАРЬ</b><span>Выбери скин для апгрейда</span></div></div>
+              <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ВЫБЕРИ СВОЙ СКИН</b></div></div>
               <div className="upgrade-skin-grid">
                 {inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).map(item=><button type="button" key={item.id} className={'upgrade-skin-card source-card'+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
                   <span className="upgrade-skin-rarity">{item.rarity||'SKIN'}</span><div className="upgrade-skin-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{item.skin_name||item.name}</b><small>{item.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{String(upgradeSource?.id)===String(item.id)?'ВЫБРАНО':'ВЫБРАТЬ'}</i>
