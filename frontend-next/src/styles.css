@@ -2769,3 +2769,142 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 .case-detail-backdrop.theme-default .case-preview-roulette{--case-accent:#aebdce!important}
 .case-detail-backdrop.theme-winter .case-preview-roulette{--case-accent:#9bdfff!important}
+
+
+/* Restore the original rarity and case identity lighting after the neutral palette pass. */
+.app-shell .global-live-drops{
+  border-color:color-mix(in srgb,var(--season-a,#e9bd50) 38%,transparent)!important;
+  box-shadow:inset 0 1px #ffffff0b,0 8px 24px #0005,0 0 20px color-mix(in srgb,var(--season-a,#e9bd50) 12%,transparent)!important;
+}
+.app-shell .global-live-drop-card{
+  border:1px solid color-mix(in srgb,var(--drop-rarity-color,#a58aff) 52%,#ffffff18)!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--drop-rarity-color,#a58aff) 19%,#202630),#111720 78%)!important;
+  box-shadow:inset 0 1px #ffffff12,0 0 14px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 25%,transparent),0 8px 18px #0006!important;
+}
+.app-shell .global-live-drop-card:before{
+  content:"";position:absolute;inset:-1px;z-index:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--drop-rarity-color,#a58aff) 28%,transparent),transparent 68%);
+  opacity:.85;
+}
+.app-shell .global-live-drop-card>*{position:relative;z-index:1}
+.app-shell .global-live-drop-art{
+  border:1px solid color-mix(in srgb,var(--drop-rarity-color,#a58aff) 55%,transparent)!important;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--drop-rarity-color,#a58aff) 34%,transparent),#080d16 78%)!important;
+  box-shadow:0 0 16px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 38%,transparent),inset 0 0 14px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 18%,transparent)!important;
+}
+.app-shell .global-live-drop-art .live-drop-item-art{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 80%,transparent))!important}
+.app-shell .global-live-drop-art .live-drop-rarity-label{color:var(--drop-rarity-color)!important;text-shadow:0 0 10px var(--drop-rarity-color)!important}
+.app-shell .global-live-drop-copy b{color:#f2f4f8!important}
+.app-shell .global-live-drop-copy strong{color:var(--drop-rarity-color)!important;text-shadow:0 0 9px color-mix(in srgb,var(--drop-rarity-color) 45%,transparent)!important}
+.app-shell .global-live-drop-card:hover,.app-shell .global-live-drop-card:focus-visible{
+  border-color:var(--drop-rarity-color)!important;
+  box-shadow:inset 0 1px #ffffff18,0 0 22px color-mix(in srgb,var(--drop-rarity-color) 42%,transparent),0 12px 26px #0008!important;
+}
+
+/* Case collection header follows the active theme; every case keeps its own accent. */
+.app-shell .case-hero-copy small{color:var(--case-collection-accent,#e7bd53)!important;text-shadow:0 0 12px color-mix(in srgb,var(--case-collection-accent,#e7bd53) 52%,transparent)!important}
+.app-shell .case-hero-copy b{color:var(--case-collection-accent,#f1c75b)!important;text-shadow:0 0 20px color-mix(in srgb,var(--case-collection-accent,#f1c75b) 35%,transparent)!important}
+.app-shell.theme-default .case-hero-copy{--case-collection-accent:#f0c34f}
+.app-shell.theme-winter .case-hero-copy{--case-collection-accent:#8bdcff}
+.app-shell .case-card{
+  border-color:color-mix(in srgb,var(--case-accent,#d5ad50) 48%,#ffffff20)!important;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--case-accent,#d5ad50) 18%,#202630),#11161e 78%)!important;
+  box-shadow:inset 0 1px #ffffff12,0 0 16px color-mix(in srgb,var(--case-accent,#d5ad50) 18%,transparent),0 9px 22px #0005!important;
+  transition:border-color .22s,box-shadow .22s,transform .22s,filter .22s!important;
+}
+.app-shell .case-card:before{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--case-accent,#d5ad50) 26%,transparent),transparent 68%);opacity:.72}
+.app-shell .case-card>*{position:relative;z-index:1}
+.app-shell .case-card-name{color:color-mix(in srgb,var(--case-accent,#f0c34f) 62%,#ffffff)!important}
+.app-shell .case-card strong{color:var(--case-accent,#f0c34f)!important;text-shadow:0 0 10px color-mix(in srgb,var(--case-accent,#f0c34f) 38%,transparent)!important}
+.app-shell .case-card-art{background:radial-gradient(ellipse,color-mix(in srgb,var(--case-accent,#d5ad50) 24%,transparent),transparent 72%)!important}
+.app-shell .case-card-art img{filter:drop-shadow(0 0 13px color-mix(in srgb,var(--case-accent,#d5ad50) 55%,transparent))!important}
+.app-shell .case-card:hover{transform:translateY(-3px)!important;border-color:var(--case-accent)!important;box-shadow:0 0 22px color-mix(in srgb,var(--case-accent) 36%,transparent),0 14px 28px #0008!important}
+.app-shell .case-card.selected{border-color:var(--case-accent)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 55%,transparent),0 0 25px color-mix(in srgb,var(--case-accent) 46%,transparent),inset 0 0 24px color-mix(in srgb,var(--case-accent) 20%,transparent)!important}
+.app-shell .topbar-primary-links .topbar-cases-link{
+  border-color:#d6aa43!important;color:#f5d477!important;
+  background:linear-gradient(145deg,#4a391d,#17150f)!important;
+  box-shadow:0 0 0 1px #d6aa4333,0 0 18px #d6aa4333,inset 0 1px #fff2!important;
+}
+.app-shell .topbar-primary-links .topbar-cases-link.active,.app-shell .topbar-primary-links .topbar-cases-link:hover{
+  border-color:#ffe08a!important;box-shadow:0 0 22px #e6b94a66,inset 0 0 15px #e6b94a22!important;
+}
+
+/* The case detail is now the roulette itself: its overlay dissolves and the same reel spins in place. */
+.case-detail-backdrop .case-preview-roulette{
+  border-color:color-mix(in srgb,var(--case-accent,#e4b94c) 62%,transparent)!important;
+  box-shadow:0 0 24px color-mix(in srgb,var(--case-accent,#e4b94c) 22%,transparent),inset 0 0 25px #0008!important;
+}
+.case-preview-overlay{transition:opacity .72s ease,filter .72s ease,transform .72s cubic-bezier(.2,.8,.2,1)!important}
+.case-preview-reel-track.is-opening{animation:case-preview-drift .82s linear infinite!important}
+.case-preview-roulette.is-opening .case-preview-overlay{opacity:0!important;filter:blur(13px)!important;transform:scale(1.12)!important}
+.case-preview-roulette.is-opening .case-preview-reel{filter:blur(1px)!important;opacity:.92!important;transform:scale(1.045)!important;transition:filter .7s ease,opacity .7s ease,transform .7s ease}
+@keyframes case-preview-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-224px,0,0)}}
+.case-detail-backdrop .case-preview-roulette .case-reel-pointer{opacity:.95;filter:drop-shadow(0 0 9px var(--case-accent,#e4b94c))}
+.case-detail-backdrop .case-preview-roulette .case-reel-center-glow{opacity:.7}
+.case-opening-stage[aria-label="Результат открытия кейса"]{background:rgba(5,7,12,.76)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+.case-opening-stage[aria-label="Результат открытия кейса"] .case-win{animation:case-result-arrive .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes case-result-arrive{from{opacity:0;transform:translateY(16px) scale(.96);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+
+/* GOLD balance gets its own compact framed chip in the upper-right header. */
+.app-shell .topbar-balance{
+  min-height:40px;padding:0 12px!important;border:1px solid #d5ad50!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#332a17,#12130f)!important;color:#f7d879!important;
+  box-shadow:0 0 0 1px #d5ad5022,0 0 17px #d5ad5033,inset 0 1px #fff2!important;
+}
+.app-shell .topbar-balance b{color:#ffe49a!important;text-shadow:0 0 10px #d5ad5055!important}
+
+/* Rebuild Upgrade Arena into three balanced columns. The wheel stays still; only its pointer spins. */
+.upgrade-arena-layout{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.92fr) minmax(0,1fr);
+  align-items:stretch;gap:14px;margin:0 0 20px;
+}
+.upgrade-arena-layout .upgrade-select-section{min-width:0;margin:0;padding:14px 12px;max-height:720px;overflow:auto;scrollbar-width:thin}
+.upgrade-arena-layout .upgrade-select-heading{margin-bottom:12px}
+.upgrade-arena-layout .upgrade-select-heading>div>b{font-size:13px}
+.upgrade-arena-layout .upgrade-skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.upgrade-arena-layout .upgrade-skin-card{min-height:180px;padding:9px 7px}
+.upgrade-arena-layout .upgrade-skin-art{height:88px}
+.upgrade-arena-layout .upgrade-wheel-panel{
+  min-width:0;min-height:0;margin:0;padding:16px 8px;display:flex;flex-direction:column;justify-content:center;gap:16px;
+  border-color:#a88bc955;background:radial-gradient(ellipse at 50% 42%,#46315e66,transparent 58%),linear-gradient(145deg,#17151f,#0b0d13 72%);
+}
+.upgrade-arena-layout .upgrade-wheel-stage{flex:0 0 auto;width:min(100%,280px);height:auto;aspect-ratio:1}
+.upgrade-arena-layout .upgrade-wheel-rotor{animation:none!important;background:conic-gradient(from -90deg,#211c2b 0deg 35deg,#70548c 35deg 55deg,#211c2b 55deg 92deg,#8b6aa9 92deg 112deg,#211c2b 112deg 148deg,#35bd76 148deg 169deg,#211c2b 169deg 205deg,#a78ac7 205deg 226deg,#211c2b 226deg 263deg,#70548c 263deg 283deg,#211c2b 283deg 324deg,#a78ac7 324deg 344deg,#211c2b 344deg 360deg)!important}
+.upgrade-arena-layout .upgrade-wheel-pointer{transform-origin:50% 140px;animation:none!important}
+.upgrade-arena-layout .upgrade-wheel-panel.is-spinning .upgrade-wheel-rotor{animation:none!important}
+.upgrade-arena-layout .upgrade-wheel-panel.is-spinning .upgrade-wheel-pointer{animation:upgrade-pointer-spin .72s cubic-bezier(.35,.05,.6,.95) infinite!important}
+.upgrade-arena-layout .upgrade-wheel-orbit{animation:none!important}
+@keyframes upgrade-pointer-spin{to{transform:translateX(-50%) rotate(360deg)}}
+.upgrade-arena-layout .upgrade-wheel-caption{max-width:100%;text-align:center;align-items:center}
+.upgrade-arena-layout .upgrade-wheel-caption b{font-size:14px}
+.upgrade-arena-layout .upgrade-arena-selected{display:flex;flex-direction:column;gap:4px;max-width:100%;padding:10px 14px;border:1px solid #a88bc955;border-radius:12px;background:#0a0c12aa;text-align:center}
+.upgrade-arena-layout .upgrade-arena-selected b{overflow:hidden;color:#f4eafa;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.upgrade-arena-layout .upgrade-arena-selected small{color:#b9a2d4;font-size:8px;font-weight:850;letter-spacing:.1em}
+.upgrade-target-placeholder{display:grid;place-items:center;min-height:150px;padding:18px;border:1px dashed #ffffff24;border-radius:13px;color:#8f899b;font-size:11px;text-align:center}
+.upgrade-arena-layout .upgrade-launch-panel{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+.upgrade-arena-layout .upgrade-launch-chance{align-items:center;text-align:center}
+.upgrade-arena-layout .upgrade-launch-chance b{font-size:30px}
+.upgrade-arena-layout .upgrade-launch-button{width:100%}
+.upgrade-arena-layout .upgrade-result-banner{grid-column:1/-1}
+@media(max-width:900px){
+  .upgrade-arena-layout{grid-template-columns:minmax(0,1fr) minmax(230px,.9fr);gap:10px}
+  .upgrade-arena-layout .upgrade-wheel-panel{grid-column:1/-1;grid-row:1;min-height:280px}
+  .upgrade-arena-layout .upgrade-inventory-column{grid-column:1;grid-row:2}
+  .upgrade-arena-layout .upgrade-target-section{grid-column:2;grid-row:2}
+  .upgrade-arena-layout .upgrade-wheel-stage{width:230px}
+  .upgrade-arena-layout .upgrade-wheel-pointer{transform-origin:50% 115px}
+}
+@media(max-width:560px){
+  .upgrade-arena-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+  .upgrade-arena-layout .upgrade-wheel-panel{grid-column:1;grid-row:1;min-height:0}
+  .upgrade-arena-layout .upgrade-inventory-column{grid-column:1;grid-row:2}
+  .upgrade-arena-layout .upgrade-target-section{grid-column:1;grid-row:3}
+  .upgrade-arena-layout .upgrade-select-section{max-height:none}
+  .upgrade-arena-layout .upgrade-skin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .upgrade-arena-layout .upgrade-wheel-stage{width:220px}
+  .upgrade-arena-layout .upgrade-wheel-pointer{transform-origin:50% 110px}
+}
+@media(prefers-reduced-motion:reduce){
+  .case-preview-reel-track.is-opening{animation:none!important}
+  .upgrade-arena-layout .upgrade-wheel-panel.is-spinning .upgrade-wheel-pointer{animation:none!important}
+}
