@@ -232,6 +232,8 @@
         if (state.player) state.player.gold = normalizedBalance;
         $("balance").textContent = fmt(normalizedBalance);
       }
+      if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1)}
+      if(Number(result.xp_gained||0)>0)toast("Получено +"+result.xp_gained+" XP за открытие кейса");
       closeDetails();
       showResult(result);
       state.preparedDrop = null;
