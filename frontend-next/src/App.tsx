@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
-import { getTelegramInitData, postApi, type LoginResponse, type ProfileResponse, type Transaction } from './api';
+import { getTelegramInitData, postApi, startNativeTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
@@ -177,6 +180,10 @@ export default function App() {
   const loadAccount = useCallback(async () => {
     setError('');
     const initData = getTelegramInitData();
+    if (!initData && Capacitor.isNativePlatform()) {
+      try { await startNativeTelegramLogin(); return; }
+      catch (err) { setLoadState('error'); setError(err instanceof Error ? err.message : 'Не удалось открыть Telegram для входа.'); return; }
+    }
     if (!initData) {
       setLoadState('error');
       setError('Не удалось получить данные Telegram. Открой TOKYONIX NEXT через кнопку бота в Telegram.');
@@ -608,6 +615,35 @@ export default function App() {
     catch(err){setAdminError(err instanceof Error?err.message:'Не удалось изменить промокод.');}
     finally{setAdminBusy(false);}
   };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let disposed = false;
+    let listener: { remove: () => Promise<void> } | undefined;
+    const pending = CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
+      try {
+        const callback = new URL(url);
+        if (callback.hostname !== 'auth' || callback.pathname !== '/callback') return;
+        const ticket = callback.searchParams.get('ticket');
+        if (!ticket) throw new Error('Telegram не вернул билет авторизации.');
+        await redeemNativeTelegramTicket(ticket);
+        await Browser.close().catch(() => undefined);
+        if (!disposed) await loadAccount();
+      } catch (err) {
+        if (!disposed) {
+          setLoadState('error');
+          setError(err instanceof Error ? err.message : 'Не удалось завершить вход через Telegram.');
+        }
+      }
+    });
+    void pending.then(handle => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    });
+    return () => {
+      disposed = true;
+      if (listener) void listener.remove();
+    };
+  }, [loadAccount]);
   useEffect(() => { void loadAccount(); }, [loadAccount]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-theme', theme); } catch { /* storage may be unavailable in Telegram WebView */ } }, [theme]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
