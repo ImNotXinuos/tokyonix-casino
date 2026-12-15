@@ -5,7 +5,7 @@ import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
-import { getTelegramInitData, postApi, startNativeTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
+import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
@@ -38,6 +38,7 @@ const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').fo
 const GoldIcon = ({className=''}: {className?:string}) => <img className={'gold-currency-icon '+className} src="https://assets.knifedrop.win/img/gold.webp" alt="GOLD" title="GOLD" loading="lazy" decoding="async"/>;
 const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#43c9c5',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#7b202b',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#ff8738',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
+const caseCategoryFor = (item:Record<string,any>) => item.id==='starter'?'Стартовый':item.id==='premium'?'Премиум':item.id==='elite'?'Элитный':'Тематические';
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -106,6 +107,11 @@ export default function App() {
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>(() => readCacheSync('market', []));
   const [marketEnabled, setMarketEnabled] = useState(true);
   const [caseList,setCaseList]=useState<Record<string,any>[]>([]);
+  const [caseSearch,setCaseSearch]=useState('');
+  const [caseCategory,setCaseCategory]=useState('all');
+  const [caseMinPrice,setCaseMinPrice]=useState('');
+  const [caseMaxPrice,setCaseMaxPrice]=useState('');
+  const [caseAffordableOnly,setCaseAffordableOnly]=useState(false);
   const [liveDrops,setLiveDrops]=useState<Record<string,any>[]>([]);
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
@@ -179,14 +185,31 @@ export default function App() {
 
   const loadAccount = useCallback(async () => {
     setError('');
-    const initData = getTelegramInitData();
+    let initData = getTelegramInitData();
+    if (!Capacitor.isNativePlatform() && !initData) {
+      const params = new URLSearchParams(window.location.search);
+      const ticket = params.get('auth_ticket');
+      if (ticket) {
+        try {
+          await redeemNativeTelegramTicket(ticket);
+          params.delete('auth_ticket');
+          const query = params.toString();
+          window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+          initData = getTelegramInitData();
+        } catch (err) {
+          setLoadState('error');
+          setError(err instanceof Error ? err.message : 'Не удалось завершить вход через Telegram.');
+          return;
+        }
+      }
+    }
     if (!initData && Capacitor.isNativePlatform()) {
       try { await startNativeTelegramLogin(); return; }
       catch (err) { setLoadState('error'); setError(err instanceof Error ? err.message : 'Не удалось открыть Telegram для входа.'); return; }
     }
     if (!initData) {
       setLoadState('error');
-      setError('Не удалось получить данные Telegram. Открой TOKYONIX NEXT через кнопку бота в Telegram.');
+      setError('Для входа на сайт авторизуйся через Telegram.');
       return;
     }
     try {
@@ -896,6 +919,17 @@ export default function App() {
     setProfileJumpTarget('profile-balance');
     setScreen('Профиль');
   };
+  const caseCategories = ['Стартовый','Премиум','Элитный','Тематические'];
+  const filteredCaseList = useMemo(()=>caseList.filter(item=>{
+    const name=String(item.name||'').toLocaleLowerCase('ru');
+    const category=caseCategoryFor(item);
+    const price=Number(item.price_gold||0);
+    return (!caseSearch.trim()||name.includes(caseSearch.trim().toLocaleLowerCase('ru')))
+      && (caseCategory==='all'||category===caseCategory)
+      && (caseMinPrice===''||price>=Number(caseMinPrice))
+      && (caseMaxPrice===''||price<=Number(caseMaxPrice))
+      && (!caseAffordableOnly||price<=playerGold);
+  }),[caseList,caseSearch,caseCategory,caseMinPrice,caseMaxPrice,caseAffordableOnly,playerGold]);
   const marketCategories = useMemo(()=>[...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort(),[marketItems]);
   const filteredMarketItems = useMemo(()=>marketItems.filter(item => {
     if(!['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||'')))return false;
@@ -971,7 +1005,7 @@ export default function App() {
     <section key={`${loadState}-${screen}`} className="screen-content">
       {loadState === 'loading' && <div className="app-loading-skeleton" aria-hidden="true"><span className="skeleton-heading"/><span className="skeleton-subheading"/><div className="skeleton-case-grid"><i/><i/><i/><i/></div></div>}
       {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
-      {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
+      {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p>{!Capacitor.isNativePlatform() && !getTelegramInitData() && <button className="primary-action" onClick={() => void startWebTelegramLogin().catch(err => { setError(err instanceof Error ? err.message : 'Не удалось начать вход.'); })}>Войти через Telegram</button>}<button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
       {loadState === 'ready' && <>
 
@@ -1210,15 +1244,23 @@ export default function App() {
             <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
             <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
           </div>
-          <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
+          <div className="case-catalog-filters">
+            <input className="case-catalog-search" value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Поиск кейса…" aria-label="Поиск кейса"/>
+            <select value={caseCategory} onChange={e=>setCaseCategory(e.target.value)} aria-label="Категория кейса"><option value="all">Все категории</option>{caseCategories.map(category=><option key={category} value={category}>{category}</option>)}</select>
+            <div className="case-catalog-price"><input type="number" min="0" value={caseMinPrice} onChange={e=>setCaseMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={caseMaxPrice} onChange={e=>setCaseMaxPrice(e.target.value)} placeholder="До"/></div>
+            <label className="case-affordable-filter"><input type="checkbox" checked={caseAffordableOnly} onChange={e=>setCaseAffordableOnly(e.target.checked)}/> Хватает баланса</label>
+            <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
+          </div>
+          <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
           <div className="case-grid">
-            {caseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
               <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
               <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
             </button>)}
+            {!filteredCaseList.length&&<div className="empty-card case-filter-empty">По этим фильтрам кейсы не найдены.</div>}
           </div>
 
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme+(caseClosing?' is-closing':'')} onClick={closeSelectedCase}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>

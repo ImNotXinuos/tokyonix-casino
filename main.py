@@ -19,7 +19,7 @@ import urllib.request
 import urllib.error
 import jwt
 from datetime import datetime, timezone, timedelta
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -1336,10 +1336,13 @@ async def radio_track_info(request: Request):
 
 
 @app.get("/api/auth/telegram/start")
-async def telegram_oidc_start():
+async def telegram_oidc_start(platform: str = "native"):
     if not (TELEGRAM_LOGIN_CLIENT_ID and TELEGRAM_LOGIN_CLIENT_SECRET and TELEGRAM_LOGIN_REDIRECT_URI):
         raise HTTPException(503, "Telegram Login не настроен на сервере")
-    state = secrets.token_urlsafe(32)
+    if platform not in {"native", "web"}:
+        raise HTTPException(400, "Некорректная платформа входа")
+    # Prefix is covered by the DB state hash and prevents callback redirect confusion.
+    state = ("web." if platform == "web" else "") + secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -1439,6 +1442,8 @@ async def telegram_oidc_callback(request: Request):
            VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",
         hashlib.sha256(ticket.encode()).hexdigest(), telegram_id, username, first_name
     )
+    if state.startswith("web."):
+        return RedirectResponse(url="/?auth_ticket=" + quote(ticket, safe=""), status_code=302)
     return RedirectResponse(
         url=f"{ANDROID_APP_URL_SCHEME}://auth/callback?ticket={ticket}",
         status_code=302
