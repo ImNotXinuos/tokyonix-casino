@@ -2050,7 +2050,10 @@ async def admin_player_moderation_ban(request: Request):
         hours = int(body.get("hours", 0))
     except (TypeError, ValueError):
         raise HTTPException(400, "Некорректный игрок или срок блокировки")
+    action = str(body.get("action", "ban")).strip().lower()
     reason = str(body.get("reason", "")).strip()[:500] or "Нарушение правил чата"
+    if action not in {"ban", "unban"}:
+        raise HTTPException(400, "Неизвестное действие")
     if target_id <= 0 or target_id == admin_id or target_id == int(OWNER_TELEGRAM_ID):
         raise HTTPException(400, "Нельзя заблокировать этот аккаунт")
     if hours < 0 or hours > 87600:
@@ -2062,6 +2065,10 @@ async def admin_player_moderation_ban(request: Request):
         exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
         if not exists:
             raise HTTPException(404, "Игрок не найден")
+        if action == "unban":
+            await db.execute("UPDATE players SET is_banned=FALSE,ban_reason='',ban_until=NULL,warning_count=0 WHERE telegram_id=$1", target_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_ban',$2,$3::jsonb)", admin_id, target_id, json.dumps({"action":"unban"}))
+            return {"success":True,"message":"Блокировка снята, счётчик предупреждений обнулён."}
         until = datetime.now(timezone.utc) + timedelta(hours=hours) if hours else None
         await db.execute("UPDATE players SET is_banned=TRUE,ban_reason=$1,ban_until=$2 WHERE telegram_id=$3", reason, until, target_id)
         await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_ban',$2,$3::jsonb)", admin_id, target_id, json.dumps({"reason":reason,"hours":hours}))
