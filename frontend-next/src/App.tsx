@@ -432,7 +432,7 @@ export default function App() {
       const initData=getTelegramInitData();
       if(!initData)return;
       try{
-        const data=await postApi<{cases:Record<string,any>[],recent:Record<string,any>[]>('/api/cases',initData,{engine:'next'});
+        const data=await postApi<{cases:Record<string,any>[];recent:Record<string,any>[]} >('/api/cases',initData,{engine:'next'});
         const cases=(data.cases||[]).filter((item:any)=>!String(item.id||'').startsWith('kd_'));
         setCaseList(cases);
         target=cases.find((item:any)=>String(item.id)===caseId);
@@ -498,11 +498,11 @@ export default function App() {
         const winningCard=track.children[stopIndex] as HTMLElement;
         const reelWindow=track.parentElement;
         if(winningCard&&reelWindow){
-          const cardRect=winningCard.getBoundingClientRect();
-          const windowRect=reelWindow.getBoundingClientRect();
-              const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
           gsap.killTweensOf(track);
           gsap.set(track,{x:0,force3D:true});
+          const cardRect=winningCard.getBoundingClientRect();
+          const windowRect=reelWindow.getBoundingClientRect();
+          const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
           await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:5.2,ease:'power3.out',overwrite:true,onComplete:resolve}));
         }
       }
