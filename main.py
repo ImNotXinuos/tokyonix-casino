@@ -1581,7 +1581,7 @@ async def public_player_profile(request: Request):
             WHERE i.telegram_id=$1 AND m.tradable=TRUE
               AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
               AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
-              AND NOT EXISTS(SELECT 1 FROM player_market_listings l WHERE l.item_id=m.id AND l.status='active')
+              AND NOT EXISTS(SELECT 1 FROM player_market_listings l WHERE l.item_id=m.id AND l.seller_id=$1 AND l.status='active')
             ORDER BY i.acquired_at DESC""",target_id)
     if target_id==int(OWNER_TELEGRAM_ID):
         prefix="Разработчик"
@@ -1896,7 +1896,7 @@ async def admin_update_player(request: Request):
                 xp = int(body.get("xp",player["xp"]))
                 level = int(body.get("level",player["level"]))
             except (TypeError,ValueError): raise HTTPException(400,"XP и уровень должны быть числами")
-            if xp < 0 or level < 1 or level > MAX_PLAYER_LEVEL: raise HTTPException(400,"Уровень должен быть от 1 до 250, XP не могут быть отрицательными")
+            if xp < 0 or level < 1 or level > MAX_PLAYER_LEVEL: raise HTTPException(400,"Уровень должен быть от 1 до 500, XP не могут быть отрицательными")
             banned = bool(body.get("banned",player["is_banned"]))
             vip = bool(body.get("vip",player["is_vip"]))
             ban_reason=str(body.get("ban_reason","")).strip()[:500]
@@ -3036,6 +3036,7 @@ async def skin_upgrade(request: Request):
             return {"success": success, "xp_gained":5 if success else 0,
                 "xp":progress["xp"] if progress else int(player["xp"]),
                 "level":progress["level"] if progress else int(player["level"]),
+                "balance":"G"+str(progress["balance"] if progress else gold_to_int(player["gold"])),
                 "level_rewards":progress["level_rewards"] if progress else [],
                 "chance_percent": round(chance / 100, 2),
                 "source": {"id":source_id,"name":source["name"],"rarity":source["rarity"]},
@@ -3276,9 +3277,9 @@ async def player_market_api(request: Request):
                 if item["name"] in {"Префикс · Разработчик", "Префикс · Администратор"} or item["effect_value"] in {"[DEVELOPER]", "[ADMIN]"}:
                     raise HTTPException(403, "Служебный префикс нельзя выставить на рынок")
                 locked = await db.fetchval("""SELECT
-                    EXISTS(SELECT 1 FROM player_market_listings WHERE item_id=$1 AND status='active')
+                    EXISTS(SELECT 1 FROM player_market_listings WHERE item_id=$1 AND seller_id=$2 AND status='active')
                     OR EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
-                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""", item_id)
+                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""", item_id, tid)
                 if locked:
                     raise HTTPException(409, "Предмет уже участвует в другой сделке")
                 removed = await db.fetchrow("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2 RETURNING item_id", tid, item_id)
@@ -3681,7 +3682,7 @@ async def admin_reset_account(request: Request):
             player_tables = (
                 "slot_games", "casino_games", "crash_bets", "transactions",
                 "daily_claims", "progress_claims", "player_task_titles", "player_equipped_titles",
-                "player_inventory", "player_equipped_case_items", "promo_code_claims", "global_chat_messages", "chat_mutes",
+                "player_inventory", "player_equipped_case_items", "player_activity_progress", "promo_code_claims", "global_chat_messages", "chat_mutes",
             )
             for table in player_tables:
                 if scope == "all":
