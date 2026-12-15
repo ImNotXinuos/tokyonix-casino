@@ -432,7 +432,7 @@
     center.classList.remove("has-outcome","success","fail");
     window.setTimeout(()=>{
       if(!center.classList.contains("has-outcome"))outcome.textContent="";
-    },720);
+    },1350);
   }
   async function runUpgrade(){
     if(!workspaceState.upgradeSource||!workspaceState.upgradeTarget)return;
@@ -441,43 +441,40 @@
     button.disabled=true;button.textContent="Апгрейд выполняется…";
     hideUpgradeOutcome();
     const spinStarted=performance.now();
+    const spinDuration=10000;
     let spinning=null;
-    if(needle){
-      needle.style.transition="none";
-      needle.style.transform="rotate(0deg)";
-      void needle.offsetWidth;
-      spinning=needle.animate(
-        [{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],
-        {duration:1100,iterations:Infinity,easing:"linear"}
-      );
-    }
     try{
+      if(needle){
+        needle.style.transition="none";
+        needle.style.transform="rotate(0deg)";
+        void needle.offsetWidth;
+        // One complete 10-second turn with a visible smooth acceleration and deceleration.
+        spinning=needle.animate(
+          [{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],
+          {duration:spinDuration,iterations:1,easing:"cubic-bezier(.42,0,.58,1)",fill:"forwards"}
+        );
+      }
       const result=await api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
       const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
       const greenAngle=chance*3.6;
       const landing=result.success?Math.random()*Math.max(1,greenAngle):greenAngle+Math.random()*Math.max(1,360-greenAngle);
-      const minSpinMs=6200;
-      const remaining=Math.max(0,minSpinMs-(performance.now()-spinStarted));
+      const remaining=Math.max(0,spinDuration-(performance.now()-spinStarted));
       if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
       if(needle&&spinning){
-        const currentAngle=(performance.now()-spinStarted)/1100*360;
         spinning.cancel();
+        const currentAngle=360;
         needle.style.transform="rotate("+currentAngle+"deg)";
         void needle.offsetWidth;
         const normalized=((landing-(currentAngle%360))+360)%360;
         const finalAngle=currentAngle+normalized;
-        const alignDuration=normalized/360*1100;
-        if(alignDuration>8){
-          const alignment=needle.animate(
-            [{transform:"rotate("+currentAngle+"deg)"},{transform:"rotate("+finalAngle+"deg)"}],
-            {duration:alignDuration,easing:"linear",fill:"forwards"}
-          );
-          await new Promise(resolve=>setTimeout(resolve,alignDuration));
-          alignment.cancel();
-        }else{
-          needle.style.transform="rotate("+landing+"deg)";
-        }
-        needle.style.transform="rotate("+landing+"deg)";
+        const alignDuration=Math.max(900,Math.min(1800,normalized/360*1800));
+        const alignment=needle.animate(
+          [{transform:"rotate("+currentAngle+"deg)"},{transform:"rotate("+finalAngle+"deg)"}],
+          {duration:alignDuration,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"}
+        );
+        await alignment.finished.catch(()=>{});
+        alignment.cancel();
+        needle.style.transform="rotate("+finalAngle+"deg)";
       }
       await renderUpgrade();
       const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
