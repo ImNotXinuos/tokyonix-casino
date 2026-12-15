@@ -9,10 +9,9 @@ export function getNativeAccessToken(): string { return nativeAccessToken; }
 export function setNativeAccessToken(token: string): void { nativeAccessToken = token; }
 
 export async function startWebTelegramLogin(): Promise<void> {
-  const response = await fetch(apiUrl('/api/auth/telegram/start?platform=web'), { credentials: 'same-origin' });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.authorization_url) throw new Error(payload.detail || 'Не удалось начать вход через Telegram.');
-  window.location.assign(payload.authorization_url);
+  // Navigate directly to the backend endpoint. It creates the OIDC state and
+  // responds with an HTTP 302 to Telegram, avoiding a fetch-then-navigate hop.
+  window.location.assign(apiUrl('/api/auth/telegram/start?platform=web&redirect=true'));
 }
 
 
