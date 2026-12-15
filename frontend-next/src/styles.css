@@ -4195,6 +4195,21 @@ body{background:#121216!important;color:#f5f5fa!important}
 }
 
 /* Marketplace page hierarchy: compact heading, category rail, then utility filters. */
+
+.market-category-section{display:grid;gap:10px;margin:18px 0 12px;padding:14px 15px;border:1px solid #2b2b34;border-radius:12px;background:#19191f}
+.market-category-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.market-category-heading>div{display:grid;gap:3px}
+.market-category-heading small{color:#777783;font-size:8px;font-weight:850;letter-spacing:1.3px}
+.market-category-heading b{color:#ecebf1;font-size:12px}
+.market-category-heading>span{color:#8f8e9a;font-size:9px;font-weight:800;letter-spacing:.08em}
+.market-category-section .market-category-rail{display:flex;gap:7px;overflow-x:auto;padding:2px 0 3px;scrollbar-width:thin}
+.market-category-section .market-category-rail button{flex:0 0 auto;min-height:34px;padding:0 13px;border:1px solid #30303a;border-radius:8px;background:#121216;color:#9998a4;font-size:10px;font-weight:750;transition:background .16s,border-color .16s,color .16s}
+.market-category-section .market-category-rail button.active{border-color:#8068b9;background:#292333;color:#e3d6ff;box-shadow:inset 0 1px #ffffff10}
+.market-filter-panel{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(150px,.7fr) minmax(260px,1.2fr);align-items:center;gap:9px;padding:12px;margin:0 0 20px;border:1px solid #2b2b34;border-radius:12px;background:#19191f}
+.market-filter-panel>small{grid-column:1/-1;color:#777783;font-size:9px}
+.market-filter-panel .market-price-range{display:flex;gap:6px;min-width:0}
+.market-filter-panel .market-price-range input{min-width:0;width:100%}
+@media(max-width:760px){.market-filter-panel{grid-template-columns:1fr 1fr;padding:9px}.market-filter-panel .market-search{grid-column:1/-1}.market-filter-panel .market-filter-row{grid-column:1/-1}.market-filter-panel .market-price-range{grid-column:1/-1}.market-filter-panel>small{grid-column:1/-1}}
 .marketplace-page-heading{
   display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
   margin:4px 0 20px;padding:0 0 18px;border-bottom:1px solid #28282f;
