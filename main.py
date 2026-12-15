@@ -3187,6 +3187,9 @@ async def player_market_api(request: Request):
     body, tid = await authenticated_user(request)
     action = str(body.get("action", "list")).lower()
     async with pool.acquire() as db:
+        market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
+        if not market_enabled and action in {"create","buy"}:
+            raise HTTPException(503,"Рынок временно отключён владельцем проекта")
         if action == "create":
             try:
                 item_id = int(body.get("item_id", 0))
