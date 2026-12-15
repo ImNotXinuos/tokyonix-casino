@@ -6,6 +6,13 @@ import { createPortal } from 'react-dom';
 const MotionStage = lazy(() => import('./MotionStage'));
 import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
+import CaseCatalog from './CaseCatalog';
+import CaseDetailModal from './CaseDetailModal';
+import MarketCatalog from './MarketCatalog';
+import InventoryCatalog from './InventoryCatalog';
+import ProfileScreen from './ProfileScreen';
+import UpgradeScreen from './UpgradeScreen';
+import ProjectNavigation from './ProjectNavigation';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
@@ -35,8 +42,8 @@ type ThemeKey = 'default' | 'winter';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
 const GoldIcon = ({className=''}: {className?:string}) => <img className={'gold-currency-icon '+className} src="https://assets.knifedrop.win/img/gold.webp" alt="GOLD" title="GOLD" loading="lazy" decoding="async"/>;
-const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#43c9c5',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#7b202b',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#ff8738',venom:'#80c83e'};
-const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
+const CASE_ACCENTS:Record<string,string> = {starter:'#c9852d',premium:'#d9a653',elite:'#efc477',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#43c9c5',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#7b202b',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#ff8738',venom:'#80c83e'};
+const caseAccent = (id:string) => CASE_ACCENTS[id] || '#d89a43';
 const caseCategoryFor = (item:Record<string,any>) => item.id==='starter'?'Стартовый':item.id==='premium'?'Премиум':item.id==='elite'?'Элитный':'Тематические';
 
 const formatDate = (value: string) => {
@@ -1002,12 +1009,12 @@ export default function App() {
 
   return <main className={'app-shell app-enter theme-' + theme} onClickCapture={handleUiSound}>
     <Suspense fallback={null}><MotionStage enabled={particles && appActive} theme={theme} /></Suspense>
-    <header className="topbar">
-      <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button></div>
-      <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
-      <div className="topbar-balance" aria-label="Баланс"><b>{formatGold(String(player?.gold||0).replace(/^G/i,''))}</b><GoldIcon/></div>
-      <div className="profile-menu-wrap">
+    <header className="kd-topbar">
+      <div className="kd-brand"><span className="kd-brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
+      <div className="kd-topbar-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button></div>
+      <div className="kd-online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
+      <div className="kd-topbar-balance" aria-label="Баланс"><b>{formatGold(String(player?.gold||0).replace(/^G/i,''))}</b><GoldIcon/></div>
+      <div className="kd-profile-menu-wrap">
         <button type="button" className="profile-menu-trigger" aria-expanded={profileMenuOpen} aria-haspopup="menu" onClick={()=>setProfileMenuOpen(v=>!v)}>
           <span className="profile-menu-trigger-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span className={'profile-menu-chevron'+(profileMenuOpen?' open':'')} aria-hidden="true"/>
         </button>
@@ -1022,18 +1029,7 @@ export default function App() {
         </div>
       </div>
     </header>
-    <nav className="project-nav" aria-label="Навигация TOKYONIX">
-      <div className="project-nav-primary">
-        <button type="button" className={screen==='Рынок'?'active':''} onClick={()=>setScreen('Рынок')}>Рынок</button>
-        <button type="button" className={screen==='Инвентарь'?'active':''} onClick={()=>setScreen('Инвентарь')}>Инвентарь</button>
-      </div>
-      <div className="project-nav-secondary">
-        <button type="button" className={screen==='Игроки'?'active':''} onClick={()=>setScreen('Игроки')}>Игроки</button>
-        <button type="button" className={screen==='Чат'?'active':''} onClick={()=>setScreen('Чат')}>Чат</button>
-        <button type="button" className={screen==='Профиль'?'active':''} onClick={()=>setScreen('Профиль')}>Профиль</button>
-        <button type="button" className={screen==='Настройки'?'active':''} onClick={()=>setScreen('Настройки')}>Настройки</button>
-      </div>
-    </nav>
+    <ProjectNavigation screen={screen} onNavigate={setScreen} />
 
     {promoModalOpen && createPortal(<div className={"promo-modal-backdrop theme-"+theme} role="presentation" onClick={()=>setPromoModalOpen(false)}><section className="promo-modal" role="dialog" aria-modal="true" aria-label="Активация промокода" onClick={e=>e.stopPropagation()}><div className="promo-modal-head"><div><small>TOKYONIX PROJECT</small><b>Промокод</b></div><button type="button" aria-label="Закрыть окно промокода" onClick={()=>setPromoModalOpen(false)}>×</button></div><p>Введи промокод, чтобы получить награду на баланс.</p><div className="promo-modal-form"><input autoComplete="off" value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button type="button" disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small className="promo-modal-message">{promoMessage}</small>}</section></div>,document.body)}
     {loadState==='ready' && <section className="global-live-drops" aria-label="LIVE DROP">
@@ -1077,68 +1073,41 @@ export default function App() {
       {loadState === 'ready' && <>
 
         {screen === 'Инвентарь' && <>
-          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · COLLECTION</small><h1>Инвентарь</h1><p>Твоя коллекция предметов TOKYONIX. Следи за находками и их редкостью.</p></div><div className="marketplace-page-count"><b>{inventoryItems.length}</b><span>ПРЕДМЕТОВ</span></div></div>
-          <div className="section-title collection-section-title"><span>Моя коллекция</span><small>{filteredInventoryItems.length} ИЗ {inventoryItems.length}</small></div>
-          <div className="inventory-filter-panel">
-            <input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Найти предмет…" aria-label="Поиск предмета в инвентаре"/>
-            <select value={inventoryCategory} onChange={e=>setInventoryCategory(e.target.value)} aria-label="Фильтр по типу предмета">
-              <option value="all">Все предметы</option>
-              {inventoryCategories.map(type=><option key={type} value={type}>{({weapon_skin:'Оружие',knife_skin:'Ножи',glove_skin:'Перчатки',sticker:'Стикеры',charm:'Брелоки',prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}
-            </select>
-            {(inventorySearch||inventoryCategory!=='all')&&<button type="button" onClick={()=>{setInventorySearch('');setInventoryCategory('all');}}>Сбросить</button>}
-          </div>
-          {marketError && <p className="game-error">{marketError}</p>}
-          <div className="profile-inventory-grid">{inventoryItems.length ? filteredInventoryItems.map(item=><article className={'profile-inventory-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}><div className="profile-inventory-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div><small className="profile-inventory-rarity">{item.rarity||({'weapon_skin':'ОРУЖИЕ','knife_skin':'НОЖ','glove_skin':'ПЕРЧАТКИ','sticker':'СТИКЕР','charm':'БРЕЛОК'} as Record<string,string>)[String(item.type||'')]||'ПРЕДМЕТ'}</small><b className="profile-inventory-name">{item.skin_name||item.name}</b></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
-          {!filteredInventoryItems.length&&inventoryItems.length>0&&<div className="empty-card inventory-filter-empty">По этому запросу предметы не найдены.</div>}
-          <button type="button" className="small-action" disabled={marketBusy} onClick={()=>void refreshCollection()}>ОБНОВИТЬ ИНВЕНТАРЬ</button>
+          <InventoryCatalog
+            inventoryItems={inventoryItems}
+            filteredInventoryItems={filteredInventoryItems}
+            inventoryCategories={inventoryCategories}
+            inventorySearch={inventorySearch}
+            setInventorySearch={setInventorySearch}
+            inventoryCategory={inventoryCategory}
+            setInventoryCategory={setInventoryCategory}
+            marketError={marketError}
+            marketBusy={marketBusy}
+            refreshCollection={refreshCollection}
+          />
         </>}
 
-        {screen === 'Апгрейд' && <>
-          <div className="marketplace-page-heading collection-page-heading upgrade-marketplace-heading"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>Апгрейд скинов</h1><p>Выбери предмет из своей коллекции, затем цель. Шанс и результат рассчитывает сервер.</p></div><div className="marketplace-page-count"><b>{inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).length}</b><span>ТВОИХ СКИНОВ</span></div></div>
-          <div className="upgrade-step-legend"><span><i>01</i> Исходный предмет</span><span><i>02</i> Целевой предмет</span><span><i>03</i> Попытка апгрейда</span></div>
-          <div className="upgrade-arena-layout">
-            <section className="upgrade-select-section upgrade-inventory-column">
-              <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ВЫБЕРИ СВОЙ СКИН</b></div></div>
-              <input className="upgrade-search-input" type="search" value={upgradeSourceSearch} onChange={e=>setUpgradeSourceSearch(e.target.value)} placeholder="Найти свой скин…" aria-label="Поиск своего скина"/>
-              <div className="upgrade-skin-grid">
-                {upgradeInventoryItems.map(item=><button type="button" key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties} className={'upgrade-skin-card source-card rarity-'+String(item.rarity||'').toLowerCase()+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
-                  <span className="upgrade-skin-rarity">{item.rarity||'SKIN'}</span><div className="upgrade-skin-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{item.skin_name||item.name}</b><small>{item.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{String(upgradeSource?.id)===String(item.id)?'ВЫБРАНО':'ВЫБРАТЬ'}</i>
-                </button>)}
-                {upgradeInventoryItems.length===0&&<div className="empty-card">{inventoryItems.some(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')))?'По этому запросу скины не найдены.':'В инвентаре пока нет скинов для апгрейда.'}</div>}
-              </div>
-            </section>
-            <section className={'upgrade-wheel-panel'+(upgradeBusy?' is-spinning':'')}>
-              <div className="upgrade-wheel-stage"><div className="upgrade-wheel-aura"></div><div className="upgrade-wheel-pointer"></div><div className="upgrade-wheel-rotor"><div className="upgrade-wheel-ticks"></div><div className="upgrade-wheel-inner"><b>T</b><small>TOKYONIX</small></div></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-a"></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-b"></div></div>
-              <div className="upgrade-wheel-caption"><b>{upgradeBusy?'АПГРЕЙД В ПРОЦЕССЕ':upgradeSource?'АРЕНА ГОТОВА':'ВЫБЕРИ ИСХОДНЫЙ СКИН'}</b><span>{upgradeBusy?'Стрелка вращается и указывает сектор':upgradeSource?(upgradeSource.skin_name||upgradeSource.name)+' → '+(upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.name||'выбери цель'):'Колесо неподвижно · вращается только стрелка'}</span></div>
-              {upgradeSource&&<div className="upgrade-arena-selected"><b>{upgradeSource.skin_name||upgradeSource.name}</b><small>{upgradeSource.rarity||'SKIN'} · ИСХОДНЫЙ ПРЕДМЕТ</small></div>}
-              {upgradeSource&&upgradeTargetId&&upgradeTargets.some(target=>String(target.id)===upgradeTargetId)&&(()=>{
-                const target=upgradeTargets.find(item=>String(item.id)===upgradeTargetId)!;
-                return <div className="upgrade-arena-target">
-                  <span className="upgrade-arena-target-label">ЦЕЛЕВОЙ ПРЕДМЕТ</span>
-                  <div className="upgrade-arena-target-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
-                  <b>{target.name}</b><small>{target.rarity||'SKIN'} · {target.chance_percent}% ШАНСА</small>
-                </div>;
-              })()}
-            </section>
-            <section className="upgrade-select-section upgrade-target-section">
-              <div className="upgrade-select-heading"><div><small>ШАГ 02</small><b>ДОСТУПНЫЕ ЦЕЛИ</b><span>Предметы выше по редкости</span></div></div>
-              {!upgradeSource&&<div className="upgrade-target-placeholder">Сначала выбери свой скин слева</div>}
-              {upgradeSource&&upgradeMessage&&!upgradeTargets.length&&<p className="upgrade-inline-message">{upgradeMessage}</p>}
-              {upgradeSource&&upgradeTargets.length>0&&<div className="upgrade-target-filters"><input className="upgrade-search-input" type="search" value={upgradeTargetSearch} onChange={e=>setUpgradeTargetSearch(e.target.value)} placeholder="Поиск целевого скина…" aria-label="Поиск целевого скина"/><div className="upgrade-filter-row"><select value={upgradeTargetType} onChange={e=>setUpgradeTargetType(e.target.value as typeof upgradeTargetType)} aria-label="Тип целевого скина"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option></select><select value={upgradeChanceFilter} onChange={e=>setUpgradeChanceFilter(e.target.value as typeof upgradeChanceFilter)} aria-label="Фильтр шанса"><option value="all">Любой шанс</option><option value="high">От 50%</option><option value="medium">20–49%</option><option value="low">До 20%</option></select></div><small>Подходящих целей: {upgradeVisibleTargets.length} из {upgradeTargets.length}</small></div>}
-              <div className="upgrade-skin-grid">
-                {upgradeVisibleTargets.map(target=><button type="button" key={target.id} className={'upgrade-skin-card target-card'+(upgradeTargetId===String(target.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>setUpgradeTargetId(String(target.id))}>
-                  <span className="upgrade-skin-rarity">{target.rarity||'SKIN'}</span><div className="upgrade-skin-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{target.name}</b><small>{target.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{target.chance_percent}% ШАНСА</i>
-                </button>)}
-              </div>
-              {upgradeSource&&upgradeTargets.length>0&&upgradeVisibleTargets.length===0&&<div className="upgrade-target-placeholder">По выбранным фильтрам целей нет. Измени поиск или фильтры.</div>}
-              {upgradeSource&&upgradeTargets.length>0&&upgradeVisibleTargets.length>0&&<div className="upgrade-launch-panel">
-                <div className="upgrade-launch-chance"><small>ШАНС</small><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent??0}%</b></div>
-                <button type="button" className="upgrade-launch-button" disabled={!upgradeTargetId||upgradeBusy} onClick={()=>void runUpgrade()}>{upgradeBusy?'АПГРЕЙД…':'ЗАПУСТИТЬ ↗'}</button>
-              </div>}
-            </section>
-          </div>
-          {upgradeMessage&&(upgradeMessage.startsWith('УСПЕХ')||upgradeMessage.startsWith('НЕУДАЧА'))&&<div className={'upgrade-result-banner '+(upgradeMessage.startsWith('УСПЕХ')?'success':'fail')}>{upgradeMessage}</div>}
-        </>}
+                {screen === 'Апгрейд' && <UpgradeScreen
+          inventoryItems={inventoryItems}
+          upgradeInventoryItems={upgradeInventoryItems}
+          upgradeSourceSearch={upgradeSourceSearch}
+          setUpgradeSourceSearch={setUpgradeSourceSearch}
+          upgradeSource={upgradeSource}
+          openUpgrade={openUpgrade}
+          upgradeBusy={upgradeBusy}
+          upgradeMessage={upgradeMessage}
+          upgradeTargets={upgradeTargets}
+          upgradeTargetSearch={upgradeTargetSearch}
+          setUpgradeTargetSearch={setUpgradeTargetSearch}
+          upgradeTargetType={upgradeTargetType}
+          setUpgradeTargetType={setUpgradeTargetType}
+          upgradeChanceFilter={upgradeChanceFilter}
+          setUpgradeChanceFilter={setUpgradeChanceFilter}
+          upgradeVisibleTargets={upgradeVisibleTargets}
+          upgradeTargetId={upgradeTargetId}
+          setUpgradeTargetId={setUpgradeTargetId}
+          runUpgrade={runUpgrade}
+        />}
         {screen === 'Игроки' && <>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs leader-tabs-two">{([['gold','GOLD'],['level','Топ по уровню']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
@@ -1295,144 +1264,108 @@ export default function App() {
           </>}
         </>}
 
-        {screen === 'Профиль' && (player ? <>
-          <p className="lead">Твой профиль участника TOKYONIX PROJECT: уровень, опыт и персональные достижения.</p>
-          <div className="profile-card">
-            <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
-            <div className="profile-identity"><b>{player.first_name || player.username || 'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix || (player.vip ? 'VIP' : 'Игрок')}</span></div>
-            <div className="profile-level">LVL <b>{player.level}</b></div>
-            <div className="profile-balance" id="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
-            <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
-            {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
-            <div className="prefix-wardrobe">
-              <div className="prefix-wardrobe-heading"><div><b>Мои префиксы</b><small>Открывай их за прогресс и выбирай оформление рядом с ником</small></div><span>{new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])]).size} ОТКРЫТО</span></div>
-              <div className="prefix-wardrobe-grid">
-                {Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).length ? Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).map(prefix=>{const selected=(prefixSelection??player.task_titles??[]).includes(prefix);return <label className={selected?'prefix-wardrobe-item equipped':'prefix-wardrobe-item'} key={prefix}>
-                  <input type="checkbox" checked={selected} onChange={e=>{const current=[...(prefixSelection??player.task_titles??[])];if(e.target.checked){if(current.length>=3){setPrefixMessage('Можно выбрать не более трёх префиксов.');return;}if(!current.includes(prefix))current.push(prefix);}else{const index=current.indexOf(prefix);if(index>=0)current.splice(index,1);}setPrefixSelection(current);setPrefixMessage('');}}/>
-                  <div className="prefix-wardrobe-preview"><span>{prefix}</span></div>
-                  <b>{prefix}</b>
-                  <small>{selected?'Выбран для отображения':'Нажми, чтобы выбрать'}</small>
-                </label>;}) : <div className="prefix-wardrobe-empty">Пока нет открытых префиксов. Выполняй задания и повышай прогресс участника.</div>}
-              </div>
-              <button type="button" className="prefix-save" disabled={prefixBusy} onClick={async()=>{setPrefixBusy(true);setPrefixMessage('');try{const requested=prefixSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:requested});const saved=Array.isArray(result.titles)?result.titles:requested;setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:saved,prefix:saved.join(' · '),prefix_description:saved.length?'Префиксы участника':(prev.player.vip?'VIP':'')}}):prev);setPrefixSelection(saved);setPrefixMessage('Префиксы сохранены');}catch(err){setPrefixMessage(err instanceof Error?err.message:'Не удалось сохранить префиксы');}finally{setPrefixBusy(false);}}}>{prefixBusy?'СОХРАНЯЕМ…':'СОХРАНИТЬ ПРЕФИКСЫ'}</button>
-              {prefixMessage&&<small className="prefix-message">{prefixMessage}</small>}
-            </div>
-          {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
-          </div>
-          <nav className="profile-quick-links" aria-label="Быстрые разделы профиля">
-            <button type="button" onClick={()=>setScreen('Инвентарь')}><span>▧</span><b>Инвентарь</b><small>Мои предметы</small></button>
-            <button type="button" onClick={()=>{setScreen('Настройки');setSettingsTab('account');setAccountSection('transactions');}}><span>↗</span><b>Операции</b><small>История GOLD</small></button>
-            <button type="button" onClick={()=>setScreen('Настройки')}><span>⚙</span><b>Настройки</b><small>Параметры аккаунта</small></button>
-          </nav>
-          <div className="section-title"><span>Прогресс участника</span><small>PROJECT PROFILE</small></div>
-          <div className="profile-progress-grid">
-            <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
-            <div><span className="profile-progress-icon">⌁</span><small>ОПЫТ</small><b>{formatGold(player.xp||0)}</b><em>Очки прогресса</em></div>
-          </div>
-        </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
-
+                {screen === 'Профиль' && <ProfileScreen
+          player={player}
+          prefixSelection={prefixSelection}
+          onTogglePrefix={(prefix,checked)=>{const current=[...(prefixSelection??player?.task_titles??[])];if(checked){if(current.length>=3){setPrefixMessage('Можно выбрать не более трёх префиксов.');return;}if(!current.includes(prefix))current.push(prefix);}else{const index=current.indexOf(prefix);if(index>=0)current.splice(index,1);}setPrefixSelection(current);setPrefixMessage('');}}
+          prefixBusy={prefixBusy}
+          prefixMessage={prefixMessage}
+          onSavePrefixes={async()=>{if(!player)return;setPrefixBusy(true);setPrefixMessage('');try{const requested=prefixSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:requested});const saved=Array.isArray(result.titles)?result.titles:requested;setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:saved,prefix:saved.join(' · '),prefix_description:saved.length?'Префиксы участника':(prev.player.vip?'VIP':'')}}):prev);setPrefixSelection(saved);setPrefixMessage('Префиксы сохранены');}catch(err){setPrefixMessage(err instanceof Error?err.message:'Не удалось сохранить префиксы');}finally{setPrefixBusy(false);}}}
+          isOwner={isOwner}
+          onOpenAdmin={()=>{setAdminSection('home');setScreen('Админка');}}
+          onOpenInventory={()=>setScreen('Инвентарь')}
+          onOpenTransactions={()=>{setScreen('Настройки');setSettingsTab('account');setAccountSection('transactions');}}
+          onOpenSettings={()=>setScreen('Настройки')}
+          formatGold={formatGold}
+          refreshProfile={refreshProfile}
+        />}
 
         {screen === 'Кейсы' && <>
-          <div className="marketplace-page-heading">
-            <div><small>KNIFEDROP-STYLE CASE MARKET</small><h1>Кейсы</h1><p>Выбирай контейнер, изучай содержимое и открывай предметы. Все результаты подтверждаются сервером TOKYONIX.</p></div>
-            <div className="marketplace-page-count"><b>{filteredCaseList.length}</b><span>КЕЙСОВ</span></div>
-          </div>
-          <nav className="case-category-rail" aria-label="Категории кейсов">
-            <button type="button" className={caseCategory==='all'?'active':''} onClick={()=>setCaseCategory('all')}>Все кейсы</button>
-            {caseCategories.map(category=><button type="button" key={category} className={caseCategory===category?'active':''} onClick={()=>setCaseCategory(category)}>{category}</button>)}
-          </nav>
-          <div className="case-catalog-filters">
-            <input className="case-catalog-search" value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Поиск кейса…" aria-label="Поиск кейса"/>
-            <div className="case-catalog-price"><input type="number" min="0" value={caseMinPrice} onChange={e=>setCaseMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={caseMaxPrice} onChange={e=>setCaseMaxPrice(e.target.value)} placeholder="До"/></div>
-            <label className="case-affordable-filter"><input type="checkbox" checked={caseAffordableOnly} onChange={e=>setCaseAffordableOnly(e.target.checked)}/> Хватает баланса</label>
-            <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
-          </div>
-          <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
-          <div className="case-catalog-groups">
-            {groupedCaseList.map(group=>{
-              const categoryCover=group.items.find(item=>item.image_url)?.image_url;
-              return <section className="case-category-section" key={group.category}>
-                <header className="case-category-heading">
-                  {categoryCover&&<span className="case-category-cover"><img src={categoryCover} alt="" loading="lazy" decoding="async"/></span>}
-                  <div><small>КОЛЛЕКЦИЯ TOKYONIX</small><h2>{group.category}</h2><span>{group.items.length} {group.items.length===1?'КЕЙС':group.items.length<5?'КЕЙСА':'КЕЙСОВ'}</span></div>
-                  <i aria-hidden="true">↗</i>
-                </header>
-                <div className="case-grid">
-                  {group.items.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
-                    <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
-                    <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
-                    <b className="case-card-name">{item.name}</b>
-                    <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
-                    <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
-                  </button>)}
-                </div>
-              </section>;
-            })}
-            {!filteredCaseList.length&&<div className="empty-card case-filter-empty">По этим фильтрам кейсы не найдены.</div>}
-          </div>
+          <CaseCatalog
+            caseList={caseList}
+            filteredCaseList={filteredCaseList}
+            groupedCaseList={groupedCaseList}
+            caseCategories={caseCategories}
+            caseCategory={caseCategory}
+            setCaseCategory={setCaseCategory}
+            caseSearch={caseSearch}
+            setCaseSearch={setCaseSearch}
+            caseMinPrice={caseMinPrice}
+            setCaseMinPrice={setCaseMinPrice}
+            caseMaxPrice={caseMaxPrice}
+            setCaseMaxPrice={setCaseMaxPrice}
+            caseAffordableOnly={caseAffordableOnly}
+            setCaseAffordableOnly={setCaseAffordableOnly}
+            caseAccent={caseAccent}
+            selectedCase={selectedCase}
+            formatGold={formatGold}
+            onSelectCase={item=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}
+          />
 
-          {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme+(caseClosing?' is-closing':'')} onClick={closeSelectedCase}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
-            <button className="case-back-button" onClick={closeSelectedCase}>← ВСЕ КЕЙСЫ</button>
-            <div className={'case-static-roulette case-preview-roulette'+(caseRolling?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
-              <div className="case-preview-reel" aria-hidden="true">
-                <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track" ref={caseReelTrackRef}>
-                  {(caseReelItems.length?caseReelItems:[...caseContents,...caseContents]).map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
-                    {item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}
-                    <b>{item.name}</b><small>{item.rarity}</small>
-                  </div>)}
-                </div><i className="case-reel-pointer"/><div className="case-reel-center-glow"/></div>
-              </div>
-              <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b><span className="case-preview-price">{formatGold(caseUnitPrice)} <GoldIcon/></span></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
-              {playerGold<caseUnitPrice&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
-            </div>
-            <div className="case-drops-heading"><b>ЧТО ВНУТРИ КЕЙСА</b><small>{visibleCaseContents.length} / {caseContents.length} ПРЕДМЕТОВ</small></div>
-            <div className="case-contents-tools"><input value={caseItemSearch} onChange={e=>setCaseItemSearch(e.target.value)} placeholder="Найти предмет в кейсе…" aria-label="Поиск предметов в кейсе"/><select value={caseItemSort} onChange={e=>setCaseItemSort(e.target.value as typeof caseItemSort)} aria-label="Сортировка предметов кейса"><option value="price">По стоимости</option><option value="chance">По вероятности</option><option value="name">По названию</option></select></div>
-            <div className="case-item-grid case-item-grid-all">
-              {visibleCaseContents.map(item=>renderCaseItem(item))}
-              {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
-              {!!caseContents.length&&!visibleCaseContents.length&&<div className="empty-card">Предметы по этому запросу не найдены.</div>}
-            </div>
-            <div className="case-opening-controls">
-              <div className="case-quantity-control" role="group" aria-label="Количество кейсов">{[1,2,3,4,5,10].map(count=><button type="button" key={count} className={caseQuantity===count?'active':''} aria-pressed={caseQuantity===count} disabled={caseBusy} onClick={()=>setCaseQuantity(count)}>{count}×</button>)}</div>
-              <label className="case-fast-toggle"><input type="checkbox" checked={caseFastOpen} disabled={caseBusy} onChange={event=>setCaseFastOpen(event.target.checked)}/><span>Быстрое открытие</span></label>
-              <small>Итого: {formatGold(caseUnitPrice*caseQuantity)} GOLD</small>
-            </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<caseUnitPrice*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'ОТКРЫВАЕТСЯ '+caseProgress+'/'+caseQuantity+'…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<caseUnitPrice*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(caseUnitPrice*caseQuantity)+' GOLD'}</button>
-            {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
-              {caseResult&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
-                <div className="case-win-aura"></div>
-                <small>{caseBatchResults.length>1?'РЕЗУЛЬТАТЫ · '+caseBatchResults.length+' ОТКРЫТИЙ':caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
-                {caseBatchResults.length>1?<><div className="case-batch-summary"><span>Открыто: <b>{caseBatchResults.length}</b></span><span>Повторы: <b>{caseBatchResults.filter(result=>result.duplicate).length}</b></span><span>Стоимость предметов: <b>{formatGold(caseBatchResults.reduce((sum,result)=>sum+Number(result.item?.price_gold||0),0))} GOLD</b></span></div><div className="case-batch-results">{caseBatchResults.map((result,index)=><article className={'case-batch-result rarity-'+String(result.item?.rarity||'').toLowerCase()} key={result.request_id||index}>{result.item?.image_url?<img src={result.item.image_url} alt="" decoding="async"/>:<span>✦</span>}<b>{result.item?.name}</b><small>{result.item?.rarity}{result.duplicate?' · ПОВТОР':''}</small><small className="case-batch-value">{formatGold(result.item?.price_gold||0)} GOLD</small></article>)}</div></>:<>{caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}<b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>{caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}</>}
-                {caseError&&<p className="case-batch-error" role="status">{caseError}</p>}
-                <div className="case-win-actions">
-                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);const finish=()=>{setCaseResult(null);setCaseBatchResults([]);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof button.animate!=='function'){finish();return;}const animation=button.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(.92) translateY(2px)'},{transform:'scale(1) translateY(0)'}],{duration:320,easing:'ease-in-out'});animation.onfinish=finish;animation.oncancel=finish;}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseBatchResults.length>1?'ЗАБРАТЬ ВСЁ':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
-                  {caseBatchResults.length===1&&<button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>}
-                </div>
-              </div>}</div>,document.body)}
-            {caseError&&<p className="case-error">{caseError}</p>}
-          </div></div>,document.body) : null}
+          <CaseDetailModal
+            selectedCase={selectedCase}
+            theme={theme}
+            caseClosing={caseClosing}
+            closeSelectedCase={closeSelectedCase}
+            caseRolling={caseRolling}
+            selectedCaseInfo={selectedCaseInfo}
+            caseAccent={caseAccent}
+            caseReelItems={caseReelItems}
+            caseContents={caseContents}
+            caseReelTrackRef={caseReelTrackRef}
+            formatGold={formatGold}
+            caseUnitPrice={caseUnitPrice}
+            playerGold={playerGold}
+            visibleCaseContents={visibleCaseContents}
+            caseItemSearch={caseItemSearch}
+            setCaseItemSearch={setCaseItemSearch}
+            caseItemSort={caseItemSort}
+            setCaseItemSort={setCaseItemSort}
+            renderCaseItem={renderCaseItem}
+            caseQuantity={caseQuantity}
+            setCaseQuantity={setCaseQuantity}
+            caseBusy={caseBusy}
+            caseFastOpen={caseFastOpen}
+            setCaseFastOpen={setCaseFastOpen}
+            caseProgress={caseProgress}
+            openCase={openCase}
+            caseReveal={caseReveal}
+            caseResult={caseResult}
+            caseBatchResults={caseBatchResults}
+            caseSellBusy={caseSellBusy}
+            caseClaimBusy={caseClaimBusy}
+            caseError={caseError}
+            setCaseClaimBusy={setCaseClaimBusy}
+            setCaseResult={setCaseResult}
+            setCaseBatchResults={setCaseBatchResults}
+            setCaseReveal={setCaseReveal}
+            setCaseError={setCaseError}
+            refreshCollection={refreshCollection}
+            sellCaseReward={sellCaseReward}
+          />
         </>}
         {screen === 'Рынок' && <>
-          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · ITEM MARKET</small><h1>Рынок</h1><p>{marketEnabled?'Выбирай предметы, изучай цены и пополняй свою коллекцию за GOLD.':'Рынок временно закрыт владельцем проекта.'}</p></div><div className="marketplace-page-count"><b>{filteredMarketItems.length}</b><span>ТОВАРОВ</span></div></div>
-          {marketError && <p className="game-error">{marketError}</p>}
-          {marketBusy && <div className="market-loading">Обновляем данные…</div>}
-
-          {marketEnabled && marketSection==='market' && <>
-            <section className="market-category-section" aria-label="Категории рынка">
-              <div className="market-category-heading"><div><small>КАТАЛОГ TOKYONIX</small><b>Выбери категорию</b></div><span>{filteredMarketItems.length} ПРЕДМЕТОВ</span></div>
-              <div className="market-category-rail" role="group" aria-label="Категории рынка"><button type="button" className={marketCategory==='all'?'active':''} aria-pressed={marketCategory==='all'} onClick={()=>setMarketCategory('all')}>Все</button>{marketCategories.map(type=><button type="button" key={type} className={marketCategory===type?'active':''} aria-pressed={marketCategory===type} onClick={()=>setMarketCategory(type)}>{({weapon_skin:'Оружие',knife_skin:'Ножи',glove_skin:'Перчатки',charm:'Брелоки',sticker:'Стикеры'} as Record<string,string>)[type]||type}</button>)}</div>
-            </section>
-            <div className="market-filter-panel">
-              <input className="market-search" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск предметов…" aria-label="Поиск предметов"/>
-              <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select></div>
-              <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div>
-              <small>Найдено предметов: {filteredMarketItems.length} · Сортировка и фильтры не меняют серверные цены</small>
-            </div>
-            <div className="market-grid">{visibleMarketItems.map(item=><article className={'market-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>
-            <div className="market-item-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div>
-            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} <GoldIcon/></strong></div>
-            <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
-          </article>)}</div>{filteredMarketItems.length>visibleMarketItems.length&&<div className="market-load-more-wrap"><button className="small-action" onClick={()=>setMarketVisibleCount(count=>Math.min(count+24,filteredMarketItems.length))}>Показать ещё · {filteredMarketItems.length-visibleMarketItems.length}</button></div>}{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
+          <MarketCatalog
+            marketEnabled={marketEnabled}
+            marketBusy={marketBusy}
+            marketError={marketError}
+            filteredMarketItems={filteredMarketItems}
+            marketCategories={marketCategories}
+            marketCategory={marketCategory}
+            setMarketCategory={setMarketCategory}
+            marketSearch={marketSearch}
+            setMarketSearch={setMarketSearch}
+            marketSort={marketSort}
+            setMarketSort={setMarketSort}
+            marketMinPrice={marketMinPrice}
+            setMarketMinPrice={setMarketMinPrice}
+            marketMaxPrice={marketMaxPrice}
+            setMarketMaxPrice={setMarketMaxPrice}
+            visibleMarketItems={visibleMarketItems}
+            buyMarketItem={buyMarketItem}
+            setMarketVisibleCount={setMarketVisibleCount}
+            formatGold={formatGold}
+          />
           {false && marketSection==='auction' && <>
             <div className="economy-form"><b>Выставить предмет на аукцион</b><label>Предмет из инвентаря<select value={auctionItemId} onChange={e=>setAuctionItemId(e.target.value)}><option value="">Выбери предмет</option>{inventoryItems.filter(i=>i.auction_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><div className="economy-form-row"><label>Стартовая цена GOLD<input type="number" min="10000" value={auctionStart} onChange={e=>setAuctionStart(e.target.value)}/></label><label>Срок<select value={auctionHours} onChange={e=>setAuctionHours(e.target.value)}><option value="1">1 час</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option><option value="48">48 часов</option><option value="72">72 часа</option></select></label></div><button className="primary-action" disabled={marketBusy||!auctionItemId} onClick={()=>void auctionAction('create',{item_id:Number(auctionItemId),starting_price:Number(auctionStart),hours:Number(auctionHours)})}>Выставить на аукцион</button><small>Минимальная стартовая цена — 10 000 GOLD. Пока на предмет нет ставок, его можно снять.</small></div>
             <div className="section-title"><span>Активные аукционы</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
