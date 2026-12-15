@@ -186,7 +186,12 @@
       const result = resultState.value;
       if (!result.item) throw new Error("Сервер не вернул результат открытия");
       if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
-      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
+      if (result.balance != null) {
+        const rawBalance = String(result.balance);
+        const normalizedBalance = rawBalance.charAt(0).toUpperCase() === "G" ? rawBalance.slice(1) : rawBalance;
+        if (state.player) state.player.gold = normalizedBalance;
+        $("balance").textContent = fmt(normalizedBalance);
+      }
       closeDetails();
       showResult(result);
       state.preparedDrop = null;
