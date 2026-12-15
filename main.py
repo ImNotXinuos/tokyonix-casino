@@ -1398,8 +1398,9 @@ async def claim_daily_reward(request: Request):
 async def automatic_prefixes_for_player(db, telegram_id):
     definitions=await load_case_definitions(db)
     case_ids=list(definitions.keys())
-    richest_id=await db.fetchval("""SELECT telegram_id FROM players
-        WHERE is_deleted=FALSE ORDER BY substring(gold from 2)::numeric DESC,player_id ASC LIMIT 1""")
+    richest_row=await db.fetchrow("""SELECT telegram_id,substring(gold from 2)::numeric AS balance FROM players
+        WHERE is_deleted=FALSE ORDER BY balance DESC,player_id ASC LIMIT 1""")
+    richest_id=richest_row["telegram_id"] if richest_row and int(richest_row["balance"] or 0)>0 else None
     luckiest_id=await db.fetchval("""WITH all_drops AS (
             SELECT co.telegram_id,
                 CASE WHEN co.result_json #>> '{item,price_gold}' ~ '^[0-9]+
@@ -1752,23 +1753,6 @@ async def claim_progress_reward(request: Request):
 async def admin_check(request: Request):
     _, admin_id = await require_admin(request)
     return {"authorized": True, "admin_id": admin_id, "owner": str(admin_id) == OWNER_TELEGRAM_ID}
-
-
-@app.post("/api/admin/logs")
-async def admin_logs(request: Request):
-    _, admin_id = await require_owner(request)
-    async with pool.acquire() as db:
-        rows = await db.fetch("""SELECT a.id,a.admin_id,a.action,a.target_id,a.details,a.created_at,
-            COALESCE(NULLIF(ad.first_name,''),NULLIF(ad.username,''),'') AS admin_name,
-            COALESCE(NULLIF(t.first_name,''),NULLIF(t.username,''),'') AS target_name
-            FROM admin_actions a
-            LEFT JOIN players ad ON ad.telegram_id=a.admin_id
-            LEFT JOIN players t ON t.telegram_id=a.target_id
-            ORDER BY a.id DESC LIMIT 100""")
-    return {"logs":[{"id":r["id"],"admin_id":r["admin_id"],"admin_name":r["admin_name"],
-        "action":r["action"],"action_label":ADMIN_ACTION_LABELS.get(r["action"],r["action"]),
-        "target_id":r["target_id"],"target_name":r["target_name"],
-        "details":r["details"] or {},"created_at":r["created_at"].isoformat()} for r in rows]}
 
 
 @app.post("/api/admin/overview")
@@ -2792,7 +2776,6 @@ async def case_open(request: Request):
                 VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id""",telegram_id,reward["id"])
             duplicate = inserted is None
             # Duplicate items do not generate a GOLD compensation.
-            refund = 0
             new_balance = balance - price
             await db.execute("UPDATE players SET gold='G'||$2::text WHERE telegram_id=$1",telegram_id,str(new_balance))
             case_name = definition["name"] if str(body.get("engine", "")) == "next" else definition.get("legacy_name", definition["name"])
@@ -2801,7 +2784,7 @@ async def case_open(request: Request):
                 telegram_id,str(-price),"G"+str(new_balance),"Открытие кейса: "+case_name,"case:"+request_id)
             result = {"success":True,"case_id":case_id,"case_name":case_name,
                 "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
-                "compensation":str(refund),"item":{"id":int(reward["id"]),"name":reward["name"],
+                "item":{"id":int(reward["id"]),"name":reward["name"],
                 "skin_name":reward["skin_name"],"game_model":reward["game_model"],
                 "description":reward["description"],"rarity":reward["rarity"],
                 "rarity_id":int(reward["rarity_id"] or 0),"rarity_color":reward["rarity_color"],
