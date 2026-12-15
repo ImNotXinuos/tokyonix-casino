@@ -3109,3 +3109,125 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   color:#fff!important;
   text-shadow:none!important;
 }
+
+
+/* TOKYONIX frosted panels: apply glass to structural surfaces, not skin artwork/cards. */
+.app-shell .screen-content :is(
+  .case-hero,
+  .balance-card,
+  .lab-card,
+  .notice,
+  .daily-reward-card,
+  .task-card,
+  .leader-row,
+  .chat-panel,
+  .public-profile-card,
+  .admin-overview>div,
+  .admin-control-card,
+  .admin-section-card,
+  .admin-player,
+  .admin-edit-card,
+  .admin-promo-row,
+  .theme-choice,
+  .radio-station,
+  .radio-player,
+  .market-tabs,
+  .task-tabs,
+  .leader-tabs,
+  .settings-tabs,
+  .account-tabs,
+  .activity-filters,
+  .home-release-card,
+  .release-detail-card,
+  .profile-progress-grid>div,
+  .upgrade-select-section,
+  .upgrade-launch-panel
+){
+  background:rgba(17,19,32,.64)!important;
+  border-color:rgba(220,215,255,.16)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.1)!important;
+  backdrop-filter:blur(13px) saturate(1.1)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important;
+}
+.app-shell.theme-winter .screen-content :is(
+  .case-hero,
+  .balance-card,
+  .lab-card,
+  .notice,
+  .daily-reward-card,
+  .task-card,
+  .leader-row,
+  .chat-panel,
+  .public-profile-card,
+  .admin-overview>div,
+  .admin-control-card,
+  .admin-section-card,
+  .admin-player,
+  .admin-edit-card,
+  .admin-promo-row,
+  .theme-choice,
+  .radio-station,
+  .radio-player,
+  .market-tabs,
+  .task-tabs,
+  .leader-tabs,
+  .settings-tabs,
+  .account-tabs,
+  .activity-filters,
+  .home-release-card,
+  .release-detail-card,
+  .profile-progress-grid>div,
+  .upgrade-select-section,
+  .upgrade-launch-panel
+){
+  background:rgba(10,25,40,.66)!important;
+  border-color:rgba(139,213,255,.22)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(218,244,255,.1)!important;
+}
+/* Keep collectible artwork surfaces crisp and preserve rarity lighting. */
+.app-shell .screen-content :is(.case-card,.market-item,.profile-inventory-item,.upgrade-skin-card,.global-live-drop-card){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+
+
+/* Frosted glass for the actual case tiles and owned-inventory rows. Artwork stays sharp. */
+.app-shell .screen-content .case-card{
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--case-accent,#b9a5ff) 10%,rgba(22,25,37,.62)),
+    rgba(10,13,22,.58))!important;
+  border-color:color-mix(in srgb,var(--case-accent,#b9a5ff) 34%,rgba(220,215,255,.18))!important;
+  -webkit-backdrop-filter:blur(15px) saturate(1.18)!important;
+  backdrop-filter:blur(15px) saturate(1.18)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 10px 26px rgba(0,0,0,.24)!important;
+}
+.app-shell .screen-content .case-card.selected{
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--case-accent,#b9a5ff) 22%,rgba(20,24,38,.68)),
+    rgba(10,14,24,.62))!important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent,#b9a5ff) 55%,transparent),
+    0 0 24px color-mix(in srgb,var(--case-accent,#b9a5ff) 28%,transparent),
+    inset 0 1px rgba(255,255,255,.12)!important;
+}
+.app-shell .screen-content .profile-inventory-item{
+  background:linear-gradient(145deg,rgba(30,34,52,.62),rgba(12,17,29,.58))!important;
+  border-color:rgba(210,205,255,.19)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(1.16)!important;
+  backdrop-filter:blur(15px) saturate(1.16)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 9px 22px rgba(0,0,0,.22)!important;
+}
+.app-shell.theme-winter .screen-content .case-card{
+  background:linear-gradient(145deg,rgba(25,58,80,.62),rgba(10,24,39,.62))!important;
+  border-color:rgba(139,213,255,.3)!important;
+  box-shadow:inset 0 1px rgba(220,244,255,.12),0 10px 26px rgba(0,0,0,.25)!important;
+}
+.app-shell.theme-winter .screen-content .case-card.selected{
+  background:linear-gradient(145deg,rgba(45,105,143,.42),rgba(10,25,41,.68))!important;
+  box-shadow:0 0 0 1px rgba(139,213,255,.52),0 0 25px rgba(99,185,239,.28),
+    inset 0 1px rgba(220,244,255,.14)!important;
+}
+.app-shell.theme-winter .screen-content .profile-inventory-item{
+  background:linear-gradient(145deg,rgba(25,58,80,.62),rgba(10,24,39,.62))!important;
+  border-color:rgba(139,213,255,.28)!important;
+  box-shadow:inset 0 1px rgba(220,244,255,.12),0 9px 22px rgba(0,0,0,.24)!important;
+}
