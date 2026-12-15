@@ -1,19 +1,22 @@
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 
+const API_BASE_URL = Capacitor.isNativePlatform() ? 'https://tokyonix-casino.onrender.com' : '';
+const apiUrl = (path: string) => /^https?:\\/\\//i.test(path) ? path : API_BASE_URL + path;
+
 let nativeAccessToken = '';
 export function getNativeAccessToken(): string { return nativeAccessToken; }
 export function setNativeAccessToken(token: string): void { nativeAccessToken = token; }
 
 export async function startNativeTelegramLogin(): Promise<void> {
-  const response = await fetch('/api/auth/telegram/start', { credentials: 'same-origin' });
+  const response = await fetch(apiUrl('/api/auth/telegram/start'), { credentials: 'same-origin' });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.authorization_url) throw new Error(payload.detail || 'Не удалось начать вход через Telegram.');
   await Browser.open({ url: payload.authorization_url });
 }
 
 export async function redeemNativeTelegramTicket(ticket: string): Promise<void> {
-  const response = await fetch('/api/auth/telegram/exchange', {
+  const response = await fetch(apiUrl('/api/auth/telegram/exchange'), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ticket }), credentials: 'same-origin'
   });
@@ -39,7 +42,7 @@ export function getTelegramInitData(): string {
 }
 
 export async function postApi<T>(path: string, initData: string, extra: Record<string, unknown> = {}): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ initData, ...(nativeAccessToken ? { accessToken: nativeAccessToken } : {}), ...extra }),
