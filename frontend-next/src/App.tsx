@@ -8,6 +8,7 @@ import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegra
 import { readCache, readCacheSync, writeCache } from './dataCache';
 import CaseCatalog from './CaseCatalog';
 import CaseDetailModal from './CaseDetailModal';
+import MarketCatalog from './MarketCatalog';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
@@ -1399,26 +1400,27 @@ export default function App() {
           />
         </>}
         {screen === 'Рынок' && <>
-          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · ITEM MARKET</small><h1>Рынок</h1><p>{marketEnabled?'Выбирай предметы, изучай цены и пополняй свою коллекцию за GOLD.':'Рынок временно закрыт владельцем проекта.'}</p></div><div className="marketplace-page-count"><b>{filteredMarketItems.length}</b><span>ТОВАРОВ</span></div></div>
-          {marketError && <p className="game-error">{marketError}</p>}
-          {marketBusy && <div className="market-loading">Обновляем данные…</div>}
-
-          {marketEnabled && marketSection==='market' && <>
-            <section className="market-category-section" aria-label="Категории рынка">
-              <div className="market-category-heading"><div><small>КАТАЛОГ TOKYONIX</small><b>Выбери категорию</b></div><span>{filteredMarketItems.length} ПРЕДМЕТОВ</span></div>
-              <div className="market-category-rail" role="group" aria-label="Категории рынка"><button type="button" className={marketCategory==='all'?'active':''} aria-pressed={marketCategory==='all'} onClick={()=>setMarketCategory('all')}>Все</button>{marketCategories.map(type=><button type="button" key={type} className={marketCategory===type?'active':''} aria-pressed={marketCategory===type} onClick={()=>setMarketCategory(type)}>{({weapon_skin:'Оружие',knife_skin:'Ножи',glove_skin:'Перчатки',charm:'Брелоки',sticker:'Стикеры'} as Record<string,string>)[type]||type}</button>)}</div>
-            </section>
-            <div className="market-filter-panel">
-              <input className="market-search" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск предметов…" aria-label="Поиск предметов"/>
-              <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select></div>
-              <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div>
-              <small>Найдено предметов: {filteredMarketItems.length} · Сортировка и фильтры не меняют серверные цены</small>
-            </div>
-            <div className="market-grid">{visibleMarketItems.map(item=><article className={'market-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>
-            <div className="market-item-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div>
-            <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} <GoldIcon/></strong></div>
-            <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
-          </article>)}</div>{filteredMarketItems.length>visibleMarketItems.length&&<div className="market-load-more-wrap"><button className="small-action" onClick={()=>setMarketVisibleCount(count=>Math.min(count+24,filteredMarketItems.length))}>Показать ещё · {filteredMarketItems.length-visibleMarketItems.length}</button></div>}{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
+          <MarketCatalog
+            marketEnabled={marketEnabled}
+            marketBusy={marketBusy}
+            marketError={marketError}
+            filteredMarketItems={filteredMarketItems}
+            marketCategories={marketCategories}
+            marketCategory={marketCategory}
+            setMarketCategory={setMarketCategory}
+            marketSearch={marketSearch}
+            setMarketSearch={setMarketSearch}
+            marketSort={marketSort}
+            setMarketSort={setMarketSort}
+            marketMinPrice={marketMinPrice}
+            setMarketMinPrice={setMarketMinPrice}
+            marketMaxPrice={marketMaxPrice}
+            setMarketMaxPrice={setMarketMaxPrice}
+            visibleMarketItems={visibleMarketItems}
+            buyMarketItem={buyMarketItem}
+            setMarketVisibleCount={setMarketVisibleCount}
+            formatGold={formatGold}
+          />
           {false && marketSection==='auction' && <>
             <div className="economy-form"><b>Выставить предмет на аукцион</b><label>Предмет из инвентаря<select value={auctionItemId} onChange={e=>setAuctionItemId(e.target.value)}><option value="">Выбери предмет</option>{inventoryItems.filter(i=>i.auction_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><div className="economy-form-row"><label>Стартовая цена GOLD<input type="number" min="10000" value={auctionStart} onChange={e=>setAuctionStart(e.target.value)}/></label><label>Срок<select value={auctionHours} onChange={e=>setAuctionHours(e.target.value)}><option value="1">1 час</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option><option value="48">48 часов</option><option value="72">72 часа</option></select></label></div><button className="primary-action" disabled={marketBusy||!auctionItemId} onClick={()=>void auctionAction('create',{item_id:Number(auctionItemId),starting_price:Number(auctionStart),hours:Number(auctionHours)})}>Выставить на аукцион</button><small>Минимальная стартовая цена — 10 000 GOLD. Пока на предмет нет ставок, его можно снять.</small></div>
             <div className="section-title"><span>Активные аукционы</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
