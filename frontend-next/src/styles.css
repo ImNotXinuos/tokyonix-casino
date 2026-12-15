@@ -667,9 +667,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 
 /* Winter theme audit: remove the default violet accents from every interactive surface. */
-.app-shell.theme-winter{--winter-line:#8bd5ff66;--winter-soft:#8bd5ff22;--winter-fill:#16334b;--winter-text:#dff4ff}.app-shell.theme-winter .topbar,.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,.app-shell.theme-winter .title-manager,.app-shell.theme-winter .chat-panel,.app-shell.theme-winter .state-card,.app-shell.theme-winter .empty-card,.app-shell.theme-winter .promo-redeem-card,.app-shell.theme-winter .daily-showcase-card,.app-shell.theme-winter .release-row,.app-shell.theme-winter .home-release-card,.app-shell.theme-winter .release-detail-card{border-color:var(--winter-line)!important}.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs{background:linear-gradient(145deg,#172d40f2,#0e1b29f2)!important}
-.app-shell.theme-winter .nav-svg,.app-shell.theme-winter .profile-progress-icon,.app-shell.theme-winter .profile-inventory-art,
-.app-shell.theme-winter .section-title>span,.app-shell.theme-winter .online-counter i{color:#a9ddff!important}.app-shell.theme-winter .leader-tabs button,.app-shell.theme-winter .community-tabs button,
+.app-shell.theme-winter{--winter-line:#8bd5ff66;--winter-soft:#8bd5ff22;--winter-fill:#16334b;--winter-text:#dff4ff}.app-shell.theme-winter .topbar,.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,.app-shell.theme-winter .title-manager,.app-shell.theme-winter .chat-panel,.app-shell.theme-winter .state-card,.app-shell.theme-winter .empty-card,.app-shell.theme-winter .promo-redeem-card,.app-shell.theme-winter .daily-showcase-card,.app-shell.theme-winter .release-row,.app-shell.theme-winter .home-release-card,.app-shell.theme-winter .release-detail-card{border-color:var(--winter-line)!important}.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs{background:linear-gradient(145deg,#172d40f2,#0e1b29f2)!important}.app-shell.theme-winter .nav-svg,.app-shell.theme-winter .profile-progress-icon,.app-shell.theme-winter .section-title>span,.app-shell.theme-winter .online-counter i{color:#a9ddff!important}.app-shell.theme-winter .leader-tabs button,.app-shell.theme-winter .community-tabs button,
 .app-shell.theme-winter .settings-tabs button,.app-shell.theme-winter .account-tabs button{color:#b7d1e4}.app-shell.theme-winter .leader-tabs button.active,
 .app-shell.theme-winter .community-tabs button.active,.app-shell.theme-winter .settings-tabs button.active,
 .app-shell.theme-winter .account-tabs button.active,
@@ -677,10 +675,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell.theme-winter .small-action,.app-shell.theme-winter .market-action,.app-shell.theme-winter .release-more,
 .app-shell.theme-winter .radio-dock>button,.app-shell.theme-winter .title-manager-options label.chosen,
 .app-shell.theme-winter .activity-filters button.active{border-color:#8bd5ff66!important;background:#438fc526!important;color:#dff4ff!important}
-.app-shell.theme-winter .title-manager-options label.chosen,.app-shell.theme-winter .title-manager-options input{accent-color:#83d7ff}
-.app-shell.theme-winter .promo-redeem-card,.app-shell.theme-winter .economy-form,.app-shell.theme-winter .admin-section-card,
-.app-shell.theme-winter .admin-overview>div,.app-shell.theme-winter .profile-inventory-item,
-.app-shell.theme-winter .leader-row,.app-shell.theme-winter .chat-message{border-color:#8bd5ff35!important;background:linear-gradient(145deg,#172c3fdd,#101d2bdd)!important}
+.app-shell.theme-winter .title-manager-options label.chosen,.app-shell.theme-winter .title-manager-options input{accent-color:#83d7ff}.app-shell.theme-winter .promo-redeem-card,.app-shell.theme-winter .economy-form,.app-shell.theme-winter .admin-section-card,.app-shell.theme-winter .admin-overview>div,.app-shell.theme-winter .leader-row,.app-shell.theme-winter .chat-message{border-color:#8bd5ff35!important;background:linear-gradient(145deg,#172c3fdd,#101d2bdd)!important}
 .app-shell.theme-winter .release-row b,.app-shell.theme-winter .home-release-head b,
 .app-shell.theme-winter .promo-redeem-card>b,.app-shell.theme-winter .leader-name b{color:#e5f6ff}
 .app-shell.theme-winter .home-release-card li:before,.app-shell.theme-winter .release-detail-card li:before{background:#9be2ff;box-shadow:0 0 10px #8bd5ff88}
@@ -766,18 +761,12 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .title-manager-options label span{min-width:0;overflow-wrap:anywhere}
 .title-manager-options input{flex:0 0 17px;width:17px;height:17px;margin:0}
 .title-manager>.small-action{width:100%;min-height:42px}
-@media(max-width:390px){.title-manager{padding:12px}.title-manager-options{grid-template-columns:1fr}.title-manager-heading small{text-align:left}}
-
-/* Inventory cards contain artwork, item name, and the equip action. */
-.profile-inventory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;width:100%;min-width:0}
-.profile-inventory-item{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;min-width:0;min-height:0;padding:12px;border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 30%,rgba(255,255,255,.08));border-radius:16px;background:linear-gradient(155deg,rgba(29,29,43,.96),rgba(15,16,25,.98));box-shadow:0 10px 28px rgba(0,0,0,.16);transition:border-color .18s ease,box-shadow .18s ease}
-.profile-inventory-name{flex:0 0 auto;min-width:0;overflow-wrap:anywhere;color:#f1f6fc;font-size:12px;font-weight:750;line-height:1.35}
+@media(max-width:390px){.title-manager{padding:12px}.title-manager-options{grid-template-columns:1fr}.title-manager-heading small{text-align:left}}/* Inventory cards contain artwork,item name{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;width:100%;min-width:0}
 .inventory-toggle{flex:0 0 auto;min-width:92px;min-height:38px;padding:8px 12px;border:1px solid #8bd5ff66;border-radius:10px;background:#438fc522;color:#dff4ff;font-size:10px;font-weight:850}
 .inventory-toggle.equipped{border-color:#6ad7ad66;background:#1a74502b;color:#a6f2d1}
 .inventory-toggle:disabled{opacity:.55}
-.app-shell.theme-winter .profile-inventory-item{border-color:#8bd5ff42!important;background:linear-gradient(145deg,#17344a,#102131)!important}
 .app-shell.theme-winter .inventory-toggle{border-color:#8bd5ff66;background:#438fc533;color:#e5f7ff}
-@media(max-width:1100px){.profile-inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:720px){.profile-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}@media(max-width:390px){.market-action{margin:0 8px 8px}.profile-inventory-item{gap:8px;padding:9px}.profile-inventory-name{font-size:11px}.inventory-toggle{min-width:78px;padding:7px 9px}}/* Case accent palette is keyed by the actual API case IDs{--case-accent:#8bd5ff}
+@media(max-width:1100px){}@media(max-width:720px){}@media(max-width:390px){.market-action{margin:0 8px 8px}.inventory-toggle{min-width:78px;padding:7px 9px}}/* Case accent palette is keyed by the actual API case IDs{--case-accent:#8bd5ff}
 @keyframes selected-case-breathe{
   0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 42%,transparent),0 0 14px color-mix(in srgb,var(--case-accent) 34%,transparent),inset 0 0 18px color-mix(in srgb,var(--case-accent) 16%,transparent)}
   50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--case-accent) 90%,transparent),0 0 30px color-mix(in srgb,var(--case-accent) 72%,transparent),0 0 52px color-mix(in srgb,var(--case-accent) 35%,transparent),inset 0 0 32px color-mix(in srgb,var(--case-accent) 26%,transparent)}
@@ -871,15 +860,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .balance-card .gold-currency-icon{width:1.05em;height:1.05em;vertical-align:-.16em}
 .profile-balance .gold-currency-icon{width:1.08em;height:1.08em}
 
-
-/* Lightweight artwork slot for future 2D item cutouts. */
-.profile-inventory-art{display:flex;align-items:center;justify-content:center;width:100%;height:104px;margin-bottom:8px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#6551a52a,transparent 70%)}
-.profile-inventory-art img{display:block;width:100%;height:100%;object-fit:contain}
-.profile-inventory-art{border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 28%,rgba(255,255,255,.1));background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--item-rarity,#8bd5ff) 18%,transparent),transparent 72%),linear-gradient(145deg,rgba(255,255,255,.035),rgba(0,0,0,.12))}
-.profile-inventory-art>span{display:grid;place-items:center;width:100%;height:100%;color:var(--item-rarity,#8bd5ff);font-size:30px;text-shadow:0 0 22px color-mix(in srgb,var(--item-rarity,#8bd5ff) 45%,transparent)}
-.profile-inventory-rarity{display:block;margin:-3px 0 -4px;color:var(--item-rarity,#8bd5ff);font-size:8px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
-
-@media(max-width:480px){.profile-inventory-art{height:92px}}
+@media(max-width:480px){}
 
 
 /* Case screen correction: enlarge actual skin cutouts, keep GOLD glyph compact. */
@@ -2763,7 +2744,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(218,244,255,.1)!important;
 }
 /* Keep collectible artwork surfaces crisp and preserve rarity lighting. */
-.app-shell .screen-content :is(.profile-inventory-item,.upgrade-skin-card,.global-live-drop-card){
+.app-shell .screen-content :is(.upgrade-skin-card,.global-live-drop-card){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
@@ -2964,10 +2945,10 @@ body.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop):is(.ac
 
 /* Round all actual panel/card surfaces consistently without rounding image crops,
    progress bars, reel windows or other intentional clipping elements. */
-.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title){
+.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.upgrade-skin-card,.section-title){
   border-radius:18px!important;
 }
-.app-shell .screen-content :is(.profile-inventory-item,.upgrade-skin-card){
+.app-shell .screen-content :is(.upgrade-skin-card){
   border-radius:18px!important;
 }
 .app-shell .screen-content {
@@ -2993,7 +2974,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 
 /* TOKYONIX SURFACE REBUILD — replace opaque legacy gradients with one actual glass material.
    Applied to the rendered card shells (not artwork, thumbnails, progress tracks or media crops). */
-.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
+.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
   background-color:rgba(18,21,34,.58)!important;
   background-image:linear-gradient(145deg,rgba(255,255,255,.085),rgba(10,13,22,.34))!important;
   border-color:rgba(220,225,245,.19)!important;
@@ -3002,7 +2983,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   box-shadow:inset 0 1px rgba(255,255,255,.11),0 10px 26px rgba(0,0,0,.22)!important;
   color:#f0f2fa;
 }
-.app-shell.theme-winter .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
+.app-shell.theme-winter .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
   background-color:rgba(18,21,34,.58)!important;
   background-image:linear-gradient(145deg,rgba(139,213,255,.14),rgba(8,19,31,.34))!important;
   border-color:rgba(139,213,255,.25)!important;
@@ -3025,7 +3006,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 
 /* Rarity-tinted glass for skin cards: the same treatment as the reference video,
    but the color comes from the actual item's rarity rather than a single blue wash. */
-.app-shell .screen-content :is(.profile-inventory-item,.upgrade-skin-card)[class*="rarity-"]{
+.app-shell .screen-content :is(.upgrade-skin-card)[class*="rarity-"]{
   --item-rarity:var(--item-rarity,#8bd5ff);
   background-color:rgba(13,20,34,.66)!important;
   background-image:linear-gradient(150deg,
@@ -3038,16 +3019,12 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   box-shadow:inset 0 1px rgba(255,255,255,.15),
     0 0 17px color-mix(in srgb,var(--item-rarity) 19%,transparent),
     0 10px 24px rgba(0,0,0,.25)!important;
-}.app-shell .screen-content .profile-inventory-art,.app-shell .screen-content .upgrade-skin-art{
+}.app-shell .screen-content .upgrade-skin-art{
   background:radial-gradient(ellipse at 50% 52%,color-mix(in srgb,var(--item-rarity,#8bd5ff) 24%,transparent),transparent 72%)!important;
 }
 .app-shell .screen-content :is(.upgrade-skin-rarity){
   color:var(--item-rarity,#8bd5ff)!important;
   text-shadow:0 0 10px color-mix(in srgb,var(--item-rarity,#8bd5ff) 42%,transparent);
-}
-.app-shell .screen-content .profile-inventory-item .inventory-toggle{
-  border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 48%,rgba(255,255,255,.2))!important;
-  background-image:linear-gradient(145deg,color-mix(in srgb,var(--item-rarity,#8bd5ff) 24%,rgba(255,255,255,.1)),rgba(7,13,24,.52))!important;
 }
 
 /* The drop strip uses the exact skin rarity color for the glass card and artwork halo. */
@@ -3158,22 +3135,6 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   background-image:linear-gradient(145deg,rgba(139,213,255,.18),rgba(7,18,31,.76))!important;
 }
 @media(prefers-reduced-motion:reduce){}
-
-
-/* Inventory-only frosted glass: no shared item/card selectors. */
-
-.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item .profile-inventory-art{
-  border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 34%,rgba(255,255,255,.16));
-  border-radius:11px;
-  overflow:hidden;
-}
-.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item .profile-inventory-name{
-  text-shadow:0 1px 8px rgba(0,0,0,.42);
-}
-.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item:focus-within{
-  border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 72%,rgba(255,255,255,.3))!important;
-  box-shadow:inset 0 1px rgba(255,255,255,.16),0 0 0 2px color-mix(in srgb,var(--item-rarity,#8bd5ff) 20%,transparent),0 10px 24px rgba(0,0,0,.24);
-}
 
 
 
@@ -3461,38 +3422,7 @@ body{background:#121216!important;color:#f5f5fa!important}
 .screen-content .collection-page-heading h1{text-transform:uppercase;letter-spacing:-.035em}
 .screen-content .collection-page-heading p{max-width:720px}
 .screen-content .collection-section-title{margin:18px 0 14px}
-
-
-
-
-
-
-
-
-
-
-/* Inventory collection controls */
-.inventory-filter-panel{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.42fr) auto;
-  gap:9px;margin:0 0 16px;padding:11px;
-  border:1px solid #2b2b34;border-radius:11px;background:#19191f;
-}
-.inventory-filter-panel input,.inventory-filter-panel select{
-  width:100%;min-width:0;min-height:40px;padding:0 11px;
-  border:1px solid #30303a;border-radius:8px;background:#121216;color:#e8e7ed;
-  font:inherit;font-size:12px;outline:none;
-}
-.inventory-filter-panel input:focus,.inventory-filter-panel select:focus{border-color:#c9852d;box-shadow:0 0 0 2px #8c66ff18}
-.inventory-filter-panel button{
-  min-height:40px;padding:0 12px;border:1px solid #383442;border-radius:8px;
-  background:#24212b;color:#e0ad61;font-size:11px;font-weight:650;
-}
-.inventory-filter-empty{margin-top:12px}
 @media(max-width:600px){
-  .inventory-filter-panel{grid-template-columns:1fr 1fr;padding:9px;gap:7px}
-  .inventory-filter-panel input{grid-column:1/-1}
-  .inventory-filter-panel select{grid-column:1}
-  .inventory-filter-panel button{grid-column:2}
 }
 @media(max-width:600px){}
 @media(max-width:560px){}
@@ -3574,11 +3504,11 @@ input,select,textarea{accent-color:var(--ui-accent)}
 }.lead,.state-card p,.quick-card small,.profile-identity small,.profile-meta,.setting-row small,.game-hint{
   color:var(--ui-muted)!important;
 }
-:where(.balance-card,.profile-card,.state-card,.empty-card,.lab-card,.quick-card,.game-panel,.game-choice,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.inventory-filter-panel,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
+:where(.balance-card,.profile-card,.state-card,.empty-card,.lab-card,.quick-card,.game-panel,.game-choice,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
   border-color:var(--ui-border)!important;
   box-shadow:0 8px 24px rgba(0,0,0,.16);
 }
-:where(.lab-card,.quick-card,.game-panel,.game-choice,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.inventory-filter-panel,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
+:where(.lab-card,.quick-card,.game-panel,.game-choice,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
   background:linear-gradient(155deg,#1d2023 0%,#141619 100%)!important;
 }
 :where(input,select,textarea):focus{
