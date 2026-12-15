@@ -3,7 +3,6 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
-import { gsap } from 'gsap';
 const MotionStage = lazy(() => import('./MotionStage'));
 import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
@@ -487,21 +486,24 @@ export default function App() {
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
     setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseReveal(false);
-    // Show a real preview reel immediately; the server decides the reward in parallel.
+    let gsapApi: typeof import('gsap').gsap | null = null;
+    try{
+      try{gsapApi=(await import('gsap')).gsap;}catch{gsapApi=null;}
+      const gsap=gsapApi;
+      // Show a real preview reel immediately; the server decides the reward in parallel.
     const preview=[...caseContents];
     for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
     setCaseReelItems([...preview,...preview,...preview]);
     setCaseResult({pending:true});
     await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
     const liveTrack=caseReelTrackRef.current;
-    if(liveTrack){
+    if(liveTrack&&gsap){
       gsap.killTweensOf(liveTrack);
       const loopWidth=liveTrack.scrollWidth/3;
       gsap.set(liveTrack,{x:0,force3D:true});
       if(loopWidth>0)gsap.to(liveTrack,{x:-loopWidth,duration:2.8,ease:'none',repeat:-1,overwrite:true});
     }
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-    try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
       void refreshLiveDrops();
       window.setTimeout(()=>void refreshLiveDrops(),900);
@@ -513,7 +515,7 @@ export default function App() {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
-      if(track&&track.children.length>stopIndex){
+      if(track&&gsap&&track.children.length>stopIndex){
         const winningCard=track.children[stopIndex] as HTMLElement;
         const reelWindow=track.parentElement;
         if(winningCard&&reelWindow){
@@ -531,7 +533,7 @@ export default function App() {
       void refreshCases();
       void refreshCollection();
     }catch(err){
-      if(caseReelTrackRef.current)gsap.killTweensOf(caseReelTrackRef.current);
+      if(caseReelTrackRef.current)gsapApi?.killTweensOf(caseReelTrackRef.current);
       setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');
       setCaseRolling(false);setCaseResult(null);setCaseReelItems([]);
     }finally{setCaseBusy(false);}
