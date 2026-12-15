@@ -135,7 +135,10 @@
     const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
     const spinPromise = animateRoulette();
     try {
-      const [, result] = await Promise.all([spinPromise, resultPromise]);
+      const [spinResult, serverResult] = await Promise.allSettled([spinPromise, resultPromise]);
+      if (spinResult.status === "rejected") throw spinResult.reason;
+      if (serverResult.status === "rejected") throw serverResult.reason;
+      const result = serverResult.value;
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
       closeDetails();
       showResult(result);
