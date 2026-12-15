@@ -2379,7 +2379,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                     if not pick("weapon_skin", rarity):
                         failure = f"not enough priced weapon skins for rarity {rarity}"
                         break
-                if failure:
+               if failure:
                     break
 
         if not failure:
