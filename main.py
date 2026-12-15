@@ -1367,12 +1367,17 @@ def _exchange_telegram_oidc_code(code: str, verifier: str):
         "code": code,
         "redirect_uri": TELEGRAM_LOGIN_REDIRECT_URI,
         "client_id": TELEGRAM_LOGIN_CLIENT_ID,
-        "client_secret": TELEGRAM_LOGIN_CLIENT_SECRET,
         "code_verifier": verifier,
     }).encode()
+    credentials = base64.b64encode(
+        f"{TELEGRAM_LOGIN_CLIENT_ID}:{TELEGRAM_LOGIN_CLIENT_SECRET}".encode()
+    ).decode()
     request = urllib.request.Request(
         "https://oauth.telegram.org/token", data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST"
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": f"Basic {credentials}",
+        }, method="POST"
     )
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -1408,9 +1413,11 @@ async def telegram_oidc_callback(request: Request):
         )
         if not hmac.compare_digest(str(claims.get("nonce", "")), str(saved["nonce"])):
             raise ValueError("OIDC nonce mismatch")
-        telegram_id = int(claims["sub"])
+        # Telegram's OIDC "sub" is an opaque subject; profile scope supplies
+        # the actual numeric Telegram account ID in the "id" claim.
+        telegram_id = int(claims["id"])
         if telegram_id <= 0:
-            raise ValueError("Invalid Telegram subject")
+            raise ValueError("Invalid Telegram account ID")
     except Exception:
         log.exception("Telegram OIDC callback validation failed")
         raise HTTPException(401, "Не удалось проверить вход через Telegram. Попробуй ещё раз.")
