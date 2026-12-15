@@ -124,6 +124,8 @@ export default function App() {
   const [caseSellBusy,setCaseSellBusy]=useState(false);
   const [caseClaimBusy,setCaseClaimBusy]=useState(false);
   const [selectedCase,setSelectedCase]=useState('');
+  const [caseItemSearch,setCaseItemSearch]=useState('');
+  const [caseItemSort,setCaseItemSort]=useState<'price'|'chance'|'name'>('price');
   const selectedCaseRef=useRef('');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
   const [marketSearch, setMarketSearch] = useState('');
@@ -940,6 +942,7 @@ export default function App() {
     setScreen('Профиль');
   };
   const caseCategories = ['Стартовый','Премиум','Элитный','Тематические'];
+  const visibleCaseContents = useMemo(()=>caseContents.filter(item=>!caseItemSearch.trim()||String(item.name||'').toLocaleLowerCase('ru').includes(caseItemSearch.trim().toLocaleLowerCase('ru'))).sort((a,b)=>caseItemSort==='chance'?Number(b.drop_chance||0)-Number(a.drop_chance||0):caseItemSort==='name'?String(a.name||'').localeCompare(String(b.name||''),'ru'):Number(b.price_gold||0)-Number(a.price_gold||0)),[caseContents,caseItemSearch,caseItemSort]);
   const filteredCaseList = useMemo(()=>caseList.filter(item=>{
     const name=String(item.name||'').toLocaleLowerCase('ru');
     const category=caseCategoryFor(item);
@@ -1289,7 +1292,7 @@ export default function App() {
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
           <div className="case-grid">
-            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
@@ -1313,10 +1316,12 @@ export default function App() {
               <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b><span className="case-preview-price">{formatGold(selectedCaseInfo?.price_gold||0)} <GoldIcon/></span></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
               {playerGold<Number(selectedCaseInfo?.price_gold||0)&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
             </div>
-            <div className="case-drops-heading"><b>ДРОП КЕЙСА</b><small>{caseContents.length} ПРЕДМЕТОВ</small></div>
+            <div className="case-drops-heading"><b>ЧТО ВНУТРИ КЕЙСА</b><small>{visibleCaseContents.length} / {caseContents.length} ПРЕДМЕТОВ</small></div>
+            <div className="case-contents-tools"><input value={caseItemSearch} onChange={e=>setCaseItemSearch(e.target.value)} placeholder="Найти предмет в кейсе…" aria-label="Поиск предметов в кейсе"/><select value={caseItemSort} onChange={e=>setCaseItemSort(e.target.value as typeof caseItemSort)} aria-label="Сортировка предметов кейса"><option value="price">По стоимости</option><option value="chance">По вероятности</option><option value="name">По названию</option></select></div>
             <div className="case-item-grid case-item-grid-all">
-              {caseContents.map(item=>renderCaseItem(item))}
+              {visibleCaseContents.map(item=>renderCaseItem(item))}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
+              {!!caseContents.length&&!visibleCaseContents.length&&<div className="empty-card">Предметы по этому запросу не найдены.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)?'НЕ ХВАТАЕТ GOLD':'ОТКРЫТЬ ЗА '+formatGold(selectedCaseInfo?.price_gold||0)+' GOLD'}</button>
             {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
