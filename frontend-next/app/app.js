@@ -81,35 +81,45 @@
     const color = item.rarity_color || rarityColors[item.rarity] || "#8d9aa8";
     return '<div class="roulette-item'+(winner?' winner':'')+'" style="border-bottom:2px solid '+safe(color)+'"><img loading="eager" src="'+safe(imagePath(item.image_url))+'" alt=""><span>'+safe(item.name || item.skin_name || "ITEM")+'</span></div>';
   }
-  function animateRoulette(winner) {
+  function animateRoulette() {
     const track = $("roulette-track");
     const pool = (state.selected.contents || []).filter(item => item.image_url);
-    if (!pool.length) return Promise.resolve();
-    const cells = Array.from({length:49}, (_,index) => index === 42 ? winner : pool[Math.floor(Math.random()*pool.length)]);
+    if (!pool.length) return { animation:Promise.resolve(), reveal:() => {} };
+    const winnerIndex = 42;
+    const cells = Array.from({length:49}, () => pool[Math.floor(Math.random()*pool.length)]);
     track.style.transition = "none";
-    track.innerHTML = cells.map((item,index) => rouletteCard(item,index===42)).join("");
+    track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     track.style.transform = "translateX(0)";
-    const target = track.children[42];
+    const target = track.children[winnerIndex];
     const viewport = track.parentElement;
-    const targetCenter = target.offsetLeft + target.offsetWidth / 2;
-    const center = viewport.clientWidth / 2;
-    const distance = Math.max(0,targetCenter-center);
+    // Keep the pointer fixed, but vary where it lands inside the winning card.
+    const landingRatio = 0.14 + Math.random() * 0.72;
+    const targetPoint = target.offsetLeft + target.offsetWidth * landingRatio;
+    const distance = Math.max(0, targetPoint - viewport.clientWidth / 2);
     void track.offsetWidth;
-    $("roulette-status").textContent = "ОТКРЫТИЕ КЕЙСА...";
-    return new Promise(resolve => {
+    $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
+    const animation = new Promise(resolve => {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        track.removeEventListener("transitionend", finish);
+        $("roulette-wrap").classList.remove("spinning");
+        resolve();
+      };
       requestAnimationFrame(() => {
-        track.style.transition = "transform 5.8s cubic-bezier(.08,.72,.08,1)";
-        track.style.transform = "translateX(-"+distance+"px)";
-        const finish = () => {
-          track.removeEventListener("transitionend",finish);
-          $("roulette-status").textContent = "ПРЕДМЕТ НАЙДЕН";
-          $("roulette-wrap").classList.remove("spinning");
-          resolve();
-        };
-        track.addEventListener("transitionend",finish,{once:true});
-        setTimeout(finish,6300);
+        track.style.transition = "transform 3.1s cubic-bezier(.10,.72,.10,1)";
+        track.style.transform = "translateX(-" + distance + "px)";
+        track.addEventListener("transitionend", finish, {once:true});
+        setTimeout(finish, 3600);
       });
     });
+    const reveal = winner => {
+      if (!winner || !target) return;
+      target.outerHTML = rouletteCard(winner, true);
+      $("roulette-status").textContent = "ПРЕДМЕТ НАЙДЕН";
+    };
+    return { animation, reveal };
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
@@ -118,13 +128,15 @@
     const button = $("open-case"); button.disabled = true; button.textContent = "ОТКРЫВАЕМ...";
     document.body.classList.add("rolling");
     const roulette = $("roulette-wrap");
-    const track = $("roulette-track");
     roulette.classList.add("spinning");
-    $("roulette-status").textContent = "СЕРВЕР ВЫБИРАЕТ ПРЕДМЕТ...";
+    $("roulette-status").textContent = "СЕРВЕР ПОДТВЕРЖДАЕТ ОТКРЫТИЕ...";
+    // Start the reel immediately and request the server result in parallel.
+    const rouletteRun = animateRoulette();
     try {
-      const result = await api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
+      const request = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
+      const [result] = await Promise.all([request, rouletteRun.animation]);
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
-      await animateRoulette(result.item || {});
+      rouletteRun.reveal(result.item || {});
       closeDetails();
       showResult(result);
     } catch (error) {
