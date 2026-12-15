@@ -1177,15 +1177,15 @@ export default function App() {
             {upgradeSource&&<div className={upgradeBusy?'upgrade-arena is-spinning':'upgrade-arena'}>
               <div className="upgrade-arena-head"><div><small>TOKYONIX // UPGRADE STATION</small><b>АПГРЕЙД СКИНА</b><span>Повысь редкость предмета из своей коллекции</span></div><button type="button" aria-label="Закрыть апгрейд" onClick={()=>{if(!upgradeBusy){setUpgradeSource(null);setUpgradeTargets([]);setUpgradeMessage('');}}} disabled={upgradeBusy}>×</button></div>
               <div className="upgrade-arena-stage">
-                <div className="upgrade-arena-grid"></div>
+                <div className="upgrade-arena-atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
                 <div className="upgrade-arena-display">
-                  <img className="upgrade-arena-circle" src="https://assets.knifedrop.win/img/upgrade/v2/display-circle.webp" alt="" />
+                  <div className="upgrade-arena-circle" aria-hidden="true"><span></span></div>
                   <div className="upgrade-arena-slots">
                     <div className="upgrade-arena-item upgrade-arena-source"><span>ТВОЙ СКИН</span>{upgradeSource.image_url?<img src={upgradeSource.image_url} alt="" loading="lazy" decoding="async"/>:<div className="upgrade-arena-placeholder">SOURCE</div>}<b>{upgradeSource.skin_name||upgradeSource.name}</b><small>{upgradeSource.rarity||'Предмет'}</small></div>
-                    <div className="upgrade-arena-core"><span>↗</span><small>UPGRADE</small></div>
+                    <div className="upgrade-arena-core"><span>↗</span><small>UPGRADE</small><i></i></div>
                     <div className="upgrade-arena-item upgrade-arena-target"><span>ЦЕЛЬ</span>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.image_url?<img src={upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.image_url} alt="" loading="lazy" decoding="async"/>:<div className="upgrade-arena-placeholder">?</div>}<b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.name||'ВЫБЕРИ ЦЕЛЬ'}</b><small>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.rarity||'Следующая редкость'}</small></div>
                   </div>
-                  <img className="upgrade-arena-platform" src="https://assets.knifedrop.win/img/upgrade/v2/platform.webp" alt="" />
+                  <div className="upgrade-arena-platform" aria-hidden="true"><i></i></div>
                 </div>
               </div>
               <div className="upgrade-arena-controls">
