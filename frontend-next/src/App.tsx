@@ -1111,6 +1111,14 @@ export default function App() {
               <div className="upgrade-wheel-stage"><div className="upgrade-wheel-aura"></div><div className="upgrade-wheel-pointer"></div><div className="upgrade-wheel-rotor"><div className="upgrade-wheel-ticks"></div><div className="upgrade-wheel-inner"><b>T</b><small>TOKYONIX</small></div></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-a"></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-b"></div></div>
               <div className="upgrade-wheel-caption"><b>{upgradeBusy?'АПГРЕЙД В ПРОЦЕССЕ':upgradeSource?'АРЕНА ГОТОВА':'ВЫБЕРИ ИСХОДНЫЙ СКИН'}</b><span>{upgradeBusy?'Стрелка вращается и указывает сектор':upgradeSource?(upgradeSource.skin_name||upgradeSource.name)+' → '+(upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.name||'выбери цель'):'Колесо неподвижно · вращается только стрелка'}</span></div>
               {upgradeSource&&<div className="upgrade-arena-selected"><b>{upgradeSource.skin_name||upgradeSource.name}</b><small>{upgradeSource.rarity||'SKIN'} · ИСХОДНЫЙ ПРЕДМЕТ</small></div>}
+              {upgradeSource&&upgradeTargetId&&upgradeTargets.some(target=>String(target.id)===upgradeTargetId)&&(()=>{
+                const target=upgradeTargets.find(item=>String(item.id)===upgradeTargetId)!;
+                return <div className="upgrade-arena-target">
+                  <span className="upgrade-arena-target-label">ЦЕЛЕВОЙ ПРЕДМЕТ</span>
+                  <div className="upgrade-arena-target-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
+                  <b>{target.name}</b><small>{target.rarity||'SKIN'} · {target.chance_percent}% ШАНСА</small>
+                </div>;
+              })()}
             </section>
             <section className="upgrade-select-section upgrade-target-section">
               <div className="upgrade-select-heading"><div><small>ШАГ 02</small><b>ДОСТУПНЫЕ ЦЕЛИ</b><span>Предметы выше по редкости</span></div></div>
