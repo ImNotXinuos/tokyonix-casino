@@ -5,7 +5,7 @@ on:
       - "frontend-next/**"
       - ".github/workflows/next-engine.yml"
   push:
-    branches: [main]
+    branches: [main, 'rebuild/**']
     paths:
       - "frontend-next/**"
       - ".github/workflows/next-engine.yml"
