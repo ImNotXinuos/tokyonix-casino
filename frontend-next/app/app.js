@@ -658,7 +658,7 @@
     $("reduce-motion").onchange=e=>{localStorage.setItem("tokyonix-reduce-motion",String(e.target.checked));document.documentElement.classList.toggle("reduce-motion",e.target.checked);toast("Настройка сохранена")};
     $("delete-account").onclick=async()=>{if(prompt("Чтобы подтвердить удаление, введи: УДАЛИТЬ АККАУНТ")!=="УДАЛИТЬ АККАУНТ")return;if(!confirm("Аккаунт будет отключён. Владелец сможет восстановить его. Продолжить?"))return;const b=$("delete-account");b.disabled=true;try{await api("/api/account/delete");toast("Аккаунт удалён. Для восстановления обратись к владельцу проекта.");setTimeout(()=>location.reload(),900)}catch(e){b.disabled=false;toast(e.message)}};
   }
-  let adminTab=  let adminTab="players";
+  let adminTab="players";
   async function renderAdmin(){
     const check=await api("/api/admin/check");workspaceState.adminOwner=!!check.owner;
     const tabs=[["players","Игроки"],...(check.owner?[["cases","Кейсы"],["market","База скинов"],["economy","Экономика"],["promos","Промокоды"],["broadcast","Рассылка"],["accounts","Аккаунты"],["system","Система"]]:[])];
