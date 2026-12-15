@@ -459,7 +459,6 @@
           {duration:accelerationMs,fill:"forwards"}
         );
       }
-      const result=await resultPromise;
       if(acceleration)await acceleration.finished;
       if(needle){
         if(acceleration){acceleration.cancel();acceleration=null;}
@@ -471,8 +470,10 @@
           {duration:cruiseMs,easing:"linear",fill:"forwards"}
         );
       }
-      // Keep the fast, constant angular velocity for the complete one-second phase.
+      // Keep the fast, constant angular velocity for the complete one-second phase,
+      // regardless of whether the server has already returned the outcome.
       if(cruise)await cruise.finished;
+      const result=await resultPromise;
       if(needle){
         cruise.cancel();cruise=null;
         needle.style.transform="rotate("+phaseTwoEnd+"deg)";
