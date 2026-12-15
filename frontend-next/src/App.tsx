@@ -1251,13 +1251,16 @@ export default function App() {
 
         {screen === 'Кейсы' && <>
           <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
-          <div className="case-hero">
-            <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
-            <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
+          <div className="marketplace-page-heading">
+            <div><small>KNIFEDROP-STYLE CASE MARKET</small><h1>Кейсы</h1><p>Выбирай контейнер, изучай содержимое и открывай предметы. Все результаты подтверждаются сервером TOKYONIX.</p></div>
+            <div className="marketplace-page-count"><b>{filteredCaseList.length}</b><span>КЕЙСОВ</span></div>
           </div>
+          <nav className="case-category-rail" aria-label="Категории кейсов">
+            <button type="button" className={caseCategory==='all'?'active':''} onClick={()=>setCaseCategory('all')}>Все кейсы</button>
+            {caseCategories.map(category=><button type="button" key={category} className={caseCategory===category?'active':''} onClick={()=>setCaseCategory(category)}>{category}</button>)}
+          </nav>
           <div className="case-catalog-filters">
             <input className="case-catalog-search" value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Поиск кейса…" aria-label="Поиск кейса"/>
-            <select value={caseCategory} onChange={e=>setCaseCategory(e.target.value)} aria-label="Категория кейса"><option value="all">Все категории</option>{caseCategories.map(category=><option key={category} value={category}>{category}</option>)}</select>
             <div className="case-catalog-price"><input type="number" min="0" value={caseMinPrice} onChange={e=>setCaseMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={caseMaxPrice} onChange={e=>setCaseMaxPrice(e.target.value)} placeholder="До"/></div>
             <label className="case-affordable-filter"><input type="checkbox" checked={caseAffordableOnly} onChange={e=>setCaseAffordableOnly(e.target.checked)}/> Хватает баланса</label>
             <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
