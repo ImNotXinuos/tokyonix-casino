@@ -511,7 +511,9 @@ export default function App() {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const liveTrack=caseReelTrackRef.current;
       if(!skipAnimation&&liveTrack){
-        const loopWidth=liveTrack.scrollWidth/3;
+        const loopStart=liveTrack.children[0] as HTMLElement|undefined;
+        const nextLoop=liveTrack.children[preview.length] as HTMLElement|undefined;
+        const loopWidth=loopStart&&nextLoop?nextLoop.offsetLeft-loopStart.offsetLeft:0;
         if(loopWidth>0&&typeof liveTrack.animate==='function'){
           reelAnimation=liveTrack.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-loopWidth)+'px,0,0)'}],{duration:2600,easing:'linear',iterations:Infinity});
         }
