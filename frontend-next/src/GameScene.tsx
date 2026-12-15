@@ -7,6 +7,8 @@ type Props={game:Game;busy:boolean;result:Record<string,any>|null;crash:Record<s
 
 const K={bg:0x080d0c,deep:0x101715,panel:0x171f1b,edge:0x80602f,gold:0xd9b66f,bright:0xf4dfa0,cream:0xf4efdf,green:0x07513b,green2:0x0b684b,red:0x9b263c,black:0x111719,muted:0x9aa99e};
 const SYMBOLS=['7','◆','♛','●','★','✦'];
+const ROULETTE_ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const ROULETTE_RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 
 function label(value:string,size:number,color=K.cream,weight:'400'|'500'|'600'|'700'|'800'|'900'='700'){
  const t=new Text({text:value,style:{fontFamily:'Georgia, Arial, sans-serif',fontSize:size,fontWeight:weight,fill:color,align:'center',letterSpacing:size>20?1:0,dropShadow:{color:0x000000,alpha:.5,blur:3,distance:2}}});
@@ -69,18 +71,30 @@ function die(root:Container,value:number,x:number,y:number,rotation=0){
 }
 function wheel(root:Container){
  const w=new Container();w.position.set(0,30);
- const rim=new Graphics().circle(0,0,148).fill({color:0x090d0b}).stroke({color:K.bright,width:7});
- rim.circle(0,0,137).fill({color:0x9b713b}).stroke({color:0xead18f,width:2});
- rim.circle(0,0,127).fill({color:0x101715}).stroke({color:K.gold,width:1});w.addChild(rim);
+ const rim=new Graphics();
+ rim.circle(0,0,151).fill({color:0x07080d}).stroke({color:0xb5a0dc,width:2,alpha:.8});
+ rim.circle(0,0,145).fill({color:0x181521}).stroke({color:0x76618f,width:5});
+ rim.circle(0,0,137).fill({color:0x0d0e14}).stroke({color:0xd0c2e8,width:1,alpha:.5});
+ rim.circle(0,0,128).fill({color:0x17141f}).stroke({color:0x9b83bd,width:2});
+ w.addChild(rim);
  for(let i=0;i<37;i++){
   const a=i/37*Math.PI*2-Math.PI/2,b=(i+1)/37*Math.PI*2-Math.PI/2;
-  const col=i===0?0x08714c:i%2?0xa3263e:0x171d1a;
+  const n=ROULETTE_ORDER[i],col=n===0?0x315d4b:ROULETTE_RED.has(n)?0x842f45:0x20212a;
   const wedge=new Graphics().moveTo(0,0).arc(0,0,124,a,b).lineTo(0,0).fill(col);w.addChild(wedge);
-  const mid=(a+b)/2,n=label(String(i===0?0:i),10,0xf5e4bd,'700');n.position.set(Math.cos(mid)*106,Math.sin(mid)*106);n.rotation=mid+Math.PI/2;w.addChild(n);
-  const separator=new Graphics();line(separator,[Math.cos(a)*43,Math.sin(a)*43,Math.cos(a)*124,Math.sin(a)*124],0xf1d99f,1,.35);w.addChild(separator);
+  const mid=(a+b)/2,number=label(String(n),10,0xf2edf9,'800');number.position.set(Math.cos(mid)*105,Math.sin(mid)*105);number.rotation=mid+Math.PI/2;w.addChild(number);
+  const separator=new Graphics();line(separator,[Math.cos(a)*48,Math.sin(a)*48,Math.cos(a)*124,Math.sin(a)*124],0xcbb9e8,1,.28);w.addChild(separator);
+  const stud=new Graphics().circle(Math.cos(mid)*132,Math.sin(mid)*132,2).fill({color:0xe0d4f4,alpha:.8});w.addChild(stud);
  }
- const inner=new Graphics().circle(0,0,48).fill({color:0x141b18}).stroke({color:K.bright,width:4});inner.circle(0,0,34).fill({color:0x9d743e}).stroke({color:0xf3d998,width:2});inner.circle(0,0,22).fill({color:0x1c2420}).stroke({color:K.gold,width:1});w.addChild(inner);
- const ball=new Graphics().circle(0,-115,7).fill(0xffffff).stroke({color:0xd9caa4,width:2});w.addChild(ball);root.addChild(w);return {wheel:w,ball};
+ const inner=new Graphics().circle(0,0,48).fill({color:0x171420}).stroke({color:0xc2addf,width:3});
+ inner.circle(0,0,37).fill({color:0x292235}).stroke({color:0x76618f,width:2});
+ inner.circle(0,0,28).fill({color:0x111018}).stroke({color:0xb7a1d8,width:1});
+ w.addChild(inner);
+ const brand=label('T',25,0xe5d9f6,'900');brand.position.set(0,-3);w.addChild(brand);
+ const brandSub=label('TOKYONIX',6,0xb7a1d8,'800');brandSub.position.set(0,17);w.addChild(brandSub);
+ const ball=new Graphics().circle(0,-115,6).fill(0xf5f0ff).stroke({color:0x8e78b2,width:2});
+ ball.filters=[];w.addChild(ball);
+ const pointer=new Graphics();pointer.moveTo(-9,-157).lineTo(0,-143).lineTo(9,-157).closePath().fill(0xd7c4f4).stroke({color:0x40334f,width:1});root.addChild(pointer);
+ root.addChild(w);return {wheel:w,ball,pointer};
 }
 function build(game:Game,root:Container){
  const it:Record<string,any>={};
@@ -173,7 +187,7 @@ export default function GameScene({game,busy,result,crash}:Props){
     if(!active&&lastBusy){
      tweens.splice(0).forEach(t=>t.kill());
      if(game==='slots'){const values=Array.isArray(s.result?.symbols)?s.result.symbols:[];items.reels?.forEach((strip:Container,i:number)=>{strip.y=0;const labels=strip.children.filter((v:any)=>v instanceof Text) as Text[];const wanted=String(values[i]??SYMBOLS[i]);labels.forEach((v:Text,j:number)=>v.text=j===4?wanted:SYMBOLS[(i+j)%SYMBOLS.length]);gsap.fromTo(strip,{y:-360},{y:-260,duration:.75+i*.17,ease:'back.out(1.3)'});});}
-     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);gsap.to(items.wheel,{rotation:items.wheel.rotation+Math.PI*8+(n/37)*Math.PI*2,duration:2.8,ease:'power4.out'});}
+     if(game==='roulette'){const n=Number(s.result?.result?.number??s.result?.number??0);const index=Math.max(0,ROULETTE_ORDER.indexOf(n));gsap.to(items.wheel,{rotation:items.wheel.rotation+Math.PI*8+(index/37)*Math.PI*2,duration:2.8,ease:'power4.out'});}
      if(game==='dice'){items.dice?.forEach((d:Container,i:number)=>gsap.to(d,{rotation:(i?1:-1)*.08,duration:.45,ease:'back.out(2)'}));}
      if(game==='coin'){const side=String(s.result?.result?.side??s.result?.side??'heads').toLowerCase();gsap.to(items.coin.scale,{x:1,y:1,duration:.3,ease:'back.out(2)'});gsap.to(items.coin,{rotation:side==='tails'?Math.PI:0,duration:.25,ease:'power2.out'});}
      if(game==='blackjack'){const cards=items.cards||[];const val=String(s.result?.hand?.[0]?.rank??s.result?.result?.card??'A');if(cards[2]){cards[2].children.forEach((child:any)=>{if(child instanceof Text&&child.text==='?')child.text=val;});gsap.fromTo(cards[2],{y:-105,alpha:0},{y:-12,alpha:1,duration:.65,ease:'back.out(1.5)'});}}
