@@ -3055,24 +3055,22 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 
 
-/* LIVE DROP: remove the stray rarity glow rendered over the center of skin artwork. */
+/* LIVE DROP: remove only the extra rarity haze over the card; preserve the card shadow,
+   the centered artwork halo, and the rarity-colored drop-shadow around the skin model. */
 .app-shell .global-live-drop-card:before{
   content:none!important;
   display:none!important;
 }
 .app-shell .global-live-drop-art{
-  background:#0b1018!important;
-  box-shadow:none!important;
-  filter:none!important;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--drop-rarity-color,#a58aff) 34%,transparent),#080d16 78%)!important;
+  box-shadow:0 0 16px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 38%,transparent),inset 0 0 14px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 18%,transparent)!important;
   isolation:isolate;
 }
-.app-shell .global-live-drop-art .live-drop-item-art,
-.app-shell .global-live-drop-art .live-drop-case-art{
-  filter:none!important;
-  -webkit-filter:none!important;
-  box-shadow:none!important;
+.app-shell .global-live-drop-art .live-drop-item-art{
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 80%,transparent))!important;
+  -webkit-filter:drop-shadow(0 0 8px color-mix(in srgb,var(--drop-rarity-color,#a58aff) 80%,transparent))!important;
   mix-blend-mode:normal!important;
 }
-.app-shell .global-live-drop-art .live-drop-rarity-label{
-  text-shadow:none!important;
+.app-shell .global-live-drop-art .live-drop-case-art{
+  mix-blend-mode:normal!important;
 }
