@@ -2359,6 +2359,14 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 /* Dedicated TOKYONIX Upgrade Arena */
 .topbar-primary-links{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.project-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,1280px);margin:0 auto 22px;padding:8px 10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(13,15,20,.82);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.project-nav-primary,.project-nav-secondary{display:flex;align-items:center;gap:5px;min-width:0}
+.project-nav-primary{padding-right:10px;border-right:1px solid rgba(255,255,255,.1)}
+.project-nav button{min-height:36px;padding:0 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aaaeb8;font-size:11px;font-weight:750;white-space:nowrap;transition:background .16s ease,color .16s ease,border-color .16s ease}
+.project-nav button:hover{background:#ffffff0b;color:#f5f4f0}
+.project-nav button.active{border-color:#b89a5a55;background:linear-gradient(180deg,#b89a5a20,#b89a5a0b);color:#f0d99c}
+@media(max-width:760px){.project-nav{justify-content:flex-start;flex-direction:column;align-items:stretch;gap:7px;margin-bottom:16px;padding:7px}.project-nav-primary,.project-nav-secondary{overflow-x:auto;scrollbar-width:none}.project-nav-primary::-webkit-scrollbar,.project-nav-secondary::-webkit-scrollbar{display:none}.project-nav-primary{padding:0 0 6px;border-right:0;border-bottom:1px solid rgba(255,255,255,.1)}.project-nav-secondary{gap:4px}.project-nav button{flex:0 0 auto;min-height:34px;padding:0 11px;font-size:10px}}
+
 .topbar-primary-links .topbar-cases-link,.topbar-upgrade-link{
   display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;
   padding:0 14px;border:1px solid rgba(174,151,213,.2);border-radius:12px;
