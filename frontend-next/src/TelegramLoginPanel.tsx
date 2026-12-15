@@ -29,7 +29,7 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
   useEffect(() => {
     let active = true;
     Promise.all([loadTelegramLoginSdk(), createTelegramWidgetNonce()])
-      .then(([_, auth]) => {
+      .then(([, auth]) => {
         if (!active) return;
         setWidgetClientId(auth.client_id);
         setWidgetNonce(auth.nonce);
