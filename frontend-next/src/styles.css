@@ -3711,3 +3711,15 @@ footer{color:#777d84!important}
 @media(max-width:850px){.kd-inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.kd-inventory-heading{padding:14px 0 18px}.kd-inventory-heading p{font-size:11px}.kd-inventory-tools{flex-wrap:wrap;padding:8px}.kd-inventory-tools>label{flex-basis:100%}.kd-inventory-tools>select{flex:1;min-width:0}.kd-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kd-inventory-art{height:130px}.kd-inventory-item{padding:9px}.kd-inventory-item>b{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.kd-inventory-item,.kd-inventory-art img{transition:none}}
+
+/* Profile screen composition: keep the original account data and server save flow. */
+.kd-profile{width:min(100%,1080px);margin:0 auto;padding:10px 0 42px;color:var(--ui-text)}
+.kd-profile-heading{padding:22px 2px 20px}.kd-profile-heading h1{margin:10px 0 5px;color:#f2f2ef;font-size:clamp(28px,4vw,42px);line-height:1.04;font-weight:850;letter-spacing:-.045em}.kd-profile-heading p{margin:0;color:#92979d;font-size:13px}
+.kd-profile .profile-card{border:1px solid rgba(255,255,255,.075);border-radius:10px;background:linear-gradient(145deg,#1b1f22,#111417 72%);box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.kd-profile .profile-balance strong{color:#edbd76}.kd-profile .prefix-wardrobe{border-top:1px solid rgba(255,255,255,.07)}
+.kd-profile .prefix-wardrobe-item{border-color:rgba(255,255,255,.075);background:linear-gradient(145deg,#202528,#15191b)}
+.kd-profile .prefix-wardrobe-item.equipped{border-color:rgba(216,154,67,.48);background:linear-gradient(145deg,rgba(216,154,67,.14),#171a1d)}
+.kd-profile .prefix-save{border:1px solid rgba(232,177,92,.42);background:linear-gradient(180deg,#dfa34e,#bd7b2c);color:#17130d}
+.kd-profile-progress-heading{display:flex;justify-content:space-between;align-items:center;margin:24px 1px 12px;color:#8e949a;font-size:9px;font-weight:850;letter-spacing:.13em}.kd-profile-progress-heading small{color:#6e757b}
+.kd-profile .profile-progress-grid>div{border:1px solid rgba(255,255,255,.07);border-radius:9px;background:linear-gradient(145deg,#1b1f22,#121619)}
+@media(max-width:600px){.kd-profile-heading{padding:14px 0 18px}.kd-profile-heading p{font-size:11px}}
