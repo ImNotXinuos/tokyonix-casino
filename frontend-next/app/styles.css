@@ -175,24 +175,29 @@ body,button,input,select,textarea{font-family:"Manrope",sans-serif}
 .project-link{font-family:"Manrope",sans-serif;font-weight:750;letter-spacing:.1px}
 
 
-/* TOKYONIX inventory: sell action appears on hover on desktop and stays visible on touch screens. */
+/* TOKYONIX inventory interactions: desktop hover reveals a softly blurred sell overlay; touch devices keep the action visible. */
 .inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.inventory-card{position:relative;transition:border-color .18s,transform .18s,box-shadow .18s}
-.inventory-card:hover{border-color:rgba(216,243,106,.32);box-shadow:0 10px 28px rgba(0,0,0,.2)}
-.inventory-card .page-card-body{padding:14px 14px 54px}
+.inventory-card{position:relative;overflow:hidden;isolation:isolate;transition:border-color .22s,transform .22s,box-shadow .22s}
+.inventory-card-content{height:100%;transition:filter .24s ease,opacity .24s ease,transform .24s ease}
+.inventory-card .page-card-body{padding:14px 14px 18px}
 .inventory-card-meta{justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
 .inventory-card-meta .page-chip{white-space:nowrap}
-.inventory-card .page-card-actions{position:absolute;left:14px;right:14px;bottom:12px;margin:0;opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .18s,transform .18s}
-.inventory-card:hover .page-card-actions,.inventory-card:focus-within .page-card-actions{opacity:1;transform:translateY(0);pointer-events:auto}
-.inventory-card .page-card-actions .page-button{width:100%;min-height:38px}
+.inventory-card-actions{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;margin:0;padding:14px;background:rgba(8,11,14,.18);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);opacity:0;pointer-events:none;transition:opacity .24s ease,backdrop-filter .24s ease,-webkit-backdrop-filter .24s ease}
+.inventory-card-actions .page-button{width:min(78%,190px);min-height:42px;flex:0 1 auto;transform:translateY(8px);opacity:0;transition:transform .24s ease,opacity .24s ease}
+@media(hover:hover) and (pointer:fine){
+  .inventory-card:hover{border-color:rgba(216,243,106,.38);box-shadow:0 12px 32px rgba(0,0,0,.28);transform:translateY(-2px)}
+  .inventory-card:hover .inventory-card-content{filter:blur(3px);opacity:.62;transform:scale(1.015)}
+  .inventory-card:hover .inventory-card-actions,.inventory-card:focus-within .inventory-card-actions{opacity:1;pointer-events:auto;background:rgba(8,11,14,.3);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+  .inventory-card:hover .inventory-card-actions .page-button,.inventory-card:focus-within .inventory-card-actions .page-button{opacity:1;transform:translateY(0)}
+}
 @media(max-width:900px){.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){
   .inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .inventory-card .page-item-art{height:clamp(100px,32vw,145px);padding:9px}
-  .inventory-card .page-card-body{padding:10px 10px 50px}
+  .inventory-card .page-card-body{padding:10px 10px 12px}
   .inventory-card .page-card-title{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
   .inventory-card-meta{align-items:flex-start;flex-direction:column;gap:6px;margin-top:9px}
   .inventory-card-meta .page-price{font-size:11px}
-  .inventory-card .page-card-actions{left:10px;right:10px;bottom:9px;opacity:1;transform:none;pointer-events:auto}
-  .inventory-card .page-card-actions .page-button{min-height:36px;padding:9px 10px;font-size:10px}
+  .inventory-card-actions{inset:auto 0 0;position:relative;padding:0 10px 10px;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1;pointer-events:auto}
+  .inventory-card-actions .page-button{width:100%;min-height:36px;padding:9px 10px;font-size:10px;opacity:1;transform:none}
 }
