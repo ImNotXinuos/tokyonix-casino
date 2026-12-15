@@ -1395,6 +1395,34 @@ async def claim_daily_reward(request: Request):
     return {"claimed": True, "amount": amount, "balance": str(balance), "xp": progress["xp"],
         "level": progress["level"], "level_rewards": progress["level_rewards"], "message": "Ежедневная награда начислена"}
 
+async def automatic_prefixes_for_player(db, telegram_id):
+    case_ids=list((await load_case_definitions(db)).keys())
+    richest_row=await db.fetchrow("""SELECT telegram_id,substring(gold from 2)::numeric AS balance FROM players
+        WHERE is_deleted=FALSE ORDER BY balance DESC,player_id ASC LIMIT 1""")
+    richest_id=richest_row["telegram_id"] if richest_row and int(richest_row["balance"] or 0)>0 else None
+    luckiest_id=await db.fetchval("""WITH all_drops AS (
+            SELECT co.telegram_id,
+                CASE WHEN co.result_json #>> '{item,price_gold}' ~ '^[0-9]+$'
+                     THEN (co.result_json #>> '{item,price_gold}')::numeric ELSE 0 END AS value
+            FROM case_openings co WHERE co.case_id=ANY($1::text[])
+            UNION ALL
+            SELECT e.telegram_id,m.price_gold::numeric AS value
+            FROM account_events e
+            JOIN market_items m ON m.id=CASE WHEN e.details->>'target_id' ~ '^[0-9]+$'
+                THEN (e.details->>'target_id')::bigint ELSE NULL END
+            WHERE e.event='skin_upgrade_success'
+        )
+        SELECT d.telegram_id FROM all_drops d
+        JOIN players p ON p.telegram_id=d.telegram_id AND p.is_deleted=FALSE
+        GROUP BY d.telegram_id ORDER BY MAX(d.value) DESC,d.telegram_id ASC LIMIT 1""",case_ids)
+    result=[]
+    if richest_id is not None and int(richest_id)==int(telegram_id):
+        result.append("Самый богатый")
+    if luckiest_id is not None and int(luckiest_id)==int(telegram_id):
+        result.append("Самый везучий")
+    return result
+
+
 async def case_profile_statistics(db, telegram_id: int):
     definitions = await load_case_definitions(db)
     case_ids = list(definitions.keys())
@@ -1460,6 +1488,7 @@ async def profile_stats(request: Request):
         if not player:
             raise HTTPException(404, "Профиль не найден")
         case_stats = await case_profile_statistics(db, telegram_id)
+        automatic_prefixes = await automatic_prefixes_for_player(db, telegram_id)
         task_titles = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",telegram_id)
         equipped_titles = await db.fetch("SELECT title FROM player_equipped_titles WHERE telegram_id=$1 ORDER BY position,created_at",telegram_id)
     unlocked_titles = list(dict.fromkeys(str(r["title"]) for r in task_titles if r["title"]))
@@ -1468,7 +1497,7 @@ async def profile_stats(request: Request):
     if player["is_vip"] and "VIP" not in unlocked_titles:
         unlocked_titles.append("VIP")
     title_list = [str(r["title"]) for r in equipped_titles if str(r["title"]) in unlocked_titles][:3]
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":title_list,"unlocked_titles":unlocked_titles,"created_at":player["created_at"].isoformat()},"stats":case_stats}
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","automatic_prefixes":automatic_prefixes,"task_titles":title_list,"unlocked_titles":unlocked_titles,"created_at":player["created_at"].isoformat()},"stats":case_stats}
 
 
 
@@ -1533,6 +1562,7 @@ async def public_player_profile(request: Request):
               AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
             ORDER BY i.acquired_at DESC""",target_telegram_id)
         case_stats = await case_profile_statistics(db, target_telegram_id)
+        automatic_prefixes = await automatic_prefixes_for_player(db, target_telegram_id)
     unlocked_public_titles=list(dict.fromkeys(str(row["title"]) for row in task_title_rows if row["title"]))
     if int(target_telegram_id) == int(OWNER_TELEGRAM_ID) and "Разработчик" not in unlocked_public_titles:
         unlocked_public_titles.insert(0,"Разработчик")
@@ -1546,7 +1576,7 @@ async def public_player_profile(request: Request):
         "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],
         "decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "",
         "prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "",
-        "task_titles":public_titles,"unlocked_titles":unlocked_public_titles,"created_at":player["created_at"].isoformat()},
+        "automatic_prefixes":automatic_prefixes,"task_titles":public_titles,"unlocked_titles":unlocked_public_titles,"created_at":player["created_at"].isoformat()},
         "tradable_items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],"type":r["item_type"],
             "effect_value":r["effect_value"],"image_url":r["image_url"]} for r in tradable_rows],
         "stats":case_stats}
@@ -1766,7 +1796,7 @@ async def admin_players(request: Request):
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen,
                 (players.is_admin OR EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id)) AS is_admin
                 FROM players WHERE telegram_id::text ILIKE $1 OR player_id::text ILIKE $1 OR COALESCE(username,'') ILIKE $1 OR COALESCE(first_name,'') ILIKE $1
-                ORDER BY last_seen DESC LIMIT $2 OFFSET $3""", "%"+query+"%", limit+1, offset)
+                ORDER BY CASE WHEN telegram_id::text=$2 OR player_id::text=$2 THEN 0 ELSE 1 END,last_seen DESC LIMIT $3 OFFSET $4""", "%"+query+"%", query, limit+1, offset)
         else:
             rows = await db.fetch("""SELECT telegram_id,player_id,username,first_name,gold,xp,level,is_banned,is_vip,warning_count,ban_reason,ban_until,created_at,last_seen,
                 (players.is_admin OR EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=players.telegram_id)) AS is_admin
@@ -3155,6 +3185,9 @@ async def player_market_api(request: Request):
     body, tid = await authenticated_user(request)
     action = str(body.get("action", "list")).lower()
     async with pool.acquire() as db:
+        market_enabled = str(await db.fetchval("SELECT value FROM runtime_settings WHERE key='market_enabled'") or 'true').lower() == 'true'
+        if not market_enabled and action in {"create","buy"}:
+            raise HTTPException(503,"Рынок временно отключён владельцем проекта")
         if action == "create":
             try:
                 item_id = int(body.get("item_id", 0))
@@ -3621,38 +3654,33 @@ async def admin_reset_account(request: Request):
 
 @app.post("/api/activity")
 async def activity_history(request: Request):
-    body, telegram_id = await authenticated_user(request)
+    body,telegram_id=await authenticated_user(request)
     category=str(body.get("category","all"))
     date_from=str(body.get("date_from",""))[:10] or None
     date_to=str(body.get("date_to",""))[:10] or None
     async with pool.acquire() as db:
         tx=await db.fetch("""SELECT kind AS category,amount::numeric AS amount,description,created_at
             FROM transactions WHERE telegram_id=$1 AND kind NOT IN ('game','case_open')
-            AND ($2='all' OR ($2='purchases' AND kind IN ('market','purchase')) OR
-                 ($2='spending' AND amount::numeric<0) OR ($2='credits' AND amount::numeric>0) OR
-                 ($2='trades' AND kind='trade') OR ($2='auction' AND kind='auction'))
+            AND ($2='all'
+                OR ($2='purchases' AND kind IN ('market','purchase')
+                    AND (description ILIKE 'Покупка:%' OR description ILIKE 'Покупка у игрока:%'))
+                OR ($2='spending' AND amount::numeric<0)
+                OR ($2='credits' AND amount::numeric>0)
+                OR ($2='trades' AND kind='trade')
+                OR ($2='auction' AND kind='auction'))
             AND ($3::date IS NULL OR created_at >= $3::date)
             AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
             ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
-        games=await db.fetch("""SELECT 'game' AS category,net::numeric AS amount,
-            CASE WHEN net::numeric>0 THEN 'Выигрыш · '||game ELSE 'Проигрыш · '||game END AS description,created_at
-            FROM casino_games WHERE telegram_id=$1 AND
-            ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
-            AND ($3::date IS NULL OR created_at >= $3::date) AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
-            UNION ALL
-            SELECT 'game',net::numeric,CASE WHEN net::numeric>0 THEN 'Выигрыш · Слоты' ELSE 'Проигрыш · Слоты' END,created_at
-            FROM slot_games WHERE telegram_id=$1 AND
-            ($2='all' OR ($2='wins' AND net::numeric>0) OR ($2='losses' AND net::numeric<0))
-            AND ($3::date IS NULL OR created_at >= $3::date) AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
-            ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
+        definitions=await load_case_definitions(db)
+        case_ids=list(definitions.keys())
         case_rows=await db.fetch("""SELECT 'case_open' AS category,-paid_gold::numeric AS amount,
             'Открытие кейса: '||case_id||COALESCE(' · '||(result_json->'item'->>'name'),'') AS description,created_at
-            FROM case_openings WHERE telegram_id=$1
-            AND ($2='all' OR $2='spending')
-            AND ($3::date IS NULL OR created_at >= $3::date)
-            AND ($4::date IS NULL OR created_at < ($4::date + INTERVAL '1 day'))
-            ORDER BY created_at DESC LIMIT 100""",telegram_id,category,date_from,date_to)
-    items=[{"category":r["category"],"amount":int(r["amount"]),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in list(tx)+list(games)+list(case_rows)]
+            FROM case_openings WHERE telegram_id=$1 AND case_id=ANY($2::text[])
+            AND ($3='all' OR $3='spending')
+            AND ($4::date IS NULL OR created_at >= $4::date)
+            AND ($5::date IS NULL OR created_at < ($5::date + INTERVAL '1 day'))
+            ORDER BY created_at DESC LIMIT 100""",telegram_id,case_ids,category,date_from,date_to)
+    items=[{"category":r["category"],"amount":int(r["amount"]),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in list(tx)+list(case_rows)]
     items.sort(key=lambda x:x["created_at"],reverse=True)
     return {"items":items[:150]}
 
