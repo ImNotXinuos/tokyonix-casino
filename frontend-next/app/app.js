@@ -204,6 +204,7 @@
       if (spinState.status === "rejected") throw spinState.reason;
       if (resultState.status === "rejected") throw resultState.reason;
       const result = resultState.value;
+      const prepared = await preparationPromise;
       if (!result.item) throw new Error("Сервер не вернул результат открытия");
       if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
       if (result.balance != null) {
