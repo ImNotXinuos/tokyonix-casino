@@ -239,3 +239,8 @@ body,button,input,select,textarea{font-family:"Manrope",sans-serif}
  .leaderboard-drop-name{max-width:105px;font-size:10px}
  .leaderboard-drop-hover{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:260px}
 }
+
+.profile-chip-copy{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;line-height:1.15}
+#player-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
+#player-prefix{font:800 8px Manrope,sans-serif;color:var(--lime);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
+@media(max-width:480px){#player-name,#player-prefix{max-width:105px}}
