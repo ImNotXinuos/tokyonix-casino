@@ -436,45 +436,67 @@
   }
   async function runUpgrade(){
     if(!workspaceState.upgradeSource||!workspaceState.upgradeTarget)return;
-    const button=$("upgrade-run"),needle=$("upgrade-wheel-needle"),center=$("upgrade-center");
+    const button=$("upgrade-run"),needle=$("upgrade-wheel-needle");
     const sourceId=workspaceState.upgradeSource.id,targetId=workspaceState.upgradeTarget.id;
     button.disabled=true;button.textContent="Апгрейд выполняется…";
     hideUpgradeOutcome();
-    const spinStarted=performance.now();
-    const spinDuration=10000;
-    let spinning=null;
+    let acceleration=null,cruise=null,deceleration=null;
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     try{
+      // Three distinct phases: smooth acceleration, one-second constant speed,
+      // then a controlled 3.5-second slowdown into the server-determined sector.
+      const accelerationMs=1800,cruiseMs=1000,decelerationMs=3500;
+      const phaseOneEnd=720;       // reach two full turns during acceleration
+      const phaseTwoEnd=2160;      // hold at two turns per second for one second
+      let resultPromise=api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
       if(needle){
         needle.style.transition="none";
         needle.style.transform="rotate(0deg)";
         void needle.offsetWidth;
-        // One complete 10-second turn with a visible smooth acceleration and deceleration.
-        spinning=needle.animate(
-          [{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],
-          {duration:spinDuration,iterations:1,easing:"cubic-bezier(.42,0,.58,1)",fill:"forwards"}
+        acceleration=needle.animate(
+          [{transform:"rotate(0deg)",offset:0,easing:"cubic-bezier(.45,0,.85,.35)"},
+           {transform:"rotate("+phaseOneEnd+"deg)",offset:1}],
+          {duration:accelerationMs,fill:"forwards"}
         );
       }
-      const result=await api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
-      const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
-      const greenAngle=chance*3.6;
-      const landing=result.success?Math.random()*Math.max(1,greenAngle):greenAngle+Math.random()*Math.max(1,360-greenAngle);
-      const remaining=Math.max(0,spinDuration-(performance.now()-spinStarted));
-      if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
-      if(needle&&spinning){
-        spinning.cancel();
-        const currentAngle=360;
-        needle.style.transform="rotate("+currentAngle+"deg)";
+      if(acceleration)await acceleration.finished;
+      if(needle){
+        if(acceleration){acceleration.cancel();acceleration=null;}
+        needle.style.transform="rotate("+phaseOneEnd+"deg)";
         void needle.offsetWidth;
-        const normalized=((landing-(currentAngle%360))+360)%360;
-        const finalAngle=currentAngle+normalized;
-        const alignDuration=Math.max(900,Math.min(1800,normalized/360*1800));
-        const alignment=needle.animate(
-          [{transform:"rotate("+currentAngle+"deg)"},{transform:"rotate("+finalAngle+"deg)"}],
-          {duration:alignDuration,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"}
+        cruise=needle.animate(
+          [{transform:"rotate("+phaseOneEnd+"deg)"},
+           {transform:"rotate("+phaseTwoEnd+"deg)"}],
+          {duration:cruiseMs,easing:"linear",fill:"forwards"}
         );
-        await alignment.finished.catch(()=>{});
-        alignment.cancel();
+      }
+      // Keep the fast, constant angular velocity for the complete one-second phase,
+      // regardless of whether the server has already returned the outcome.
+      if(cruise)await cruise.finished;
+      const result=await resultPromise;
+      if(needle){
+        cruise.cancel();cruise=null;
+        needle.style.transform="rotate("+phaseTwoEnd+"deg)";
+        void needle.offsetWidth;
+        const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
+        const greenAngle=chance*3.6;
+        const landing=result.success
+          ? Math.random()*Math.max(1,greenAngle)
+          : greenAngle+Math.random()*Math.max(1,360-greenAngle);
+        const normalized=((landing-(phaseTwoEnd%360))+360)%360;
+        // Four additional turns plus the landing offset give the pointer
+        // enough distance to decelerate visibly without snapping at the end.
+        const finalAngle=phaseTwoEnd+1440+normalized;
+        deceleration=needle.animate(
+          [{transform:"rotate("+phaseTwoEnd+"deg)"},
+           {transform:"rotate("+finalAngle+"deg)"}],
+          {duration:decelerationMs,easing:"cubic-bezier(.12,.72,.22,1)",fill:"forwards"}
+        );
+        await deceleration.finished;
+        deceleration.cancel();deceleration=null;
         needle.style.transform="rotate("+finalAngle+"deg)";
+      }else{
+        await wait(accelerationMs+cruiseMs+decelerationMs);
       }
       await renderUpgrade();
       const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
@@ -486,7 +508,7 @@
         if(targetInInventory)resultCenter.setAttribute("data-result-item",targetInInventory.name);
       }
     }catch(error){
-      if(spinning)spinning.cancel();
+      [acceleration,cruise,deceleration].forEach(animation=>{if(animation)animation.cancel();});
       toast(error.message);
       button.disabled=false;button.textContent="Запустить апгрейд";
     }
