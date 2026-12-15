@@ -4301,3 +4301,5 @@ body{background:#121216!important;color:#f5f5fa!important}
 .case-batch-result>small{color:#c6a968;font-size:8px;text-transform:uppercase}
 @media(min-width:520px){.case-batch-results{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.case-opening-controls{align-items:flex-start}.case-opening-controls>small{text-align:left}.case-quantity-control{width:100%}.case-quantity-control button{flex:1}}
+
+.case-batch-result>.case-batch-value{color:#e1d0a6;font-weight:850;font-variant-numeric:tabular-nums}
