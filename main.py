@@ -1395,6 +1395,42 @@ async def claim_daily_reward(request: Request):
     return {"claimed": True, "amount": amount, "balance": str(balance), "xp": progress["xp"],
         "level": progress["level"], "level_rewards": progress["level_rewards"], "message": "Ежедневная награда начислена"}
 
+async def case_profile_statistics(db, telegram_id: int):
+    definitions = await load_case_definitions(db)
+    case_ids = list(definitions.keys())
+    if not case_ids:
+        return {"cases_opened":0,"gold_spent":"0","items_received":0,"best_drop":None,"favorite_case":None}
+    totals = await db.fetchrow("""SELECT COUNT(*) AS cases_opened,
+            COALESCE(SUM(paid_gold),0) AS gold_spent,
+            COUNT(item_id) AS items_received
+        FROM case_openings
+        WHERE telegram_id=$1 AND case_id=ANY($2::text[])""", telegram_id, case_ids)
+    best = await db.fetchrow("""SELECT case_id,
+            result_json->'item'->>'name' AS item_name,
+            CASE WHEN COALESCE(result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
+                 THEN (result_json->'item'->>'price_gold')::numeric ELSE 0 END AS price_gold
+        FROM case_openings
+        WHERE telegram_id=$1 AND case_id=ANY($2::text[]) AND item_id IS NOT NULL
+        ORDER BY price_gold DESC,id DESC LIMIT 1""", telegram_id, case_ids)
+    favorite = await db.fetchrow("""SELECT case_id,COUNT(*) AS opens
+        FROM case_openings
+        WHERE telegram_id=$1 AND case_id=ANY($2::text[])
+        GROUP BY case_id ORDER BY COUNT(*) DESC,case_id ASC LIMIT 1""", telegram_id, case_ids)
+    best_drop = None
+    if best:
+        best_drop = {"name":best["item_name"] or "Предмет","price_gold":str(int(best["price_gold"])),
+            "case_id":best["case_id"],"case_name":(definitions.get(str(best["case_id"])) or {}).get("name",str(best["case_id"]))}
+    favorite_case = None
+    if favorite:
+        favorite_case = {"case_id":favorite["case_id"],
+            "name":(definitions.get(str(favorite["case_id"])) or {}).get("name",str(favorite["case_id"])),
+            "opens":int(favorite["opens"])}
+    return {"cases_opened":int(totals["cases_opened"]),
+        "gold_spent":str(int(totals["gold_spent"])),
+        "items_received":int(totals["items_received"]),
+        "best_drop":best_drop,"favorite_case":favorite_case}
+
+
 @app.post("/api/profile/stats")
 async def profile_stats(request: Request):
     if not BOT_TOKEN:
@@ -1423,13 +1459,7 @@ async def profile_stats(request: Request):
             WHERE p.telegram_id=$1""", telegram_id, OWNER_TELEGRAM_ID)
         if not player:
             raise HTTPException(404, "Профиль не найден")
-        slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM slot_games WHERE telegram_id=$1", telegram_id)
-        other = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(net::numeric),0) AS net FROM casino_games WHERE telegram_id=$1", telegram_id)
-        outcome = await db.fetchrow("""SELECT COUNT(*) FILTER (WHERE net::numeric < 0) AS losses,
-            COALESCE(MAX(GREATEST(net::numeric,0)),0) AS biggest_win
-            FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL
-                  SELECT net FROM casino_games WHERE telegram_id=$1) g""", telegram_id)
-        wins = await db.fetchval("SELECT COUNT(*) FROM (SELECT net FROM slot_games WHERE telegram_id=$1 UNION ALL SELECT net FROM casino_games WHERE telegram_id=$1) g WHERE net::numeric > 0", telegram_id)
+        case_stats = await case_profile_statistics(db, telegram_id)
         task_titles = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",telegram_id)
         equipped_titles = await db.fetch("SELECT title FROM player_equipped_titles WHERE telegram_id=$1 ORDER BY position,created_at",telegram_id)
     unlocked_titles = list(dict.fromkeys(str(r["title"]) for r in task_titles if r["title"]))
@@ -1438,7 +1468,7 @@ async def profile_stats(request: Request):
     if player["is_vip"] and "VIP" not in unlocked_titles:
         unlocked_titles.append("VIP")
     title_list = [str(r["title"]) for r in equipped_titles if str(r["title"]) in unlocked_titles][:3]
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":title_list,"unlocked_titles":unlocked_titles,"created_at":player["created_at"].isoformat()},"stats":{"games":int(slot["games"])+int(other["games"]),"wins":int(wins),"losses":int(outcome["losses"]),"win_rate":round(int(wins)*100/(int(slot["games"])+int(other["games"])),1) if int(slot["games"])+int(other["games"]) else 0,"biggest_win":str(int(outcome["biggest_win"])),"wagered":str(int(slot["wagered"])+int(other["wagered"])),"net":str(int(slot["net"])+int(other["net"]))}}
+    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","task_titles":title_list,"unlocked_titles":unlocked_titles,"created_at":player["created_at"].isoformat()},"stats":case_stats}
 
 
 
@@ -1502,15 +1532,7 @@ async def public_player_profile(request: Request):
               AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
               AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
             ORDER BY i.acquired_at DESC""",target_telegram_id)
-        totals = await db.fetchrow("""WITH all_games AS (
-            SELECT bet::numeric AS bet, net::numeric AS net FROM slot_games WHERE telegram_id=(SELECT telegram_id FROM players WHERE player_id=$1)
-            UNION ALL
-            SELECT bet::numeric AS bet, net::numeric AS net FROM casino_games WHERE telegram_id=(SELECT telegram_id FROM players WHERE player_id=$1)
-        )
-        SELECT COUNT(*) AS games, COUNT(*) FILTER (WHERE net > 0) AS wins,
-            COUNT(*) FILTER (WHERE net < 0) AS losses, COALESCE(SUM(bet),0) AS wagered,
-            COALESCE(SUM(net),0) AS net, COALESCE(MAX(net),0) AS biggest_win FROM all_games""", public_id)
-    games, wins = int(totals["games"]), int(totals["wins"])
+        case_stats = await case_profile_statistics(db, target_telegram_id)
     unlocked_public_titles=list(dict.fromkeys(str(row["title"]) for row in task_title_rows if row["title"]))
     if int(target_telegram_id) == int(OWNER_TELEGRAM_ID) and "Разработчик" not in unlocked_public_titles:
         unlocked_public_titles.insert(0,"Разработчик")
@@ -1527,10 +1549,7 @@ async def public_player_profile(request: Request):
         "task_titles":public_titles,"unlocked_titles":unlocked_public_titles,"created_at":player["created_at"].isoformat()},
         "tradable_items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],"type":r["item_type"],
             "effect_value":r["effect_value"],"image_url":r["image_url"]} for r in tradable_rows],
-        "stats":{"games":games,"wins":wins,"losses":int(totals["losses"]),
-        "win_rate":round(wins*100/games,1) if games else 0,
-        "wagered":str(int(totals["wagered"])),"net":str(int(totals["net"])),
-        "biggest_win":str(int(totals["biggest_win"]))}}
+        "stats":case_stats}
 
 @app.post("/api/balance")
 async def balance_snapshot(request: Request):
