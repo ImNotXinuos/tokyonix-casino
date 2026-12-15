@@ -3109,3 +3109,83 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   color:#fff!important;
   text-shadow:none!important;
 }
+
+
+/* TOKYONIX frosted panels: apply glass to structural surfaces, not skin artwork/cards. */
+.app-shell .screen-content :is(
+  .case-hero,
+  .balance-card,
+  .lab-card,
+  .notice,
+  .daily-reward-card,
+  .task-card,
+  .leader-row,
+  .chat-panel,
+  .public-profile-card,
+  .admin-overview>div,
+  .admin-control-card,
+  .admin-section-card,
+  .admin-player,
+  .admin-edit-card,
+  .admin-promo-row,
+  .theme-choice,
+  .radio-station,
+  .radio-player,
+  .market-tabs,
+  .task-tabs,
+  .leader-tabs,
+  .settings-tabs,
+  .account-tabs,
+  .activity-filters,
+  .home-release-card,
+  .release-detail-card,
+  .profile-progress-grid>div,
+  .upgrade-select-section,
+  .upgrade-launch-panel
+){
+  background:rgba(17,19,32,.64)!important;
+  border-color:rgba(220,215,255,.16)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(1.1)!important;
+  backdrop-filter:blur(13px) saturate(1.1)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)!important;
+}
+.app-shell.theme-winter .screen-content :is(
+  .case-hero,
+  .balance-card,
+  .lab-card,
+  .notice,
+  .daily-reward-card,
+  .task-card,
+  .leader-row,
+  .chat-panel,
+  .public-profile-card,
+  .admin-overview>div,
+  .admin-control-card,
+  .admin-section-card,
+  .admin-player,
+  .admin-edit-card,
+  .admin-promo-row,
+  .theme-choice,
+  .radio-station,
+  .radio-player,
+  .market-tabs,
+  .task-tabs,
+  .leader-tabs,
+  .settings-tabs,
+  .account-tabs,
+  .activity-filters,
+  .home-release-card,
+  .release-detail-card,
+  .profile-progress-grid>div,
+  .upgrade-select-section,
+  .upgrade-launch-panel
+){
+  background:rgba(10,25,40,.66)!important;
+  border-color:rgba(139,213,255,.22)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(218,244,255,.1)!important;
+}
+/* Keep collectible artwork surfaces crisp and preserve rarity lighting. */
+.app-shell .screen-content :is(.case-card,.market-item,.profile-inventory-item,.upgrade-skin-card,.global-live-drop-card){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
