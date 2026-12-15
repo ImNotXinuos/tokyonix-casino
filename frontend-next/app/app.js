@@ -327,15 +327,22 @@
     }
   }
   async function renderMarket() {
-    const data=await api("/api/market");
+    const [data, playerMarket]=await Promise.all([api("/api/market"),api("/api/player-market",{action:"list"})]);
     workspaceState.market=data.items||[];
-    const items=workspaceState.market;
-    const cards=items.length?items.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
-    pageRoot().innerHTML=pageFrame("Рынок","Выбирай предметы из каталога TOKYONIX. Покупка и списание GOLD подтверждаются сервером.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="market-search" placeholder="Поиск по названию или редкости"><select class="page-select" id="market-sort"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select></div></div><div class="page-grid" id="market-grid">'+cards+'</div>');
+    workspaceState.playerListings=playerMarket.listings||[];
+    const cards=workspaceState.market.length?workspaceState.market.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
+    const playerCards=workspaceState.playerListings.length?workspaceState.playerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity||"Предмет")+' · Продавец: '+safe(x.seller_name)+' (#'+safe(x.seller_id)+')</div><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-buy="'+x.id+'">Купить</button></div></div></article>').join(""):emptyPage("Игроки пока не выставили предметы.");
+    pageRoot().innerHTML=pageFrame("Рынок","Покупай предметы каталога или скины, которые выставили другие игроки.",'<section class="page-panel"><h2>Рынок игроков</h2><p class="page-muted">Цену устанавливает продавец. GOLD получает непосредственно продавец.</p><div class="page-grid">'+playerCards+'</div></section><section class="page-panel" style="margin-top:18px"><h2>Каталог TOKYONIX</h2><div class="page-form-row"><input class="page-search" id="market-search" placeholder="Поиск по названию или редкости"><select class="page-select" id="market-sort"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select></div></section><div class="page-grid" id="market-grid">'+cards+'</div>');
     $("market-search").oninput=filterMarket; $("market-sort").onchange=filterMarket;
     bindMarketActions();
+    pageRoot().querySelectorAll("[data-player-buy]").forEach(b=>b.onclick=()=>buyPlayerListing(Number(b.dataset.playerBuy)));
   }
-
+  async function buyPlayerListing(id) {
+    const item=(workspaceState.playerListings||[]).find(x=>Number(x.id)===id); if(!item)return;
+    if(!confirm('Купить «'+item.name+'» у игрока за '+fmt(item.price_gold)+' GOLD?'))return;
+    try{const result=await api("/api/player-market",{action:"buy",listing_id:id});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Покупка успешна");await renderMarket();}
+    catch(error){toast(error.message)}
+  }
   function bindMarketActions() {
     pageRoot().querySelectorAll('[data-action="buy-market"]').forEach(b=>b.onclick=()=>buyMarketItem(Number(b.dataset.id)));
   }
@@ -347,46 +354,42 @@
     $("market-grid").innerHTML=items.length?items.map(x=>itemCard(x,"buy-market","Купить")).join(""):emptyPage("Ничего не найдено.");
     bindMarketActions();
   }
-
   async function buyMarketItem(id) {
     const item=workspaceState.market.find(x=>Number(x.id)===id); if(!item||item.owned)return;
     if(!confirm('Купить «'+item.name+'» за '+fmt(item.price_gold)+' GOLD?'))return;
     try{const result=await api("/api/market/buy",{item_id:id});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Покупка успешна");await renderMarket();}
     catch(error){toast(error.message)}
   }
-  const inventoryItemCard = (item) => '<article class="page-card inventory-card"><div class="inventory-card-content"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-row inventory-card-meta"><span class="page-price">'+fmt(item.price_gold??item.price??0)+' GOLD</span><span class="page-chip">'+safe(item.rarity||"Без редкости")+'</span></div></div></div><div class="page-card-actions inventory-card-actions"><button class="page-button" data-inventory-sell="'+safe(item.id)+'" aria-label="Продать '+safe(item.name)+'" '+(Number(item.price_gold??item.price??0)>0?'':'disabled')+'>Продать</button></div></article>';
+  const inventoryItemCard = (item) => {
+    const protectedPrefix=item.name==="Префикс · Разработчик"||item.name==="Префикс · Администратор"||item.effect_value==="[DEVELOPER]"||item.effect_value==="[ADMIN]";
+    return '<article class="page-card inventory-card"><div class="inventory-card-content"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-row inventory-card-meta"><span class="page-price">'+fmt(item.price_gold??item.price??0)+' GOLD</span><span class="page-chip">'+safe(item.rarity||"Без редкости")+'</span></div></div></div><div class="page-card-actions inventory-card-actions">'+(protectedPrefix?'<span class="page-chip">Служебный предмет · нельзя продать</span>':'<button class="page-button" data-inventory-sell="'+safe(item.id)+'" aria-label="Выставить '+safe(item.name)+' на рынок">Выставить на рынок</button>')+'</div></article>';
+  };
   async function renderInventory() {
-    const data=await api("/api/inventory");
+    const [data,market]=await Promise.all([api("/api/inventory"),api("/api/player-market",{action:"list"})]);
     workspaceState.inventory=data.items||[];
+    workspaceState.ownPlayerListings=market.own_listings||[];
     const items=workspaceState.inventory;
-    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов. Продавай ненужные предметы и получай GOLD.",'<div class="page-grid inventory-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("Инвентарь пока пуст. Открой кейс или загляни в рынок."))+'</div>');
+    const own=workspaceState.ownPlayerListings.length?workspaceState.ownPlayerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-cancel="'+x.id+'">Снять с продажи</button></div></div></article>').join(""):emptyPage("У тебя пока нет активных объявлений.");
+    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция. Выставляй предметы на рынок по собственной цене.",'<h2>Мои предметы</h2><div class="page-grid inventory-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("Инвентарь пока пуст. Открой кейс или загляни в рынок."))+'</div><section class="page-panel" style="margin-top:22px"><h2>Мои объявления</h2><div class="page-grid">'+own+'</div></section>');
     bindInventoryActions();
+    pageRoot().querySelectorAll("[data-player-cancel]").forEach(b=>b.onclick=()=>cancelPlayerListing(Number(b.dataset.playerCancel)));
   }
   function bindInventoryActions(){
-    pageRoot().querySelectorAll("[data-inventory-sell]").forEach(button=>{
-      button.onclick=()=>sellInventoryItem(Number(button.dataset.inventorySell));
-    });
+    pageRoot().querySelectorAll("[data-inventory-sell]").forEach(button=>button.onclick=()=>sellInventoryItem(Number(button.dataset.inventorySell)));
   }
   async function sellInventoryItem(id){
-    const item=workspaceState.inventory.find(x=>Number(x.id)===id);
-    if(!item)return;
-    const price=Number(item.price_gold??item.price??0);
-    if(price<=0){toast("У этого предмета не настроена цена продажи");return;}
-    if(!confirm('Продать «'+item.name+'» за '+fmt(price)+' GOLD?'))return;
-    const button=pageRoot().querySelector('[data-inventory-sell="'+id+'"]');
-    if(button)button.disabled=true;
-    try{
-      const result=await api("/api/inventory/sell",{item_id:id});
-      if(result.balance!=null){
-        state.player.gold=String(result.balance).replace(/^G/,"");
-        $("balance").textContent=fmt(state.player.gold);
-      }
-      toast(result.message||("Предмет продан за "+fmt(result.sold||price)+" GOLD"));
-      await renderInventory();
-    }catch(error){
-      if(button)button.disabled=false;
-      toast(error.message);
-    }
+    const item=workspaceState.inventory.find(x=>Number(x.id)===id); if(!item)return;
+    const raw=prompt('Укажи свою цену за «'+item.name+'» в GOLD. Цена каталога не используется:');
+    if(raw===null)return;
+    const price=raw.replace(/[\\s,]/g,"");
+    if(!/^\\d+$/.test(price)||Number(price)<1||Number(price)>1e15){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
+    const button=pageRoot().querySelector('[data-inventory-sell="'+id+'"]'); if(button)button.disabled=true;
+    try{await api("/api/player-market",{action:"create",item_id:id,price_gold:price});toast("Предмет выставлен на рынок по твоей цене");await renderInventory();}
+    catch(error){if(button)button.disabled=false;toast(error.message)}
+  }
+  async function cancelPlayerListing(id){
+    try{await api("/api/player-market",{action:"cancel",listing_id:id});toast("Объявление снято, предмет возвращён в инвентарь");await renderInventory();}
+    catch(error){toast(error.message)}
   }
 
   async function renderUpgrade(){
