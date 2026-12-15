@@ -132,6 +132,8 @@ export default function App() {
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [marketVisibleCount,setMarketVisibleCount]=useState(24);
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
+  const [inventorySearch,setInventorySearch]=useState('');
+  const [inventoryCategory,setInventoryCategory]=useState('all');
   const [upgradeSource,setUpgradeSource]=useState<Record<string,any>|null>(null);
   const [upgradeTargets,setUpgradeTargets]=useState<Record<string,any>[]>([]);
   const [upgradeTargetId,setUpgradeTargetId]=useState('');
@@ -898,6 +900,12 @@ export default function App() {
   const player = profile?.player;
   const playerGold = Number(String(player?.gold||0).replace(/^G/i,''))||0;
   const selectedCaseInfo = caseList.find(item=>item.id===selectedCase);
+  const filteredInventoryItems=useMemo(()=>inventoryItems.filter(item=>{
+    const name=String(item.skin_name||item.name||'').toLocaleLowerCase('ru');
+    const type=String(item.type||'other');
+    return (!inventorySearch.trim()||name.includes(inventorySearch.trim().toLocaleLowerCase('ru')))&&(inventoryCategory==='all'||type===inventoryCategory);
+  }),[inventoryItems,inventorySearch,inventoryCategory]);
+  const inventoryCategories=useMemo(()=>[...new Set(inventoryItems.map(item=>String(item.type||'other')))].sort(),[inventoryItems]);
   const upgradeInventoryItems=inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')) && String(item.skin_name||item.name||'').toLowerCase().includes(upgradeSourceSearch.trim().toLowerCase()));
   const upgradeVisibleTargets=upgradeTargets.filter(target=>{
     const matchesSearch=String(target.name||'').toLowerCase().includes(upgradeTargetSearch.trim().toLowerCase());
@@ -1023,9 +1031,18 @@ export default function App() {
 
         {screen === 'Инвентарь' && <>
           <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · COLLECTION</small><h1>Инвентарь</h1><p>Твоя коллекция предметов TOKYONIX. Управляй экипировкой и следи за своими находками.</p></div><div className="marketplace-page-count"><b>{inventoryItems.length}</b><span>ПРЕДМЕТОВ</span></div></div>
-          <div className="section-title collection-section-title"><span>Моя коллекция</span><small>ЛИЧНЫЕ ПРЕДМЕТЫ</small></div>
+          <div className="section-title collection-section-title"><span>Моя коллекция</span><small>{filteredInventoryItems.length} ИЗ {inventoryItems.length}</small></div>
+          <div className="inventory-filter-panel">
+            <input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Найти предмет…" aria-label="Поиск предмета в инвентаре"/>
+            <select value={inventoryCategory} onChange={e=>setInventoryCategory(e.target.value)} aria-label="Фильтр по типу предмета">
+              <option value="all">Все предметы</option>
+              {inventoryCategories.map(type=><option key={type} value={type}>{({weapon_skin:'Оружие',knife_skin:'Ножи',glove_skin:'Перчатки',sticker:'Стикеры',charm:'Брелоки',prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}
+            </select>
+            {(inventorySearch||inventoryCategory!=='all')&&<button type="button" onClick={()=>{setInventorySearch('');setInventoryCategory('all');}}>Сбросить</button>}
+          </div>
           {marketError && <p className="game-error">{marketError}</p>}
-          <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className={'profile-inventory-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}><div className="profile-inventory-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div><small className="profile-inventory-rarity">{item.rarity||({'weapon_skin':'ОРУЖИЕ','knife_skin':'НОЖ','glove_skin':'ПЕРЧАТКИ','sticker':'СТИКЕР','charm':'БРЕЛОК'} as Record<string,string>)[String(item.type||'')]||'ПРЕДМЕТ'}</small><b className="profile-inventory-name">{item.skin_name||item.name}</b></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+          <div className="profile-inventory-grid">{filteredInventoryItems.length ? filteredInventoryItems.map(item=><article className={'profile-inventory-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}><div className="profile-inventory-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div><small className="profile-inventory-rarity">{item.rarity||({'weapon_skin':'ОРУЖИЕ','knife_skin':'НОЖ','glove_skin':'ПЕРЧАТКИ','sticker':'СТИКЕР','charm':'БРЕЛОК'} as Record<string,string>)[String(item.type||'')]||'ПРЕДМЕТ'}</small><b className="profile-inventory-name">{item.skin_name||item.name}</b></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+          {!filteredInventoryItems.length&&inventoryItems.length>0&&<div className="empty-card inventory-filter-empty">По этому запросу предметы не найдены.</div>}
           <button type="button" className="small-action" disabled={marketBusy} onClick={()=>void refreshCollection()}>ОБНОВИТЬ ИНВЕНТАРЬ</button>
         </>}
 
