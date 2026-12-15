@@ -3074,3 +3074,11 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell .global-live-drop-art .live-drop-case-art{
   mix-blend-mode:normal!important;
 }
+
+
+/* Case collection heading labels stay clean white in both themes. */
+.app-shell .case-hero-copy small,
+.app-shell .case-hero-copy b{
+  color:#fff!important;
+  text-shadow:none!important;
+}
