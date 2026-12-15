@@ -497,9 +497,11 @@ export default function App() {
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
     const quantity=Math.max(1,Math.min(10,Number(caseQuantity)||1));
+    const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const skipAnimation=caseFastOpen||reduceMotion;
     const totalPrice=caseUnitPrice*quantity;
     if(playerGold<totalPrice){setCaseError('Недостаточно GOLD для выбранного количества открытий.');return;}
-    setCaseBusy(true);setCaseRolling(!caseFastOpen);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
+    setCaseBusy(true);setCaseRolling(!skipAnimation);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
     let reelAnimation:Animation|null=null;
     try{
       const preview=[...caseContents];
@@ -508,7 +510,7 @@ export default function App() {
       setCaseResult({pending:true});
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const liveTrack=caseReelTrackRef.current;
-      if(!caseFastOpen&&liveTrack){
+      if(!skipAnimation&&liveTrack){
         const loopWidth=liveTrack.scrollWidth/3;
         if(loopWidth>0&&typeof liveTrack.animate==='function'){
           reelAnimation=liveTrack.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-loopWidth)+'px,0,0)'}],{duration:2600,easing:'linear',iterations:Infinity});
@@ -527,7 +529,7 @@ export default function App() {
       const last=results[results.length-1];
       setCaseBatchResults(results);setCaseResult(last);
       if(reelAnimation){reelAnimation.cancel();reelAnimation=null;}
-      if(!caseFastOpen){
+      if(!skipAnimation){
         const pool=caseContents.filter(item=>Number(item.id)!==Number(last.item?.id));
         for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
         const stopIndex=45;
@@ -543,7 +545,7 @@ export default function App() {
             const cardRect=winningCard.getBoundingClientRect();
             const windowRect=reelWindow.getBoundingClientRect();
             const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
-            const duration=window.matchMedia('(prefers-reduced-motion: reduce)').matches?350:5200;
+            const duration=5200;
             const animation=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+targetX+'px,0,0)'}],{duration,easing:'cubic-bezier(.08,.72,.12,1)',fill:'forwards'});
             await animation.finished.catch(()=>undefined);
           }
