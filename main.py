@@ -1558,36 +1558,6 @@ async def profile_stats(request: Request):
         "stats":stats}
 
 
-@app.post("/api/profile/titles")
-async def update_equipped_titles(request: Request):
-    if not BOT_TOKEN:
-        raise HTTPException(503, "Bot is not configured")
-    body, telegram_id = await authenticated_user(request)
-    raw_titles = body.get("titles", [])
-    if not isinstance(raw_titles, list) or len(raw_titles) > 3 or any(not isinstance(t, str) for t in raw_titles):
-        raise HTTPException(400, "Можно выбрать не более трёх префиксов")
-    titles = list(dict.fromkeys(t.strip() for t in raw_titles if t.strip()))
-    if len(titles) > 3:
-        raise HTTPException(400, "Можно выбрать не более трёх титулов")
-    async with pool.acquire() as db:
-        async with db.transaction():
-            rows = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1", telegram_id)
-            unlocked = {str(row["title"]) for row in rows if row["title"]}
-            if str(telegram_id) == OWNER_TELEGRAM_ID:
-                unlocked.add("Разработчик")
-            is_vip = await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id)
-            if is_vip:
-                unlocked.add("VIP")
-            if any(title not in unlocked for title in titles):
-                raise HTTPException(403, "Можно применять только открытые префиксы")
-            await db.execute("DELETE FROM player_equipped_titles WHERE telegram_id=$1", telegram_id)
-            for position, title in enumerate(titles):
-                await db.execute("INSERT INTO player_equipped_titles(telegram_id,title,position) VALUES($1,$2,$3)",telegram_id,title,position)
-            prefix_value = " · ".join(titles)
-            prefix_description = "Префиксы участника" if titles else ""
-            await db.execute("UPDATE players SET prefix_value=$1,prefix_description=$2 WHERE telegram_id=$3",prefix_value,prefix_description,telegram_id)
-    return {"success":True,"titles":titles,"message":"Префиксы обновлены"}
-
 @app.post("/api/player/profile")
 async def public_player_profile(request: Request):
     if not BOT_TOKEN:
@@ -4071,26 +4041,37 @@ async def global_chat(request: Request):
     action=str(body.get("action","list"))
     async with pool.acquire() as db:
         if action=="send":
-            mute = await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1",tid)
-            if mute and mute["muted_until"] > datetime.now(timezone.utc):
-                remaining = max(1, int((mute["muted_until"]-datetime.now(timezone.utc)).total_seconds()/60))
+            mute=await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1",tid)
+            if mute and mute["muted_until"]>datetime.now(timezone.utc):
+                remaining=max(1,int((mute["muted_until"]-datetime.now(timezone.utc)).total_seconds()/60))
                 raise HTTPException(403,"Ты не можешь писать в чате. Осталось примерно "+str(remaining)+" мин. Причина: "+(mute["reason"] or "Нарушение правил"))
             message=str(body.get("message","")).strip()
             if not message or len(message)>400: raise HTTPException(400,"Сообщение должно содержать от 1 до 400 символов")
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
             return {"sent":True}
-        rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
-            COALESCE((SELECT array_agg(et.title ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),ARRAY[]::text[]) AS task_titles,
-            CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
+        rows=await db.fetch("""SELECT c.id,p.telegram_id,p.player_id,p.first_name,p.username,c.message,c.created_at,
+            p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
+            (p.is_admin OR au.telegram_id IS NOT NULL) AS is_admin
             FROM global_chat_messages c JOIN players p ON p.telegram_id=c.telegram_id
             LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
-            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""",OWNER_TELEGRAM_ID)
+            WHERE p.is_deleted=FALSE ORDER BY c.id DESC LIMIT 50""")
         mute_state=await db.fetchrow("SELECT muted_until,reason FROM chat_mutes WHERE telegram_id=$1 AND muted_until>NOW()",tid)
+        message_data=[]
+        for r in reversed(rows):
+            if int(r["telegram_id"])==int(OWNER_TELEGRAM_ID):
+                prefix="Разработчик"
+            elif r["is_admin"]:
+                prefix="Администратор"
+            else:
+                prefix=" · ".join(await automatic_prefixes_for_player(db,int(r["telegram_id"])))
+            message_data.append({"id":r["id"],"player_id":r["player_id"],
+                "name":r["first_name"] or r["username"] or "Игрок","message":r["message"],
+                "prefix":prefix,"nickname_color":r["nickname_color"] or "",
+                "nickname_font":r["profile_nickname_font"] or "default",
+                "nickname_effect":r["profile_nickname_effect"] or "",
+                "created_at":r["created_at"].isoformat()})
     return {"muted_until":mute_state["muted_until"].isoformat() if mute_state else None,
-        "messages":[{"id":r["id"],"player_id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
-        "message":r["message"],"prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","task_titles":r["task_titles"] or [],"nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "", "created_at":r["created_at"].isoformat()} for r in reversed(rows)]}
+        "messages":message_data}
 
 
 @app.post("/api/presence")
