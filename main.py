@@ -366,9 +366,9 @@ async def init_db():
             last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""UPDATE players SET
             xp=GREATEST(xp,100*(GREATEST(1,LEAST(500,level))-1)*(GREATEST(1,LEAST(500,level))-1)),
-            level=LEAST(500,GREATEST(1,FLOOR(SQRT(
-                GREATEST(xp,100*(GREATEST(1,LEAST(500,level))-1)*(GREATEST(1,LEAST(500,level))-1))::numeric/100
-            ))::bigint+1)""")
+            level=LEAST(500,GREATEST(1,
+                FLOOR(SQRT(GREATEST(xp,100*(GREATEST(1,LEAST(500,level))-1)*(GREATEST(1,LEAST(500,level))-1))::numeric/100))::bigint+1
+            ))""")
         await db.execute("""CREATE TABLE IF NOT EXISTS slot_games (
             id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
             telegram_id BIGINT NOT NULL, bet TEXT NOT NULL, symbols TEXT NOT NULL,
