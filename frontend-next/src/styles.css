@@ -3453,3 +3453,114 @@ body .app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass.is
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+
+/* TOKYONIX FINAL CONSISTENCY PASS — ordinary + winter themes.
+   One glass recipe for every visible control; only the accent palette changes. */
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]):not(.profile-menu-backdrop){
+  border-radius:14px!important;
+  background-color:rgba(18,21,34,.58)!important;
+  background-image:linear-gradient(145deg,
+    color-mix(in srgb,var(--theme-accent,#a58aff) 14%,rgba(255,255,255,.085)),
+    rgba(10,13,22,.30))!important;
+  border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 34%,rgba(225,230,245,.22))!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 7px 20px rgba(0,0,0,.2)!important;
+}
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]):not(.profile-menu-backdrop):is(:hover,:focus-visible){
+  background-color:rgba(28,31,48,.70)!important;
+  background-image:linear-gradient(145deg,
+    color-mix(in srgb,var(--theme-accent,#a58aff) 24%,rgba(255,255,255,.11)),
+    rgba(12,16,27,.38))!important;
+  border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 58%,rgba(235,240,255,.26))!important;
+}
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]):not(.profile-menu-backdrop):is(.active,[aria-pressed="true"],[aria-current="page"]){
+  background-color:color-mix(in srgb,var(--theme-accent,#a58aff) 26%,rgba(15,18,30,.72))!important;
+  border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 66%,rgba(235,240,255,.26))!important;
+}
+/* Winter keeps precisely the same glass opacity, blur and depth as the default theme. */
+body .app-shell.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop),
+body.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop){
+  background-color:rgba(18,21,34,.58)!important;
+  background-image:linear-gradient(145deg,rgba(139,213,255,.14),rgba(10,19,30,.30))!important;
+  border-color:rgba(139,213,255,.34)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  box-shadow:inset 0 1px rgba(220,244,255,.11),0 7px 20px rgba(0,0,0,.2)!important;
+}
+body .app-shell.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop):is(:hover,:focus-visible),
+body.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop):is(:hover,:focus-visible){
+  background-image:linear-gradient(145deg,rgba(139,213,255,.23),rgba(10,23,37,.38))!important;
+  border-color:rgba(139,213,255,.58)!important;
+}
+body .app-shell.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop):is(.active,[aria-pressed="true"],[aria-current="page"]),
+body.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop):is(.active,[aria-pressed="true"],[aria-current="page"]){
+  background-color:rgba(35,91,125,.42)!important;
+  border-color:rgba(139,213,255,.66)!important;
+}
+
+/* Round all actual panel/card surfaces consistently without rounding image crops,
+   progress bars, reel windows or other intentional clipping elements. */
+.app-shell .screen-content :is(
+  .balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,
+  .stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,
+  .market-item,.market-filter-panel,.daily-reward-card,.task-card,.leader-row,
+  .public-profile-card,.public-profile-identity,.chat-panel,.chat-message,
+  .admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,
+  .admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,
+  .setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,
+  .upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,
+  .economy-list-row,.economy-form,.case-hero,.case-card,.case-odds-choice,
+  .profile-inventory-item,.upgrade-skin-card,.section-title
+){
+  border-radius:18px!important;
+}
+.app-shell .screen-content :is(.market-item,.profile-inventory-item,.upgrade-skin-card){
+  border-radius:18px!important;
+}
+.app-shell .screen-content :is(.case-grid,.case-item-grid){
+  overflow:visible!important;
+  padding:12px 8px 18px!important;
+  margin-left:-8px!important;
+  margin-right:-8px!important;
+}
+.app-shell .screen-content .case-card{
+  position:relative!important;
+  z-index:0;
+  overflow:visible!important;
+  border-radius:18px!important;
+  isolation:isolate;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),
+    0 0 20px color-mix(in srgb,var(--case-accent,#a58aff) 24%,transparent),
+    0 10px 24px rgba(0,0,0,.28)!important;
+}
+.app-shell .screen-content .case-card:before{
+  inset:0!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+}
+.app-shell .screen-content .case-card-art{
+  overflow:hidden!important;
+  border-radius:13px!important;
+}
+.app-shell .screen-content .case-card:hover,
+.app-shell .screen-content .case-card.selected{
+  z-index:2!important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent,#a58aff) 52%,transparent),
+    0 0 30px color-mix(in srgb,var(--case-accent,#a58aff) 42%,transparent),
+    0 14px 28px rgba(0,0,0,.32)!important;
+}
+/* Account dropdown stays translucent but must not blur the page behind it. */
+body .app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass,
+body .app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass.is-open{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-radius:20px!important;
+}
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu-backdrop{
+  background:transparent!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+  opacity:1!important;
+}
