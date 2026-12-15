@@ -1004,7 +1004,7 @@ export default function App() {
     <Suspense fallback={null}><MotionStage enabled={particles && appActive} theme={theme} /></Suspense>
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button><button type="button" className={screen==='Инвентарь'?'topbar-inventory-link active':'topbar-inventory-link'} aria-label="Открыть инвентарь" onClick={()=>setScreen('Инвентарь')}><span>Инвентарь</span></button></div>
+      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button></div>
       <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
       <div className="topbar-balance" aria-label="Баланс"><b>{formatGold(String(player?.gold||0).replace(/^G/i,''))}</b><GoldIcon/></div>
       <div className="profile-menu-wrap">
@@ -1024,8 +1024,6 @@ export default function App() {
     </header>
     <nav className="project-nav" aria-label="Навигация TOKYONIX">
       <div className="project-nav-primary">
-        <button type="button" className={screen==='Кейсы'?'active':''} onClick={()=>setScreen('Кейсы')}>Кейсы</button>
-        <button type="button" className={screen==='Апгрейд'?'active':''} onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}>Апгрейд</button>
         <button type="button" className={screen==='Рынок'?'active':''} onClick={()=>setScreen('Рынок')}>Рынок</button>
         <button type="button" className={screen==='Инвентарь'?'active':''} onClick={()=>setScreen('Инвентарь')}>Инвентарь</button>
       </div>
