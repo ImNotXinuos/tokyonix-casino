@@ -1580,8 +1580,9 @@ async def public_player_profile(request: Request):
         tradable_rows=await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.effect_value,m.image_url
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             WHERE i.telegram_id=$1 AND m.tradable=TRUE
-              AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
-              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+              AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.seller_id=$1 AND a.status='active')
+              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND
+                  ((t.offered_item_id=m.id AND t.from_user=$1) OR (t.requested_item_id=m.id AND t.to_user=$1)))
               AND NOT EXISTS(SELECT 1 FROM player_market_listings l WHERE l.item_id=m.id AND l.seller_id=$1 AND l.status='active')
             ORDER BY i.acquired_at DESC""",target_id)
     if target_id==int(OWNER_TELEGRAM_ID):
@@ -2963,8 +2964,6 @@ async def skin_upgrade(request: Request):
                 FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
                 AND m.image_url<>'' AND m.id<>$1
                 AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
-                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
-                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
                 ORDER BY
                     m.item_type,
                     lower(trim(COALESCE(NULLIF(m.game_model,''), m.name))),
@@ -3011,8 +3010,6 @@ async def skin_upgrade(request: Request):
                 raise HTTPException(404, "Исходный скин уже отсутствует в инвентаре")
             target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url,price_gold FROM market_items m
                 WHERE id=$1 AND enabled=TRUE AND item_type IN ('weapon_skin','knife_skin') AND image_url<>''
-                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
-                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
                 FOR UPDATE""", target_id)
             if not target:
                 raise HTTPException(404, "Целевой скин больше недоступен")
@@ -3021,8 +3018,10 @@ async def skin_upgrade(request: Request):
             owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
             if owned:
                 raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
-            blocked = await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE item_id=ANY($1::bigint[]) AND status='active')
-                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""", [source_id, target_id])
+            blocked = await db.fetchval("""SELECT
+                EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND seller_id=$2 AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND
+                    ((offered_item_id=$1 AND from_user=$2) OR (requested_item_id=$1 AND to_user=$2)))""", source_id, telegram_id)
             if blocked:
                 raise HTTPException(409, "Скин участвует в обмене или аукционе")
             chance = chance_for(source, target)
@@ -3279,8 +3278,9 @@ async def player_market_api(request: Request):
                     raise HTTPException(403, "Служебный префикс нельзя выставить на рынок")
                 locked = await db.fetchval("""SELECT
                     EXISTS(SELECT 1 FROM player_market_listings WHERE item_id=$1 AND seller_id=$2 AND status='active')
-                    OR EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
-                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""", item_id, tid)
+                    OR EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND seller_id=$2 AND status='active')
+                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND
+                        ((offered_item_id=$1 AND from_user=$2) OR (requested_item_id=$1 AND to_user=$2)))""", item_id, tid)
                 if locked:
                     raise HTTPException(409, "Предмет уже участвует в другой сделке")
                 removed = await db.fetchrow("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2 RETURNING item_id", tid, item_id)
