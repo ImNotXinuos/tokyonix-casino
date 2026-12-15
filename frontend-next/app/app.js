@@ -2,7 +2,7 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   const initData = tg && tg.initData ? tg.initData : "";
   const $ = (id) => document.getElementById(id);
-  const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false };
+  const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false, preparedDrop: null, preparePromise: null };
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -71,11 +71,37 @@
       const color = s.rarity_color || rarityColors[s.rarity] || "#9aa4ae";
       return '<article class="skin-item"><div class="skin-image" style="background:'+safe(s.rarity_background || 'rgba(255,255,255,.025)')+'"><img loading="lazy" src="'+safe(imagePath(s.image_url))+'" alt="'+safe(s.name)+'"></div><div class="skin-rarity" style="color:'+safe(color)+'">'+safe(s.rarity || "ITEM")+'</div><div class="skin-name">'+safe(s.name)+'</div><div class="skin-price">'+fmt(s.price_gold)+' G</div></article>';
     }).join("") || '<div class="empty-state">Предметы пока не загружены.</div>';
+    state.preparedDrop = null;
     $("open-case").disabled = !item.ready || state.opening;
-    $("open-case").textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
+    $("open-case").textContent = item.ready ? "ПОДГОТОВКА РЕЗУЛЬТАТА..." : "Недоступно";
     $("open-case").onclick = openSelectedCase;
     $("case-modal").hidden = false;
     document.body.style.overflow = "hidden";
+    if (item.ready) prepareSelectedCase(item);
+  }
+  async function prepareSelectedCase(item) {
+    state.preparedDrop = null;
+    const button = $("open-case");
+    button.disabled = true;
+    button.textContent = "ПОДГОТОВКА РЕЗУЛЬТАТА...";
+    const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
+    state.preparePromise = task;
+    try {
+      const prepared = await task;
+      if (state.selected?.id !== item.id || $("case-modal").hidden) return;
+      if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) throw new Error("Сервер не подготовил предмет для рулетки");
+      state.preparedDrop = prepared;
+      button.disabled = false;
+      button.onclick = openSelectedCase;
+      button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
+    } catch (error) {
+      if (state.selected?.id === item.id && !$("case-modal").hidden) {
+        button.disabled = false;
+        button.onclick = () => prepareSelectedCase(item);
+        button.textContent = "Повторить подготовку";
+        toast(error.message);
+      }
+    } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
   function rouletteCard(item) {
@@ -93,7 +119,7 @@
     $("roulette-wrap").classList.remove("spinning");
     $("roulette-status").textContent = "ГОТОВО К ОТКРЫТИЮ";
   }
-  async function startRoulette() {
+  async function startRoulette(winningItem) {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
     const viewport = track.parentElement;
@@ -101,6 +127,7 @@
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
 
     // Purely visual spin: it starts immediately and never waits for the server.
+    if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Не получен настоящий предмет для рулетки");
     const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
@@ -109,6 +136,9 @@
     void track.offsetWidth;
 
     const winnerIndex = 72;
+    cells[winnerIndex] = winningItem;
+    track.innerHTML = cells.map(item => rouletteCard(item)).join("");
+    void track.offsetWidth;
     const winner = track.children[winnerIndex];
     const winnerRect = winner.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
@@ -133,6 +163,7 @@
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
+    if (!state.preparedDrop) { toast("Дождись подготовки результата"); return; }
     if (!initData) { toast("Открой приложение через Telegram"); return; }
     state.opening = true;
     const button = $("open-case"); button.disabled = true; button.textContent = "РУЛЕТКА КРУТИТСЯ...";
@@ -142,21 +173,29 @@
       // Start the fixed-duration animation immediately on click.
       // The server request runs independently in parallel and cannot start,
       // pause, extend, or restart the visual animation.
-      const spinPromise = startRoulette();
-      const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId });
-      const [result] = await Promise.all([resultPromise, spinPromise]);
+      const prepared = state.preparedDrop;
+      const spinPromise = startRoulette(prepared.item);
+      const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId });
+      const [resultState, spinState] = await Promise.allSettled([resultPromise, spinPromise]);
+      if (spinState.status === "rejected") throw spinState.reason;
+      if (resultState.status === "rejected") throw resultState.reason;
+      const result = resultState.value;
       if (!result.item) throw new Error("Сервер не вернул результат открытия");
+      if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
       closeDetails();
       showResult(result);
+      state.preparedDrop = null;
     } catch (error) {
       $("roulette-wrap").classList.remove("spinning");
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
-      button.disabled = false; button.textContent = "Попробовать ещё раз";
+      state.preparedDrop = null;
+      button.disabled = true; button.textContent = "Подготовка нового результата...";
+      if (state.selected) prepareSelectedCase(state.selected);
     } finally {
       state.opening = false; document.body.classList.remove("rolling");
-      if (!$("case-modal").hidden) { button.disabled = false; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
+      if (!$("case-modal").hidden && state.preparedDrop) { button.disabled = false; button.onclick = openSelectedCase; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
     }
   }
   function showResult(result) {
