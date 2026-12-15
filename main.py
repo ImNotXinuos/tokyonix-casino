@@ -1530,7 +1530,7 @@ async def telegram_qr_password(login_id: str, request: Request):
 
 
 @app.get("/api/auth/telegram/start")
-async def telegram_oidc_start(platform: str = "native"):
+async def telegram_oidc_start(platform: str = "native", redirect: bool = False):
     if not (TELEGRAM_LOGIN_CLIENT_ID and TELEGRAM_LOGIN_CLIENT_SECRET and TELEGRAM_LOGIN_REDIRECT_URI):
         raise HTTPException(503, "Telegram Login не настроен на сервере")
     if platform not in {"native", "web"}:
@@ -1555,7 +1555,10 @@ async def telegram_oidc_start(platform: str = "native"):
         "code_challenge": challenge,
         "code_challenge_method": "S256",
     }
-    return {"authorization_url": "https://oauth.telegram.org/auth?" + urlencode(params)}
+    authorization_url = "https://oauth.telegram.org/auth?" + urlencode(params)
+    if redirect:
+        return RedirectResponse(url=authorization_url, status_code=302)
+    return {"authorization_url": authorization_url}
 
 
 def _exchange_telegram_oidc_code(code: str, verifier: str):
