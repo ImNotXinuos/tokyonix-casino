@@ -97,39 +97,51 @@
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
     const pool = (state.selected.contents || []).filter(item => item.image_url);
-    const winnerIndex = 42;
+    const winnerIndex = 91;
     const randomCell = () => pool[Math.floor(Math.random() * pool.length)] || {};
-    const initialCells = Array.from({length:49}, randomCell);
+    const pattern = Array.from({length:49}, randomCell);
+    const cells = pattern.concat(pattern.map(item => ({...item})));
     track.style.transition = "none";
-    track.innerHTML = initialCells.map(item => rouletteCard(item,false)).join("");
-    track.style.transform = "translateX(0)";
+    track.innerHTML = cells.map(() => "").join("");
+    track.innerHTML = cells.map(item => rouletteCard(item,false)).join("");
+    track.style.transform = "translateX(0px)";
     void track.offsetWidth;
+
+    // Two identical reel lengths let the waiting animation loop seamlessly.
+    // The animation starts immediately and never pauses/restarts while waiting.
+    const loopDistance = track.children[49].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
-    
-    // Start visible movement immediately, while the authoritative server request
-    // is in flight. This short lead-in is then continued into the real winning tile.
-    const leadIn = new Promise(resolve => {
-      requestAnimationFrame(() => {
-        track.style.transition = "transform .42s cubic-bezier(.18,.72,.25,1)";
-        track.style.transform = "translateX(-220px)";
-        const done = () => { track.removeEventListener("transitionend", done); resolve(); };
-        track.addEventListener("transitionend", done, {once:true});
-        setTimeout(done, 600);
-      });
-    });
-    const [result] = await Promise.all([resultPromise, leadIn]);
-    if (!result || !result.item) throw new Error("Сервер не вернул выигранный предмет");
+    const waitingAnimation = track.animate(
+      [{transform:"translateX(0px)"},{transform:"translateX(-" + loopDistance + "px)"}],
+      {duration:850,easing:"linear",iterations:Infinity}
+    );
 
-    // Preserve the reel's current position, then place the exact server-selected
-    // item ahead of the pointer and smoothly finish on that item.
-    const currentOffset = Number((track.style.transform.match(/translateX\((-?[\d.]+)px\)/) || [])[1] || -220);
-    const cells = Array.from({length:49}, randomCell);
-    cells[winnerIndex] = result.item;
-    track.style.transition = "none";
-    track.innerHTML = cells.map((item,index) => rouletteCard(item,index===winnerIndex)).join("");
+    let result;
+    try {
+      result = await resultPromise;
+    } catch (error) {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+      track.style.transform = "translateX(" + matrix.m41 + "px)";
+      waitingAnimation.cancel();
+      throw error;
+    }
+    if (!result || !result.item) {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+      track.style.transform = "translateX(" + matrix.m41 + "px)";
+      waitingAnimation.cancel();
+      throw new Error("Сервер не вернул выигранный предмет");
+    }
+
+    // Freeze at the exact current visual position, without rebuilding the reel.
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+    const currentOffset = matrix.m41;
     track.style.transform = "translateX(" + currentOffset + "px)";
-    void track.offsetWidth;
+    waitingAnimation.cancel();
+
+    // Replace only the future winning tile; all surrounding tiles keep their
+    // positions, so there is no visual reset or second spin.
+    track.children[winnerIndex].outerHTML = rouletteCard(result.item,true);
     const target = track.children[winnerIndex];
     const viewport = track.parentElement;
     const landingRatio = 0.12 + Math.random() * 0.76;
@@ -137,6 +149,7 @@
     const targetRect = target.getBoundingClientRect();
     const landingPoint = targetRect.left - viewportRect.left + targetRect.width * landingRatio;
     const remaining = Math.max(0, landingPoint - viewport.clientWidth / 2);
+
     await new Promise(resolve => {
       let finished = false;
       const finish = () => {
@@ -148,10 +161,10 @@
         resolve();
       };
       requestAnimationFrame(() => {
-        track.style.transition = "transform 2.2s cubic-bezier(.10,.72,.10,1)";
+        track.style.transition = "transform 2.4s cubic-bezier(.10,.72,.10,1)";
         track.style.transform = "translateX(" + (currentOffset - remaining) + "px)";
         track.addEventListener("transitionend", finish, {once:true});
-        setTimeout(finish, 2700);
+        setTimeout(finish, 2900);
       });
     });
     return result;
