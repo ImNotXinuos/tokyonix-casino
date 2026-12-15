@@ -196,16 +196,32 @@
         }
         return prepared.item;
       });
-      const spinPromise = startRoulette(winningItemPromise);
-      const resultPromise = preparationPromise.then(prepared =>
-        api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId })
+      const spinPromise = startRoulette(winningItemPromise).then(
+        () => ({ success:true }),
+        error => ({ success:false, error })
       );
-      const [resultState, spinState] = await Promise.allSettled([resultPromise, spinPromise]);
-      if (spinState.status === "rejected") throw spinState.reason;
-      if (resultState.status === "rejected") throw resultState.reason;
-      const result = resultState.value;
       const prepared = await preparationPromise;
-      if (!result.item) throw new Error("Сервер не вернул результат открытия");
+      const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
+      let result;
+      try {
+        result = await api("/api/cases/open", openPayload);
+      } catch (firstError) {
+        // The request may have committed even if the response was lost.
+        // Reusing the same requestId makes this retry safe and idempotent.
+        try {
+          result = await api("/api/cases/open", openPayload);
+        } catch (retryError) {
+          throw new Error("Не удалось подтвердить открытие. Не нажимай открыть повторно — обнови приложение и проверь инвентарь и баланс. " + retryError.message);
+        }
+      }
+      // The server result is authoritative. A broken client animation must
+      // never hide a successful charge + inventory grant.
+      const spinState = await spinPromise;
+      if (!spinState.success) {
+        $("roulette-wrap").classList.remove("spinning");
+        $("roulette-status").textContent = "РЕЗУЛЬТАТ ПОДТВЕРЖДЁН СЕРВЕРОМ";
+      }
+      if (!result || !result.item) throw new Error("Сервер не вернул подтверждённый результат открытия");
       if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
       if (result.balance != null) {
         const rawBalance = String(result.balance);
