@@ -76,7 +76,7 @@ export default function CaseDetailModal(props: Props) {
         </div>
         <div className="kd-case-drops-heading"><b>ЧТО ВНУТРИ КЕЙСА</b><small>{visibleCaseContents.length} / {caseContents.length} ПРЕДМЕТОВ</small></div>
         <div className="kd-case-contents-tools"><input value={caseItemSearch} onChange={event=>setCaseItemSearch(event.target.value)} placeholder="Найти предмет в кейсе…" aria-label="Поиск предметов в кейсе"/><select value={caseItemSort} onChange={event=>setCaseItemSort(event.target.value as typeof caseItemSort)} aria-label="Сортировка предметов кейса"><option value="price">По стоимости</option><option value="chance">По вероятности</option><option value="name">По названию</option></select></div>
-        <div className="case-item-grid case-item-grid-all kd-case-item-grid">
+        <div className="kd-case-item-grid">
           {visibleCaseContents.map(item=>renderCaseItem(item))}
           {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
           {!!caseContents.length&&!visibleCaseContents.length&&<div className="empty-card">Предметы по этому запросу не найдены.</div>}
