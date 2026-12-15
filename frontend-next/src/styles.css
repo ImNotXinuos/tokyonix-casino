@@ -3564,3 +3564,123 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   filter:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
   opacity:1!important;
 }
+
+
+/* TOKYONIX SURFACE REBUILD — replace opaque legacy gradients with one actual glass material.
+   Applied to the rendered card shells (not artwork, thumbnails, progress tracks or media crops). */
+.app-shell .screen-content :is(
+  .balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,
+  .stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,
+  .market-item,.market-filter-panel,.daily-reward-card,.task-card,.leader-row,
+  .public-profile-card,.public-profile-identity,.chat-panel,.chat-message,
+  .admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,
+  .admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,
+  .setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,
+  .upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,
+  .economy-list-row,.economy-form,.case-hero,.case-card,.case-odds-choice,
+  .profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,
+  .account-tabs,.activity-filters,.leaderboard-card,.inventory-card,
+  .admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list
+){
+  background-color:rgba(18,21,34,.58)!important;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.085),rgba(10,13,22,.34))!important;
+  border-color:rgba(220,225,245,.19)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 10px 26px rgba(0,0,0,.22)!important;
+  color:#f0f2fa;
+}
+.app-shell.theme-winter .screen-content :is(
+  .balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,
+  .stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,
+  .market-item,.market-filter-panel,.daily-reward-card,.task-card,.leader-row,
+  .public-profile-card,.public-profile-identity,.chat-panel,.chat-message,
+  .admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,
+  .admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,
+  .setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,
+  .upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,
+  .economy-list-row,.economy-form,.case-hero,.case-card,.case-odds-choice,
+  .profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,
+  .account-tabs,.activity-filters,.leaderboard-card,.inventory-card,
+  .admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list
+){
+  background-color:rgba(18,21,34,.58)!important;
+  background-image:linear-gradient(145deg,rgba(139,213,255,.14),rgba(8,19,31,.34))!important;
+  border-color:rgba(139,213,255,.25)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  box-shadow:inset 0 1px rgba(220,244,255,.12),0 10px 26px rgba(0,0,0,.22)!important;
+  color:#eff8ff;
+}
+
+/* Text hierarchy on glass cards: crisp headings, readable descriptions, theme-aware accents. */
+.app-shell .screen-content :is(
+  .case-hero-copy b,.case-card-name,.market-item-info b,.task-card-head b,
+  .profile-card b,.balance-card b,.game-panel h2,.game-panel h3,
+  .admin-section-card b,.admin-control-card b,.theme-choice b,
+  .release-detail-card b,.home-release-card b,.upgrade-select-section b,
+  .upgrade-launch-panel b,.economy-list-row b,.leader-row b
+){
+  color:#f4f5fb!important;
+  text-shadow:0 1px 8px rgba(0,0,0,.24);
+}
+.app-shell .screen-content :is(
+  .case-hero-copy span,.case-hero-copy small,.case-card-tag,
+  .market-item-info p,.task-card-head small,.task-card-foot small,
+  .setting-row small,.theme-choice small,.profile-description,
+  .profile-meta,.profile-level,.lead,.game-hint,.muted,
+  .release-detail-card p,.home-release-card p,.admin-section-card small,
+  .admin-control-card small,.economy-form small,.radio-station small
+){
+  color:#b9c1d2!important;
+}
+.app-shell.theme-winter .screen-content :is(
+  .case-hero-copy b,.case-card-name,.market-item-info b,.task-card-head b,
+  .profile-card b,.balance-card b,.game-panel h2,.game-panel h3,
+  .admin-section-card b,.admin-control-card b,.theme-choice b,
+  .release-detail-card b,.home-release-card b,.upgrade-select-section b,
+  .upgrade-launch-panel b,.economy-list-row b,.leader-row b
+){color:#f1f8ff!important}
+.app-shell.theme-winter .screen-content :is(
+  .case-hero-copy span,.case-hero-copy small,.case-card-tag,
+  .market-item-info p,.task-card-head small,.task-card-foot small,
+  .setting-row small,.theme-choice small,.profile-description,
+  .profile-meta,.profile-level,.lead,.game-hint,.muted,
+  .release-detail-card p,.home-release-card p,.admin-section-card small,
+  .admin-control-card small,.economy-form small,.radio-station small
+){color:#b8d0e2!important}
+
+/* Case collection copy gets enough width and line-height on narrow phones. */
+.app-shell .screen-content .case-hero{
+  grid-template-columns:minmax(0,1.15fr) minmax(88px,.85fr)!important;
+  gap:12px!important;
+  min-width:0!important;
+}
+.app-shell .screen-content .case-hero-copy{min-width:0!important}
+.app-shell .screen-content .case-hero-copy b{
+  font-family:Inter,Manrope,system-ui,sans-serif!important;
+  font-size:clamp(19px,5vw,27px)!important;
+  line-height:1.15!important;
+  letter-spacing:-.025em!important;
+  overflow-wrap:anywhere!important;
+}
+.app-shell .screen-content .case-hero-copy span{
+  max-width:34ch!important;
+  font-size:11px!important;
+  line-height:1.55!important;
+}
+.app-shell .screen-content .case-card-name{
+  max-width:100%!important;
+  overflow-wrap:anywhere!important;
+  text-wrap:balance;
+  line-height:1.3!important;
+}
+.app-shell.theme-winter .screen-content .case-hero-copy small,
+.app-shell.theme-winter .screen-content .case-card-tag{color:#9edfff!important}
+.app-shell.theme-default .screen-content .case-hero-copy small,
+.app-shell.theme-default .screen-content .case-card-tag{color:#e5c77e!important}
+@media(max-width:390px){
+  .app-shell .screen-content .case-hero{grid-template-columns:minmax(0,1fr) minmax(78px,.72fr)!important;padding:16px!important}
+  .app-shell .screen-content .case-hero-copy{gap:7px!important}
+  .app-shell .screen-content .case-hero-copy span{font-size:10px!important;line-height:1.45!important}
+}
