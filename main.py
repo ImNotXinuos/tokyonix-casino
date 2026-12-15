@@ -1774,9 +1774,9 @@ async def progress_status(request: Request):
         "w_upgrade_success_3":("weekly","Точный расчёт","Успешно улучши 3 предмета за неделю","upgrade_success",3,1000,0,""),
         "p_case_100":("permanent","Сотня открытий","Открой 100 кейсов","cases",100,0,200,""),
         "p_upgrade_25":("permanent","Путь улучшений","Сделай 25 попыток апгрейда","upgrades",25,0,250,""),
-        "p_upgrade_success_10":("permanent","Мастер апгрейда","Успешно улучши 10 предметов","upgrade_success",10,1500,300,"Титул «Мастер апгрейда»"),
+        "p_upgrade_success_10":("permanent","Мастер апгрейда","Успешно улучши 10 предметов","upgrade_success",10,1500,500,""),
         "p_level_5":("permanent","Первые ступени","Достигни 5 уровня","level",5,0,100,""),
-        "p_level_25":("permanent","Ветеран TOKYONIX","Достигни 25 уровня","level",25,3000,500,"Титул «Ветеран TOKYONIX»"),
+        "p_level_25":("permanent","Ветеран TOKYONIX","Достигни 25 уровня","level",25,3000,750,""),
     }
     groups={"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
     scope_dates={"daily":str(player["today"]),"weekly":str(player["week_start"]),"permanent":"2000-01-01"}
@@ -1801,8 +1801,8 @@ async def claim_progress_reward(request: Request):
         "d_upgrade_1":("daily","upgrades",1,100,0,""),"w_case_10":("weekly","cases",10,600,0,""),
         "w_upgrade_5":("weekly","upgrades",5,700,0,""),"w_upgrade_success_3":("weekly","upgrade_success",3,1000,0,""),
         "p_case_100":("permanent","cases",100,0,200,""),"p_upgrade_25":("permanent","upgrades",25,0,250,""),
-        "p_upgrade_success_10":("permanent","upgrade_success",10,1500,300,"Титул «Мастер апгрейда»"),
-        "p_level_5":("permanent","level",5,0,100,""),"p_level_25":("permanent","level",25,3000,500,"Титул «Ветеран TOKYONIX»"),
+        "p_upgrade_success_10":("permanent","upgrade_success",10,1500,500,""),
+        "p_level_5":("permanent","level",5,0,100,""),"p_level_25":("permanent","level",25,3000,750,""),
     }
     if reward_key not in definitions: raise HTTPException(400,"Неизвестная награда")
     scope,metric,target,reward_gold,reward_xp,special_reward=definitions[reward_key]
@@ -1835,9 +1835,6 @@ async def claim_progress_reward(request: Request):
             await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
             await db.execute("INSERT INTO progress_claims (telegram_id,reward_key,claim_date,amount,reward_xp,special_reward) VALUES ($1,$2,$3,$4,$5,$6)",
                 telegram_id,reward_key,claim_date,str(reward_gold),reward_xp,special_reward)
-            if special_reward:
-                await db.execute("INSERT INTO player_task_titles(telegram_id,reward_key,title) VALUES($1,$2,$3) ON CONFLICT(telegram_id,reward_key) DO NOTHING",
-                    telegram_id,reward_key,special_reward)
             if reward_gold:
                 await db.execute("""INSERT INTO transactions (telegram_id,kind,amount,balance_after,description,reference_id)
                     VALUES ($1,'reward',$2,$3,$4,$5)""",telegram_id,str(reward_gold),"G"+str(balance),"Награда за задание: "+reward_key,
