@@ -2222,11 +2222,11 @@ async def load_case_definitions(db):
 
 
 async def sync_case_item_assignments_by_price(db, definitions, force=False):
-    """Build balanced 35-item pools without tying skin values to the case price.
+    """Build 35-item regular pools plus exclusive high-value prizes.
 
-    Each active case receives 23 weapons, 5 knives, 4 gloves, 2 stickers and
-    1 charm. Two Legendary weapon skins in the 10k–20k GOLD band are weighted
-    3x. Item prices and rarity metadata are read-only here.
+    Regular pools use price bands tied to each case. Exclusive top-prize IDs
+    are assigned to exactly one case and are never reused in regular pools.
+    Catalogue prices, rarity metadata, player inventory and balances are read-only.
     """
     priced_cases = {}
     for case_id in sorted(
@@ -2304,16 +2304,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
 
-    # Weapon rarity mix keeps all five configured rarity pools represented.
-    # Common/Uncommon are intentionally not used as substitutes for Rare:
-    # the 52% Rare roll must always have genuine Rare items in its pool.
-    weapon_rarity_counts = {
-        "Rare": 6,
-        "Epic": 6,
-        "Legendary": 5,
-        "Arcane": 4,
-        "Nameless": 2,
-    }
+    # The regular mix is selected from available priced catalogue items.
     required_counts = {
         "knife_skin": {"Arcane": 8},
         "glove_skin": {"Arcane": 5},
@@ -2375,9 +2366,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             case_assignments.append((case_id, chosen["id"], "price_match", weight))
             return True
 
-        # No forced 10k–20k Legendary filler. Each case uses a price floor
-        # derived from its opening price and never receives regular items
-        # priced above the case. High-value showcase items are added separately.
+        # No forced 10k–20k Legendary filler. The price floor rises with the
+        # case price; the exclusive prize list is kept out of this regular pool.
         remaining_weapon_counts = {
             "Epic": 3,
             "Legendary": 8,
@@ -2404,13 +2394,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 if failure:
                     break
 
-        if not failure:
-            for _ in range(5):
-                if not pick("knife_skin", "Arcane"):
-                    failure = "not enough priced Arcane knives"
-                    break
-
-        if failure:
+         if failure:
             skipped.append((case_id, failure))
             continue
         if len(selected) != 35:
@@ -2457,7 +2441,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_balanced_assignment_signature_v4',$1)
+               VALUES('case_item_balanced_assignment_signature_v5',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
