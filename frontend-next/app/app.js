@@ -454,7 +454,7 @@
         needle.style.transform="rotate(0deg)";
         void needle.offsetWidth;
         acceleration=needle.animate(
-          [{transform:"rotate(0deg)",offset:0,easing:"cubic-bezier(.45,0,.85,.35)"},
+          [{transform:"rotate(0deg)",offset:0,easing:"cubic-bezier(.45,0,.85,.54)"},
            {transform:"rotate("+phaseOneEnd+"deg)",offset:1}],
           {duration:accelerationMs,fill:"forwards"}
         );
