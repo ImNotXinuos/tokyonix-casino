@@ -981,6 +981,9 @@ export default function App() {
       && (caseMaxPrice===''||price<=Number(caseMaxPrice))
       && (!caseAffordableOnly||price<=playerGold);
   }),[caseList,caseSearch,caseCategory,caseMinPrice,caseMaxPrice,caseAffordableOnly,playerGold]);
+  const groupedCaseList = useMemo(()=>caseCategories
+    .map(category=>({category,items:filteredCaseList.filter(item=>caseCategoryFor(item)===category)}))
+    .filter(group=>group.items.length>0),[filteredCaseList]);
   const marketCategories = useMemo(()=>[...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort(),[marketItems]);
   const filteredMarketItems = useMemo(()=>marketItems.filter(item => {
     if(!['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||'')))return false;
@@ -1319,14 +1322,26 @@ export default function App() {
             <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
-          <div className="case-grid">
-            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
-              <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
-              <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
-              <b className="case-card-name">{item.name}</b>
-              <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
-              <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
-            </button>)}
+          <div className="case-catalog-groups">
+            {groupedCaseList.map(group=>{
+              const categoryCover=group.items.find(item=>item.image_url)?.image_url;
+              return <section className="case-category-section" key={group.category}>
+                <header className="case-category-heading">
+                  {categoryCover&&<span className="case-category-cover"><img src={categoryCover} alt="" loading="lazy" decoding="async"/></span>}
+                  <div><small>КОЛЛЕКЦИЯ TOKYONIX</small><h2>{group.category}</h2><span>{group.items.length} {group.items.length===1?'КЕЙС':group.items.length<5?'КЕЙСА':'КЕЙСОВ'}</span></div>
+                  <i aria-hidden="true">↗</i>
+                </header>
+                <div className="case-grid">
+                  {group.items.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+                    <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
+                    <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
+                    <b className="case-card-name">{item.name}</b>
+                    <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
+                    <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
+                  </button>)}
+                </div>
+              </section>;
+            })}
             {!filteredCaseList.length&&<div className="empty-card case-filter-empty">По этим фильтрам кейсы не найдены.</div>}
           </div>
 
