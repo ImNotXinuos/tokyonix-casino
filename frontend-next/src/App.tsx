@@ -1029,7 +1029,8 @@ export default function App() {
         </>}
 
         {screen === 'Апгрейд' && <>
-          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>АПГРЕЙД СКИНОВ</h1><p>Инвентарь слева · арена по центру · доступные цели справа. Шанс и исход всегда рассчитывает сервер.</p></div></div>
+          <div className="marketplace-page-heading collection-page-heading upgrade-marketplace-heading"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>Апгрейд скинов</h1><p>Выбери предмет из своей коллекции, затем цель. Шанс и результат рассчитывает сервер.</p></div><div className="marketplace-page-count"><b>{inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).length}</b><span>ТВОИХ СКИНОВ</span></div></div>
+          <div className="upgrade-step-legend"><span><i>01</i> Исходный предмет</span><span><i>02</i> Целевой предмет</span><span><i>03</i> Попытка апгрейда</span></div>
           <div className="upgrade-arena-layout">
             <section className="upgrade-select-section upgrade-inventory-column">
               <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ВЫБЕРИ СВОЙ СКИН</b></div></div>
