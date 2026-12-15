@@ -244,6 +244,14 @@
     if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor("#090b10"); if (tg.setBackgroundColor) tg.setBackgroundColor("#090b10"); }
     if (!initData) { $("auth-screen").hidden = false; $("case-grid").innerHTML = '<div class="empty-state">Вход доступен только из Telegram Mini App.</div>'; return; }
     try {
+      const appStatus = await api("/api/app-status");
+      if (appStatus.locked) {
+        $("app-lock-screen").hidden = false;
+        $("auth-screen").hidden = true;
+        $("cases-view").hidden = true;
+        pageRoot().hidden = true;
+        return;
+      }
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
@@ -306,9 +314,13 @@
     const data=await api("/api/market");
     workspaceState.market=data.items||[];
     const items=workspaceState.market;
-    const cards=items.length?'<div class="page-grid">'+items.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
+    const cards=items.length?items.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
     pageRoot().innerHTML=pageFrame("Рынок","Выбирай предметы из каталога TOKYONIX. Покупка и списание GOLD подтверждаются сервером.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="market-search" placeholder="Поиск по названию или редкости"><select class="page-select" id="market-sort"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select></div></div><div class="page-grid" id="market-grid">'+cards+'</div>');
     $("market-search").oninput=filterMarket; $("market-sort").onchange=filterMarket;
+    bindMarketActions();
+  }
+
+  function bindMarketActions() {
     pageRoot().querySelectorAll('[data-action="buy-market"]').forEach(b=>b.onclick=()=>buyMarketItem(Number(b.dataset.id)));
   }
   function filterMarket() {
@@ -316,27 +328,44 @@
     let items=workspaceState.market.filter(x=>(x.name+" "+x.rarity+" "+x.type).toLowerCase().includes(q));
     if(sort==="cheap")items.sort((a,b)=>Number(a.price_gold)-Number(b.price_gold));
     if(sort==="expensive")items.sort((a,b)=>Number(b.price_gold)-Number(a.price_gold));
-    $("market-grid").innerHTML=items.length?'<div class="page-grid">'+items.map(x=>itemCard(x,"buy-market","Купить")).join("")+'</div>':emptyPage("Ничего не найдено.");
-    pageRoot().querySelectorAll('[data-action="buy-market"]').forEach(b=>b.onclick=()=>buyMarketItem(Number(b.dataset.id)));
+    $("market-grid").innerHTML=items.length?items.map(x=>itemCard(x,"buy-market","Купить")).join(""):emptyPage("Ничего не найдено.");
+    bindMarketActions();
   }
+
   async function buyMarketItem(id) {
     const item=workspaceState.market.find(x=>Number(x.id)===id); if(!item||item.owned)return;
     if(!confirm('Купить «'+item.name+'» за '+fmt(item.price_gold)+' GOLD?'))return;
     try{const result=await api("/api/market/buy",{item_id:id});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Покупка успешна");await renderMarket();}
     catch(error){toast(error.message)}
   }
+  const inventoryItemCard = (item) => '<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-muted">'+safe(item.rarity||item.type||"Предмет")+'</div><div class="page-row" style="justify-content:space-between;margin-top:10px">'+(item.equipped?'<span class="page-chip">Надет</span>':'<span class="page-chip">В коллекции</span>')+'</div><div class="page-card-actions"><button class="page-button" data-inventory-id="'+safe(item.id)+'" data-inventory-action="'+(item.equipped?'unequip':'equip')+'">'+(item.equipped?'Снять':'Надеть')+'</button></div></div></article>';
   async function renderInventory() {
     const data=await api("/api/inventory"); workspaceState.inventory=data.items||[];
     const items=workspaceState.inventory;
-    const cards=items.length?'<div class="page-grid" id="inventory-grid">'+items.map(x=>itemCard(x,null)).join("")+'</div>':emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин.");
-    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов TOKYONIX.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="inventory-search" placeholder="Найти предмет"><select class="page-select" id="inventory-filter"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option><option value="glove_skin">Перчатки</option><option value="charm">Брелоки</option><option value="sticker">Стикеры</option></select><span class="page-chip">'+items.length+' предметов</span></div></div>'+cards);
+    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов TOKYONIX.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="inventory-search" placeholder="Найти предмет"><select class="page-select" id="inventory-filter"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option><option value="glove_skin">Перчатки</option><option value="charm">Брелоки</option><option value="sticker">Стикеры</option><option value="avatar">Аватары</option><option value="frame">Рамки</option><option value="prefix">Префиксы</option><option value="decoration">Украшения</option><option value="nickname_color">Цвета ника</option><option value="nickname_font">Шрифты ника</option></select><span class="page-chip" id="inventory-count">'+items.length+' предметов</span></div></div><div class="page-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин."))+'</div>');
     $("inventory-search").oninput=filterInventory;$("inventory-filter").onchange=filterInventory;
+    bindInventoryActions();
+  }
+  function bindInventoryActions(){
+    pageRoot().querySelectorAll("[data-inventory-id]").forEach(b=>b.onclick=()=>equipInventoryItem(Number(b.dataset.inventoryId),b.dataset.inventoryAction));
+  }
+  async function equipInventoryItem(id,action){
+    const button=pageRoot().querySelector('[data-inventory-id="'+id+'"]');
+    if(button)button.disabled=true;
+    try{
+      const result=await api("/api/inventory/equip",{item_id:id,action});
+      toast(result.message||"Инвентарь обновлён");
+      await renderInventory();
+    }catch(error){if(button)button.disabled=false;toast(error.message)}
   }
   function filterInventory(){
     const q=$("inventory-search").value.trim().toLowerCase(),type=$("inventory-filter").value;
-    const items=workspaceState.inventory.filter(x=>(type==="all"||x.type===type)&&(x.name+" "+x.rarity+" "+x.game_model+" "+x.skin_name).toLowerCase().includes(q));
-    $("inventory-grid").outerHTML=items.length?'<div class="page-grid" id="inventory-grid">'+items.map(x=>itemCard(x,null)).join("")+'</div>':'<div class="page-empty" id="inventory-grid">Предметы не найдены.</div>';
+    const items=workspaceState.inventory.filter(x=>(type==="all"||x.type===type)&&(String(x.name||"")+" "+String(x.rarity||"")+" "+String(x.game_model||"")+" "+String(x.skin_name||"")).toLowerCase().includes(q));
+    $("inventory-count").textContent=items.length+" предметов";
+    $("inventory-grid").innerHTML=items.length?items.map(inventoryItemCard).join(""):emptyPage("Предметы не найдены.");
+    bindInventoryActions();
   }
+
   async function renderUpgrade(){
     const data=await api("/api/inventory");workspaceState.inventory=(data.items||[]).filter(x=>["weapon_skin","knife_skin"].includes(x.type));
     workspaceState.upgradeSource=null;workspaceState.upgradeTarget=null;workspaceState.upgradeTargets=[];
