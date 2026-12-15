@@ -9,34 +9,26 @@ import secrets
 import random
 import asyncio
 import sqlite3
-import base64
-import gzip
 import re
 import ipaddress
 import socket
 import time
 import threading
-from io import BytesIO
 import urllib.request
 import urllib.error
-import jwt
 from datetime import datetime, timezone, timedelta
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import asyncpg
-import qrcode
-from telethon import TelegramClient
-from telethon.sessions import StringSession
-from telethon.errors import SessionPasswordNeededError
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, CallbackQuery, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
@@ -63,7 +55,6 @@ MAX_BET = 1_000_000_000
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
 pool = None
-_TELEGRAM_QR_FLOWS = {}
 
 
 def gold_to_int(value):
@@ -476,6 +467,20 @@ async def init_db():
         )""")
         await db.execute("""CREATE TABLE IF NOT EXISTS runtime_settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        # Clear legacy operation descriptions once; preserve balances, inventories and catalog.
+        await db.execute("""DO $clear_legacy_transactions$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM runtime_settings
+                WHERE key='legacy_account_transactions_cleared_v1'
+            ) THEN
+                DELETE FROM transactions;
+                INSERT INTO runtime_settings(key,value)
+                VALUES('legacy_account_transactions_cleared_v1','done')
+                ON CONFLICT(key) DO NOTHING;
+            END IF;
+        END
+        $clear_legacy_transactions$""")
         await db.execute("""CREATE TABLE IF NOT EXISTS admin_actions (
             id BIGSERIAL PRIMARY KEY, admin_id BIGINT NOT NULL, action TEXT NOT NULL,
             target_id BIGINT, details JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -882,20 +887,9 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
     except Exception:
         raise HTTPException(400, "Некорректный запрос")
     user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
-    if user:
-        telegram_id = int(user["id"])
-    else:
-        access_token = str(body.get("accessToken") or request.cookies.get("tokyonix_session") or "").strip()
-        if not access_token or len(access_token) > 512:
-            raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
-        token_hash = hashlib.sha256(access_token.encode()).hexdigest()
-        session = await pool.fetchrow(
-            "SELECT telegram_id FROM app_auth_sessions WHERE token_hash=$1 AND expires_at>NOW()",
-            token_hash
-        ) if pool else None
-        if not session:
-            raise HTTPException(401, "Сессия приложения истекла. Войди через Telegram заново.")
-        telegram_id = int(session["telegram_id"])
+    if not user:
+        raise HTTPException(401, "Не удалось подтвердить Telegram Mini App. Открой приложение из Telegram.")
+    telegram_id = int(user["id"])
     if pool and not allow_app_locked and str(telegram_id) != OWNER_TELEGRAM_ID:
         app_locked = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'")
         if str(app_locked or "false").lower() == "true":
@@ -1061,82 +1055,11 @@ async def admin_log_forwarder():
             await asyncio.sleep(15)
 
 
-@dp.message(Command("next"))
-async def next_engine_handler(message: Message):
-    if not WEBAPP_URL:
-        await message.answer("🧪 Предпросмотр TOKYONIX NEXT пока не настроен: отсутствует WEBAPP_URL.")
-        return
-    next_url = WEBAPP_URL.rstrip("/") + "/static/next-engine/index.html"
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="🧪 Открыть TOKYONIX NEXT", web_app=WebAppInfo(url=next_url))
-    ]])
-    await message.answer(
-        "🧪 <b>TOKYONIX NEXT — тестовый стенд</b>\n\n"
-        "Это отдельный прототип нового интерфейсного движка. Текущий аккаунт, баланс и игровые данные здесь пока не используются.",
-        reply_markup=keyboard,
-    )
-
-
-@dp.message(CommandStart(deep_link=True))
+@dp.message(CommandStart())
 async def start_handler(message: Message):
-    parts = (message.text or "").split(maxsplit=1)
-    payload = parts[1].strip() if len(parts) > 1 else ""
-    if payload.startswith("pc_"):
-        token = payload[3:]
-        if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", token):
-            await message.answer("Ссылка входа некорректна. Создай новую попытку на компьютере.")
-            return
-        token_hash = hashlib.sha256(token.encode()).hexdigest()
-        pending = await pool.fetchrow("SELECT status,expires_at>NOW() AS valid FROM telegram_phone_login_requests WHERE token_hash=$1",token_hash)
-        if not pending or not pending["valid"] or pending["status"] != "pending":
-            await message.answer("Ссылка входа истекла или уже использована. Создай новую попытку на компьютере.")
-            return
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="✅ Подтвердить вход на ПК",callback_data="pcapprove:"+token)],
-            [InlineKeyboardButton(text="❌ Отклонить",callback_data="pcdeny:"+token)]
-        ])
-        await message.answer("🔐 <b>Подтверждение входа в TOKYONIX</b>\\n\\nКто-то запросил вход в твой аккаунт с компьютера. Если это ты — подтверди запрос. Если нет — отклони его. Ссылка действует 5 минут.",reply_markup=keyboard)
-        return
-    if not WEBAPP_URL:
-        await message.answer("🎰 <b>TOKYONIX PROJECT</b>\n\nMini App пока настраивается. Владелец должен добавить WEBAPP_URL в переменные окружения.")
-        return
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🎰 Открыть TOKYONIX", web_app=WebAppInfo(url=WEBAPP_URL))]])
-    await message.answer("🎰 <b>Добро пожаловать в TOKYONIX PROJECT!</b>\n\nТвоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.", reply_markup=keyboard)
-
-
-@dp.callback_query(lambda query: bool(query.data) and query.data.startswith(("pcapprove:", "pcdeny:")))
-async def phone_login_decision(callback: CallbackQuery):
-    action, _, token = (callback.data or "").partition(":")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}",token):
-        await callback.answer("Некорректный запрос.",show_alert=True)
-        return
-    token_hash=hashlib.sha256(token.encode()).hexdigest()
-    if action=="pcdeny":
-        result=await pool.execute("UPDATE telegram_phone_login_requests SET status='rejected' WHERE token_hash=$1 AND status='pending' AND expires_at>NOW()",token_hash)
-        if result.endswith(" 0"): await callback.answer("Запрос уже истёк или обработан.",show_alert=True)
-        else:
-            await callback.answer("Вход отклонён.")
-            if callback.message: await callback.message.edit_text("❌ Запрос на вход в TOKYONIX отклонён.")
-        return
-    user=callback.from_user
-    telegram_id,username,first_name=int(user.id),user.username,user.first_name or "Игрок"
-    async with pool.acquire() as db:
-        async with db.transaction():
-            pending=await db.fetchrow("SELECT token_hash FROM telegram_phone_login_requests WHERE token_hash=$1 AND status='pending' AND expires_at>NOW() FOR UPDATE",token_hash)
-            if not pending:
-                await callback.answer("Запрос уже истёк или обработан.",show_alert=True)
-                return
-            player=await db.fetchrow("""INSERT INTO players(telegram_id,username,first_name) VALUES($1,$2,$3)
-                ON CONFLICT(telegram_id) DO UPDATE SET username=COALESCE(EXCLUDED.username,players.username),
-                first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
-                last_seen=NOW() WHERE players.is_deleted=FALSE RETURNING telegram_id""",telegram_id,username,first_name)
-            if not player:
-                await db.execute("UPDATE telegram_phone_login_requests SET status='rejected' WHERE token_hash=$1",token_hash)
-                await callback.answer("Этот аккаунт TOKYONIX недоступен.",show_alert=True)
-                return
-            await db.execute("UPDATE telegram_phone_login_requests SET status='approved',telegram_id=$2,username=$3,first_name=$4 WHERE token_hash=$1",token_hash,telegram_id,username,first_name)
-    await callback.answer("Вход подтверждён.")
-    if callback.message: await callback.message.edit_text("✅ Вход в TOKYONIX подтверждён. Вернись на компьютер — авторизация завершится автоматически.")
+    await message.answer(
+        "TOKYONIX PROJECT: сервер и игровые данные сохранены. Пользовательский интерфейс сейчас пересобирается."
+    )
 
 
 @asynccontextmanager
@@ -1189,30 +1112,16 @@ app.add_middleware(
 )
 
 
-@app.middleware("http")
-async def prevent_stale_frontend_html_cache(request: Request, call_next):
-    response = await call_next(request)
-    # Telegram Login may use cross-window messaging during OAuth handoff.
-    # Keep the opener relationship available for Telegram's login popup.
-    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
-    if request.url.path in {"/", "/static/next-engine/index.html"}:
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-    return response
-
-
-app.mount("/static", StaticFiles(directory="static"), name="static")
 app.mount("/skins", StaticFiles(directory=str(Path(__file__).resolve().parent / "frontend-next" / "public" / "skins")), name="skins")
 
 
-@app.get("/", response_class=HTMLResponse)
-async def home():
-    # The Next frontend is built during the Render build step into static/next-engine.
-    next_index = Path(__file__).resolve().parent / "static" / "next-engine" / "index.html"
-    if next_index.is_file():
-        return HTMLResponse(next_index.read_text(encoding="utf-8"))
-    raise HTTPException(503, "TOKYONIX frontend build is unavailable")
+@app.get("/")
+async def server_status():
+    return {
+        "status": "server_only",
+        "app": "TOKYONIX PROJECT",
+        "message": "Пользовательский интерфейс находится в разработке.",
+    }
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
@@ -1406,494 +1315,6 @@ async def radio_track_info(request: Request):
         raise HTTPException(400, "Некорректный идентификатор радиостанции")
     return await asyncio.to_thread(_get_radio_track_info, station_uuid)
 
-
-
-def _telegram_qr_image_data(url: str) -> str:
-    image = qrcode.make(url, box_size=8, border=3)
-    output = BytesIO()
-    image.save(output, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
-
-
-async def _finish_telegram_qr_login(flow: dict, user) -> None:
-    telegram_id = int(user.id)
-    if telegram_id <= 0:
-        raise ValueError("Invalid Telegram account ID")
-    username = getattr(user, "username", None)
-    first_name = getattr(user, "first_name", None) or "Игрок"
-    await pool.execute(
-        """INSERT INTO players(telegram_id,username,first_name)
-           VALUES($1,$2,$3)
-           ON CONFLICT(telegram_id) DO UPDATE SET
-             username=COALESCE(EXCLUDED.username,players.username),
-             first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
-             last_seen=NOW()
-           WHERE players.is_deleted=FALSE""",
-        telegram_id, username, first_name
-    )
-    ticket = secrets.token_urlsafe(32)
-    await pool.execute(
-        """INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
-           VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",
-        hashlib.sha256(ticket.encode()).hexdigest(), telegram_id, username, first_name
-    )
-    flow["ticket"] = ticket
-    flow["status"] = "authorized"
-
-
-async def _telegram_qr_wait(login_id: str) -> None:
-    flow = _TELEGRAM_QR_FLOWS.get(login_id)
-    if not flow:
-        return
-    try:
-        expires = flow["qr"].expires
-        now = datetime.now(expires.tzinfo) if expires.tzinfo else datetime.now()
-        user = await flow["qr"].wait(timeout=max(1, (expires - now).total_seconds()))
-        await _finish_telegram_qr_login(flow, user)
-    except SessionPasswordNeededError:
-        flow["status"] = "password_required"
-    except asyncio.TimeoutError:
-        flow["status"] = "expired"
-    except asyncio.CancelledError:
-        raise
-    except Exception:
-        log.exception("Telegram QR login failed")
-        flow["status"] = "error"
-    finally:
-        if flow.get("status") in {"authorized", "error"}:
-            client = flow.get("client")
-            if client:
-                try:
-                    await client.disconnect()
-                except Exception:
-                    pass
-                flow["client"] = None
-
-
-async def _prune_telegram_qr_flows() -> None:
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=10)
-    for login_id, flow in list(_TELEGRAM_QR_FLOWS.items()):
-        created = flow.get("created_at")
-        if created and created < cutoff:
-            task = flow.get("task")
-            if task and not task.done():
-                task.cancel()
-            client = flow.get("client")
-            if client:
-                try:
-                    await client.disconnect()
-                except Exception:
-                    pass
-            _TELEGRAM_QR_FLOWS.pop(login_id, None)
-
-
-@app.post("/api/auth/telegram/qr/start")
-async def telegram_qr_start():
-    if not (TELEGRAM_API_ID and TELEGRAM_API_HASH):
-        raise HTTPException(503, "Вход по QR-коду не настроен на сервере")
-    await _prune_telegram_qr_flows()
-    if len(_TELEGRAM_QR_FLOWS) >= 80:
-        raise HTTPException(429, "Сейчас слишком много попыток входа. Попробуй позже.")
-    client = None
-    try:
-        client = TelegramClient(StringSession(), int(TELEGRAM_API_ID), TELEGRAM_API_HASH)
-        await client.connect()
-        if await client.is_user_authorized():
-            await client.disconnect()
-            raise HTTPException(409, "Сессия входа уже использована. Начни заново.")
-        qr = await client.qr_login()
-        login_id = secrets.token_urlsafe(24)
-        flow = {
-            "client": client, "qr": qr, "status": "pending", "ticket": None,
-            "created_at": datetime.now(timezone.utc), "task": None,
-        }
-        _TELEGRAM_QR_FLOWS[login_id] = flow
-        flow["task"] = asyncio.create_task(_telegram_qr_wait(login_id))
-        return {
-            "login_id": login_id,
-            "qr_data_url": _telegram_qr_image_data(qr.url),
-            "expires_at": qr.expires.isoformat(),
-        }
-    except HTTPException:
-        raise
-    except Exception:
-        if client:
-            try:
-                await client.disconnect()
-            except Exception:
-                pass
-        log.exception("Could not initialize Telegram QR login")
-        raise HTTPException(503, "Не удалось создать QR-код Telegram. Попробуй ещё раз.")
-
-
-@app.get("/api/auth/telegram/qr/{login_id}")
-async def telegram_qr_status(login_id: str):
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,128}", login_id):
-        raise HTTPException(404, "Сессия входа не найдена")
-    flow = _TELEGRAM_QR_FLOWS.get(login_id)
-    if not flow:
-        raise HTTPException(404, "Сессия входа истекла. Создай новый QR-код.")
-    result = {"status": flow["status"]}
-    if flow["status"] == "authorized" and flow.get("ticket"):
-        result["ticket"] = flow["ticket"]
-    return result
-
-
-@app.post("/api/auth/telegram/qr/{login_id}/refresh")
-async def telegram_qr_refresh(login_id: str):
-    flow = _TELEGRAM_QR_FLOWS.get(login_id)
-    if not flow or not flow.get("client"):
-        raise HTTPException(404, "Сессия входа истекла. Создай новый QR-код.")
-    if flow["status"] not in {"pending", "expired"}:
-        raise HTTPException(409, "Этот QR-код уже обработан. Создай новую сессию входа.")
-    task = flow.get("task")
-    if task and not task.done():
-        task.cancel()
-        try:
-            await task
-        except asyncio.CancelledError:
-            pass
-    try:
-        await flow["qr"].recreate()
-        flow["status"] = "pending"
-        flow["ticket"] = None
-        flow["created_at"] = datetime.now(timezone.utc)
-        flow["task"] = asyncio.create_task(_telegram_qr_wait(login_id))
-        return {
-            "qr_data_url": _telegram_qr_image_data(flow["qr"].url),
-            "expires_at": flow["qr"].expires.isoformat(),
-        }
-    except Exception:
-        log.exception("Could not refresh Telegram QR login")
-        raise HTTPException(503, "Не удалось обновить QR-код. Создай новую сессию входа.")
-
-
-@app.post("/api/auth/telegram/qr/{login_id}/password")
-async def telegram_qr_password(login_id: str, request: Request):
-    flow = _TELEGRAM_QR_FLOWS.get(login_id)
-    if not flow or flow.get("status") != "password_required" or not flow.get("client"):
-        raise HTTPException(409, "Сейчас пароль двухэтапной проверки не требуется.")
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(400, "Некорректный запрос")
-    password = str(body.get("password") or "")
-    if not password or len(password) > 512:
-        raise HTTPException(400, "Введи пароль двухэтапной проверки Telegram.")
-    try:
-        await flow["client"].sign_in(password=password)
-        user = await flow["client"].get_me()
-        await _finish_telegram_qr_login(flow, user)
-        await flow["client"].disconnect()
-        flow["client"] = None
-        return {"status": "authorized", "ticket": flow["ticket"]}
-    except Exception:
-        # Never log or persist the user's Telegram 2FA password.
-        raise HTTPException(400, "Пароль не подошёл. Проверь его и попробуй ещё раз.")
-
-
-@app.post("/api/auth/telegram/phone/start")
-async def telegram_phone_login_start(request: Request):
-    if not bot: raise HTTPException(503,"Telegram-бот временно недоступен")
-    browser_key=request.cookies.get("tokyonix_pc_browser") or secrets.token_urlsafe(32)
-    login_token=secrets.token_urlsafe(24)
-    await pool.execute("""INSERT INTO telegram_phone_login_requests(token_hash,browser_hash,expires_at)
-        VALUES($1,$2,NOW()+INTERVAL '5 minutes')""",hashlib.sha256(login_token.encode()).hexdigest(),hashlib.sha256(browser_key.encode()).hexdigest())
-    try: me=await bot.get_me()
-    except Exception:
-        log.exception("Could not resolve Telegram bot username for phone login")
-        raise HTTPException(503,"Не удалось подготовить подтверждение через Telegram")
-    if not me.username: raise HTTPException(503,"У Telegram-бота не задан username")
-    response=JSONResponse({"login_id":login_token,"bot_url":f"https://t.me/{me.username}?start=pc_{login_token}","expires_in":300})
-    response.set_cookie(key="tokyonix_pc_browser",value=browser_key,max_age=600,httponly=True,secure=True,samesite="lax",path="/")
-    return response
-
-
-@app.get("/api/auth/telegram/phone/{login_id}")
-async def telegram_phone_login_status(login_id: str,request: Request):
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}",login_id): raise HTTPException(404,"Запрос входа не найден")
-    browser_key=request.cookies.get("tokyonix_pc_browser") or ""
-    if not browser_key: raise HTTPException(401,"Сессия браузера потеряна. Начни вход заново.")
-    async with pool.acquire() as db:
-        async with db.transaction():
-            row=await db.fetchrow("""SELECT status,telegram_id,username,first_name,ticket_issued
-                FROM telegram_phone_login_requests WHERE token_hash=$1 AND browser_hash=$2 AND expires_at>NOW() FOR UPDATE""",
-                hashlib.sha256(login_id.encode()).hexdigest(),hashlib.sha256(browser_key.encode()).hexdigest())
-            if not row: return {"status":"expired"}
-            if row["status"]=="approved" and not row["ticket_issued"]:
-                ticket=secrets.token_urlsafe(32)
-                await db.execute("""INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
-                    VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",hashlib.sha256(ticket.encode()).hexdigest(),int(row["telegram_id"]),row["username"],row["first_name"])
-                await db.execute("UPDATE telegram_phone_login_requests SET ticket_issued=TRUE,status='consumed' WHERE token_hash=$1",hashlib.sha256(login_id.encode()).hexdigest())
-                return {"status":"authorized","ticket":ticket}
-            return {"status":row["status"]}
-
-
-@app.post("/api/auth/telegram/widget/start")
-async def telegram_oidc_widget_start():
-    """Create a short-lived, single-use nonce for Telegram's official popup SDK."""
-    if not TELEGRAM_LOGIN_CLIENT_ID:
-        raise HTTPException(503, "Telegram Login не настроен на сервере")
-    try:
-        client_id = int(TELEGRAM_LOGIN_CLIENT_ID)
-    except (TypeError, ValueError):
-        raise HTTPException(503, "Некорректный Client ID Telegram Login")
-    nonce = secrets.token_urlsafe(32)
-    state_hash = hashlib.sha256(("widget:" + nonce).encode()).hexdigest()
-    await pool.execute(
-        """INSERT INTO telegram_oidc_states(state_hash,nonce,code_verifier,expires_at)
-           VALUES($1,$2,'telegram-widget',NOW()+INTERVAL '10 minutes')""",
-        state_hash, nonce
-    )
-    return {"client_id": client_id, "nonce": nonce}
-
-
-@app.post("/api/auth/telegram/widget/complete")
-async def telegram_oidc_widget_complete(request: Request):
-    """Verify the ID token returned by Telegram.Login popup and issue a one-time app ticket."""
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(400, "Некорректный запрос")
-    id_token = str(body.get("id_token") or "")
-    if not id_token or len(id_token) > 16384:
-        raise HTTPException(400, "Telegram не вернул токен авторизации")
-
-    try:
-        header = jwt.get_unverified_header(id_token)
-        algorithm = str(header.get("alg") or "")
-        if algorithm not in {"RS256", "ES256"}:
-            raise ValueError("Unsupported Telegram ID token algorithm")
-        unverified = jwt.decode(
-            id_token, options={"verify_signature": False, "verify_aud": False, "verify_iss": False}
-        )
-        nonce = str(unverified.get("nonce") or "")
-        if not nonce:
-            raise ValueError("Telegram ID token has no nonce")
-        signing_key = _telegram_oidc_signing_key(id_token)
-        claims = jwt.decode(
-            id_token, signing_key.key, algorithms=[algorithm],
-            audience=TELEGRAM_LOGIN_CLIENT_ID, issuer=TELEGRAM_OIDC_ISSUER,
-            options={"require": ["exp", "iat", "iss", "aud", "sub", "id", "nonce"]}
-        )
-        if not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
-            raise ValueError("OIDC nonce mismatch")
-        telegram_id = int(claims["id"])
-        if telegram_id <= 0:
-            raise ValueError("Invalid Telegram account ID")
-        state_hash = hashlib.sha256(("widget:" + nonce).encode()).hexdigest()
-        async with pool.acquire() as db:
-            async with db.transaction():
-                saved = await db.fetchrow(
-                    """DELETE FROM telegram_oidc_states WHERE state_hash=$1 AND nonce=$2 AND expires_at>NOW()
-                       RETURNING nonce""",
-                    state_hash, nonce
-                )
-        if not saved:
-            raise ValueError("Telegram Login nonce expired or already used")
-    except Exception:
-        log.exception("Telegram popup ID token validation failed")
-        raise HTTPException(401, "Не удалось проверить вход через Telegram. Начни вход заново.")
-
-    username = claims.get("preferred_username") or claims.get("username")
-    first_name = claims.get("name") or claims.get("given_name") or "Игрок"
-    await pool.execute(
-        """INSERT INTO players(telegram_id,username,first_name)
-           VALUES($1,$2,$3)
-           ON CONFLICT(telegram_id) DO UPDATE SET
-             username=COALESCE(EXCLUDED.username,players.username),
-             first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
-             last_seen=NOW()
-           WHERE players.is_deleted=FALSE""",
-        telegram_id, username, first_name
-    )
-    ticket = secrets.token_urlsafe(32)
-    await pool.execute(
-        """INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
-           VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",
-        hashlib.sha256(ticket.encode()).hexdigest(), telegram_id, username, first_name
-    )
-    return {"ticket": ticket}
-
-
-@app.get("/api/auth/telegram/start")
-async def telegram_oidc_start(platform: str = "native", redirect: bool = False):
-    if not (TELEGRAM_LOGIN_CLIENT_ID and TELEGRAM_LOGIN_CLIENT_SECRET and TELEGRAM_LOGIN_REDIRECT_URI):
-        raise HTTPException(503, "Telegram Login не настроен на сервере")
-    if platform not in {"native", "web"}:
-        raise HTTPException(400, "Некорректная платформа входа")
-    # Prefix is covered by the DB state hash and prevents callback redirect confusion.
-    state = ("web." if platform == "web" else "") + secrets.token_urlsafe(32)
-    nonce = secrets.token_urlsafe(32)
-    verifier = secrets.token_urlsafe(48)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
-    await pool.execute(
-        """INSERT INTO telegram_oidc_states(state_hash,nonce,code_verifier,expires_at)
-           VALUES($1,$2,$3,NOW()+INTERVAL '10 minutes')""",
-        hashlib.sha256(state.encode()).hexdigest(), nonce, verifier
-    )
-    params = {
-        "client_id": TELEGRAM_LOGIN_CLIENT_ID,
-        "redirect_uri": TELEGRAM_LOGIN_REDIRECT_URI,
-        "response_type": "code",
-        "scope": "openid profile",
-        "state": state,
-        "nonce": nonce,
-        "code_challenge": challenge,
-        "code_challenge_method": "S256",
-    }
-    authorization_url = "https://oauth.telegram.org/auth?" + urlencode(params)
-    if redirect:
-        return RedirectResponse(url=authorization_url, status_code=302)
-    return {"authorization_url": authorization_url}
-
-
-def _exchange_telegram_oidc_code(code: str, verifier: str):
-    payload = urlencode({
-        "grant_type": "authorization_code",
-        "code": code,
-        "redirect_uri": TELEGRAM_LOGIN_REDIRECT_URI,
-        "client_id": TELEGRAM_LOGIN_CLIENT_ID,
-        "code_verifier": verifier,
-    }).encode()
-    credentials = base64.b64encode(
-        f"{TELEGRAM_LOGIN_CLIENT_ID}:{TELEGRAM_LOGIN_CLIENT_SECRET}".encode()
-    ).decode()
-    request = urllib.request.Request(
-        "https://oauth.telegram.org/token", data=payload,
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Authorization": f"Basic {credentials}",
-        }, method="POST"
-    )
-    with urllib.request.urlopen(request, timeout=15) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
-def _telegram_oidc_signing_key(id_token: str):
-    """Fetch Telegram OIDC keys while safely handling gzip-compressed JWKS responses."""
-    header = jwt.get_unverified_header(id_token)
-    kid = header.get("kid")
-    if not kid:
-        raise ValueError("Telegram ID token has no signing key ID")
-    req = urllib.request.Request(
-        TELEGRAM_OIDC_JWKS,
-        headers={
-            "Accept": "application/json",
-            "Accept-Encoding": "identity",
-            "User-Agent": "TOKYONIX-Project",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=15) as response:
-        raw = response.read()
-        if response.headers.get("Content-Encoding", "").lower() == "gzip" or raw.startswith(bytes((31, 139))):
-            raw = gzip.decompress(raw)
-    jwks = json.loads(raw.decode("utf-8"))
-    for item in jwks.get("keys", []):
-        if item.get("kid") == kid:
-            return jwt.PyJWK.from_dict(item)
-    raise ValueError("Telegram OIDC signing key was not found")
-
-
-@app.get("/api/auth/telegram/callback")
-async def telegram_oidc_callback(request: Request):
-    if not (TELEGRAM_LOGIN_CLIENT_ID and TELEGRAM_LOGIN_CLIENT_SECRET):
-        raise HTTPException(503, "Telegram Login не настроен на сервере")
-    code = str(request.query_params.get("code") or "")
-    state = str(request.query_params.get("state") or "")
-    if not code or not state or len(code) > 4096 or len(state) > 256:
-        raise HTTPException(400, "Некорректный ответ Telegram Login")
-    state_hash = hashlib.sha256(state.encode()).hexdigest()
-    async with pool.acquire() as db:
-        async with db.transaction():
-            saved = await db.fetchrow(
-                """DELETE FROM telegram_oidc_states WHERE state_hash=$1 AND expires_at>NOW()
-                   RETURNING nonce,code_verifier""", state_hash
-            )
-    if not saved:
-        raise HTTPException(400, "Ссылка входа устарела или уже использована. Начни вход заново.")
-    try:
-        token_data = await asyncio.to_thread(_exchange_telegram_oidc_code, code, saved["code_verifier"])
-        id_token = token_data.get("id_token")
-        if not id_token:
-            raise ValueError("Telegram did not return an ID token")
-        signing_key = _telegram_oidc_signing_key(id_token)
-        claims = jwt.decode(
-            id_token, signing_key.key, algorithms=["RS256"],
-            audience=TELEGRAM_LOGIN_CLIENT_ID, issuer=TELEGRAM_OIDC_ISSUER,
-            options={"require": ["exp", "iat", "iss", "aud", "sub", "id", "nonce"]}
-        )
-        if not hmac.compare_digest(str(claims.get("nonce", "")), str(saved["nonce"])):
-            raise ValueError("OIDC nonce mismatch")
-        # Telegram's OIDC "sub" is an opaque subject; profile scope supplies
-        # the actual numeric Telegram account ID in the "id" claim.
-        telegram_id = int(claims["id"])
-        if telegram_id <= 0:
-            raise ValueError("Invalid Telegram account ID")
-    except Exception:
-        log.exception("Telegram OIDC callback validation failed")
-        raise HTTPException(401, "Не удалось проверить вход через Telegram. Попробуй ещё раз.")
-    username = claims.get("preferred_username") or claims.get("username")
-    first_name = claims.get("name") or claims.get("given_name") or "Игрок"
-    await pool.execute(
-        """INSERT INTO players(telegram_id,username,first_name)
-           VALUES($1,$2,$3)
-           ON CONFLICT(telegram_id) DO UPDATE SET
-             username=COALESCE(EXCLUDED.username,players.username),
-             first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
-             last_seen=NOW()
-           WHERE players.is_deleted=FALSE""",
-        telegram_id, username, first_name
-    )
-    ticket = secrets.token_urlsafe(32)
-    await pool.execute(
-        """INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
-           VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",
-        hashlib.sha256(ticket.encode()).hexdigest(), telegram_id, username, first_name
-    )
-    if state.startswith("web."):
-        return RedirectResponse(url="/?auth_ticket=" + quote(ticket, safe=""), status_code=302)
-    return RedirectResponse(
-        url=f"{ANDROID_APP_URL_SCHEME}://auth/callback?ticket={ticket}",
-        status_code=302
-    )
-
-
-@app.post("/api/auth/telegram/exchange")
-async def telegram_oidc_exchange(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(400, "Некорректный запрос")
-    ticket = str(body.get("ticket") or "").strip()
-    if not ticket or len(ticket) > 256:
-        raise HTTPException(400, "Некорректный билет авторизации")
-    platform = str(body.get("platform") or "native").strip().lower()
-    if platform not in {"web", "native"}:
-        raise HTTPException(400, "Некорректная платформа входа")
-    ticket_hash = hashlib.sha256(ticket.encode()).hexdigest()
-    async with pool.acquire() as db:
-        async with db.transaction():
-            row = await db.fetchrow(
-                """DELETE FROM telegram_oidc_tickets WHERE ticket_hash=$1 AND expires_at>NOW()
-                   RETURNING telegram_id,username,first_name""", ticket_hash
-            )
-            if not row:
-                raise HTTPException(401, "Билет входа истёк или уже использован. Повтори вход.")
-            session_token = secrets.token_urlsafe(48)
-            await db.execute(
-                """INSERT INTO app_auth_sessions(token_hash,telegram_id,expires_at)
-                   VALUES($1,$2,NOW()+INTERVAL '30 days')""",
-                hashlib.sha256(session_token.encode()).hexdigest(), int(row["telegram_id"])
-            )
-    if platform == "web":
-        response = JSONResponse({"authenticated": True, "expiresIn": 2592000})
-        response.set_cookie(
-            key="tokyonix_session", value=session_token, max_age=2592000,
-            httponly=True, secure=True, samesite="lax", path="/"
-        )
-        return response
-    return {"accessToken": session_token, "expiresIn": 2592000}
 
 
 @app.post("/api/login")
