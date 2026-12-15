@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
@@ -122,6 +122,7 @@ export default function App() {
   const [marketCategory, setMarketCategory] = useState('all');
   const [marketMinPrice, setMarketMinPrice] = useState('');
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
+  const [marketVisibleCount,setMarketVisibleCount]=useState(24);
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
   const [upgradeSource,setUpgradeSource]=useState<Record<string,any>|null>(null);
   const [upgradeTargets,setUpgradeTargets]=useState<Record<string,any>[]>([]);
@@ -859,8 +860,8 @@ export default function App() {
     setProfileJumpTarget('profile-balance');
     setScreen('Профиль');
   };
-  const marketCategories = [...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort();
-  const filteredMarketItems = marketItems.filter(item => {
+  const marketCategories = useMemo(()=>[...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort(),[marketItems]);
+  const filteredMarketItems = useMemo(()=>marketItems.filter(item => {
     if(!['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||'')))return false;
     const name=String(item.name||'').toLocaleLowerCase('ru'); const price=Number(item.price_gold||0);
     return (!marketSearch.trim() || name.includes(marketSearch.trim().toLocaleLowerCase('ru'))) && (marketCategory==='all' || String(item.type||'other')===marketCategory) && (marketMinPrice==='' || price>=Number(marketMinPrice)) && (marketMaxPrice==='' || price<=Number(marketMaxPrice));
@@ -871,7 +872,9 @@ export default function App() {
     if(marketSort==='za')return String(b.name||'').localeCompare(String(a.name||''),'ru');
     if(marketSort==='new')return Number(b.id||0)-Number(a.id||0);
     return Number(b.purchase_count||0)-Number(a.purchase_count||0) || Number(b.id||0)-Number(a.id||0);
-  });
+  }),[marketItems,marketSearch,marketCategory,marketMinPrice,marketMaxPrice,marketSort]);
+  const visibleMarketItems = filteredMarketItems.slice(0,marketVisibleCount);
+  useEffect(()=>{setMarketVisibleCount(24);},[marketSearch,marketCategory,marketMinPrice,marketMaxPrice,marketSort,screen]);
 
   return <main className={'app-shell app-enter theme-' + theme} onClickCapture={handleUiSound}>
     <MotionStage enabled={particles && appActive} theme={theme} />
@@ -1228,11 +1231,11 @@ export default function App() {
               <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select><select value={marketCategory} onChange={e=>setMarketCategory(e.target.value)} aria-label="Категория"><option value="all">Все категории</option>{marketCategories.map(type=><option key={type} value={type}>{({prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}</select></div>
               <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div><small>Найдено предметов: {filteredMarketItems.length}</small>
             </div>
-            <div className="market-grid">{filteredMarketItems.map(item=><article className={'market-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>
+            <div className="market-grid">{visibleMarketItems.map(item=><article className={'market-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>
             <div className="market-item-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} <GoldIcon/></strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
-          </article>)}</div>{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
+          </article>)}</div>{filteredMarketItems.length>visibleMarketItems.length&&<div className="market-load-more-wrap"><button className="small-action" onClick={()=>setMarketVisibleCount(count=>Math.min(count+24,filteredMarketItems.length))}>Показать ещё · {filteredMarketItems.length-visibleMarketItems.length}</button></div>}{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
           {false && marketSection==='auction' && <>
             <div className="economy-form"><b>Выставить предмет на аукцион</b><label>Предмет из инвентаря<select value={auctionItemId} onChange={e=>setAuctionItemId(e.target.value)}><option value="">Выбери предмет</option>{inventoryItems.filter(i=>i.auction_available).map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><div className="economy-form-row"><label>Стартовая цена GOLD<input type="number" min="10000" value={auctionStart} onChange={e=>setAuctionStart(e.target.value)}/></label><label>Срок<select value={auctionHours} onChange={e=>setAuctionHours(e.target.value)}><option value="1">1 час</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option><option value="48">48 часов</option><option value="72">72 часа</option></select></label></div><button className="primary-action" disabled={marketBusy||!auctionItemId} onClick={()=>void auctionAction('create',{item_id:Number(auctionItemId),starting_price:Number(auctionStart),hours:Number(auctionHours)})}>Выставить на аукцион</button><small>Минимальная стартовая цена — 10 000 GOLD. Пока на предмет нет ставок, его можно снять.</small></div>
             <div className="section-title"><span>Активные аукционы</span><button className="small-action" onClick={()=>void refreshEconomy()}>Обновить</button></div>
