@@ -15,6 +15,50 @@ export async function startWebTelegramLogin(): Promise<void> {
   window.location.assign(payload.authorization_url);
 }
 
+
+export interface TelegramQrStartResponse {
+  login_id: string;
+  qr_data_url: string;
+  expires_at: string;
+}
+export interface TelegramQrStatusResponse {
+  status: 'pending' | 'password_required' | 'authorized' | 'expired' | 'error';
+  ticket?: string;
+}
+export async function createTelegramQrLogin(): Promise<TelegramQrStartResponse> {
+  const response = await fetch(apiUrl('/api/auth/telegram/qr/start'), {
+    method: 'POST', credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось создать QR-код Telegram.');
+  return payload as TelegramQrStartResponse;
+}
+export async function getTelegramQrLoginStatus(loginId: string): Promise<TelegramQrStatusResponse> {
+  const response = await fetch(apiUrl('/api/auth/telegram/qr/' + encodeURIComponent(loginId)), {
+    credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось проверить вход Telegram.');
+  return payload as TelegramQrStatusResponse;
+}
+export async function refreshTelegramQrLogin(loginId: string): Promise<{qr_data_url:string;expires_at:string}> {
+  const response = await fetch(apiUrl('/api/auth/telegram/qr/' + encodeURIComponent(loginId) + '/refresh'), {
+    method: 'POST', credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось обновить QR-код.');
+  return payload;
+}
+export async function submitTelegramQrPassword(loginId: string, password: string): Promise<TelegramQrStatusResponse> {
+  const response = await fetch(apiUrl('/api/auth/telegram/qr/' + encodeURIComponent(loginId) + '/password'), {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({password}), credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось подтвердить пароль Telegram.');
+  return payload as TelegramQrStatusResponse;
+}
+
 export async function startNativeTelegramLogin(): Promise<void> {
   const response = await fetch(apiUrl('/api/auth/telegram/start'), { credentials: 'same-origin' });
   const payload = await response.json().catch(() => ({}));
