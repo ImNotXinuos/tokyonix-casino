@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
-import MotionStage from './MotionStage';
+const MotionStage = lazy(() => import('./MotionStage'));
 import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
@@ -947,7 +947,7 @@ export default function App() {
   useEffect(()=>{setMarketVisibleCount(24);},[marketSearch,marketCategory,marketMinPrice,marketMaxPrice,marketSort,screen]);
 
   return <main className={'app-shell app-enter theme-' + theme} onClickCapture={handleUiSound}>
-    <MotionStage enabled={particles && appActive} theme={theme} />
+    <Suspense fallback={null}><MotionStage enabled={particles && appActive} theme={theme} /></Suspense>
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
       <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button><button type="button" className={screen==='Инвентарь'?'topbar-inventory-link active':'topbar-inventory-link'} aria-label="Открыть инвентарь" onClick={()=>setScreen('Инвентарь')}><span>Инвентарь</span></button></div>
