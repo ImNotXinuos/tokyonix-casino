@@ -49,6 +49,7 @@
       const matchesFilter = state.filter === "all" || (state.filter === "low" && price <= 25000) || (state.filter === "mid" && price > 25000 && price <= 100000) || (state.filter === "high" && price > 100000);
       return matchesFilter && String(c.name).toLowerCase().includes(query);
     });
+    if (sort === "featured") items.sort((a,b) => Number(a.featured_rank ?? a.recommended_rank ?? 0)-Number(b.featured_rank ?? b.recommended_rank ?? 0));
     if (sort === "price-up") items.sort((a,b) => Number(a.price_gold)-Number(b.price_gold));
     if (sort === "price-down") items.sort((a,b) => Number(b.price_gold)-Number(a.price_gold));
     if (sort === "name") items.sort((a,b) => a.name.localeCompare(b.name));
@@ -71,11 +72,11 @@
   function openDetails(item) {
     state.selected = item;
     $("modal-title").textContent = item.name.toUpperCase();
-    $("modal-subtitle").textContent = (item.items_count || 0) + " предметов внутри · серверный шанс выпадения";
+    $("modal-subtitle").textContent = "Серверный шанс выпадения · результат определяется при открытии";
     $("modal-price").textContent = fmt(item.price_gold) + " GOLD";
     $("modal-knife").textContent = Number(item.knife_chance || 0).toFixed(2) + "%";
     $("modal-items-count").textContent = item.items_count || item.contents?.length || 0;
-    $("modal-pool-label").textContent = (item.contents?.length || 0) + " ITEMS";
+    $("modal-pool-label").textContent = "ПРЕДМЕТЫ";
     renderIdleRoulette(item);
     $("modal-image").src = artUrl(item);
     $("modal-image").alt = item.name;
@@ -94,6 +95,7 @@
   }
   async function prepareSelectedCase(item) {
     state.preparedDrop = null;
+    state.prepareError = null;
     const button = $("open-case");
     // Prepare the result silently in the background. The player only sees "Открыть".
     const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
@@ -109,8 +111,10 @@
     } catch (error) {
       state.prepareError = error;
       if (state.selected?.id === item.id && !$("case-modal").hidden) {
-        button.disabled = false;
-        button.onclick = openSelectedCase;
+        button.disabled = true;
+        button.textContent = /Недостаточно GOLD/i.test(error.message) ? "Недостаточно GOLD" : "Не удалось подготовить · повторить";
+        button.onclick = () => prepareSelectedCase(item);
+        toast(error.message);
       }
     } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
@@ -137,105 +141,69 @@
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
 
-    // Start the 4.2s animation synchronously on click. The reserved server
-    // winner is inserted into the center slot as soon as preparation resolves.
+    // Build the center slot from the exact committed server result before measuring it.
+    const winningItem = await Promise.resolve(winningItemPromise);
+    if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Сервер не вернул предмет для рулетки");
     const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
+    const winnerIndex = 72;
+    cells[winnerIndex] = winningItem;
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
     track.style.transform = "translateX(0px)";
     track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     void track.offsetWidth;
 
-    const winnerIndex = 72;
     const winner = track.children[winnerIndex];
     const winnerRect = winner.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
-    const targetX = viewportRect.left + viewportRect.width / 2
-      - (winnerRect.left + winnerRect.width / 2);
-
+    const targetX = viewportRect.left + viewportRect.width / 2 - (winnerRect.left + winnerRect.width / 2);
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
     const animation = track.animate(
       [{transform:"translateX(0px)"},{transform:"translateX(" + targetX + "px)"}],
       {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
     );
-
-    const winnerReady = Promise.resolve(winningItemPromise).then(winningItem => {
-      if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Не получен настоящий предмет для рулетки");
-      cells[winnerIndex] = winningItem;
-      const currentWinner = track.children[winnerIndex];
-      const replacement = document.createElement("div");
-      replacement.innerHTML = rouletteCard(winningItem);
-      currentWinner.replaceWith(replacement.firstElementChild);
-      return winningItem;
-    });
-
-    try {
-      await Promise.all([animation.finished, winnerReady]);
-    } finally {
+    try { await animation.finished; }
+    finally {
       const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
       track.style.transform = "translateX(" + matrix.m41 + "px)";
       animation.cancel();
       wrap.classList.remove("spinning");
     }
     $("roulette-status").textContent = "РУЛЕТКА ОСТАНОВИЛАСЬ";
+    return winningItem;
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
-    
     if (!initData) { toast("Открой приложение через Telegram"); return; }
     state.opening = true;
-    const button = $("open-case"); button.disabled = true;
+    const button = $("open-case");
+    button.disabled = true;
     document.body.classList.add("rolling");
     const requestId = crypto.randomUUID();
     try {
-      // Never wait for case preparation before starting the roulette.
-      // If the silent background reservation is still pending, the animation
-      // starts now and the real reserved item is inserted into its center slot
-      // as soon as the server responds.
       let preparationPromise;
-      if (state.preparedDrop) {
-        preparationPromise = Promise.resolve(state.preparedDrop);
-      } else {
+      if (state.preparedDrop) preparationPromise = Promise.resolve(state.preparedDrop);
+      else {
         if (!state.preparePromise) prepareSelectedCase(state.selected);
         preparationPromise = state.preparePromise || Promise.reject(state.prepareError || new Error("Не удалось подготовить открытие кейса."));
       }
-      const winningItemPromise = preparationPromise.then(prepared => {
-        if (!prepared?.reservationId || !prepared.item?.id || !prepared.item?.image_url) {
-          throw state.prepareError || new Error("Не удалось открыть кейс. Попробуй ещё раз.");
-        }
-        return prepared.item;
-      });
-      const spinPromise = startRoulette(winningItemPromise).then(
-        () => ({ success:true }),
-        error => ({ success:false, error })
-      );
       const prepared = await preparationPromise;
+      if (!prepared?.reservationId || !prepared.item?.id) throw state.prepareError || new Error("Сервер не подготовил предмет для открытия.");
       const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
       let result;
-      try {
-        result = await api("/api/cases/open", openPayload);
-      } catch (firstError) {
-        // The request may have committed even if the response was lost.
-        // Reusing the same requestId makes this retry safe and idempotent.
-        try {
-          result = await api("/api/cases/open", openPayload);
-        } catch (retryError) {
+      try { result = await api("/api/cases/open", openPayload); }
+      catch (firstError) {
+        try { result = await api("/api/cases/open", openPayload); }
+        catch (retryError) {
           throw new Error("Не удалось подтвердить открытие. Не нажимай открыть повторно — обнови приложение и проверь инвентарь и баланс. " + retryError.message);
         }
       }
-      // The server result is authoritative. A broken client animation must
-      // never hide a successful charge + inventory grant.
-      const spinState = await spinPromise;
-      if (!spinState.success) {
-        $("roulette-wrap").classList.remove("spinning");
-        $("roulette-status").textContent = "РЕЗУЛЬТАТ ПОДТВЕРЖДЁН СЕРВЕРОМ";
-      }
-      if (!result || !result.item) throw new Error("Сервер не вернул подтверждённый результат открытия");
-      if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
+      if (!result || !result.item?.id || !result.item?.image_url) throw new Error("Сервер не вернул подтверждённый результат открытия");
+      // The visual winner comes from the committed server response, not a local random choice.
+      await startRoulette(Promise.resolve(result.item));
       if (result.balance != null) {
-        const rawBalance = String(result.balance);
-        const normalizedBalance = rawBalance.charAt(0).toUpperCase() === "G" ? rawBalance.slice(1) : rawBalance;
+        const normalizedBalance = String(result.balance).replace(/^G/i, "");
         if (state.player) state.player.gold = normalizedBalance;
         $("balance").textContent = fmt(normalizedBalance);
       }
@@ -250,11 +218,13 @@
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
       state.preparedDrop = null;
-      button.disabled = false; button.textContent = "Открыть за " + fmt(state.selected?.price_gold) + " GOLD ↗";
-      if (state.selected) prepareSelectedCase(state.selected);
+      button.disabled = false;
+      button.textContent = /Недостаточно GOLD/i.test(error.message) ? "Недостаточно GOLD" : "Повторить открытие";
+      if (/Недостаточно GOLD/i.test(error.message)) state.prepareError = error;
+      else if (state.selected) prepareSelectedCase(state.selected);
     } finally {
-      state.opening = false; document.body.classList.remove("rolling");
-      if (!$("case-modal").hidden) { button.disabled = false; button.onclick = openSelectedCase; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
+      state.opening = false;
+      document.body.classList.remove("rolling");
     }
   }
   function showResult(result) {
@@ -361,14 +331,12 @@
     }
   }
   async function renderMarket() {
-    const [data, playerMarket]=await Promise.all([api("/api/market"),api("/api/player-market",{action:"list"})]);
-    workspaceState.market=data.items||[];
+    const playerMarket=await api("/api/player-market",{action:"list"});
+    workspaceState.market=[];
     workspaceState.playerListings=playerMarket.listings||[];
-    const cards=workspaceState.market.length?workspaceState.market.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
+    const cards="";
     const playerCards=workspaceState.playerListings.length?workspaceState.playerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity||"Предмет")+' · Продавец: '+safe(x.seller_name)+' (#'+safe(x.seller_id)+')</div><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-buy="'+x.id+'">Купить</button></div></div></article>').join(""):emptyPage("Игроки пока не выставили предметы.");
-    pageRoot().innerHTML=pageFrame("Рынок","Покупай предметы каталога или скины, которые выставили другие игроки.",'<section class="page-panel"><h2>Рынок игроков</h2><p class="page-muted">Цену устанавливает продавец. GOLD получает непосредственно продавец.</p><div class="page-grid">'+playerCards+'</div></section><section class="page-panel" style="margin-top:18px"><h2>Каталог TOKYONIX</h2><div class="page-form-row"><input class="page-search" id="market-search" placeholder="Поиск по названию или редкости"><select class="page-select" id="market-sort"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select></div></section><div class="page-grid" id="market-grid">'+cards+'</div>');
-    $("market-search").oninput=filterMarket; $("market-sort").onchange=filterMarket;
-    bindMarketActions();
+    pageRoot().innerHTML=pageFrame("Рынок","Покупай скины, которые выставили другие игроки.",'<section class="page-panel"><h2>Рынок игроков</h2><p class="page-muted">Цену устанавливает продавец. GOLD получает непосредственно продавец.</p><div class="page-grid">'+playerCards+'</div></section>');
     pageRoot().querySelectorAll("[data-player-buy]").forEach(b=>b.onclick=()=>buyPlayerListing(Number(b.dataset.playerBuy)));
   }
   async function buyPlayerListing(id) {
@@ -431,13 +399,18 @@
   }
   async function sellInventoryItem(id){
     const item=workspaceState.inventory.find(x=>Number(x.id)===id); if(!item)return;
-    const raw=prompt('Укажи свою цену за «'+item.name+'» в GOLD. Цена каталога не используется:');
-    if(raw===null)return;
-    const price=raw.replace(/[\s,]/g,"");
-    if(!/^\d+$/.test(price)||Number(price)<1||Number(price)>1e15){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
-    const button=pageRoot().querySelector('[data-inventory-sell="'+id+'"]'); if(button)button.disabled=true;
-    try{await api("/api/player-market",{action:"create",item_id:id,price_gold:price});toast("Предмет выставлен на рынок по твоей цене");await renderInventory();}
-    catch(error){if(button)button.disabled=false;toast(error.message)}
+    pageRoot().querySelector("#listing-price-modal")?.remove();
+    pageRoot().insertAdjacentHTML("beforeend",'<div class="listing-price-backdrop" id="listing-price-modal"><form class="listing-price-dialog" id="listing-price-form"><button type="button" class="close-button" id="listing-price-close" aria-label="Закрыть">×</button><div class="eyebrow left">РЫНОК ИГРОКОВ</div><h2>Выставить предмет</h2><div class="page-row"><div class="page-item-art"><img src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div><strong>'+safe(item.name)+'</strong><div class="page-muted">'+safe(item.rarity||"Предмет")+'</div></div></div><label class="page-muted" for="listing-price-input">Твоя цена в GOLD</label><input class="page-input" id="listing-price-input" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1" placeholder="Например, 25000" required><div class="page-row"><button type="button" class="page-button" id="listing-price-cancel">Отмена</button><button type="submit" class="page-button primary" id="listing-price-submit">Выставить</button></div></form></div>');
+    const modal=$("listing-price-modal"),form=$("listing-price-form"),close=()=>modal?.remove();
+    $("listing-price-close").onclick=close;$("listing-price-cancel").onclick=close;
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const raw=$("listing-price-input").value.trim(),price=raw.replace(/[\\s,]/g,"");
+      if(!/^\\d+$/.test(price)||Number(price)<1||Number(price)>1e15){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
+      const submit=$("listing-price-submit");submit.disabled=true;submit.textContent="Выставляем...";
+      try{await api("/api/player-market",{action:"create",item_id:id,price_gold:price});close();toast("Предмет выставлен на рынок по твоей цене");await renderInventory();}
+      catch(error){submit.disabled=false;submit.textContent="Выставить";toast(error.message)}
+    };
   }
   async function cancelPlayerListing(id){
     try{await api("/api/player-market",{action:"cancel",listing_id:id});toast("Объявление снято, предмет возвращён в инвентарь");await renderInventory();}
@@ -599,8 +572,8 @@
       const it=p.item;
       return '<div class="leaderboard-drop" tabindex="0"><img class="leaderboard-drop-icon" src="'+safe(imagePath(it.image_url||""))+'" alt="'+safe(it.name)+'"><span class="leaderboard-drop-name">'+safe(it.name)+'</span><div class="leaderboard-drop-hover"><div class="leaderboard-case-icon"><img src="'+safe(artUrl({art_key:it.case_art_key||it.case_id}))+'" alt=""></div><div><strong>'+safe(it.case_name)+'</strong><div>'+safe(it.name)+'</div><small>'+safe(it.rarity)+' · '+fmt(it.price_gold)+' GOLD</small></div></div></div>';
     };
-    pageRoot().innerHTML=pageFrame("Лидеры","Рейтинги игроков TOKYONIX PROJECT.",'<div class="page-panel"><div class="page-form-row"><select class="page-select" id="leaderboard-type">'+options.map(([id,label])=>'<option value="'+id+'" '+(workspaceState.leaderboardType===id?"selected":"")+'>'+label+'</option>').join("")+'</select></div><div class="page-muted" style="margin-top:12px">Твоё место в выбранном рейтинге: <strong>'+(data.place?("#"+fmt(data.place)):"пока вне топ-10")+'</strong></div><div class="page-muted" style="margin-top:7px">В рейтинге лучших дропов наведи курсор на предмет или нажми на него, чтобы увидеть кейс, редкость и стоимость.</div><div class="page-table-wrap"><table class="page-table"><thead><tr><th>МЕСТО</th><th>ИГРОК</th><th>УРОВЕНЬ</th><th>'+safe(data.record_label||"РЕЗУЛЬТАТ")+'</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td>#'+(i+1)+'</td><td><div><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><div class="page-muted '+(p.prefix==="Разработчик"?"developer-label":"")+'">'+safe(p.prefix||"")+'</div></div></td><td>'+fmt(p.level)+'</td><td>'+(p.item?dropCell(p):fmt(p.value))+'</td><td><button class="page-button" data-player="'+p.id+'">Профиль</button></td></tr>').join("")+'</tbody></table></div>'+(rows.length?"":emptyPage("Пока нет данных для этого рейтинга."))+'</div>');
-    $("leaderboard-type").onchange=e=>{workspaceState.leaderboardType=e.target.value;renderPlayers()};
+    pageRoot().innerHTML=pageFrame("Лидеры","Рейтинги игроков TOKYONIX PROJECT.",'<div class="page-panel"><div class="leaderboard-types">'+options.map(([id,label])=>'<button type="button" data-leaderboard-type="'+id+'" class="page-button '+(workspaceState.leaderboardType===id?"primary":"")+'">'+safe(label)+'</button>').join("")+'</div><div class="page-muted" style="margin-top:12px">Твоё место в выбранном рейтинге: <strong>'+(data.place?("#"+fmt(data.place)):"пока вне топ-10")+'</strong></div><div class="page-muted" style="margin-top:7px">В рейтинге лучших дропов наведи курсор на предмет или нажми на него, чтобы увидеть кейс, редкость и стоимость.</div><div class="page-table-wrap"><table class="page-table"><thead><tr><th>МЕСТО</th><th>ИГРОК</th><th>УРОВЕНЬ</th><th>'+safe(data.record_label||"РЕЗУЛЬТАТ")+'</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td>#'+(i+1)+'</td><td><div><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><div class="page-muted '+(p.prefix==="Разработчик"?"developer-label":"")+'">'+safe(p.prefix||"")+'</div></div></td><td>'+fmt(p.level)+'</td><td>'+(p.item?dropCell(p):fmt(p.value))+'</td><td><button class="page-button" data-player="'+p.id+'">Профиль</button></td></tr>').join("")+'</tbody></table></div>'+(rows.length?"":emptyPage("Пока нет данных для этого рейтинга."))+'</div>');
+    pageRoot().querySelectorAll("[data-leaderboard-type]").forEach(b=>b.onclick=()=>{workspaceState.leaderboardType=b.dataset.leaderboardType;renderPlayers()});
     pageRoot().querySelectorAll("[data-player]").forEach(b=>b.onclick=()=>renderPublicProfile(Number(b.dataset.player)));
   }
   async function renderPublicProfile(id){
@@ -655,10 +628,10 @@
     const items=groups[taskScope]||[];
     const cards=items.map(t=>{
       const pct=Math.min(100,Math.round(Number(t.progress||0)*100/Math.max(1,Number(t.target||1))));
-      const reward=[Number(t.reward_gold||0)?fmt(t.reward_gold)+" GOLD":"",Number(t.reward_xp||0)?fmt(t.reward_xp)+" XP":"",t.special_reward||""].filter(Boolean).join(" · ")||"Без дополнительной награды";
+      const reward=Number(t.reward_xp||0)?fmt(t.reward_xp)+" XP":"Опыт не начисляется";
       return '<article class="page-card"><div class="page-card-body"><div class="page-row" style="justify-content:space-between"><span class="page-chip">'+(t.claimed?"Получено":t.completed?"Выполнено":"В процессе")+'</span><span class="page-muted">'+fmt(t.progress)+' / '+fmt(t.target)+'</span></div><h3 class="page-card-title" style="margin-top:12px">'+safe(t.title)+'</h3><div class="page-muted">'+safe(t.description)+'</div><div class="page-progress"><i style="width:'+pct+'%"></i></div><div class="page-muted" style="margin-top:10px">Награда: '+safe(reward)+'</div>'+(t.completed&&!t.claimed?'<button class="page-button primary" data-claim-task="'+safe(t.id)+'" style="width:100%;margin-top:12px">Забрать награду</button>':'')+'</div></article>';
     }).join("");
-    pageRoot().innerHTML=pageFrame("Задания","Открывай кейсы и улучшай предметы, чтобы получать GOLD и XP.",'<div class="page-segment">'+["daily","weekly","permanent"].map(x=>'<button data-task-scope="'+x+'" class="'+(taskScope===x?"active":"")+'">'+labels[x]+'</button>').join("")+'</div><div class="page-muted" style="margin:0 0 14px">'+(taskScope==="daily"?"Сброс каждый день по UTC.":taskScope==="weekly"?"Сброс каждую неделю по UTC.":"Прогресс сохраняется постоянно.")+'</div><div class="page-grid">'+(cards||emptyPage("В этой категории пока нет заданий."))+'</div>');
+    pageRoot().innerHTML=pageFrame("Задания","Выполняй задания, чтобы получать опыт и повышать уровень.",'<div class="page-segment">'+["daily","weekly","permanent"].map(x=>'<button data-task-scope="'+x+'" class="'+(taskScope===x?"active":"")+'">'+labels[x]+'</button>').join("")+'</div><div class="page-muted" style="margin:0 0 14px">'+(taskScope==="daily"?"Сброс каждый день по UTC.":taskScope==="weekly"?"Сброс каждую неделю по UTC.":"Прогресс сохраняется постоянно.")+'</div><div class="page-grid">'+(cards||emptyPage("В этой категории пока нет заданий."))+'</div>');
     pageRoot().querySelectorAll("[data-task-scope]").forEach(b=>b.onclick=()=>{taskScope=b.dataset.taskScope;renderTasks()});
     pageRoot().querySelectorAll("[data-claim-task]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const result=await api("/api/progress/claim",{id:b.dataset.claimTask});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Награда получена");await renderTasks()}catch(e){b.disabled=false;toast(e.message)}});
   }
