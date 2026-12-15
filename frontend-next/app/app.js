@@ -93,35 +93,74 @@
     $("roulette-wrap").classList.remove("spinning");
     $("roulette-status").textContent = "ГОТОВО К ОТКРЫТИЮ";
   }
-  async function animateRoulette() {
+  function startRoulette() {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
+    const viewport = track.parentElement;
     const pool = (state.selected.contents || []).filter(item => item.image_url);
-    const randomCell = () => pool[Math.floor(Math.random() * pool.length)] || {};
-    const pattern = Array.from({length:49}, randomCell);
-    const cells = pattern.concat(pattern.map(item => ({...item})));
+    const pattern = Array.from({length:24}, () => pool[Math.floor(Math.random() * pool.length)] || {});
+    const repeated = pattern.concat(pattern);
     track.style.transition = "none";
-    track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     track.style.transform = "translateX(0px)";
+    track.innerHTML = repeated.map(item => rouletteCard(item)).join("");
     void track.offsetWidth;
 
-    const loopDistance = track.children[49].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
-    const spinDistance = loopDistance * 1.72;
+    const loopDistance = track.children[24].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
-    const spin = track.animate(
-      [{transform:"translateX(0px)"},{transform:"translateX(-" + spinDistance + "px)"}],
-      {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
+    const loop = track.animate(
+      [{transform:"translateX(0px)"},{transform:"translateX(-" + loopDistance + "px)"}],
+      {duration:1100,easing:"linear",iterations:Infinity}
     );
-    try {
-      await spin.finished;
-    } finally {
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-      track.style.transform = "translateX(" + matrix.m41 + "px)";
-      spin.cancel();
-      wrap.classList.remove("spinning");
-    }
-    $("roulette-status").textContent = "ОЖИДАНИЕ ПОДТВЕРЖДЕНИЯ...";
+    let settled = false;
+
+    return {
+      async finish(serverItem) {
+        if (settled) return;
+        if (!serverItem || !serverItem.image_url) throw new Error("Сервер не вернул предмет для остановки рулетки");
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+        loop.cancel();
+        const phase = ((-matrix.m41 % loopDistance) + loopDistance) % loopDistance;
+        track.style.transform = "translateX(" + (-phase) + "px)";
+
+        const winnerIndex = 72;
+        const cells = Array.from({length:96}, (_,index) =>
+          index === winnerIndex ? serverItem : pattern[index % pattern.length]
+        );
+        track.innerHTML = cells.map(item => rouletteCard(item)).join("");
+        track.style.transform = "translateX(" + (-phase) + "px)";
+        void track.offsetWidth;
+
+        const winner = track.children[winnerIndex];
+        const currentMatrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+        const winnerRect = winner.getBoundingClientRect();
+        const viewportRect = viewport.getBoundingClientRect();
+        const targetX = currentMatrix.m41
+          + (viewportRect.left + viewport.clientWidth / 2 - (winnerRect.left + winnerRect.width / 2));
+        const finalSpin = track.animate(
+          [{transform:"translateX(" + (-phase) + "px)"},{transform:"translateX(" + targetX + "px)"}],
+          {duration:3900,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
+        );
+        try {
+          await finalSpin.finished;
+        } finally {
+          const finalMatrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+          track.style.transform = "translateX(" + finalMatrix.m41 + "px)";
+          finalSpin.cancel();
+          wrap.classList.remove("spinning");
+        }
+        settled = true;
+        $("roulette-status").textContent = "РЕЗУЛЬТАТ ПОДТВЕРЖДЁН СЕРВЕРОМ";
+      },
+      cancel() {
+        if (settled) return;
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+        loop.cancel();
+        track.style.transform = "translateX(" + matrix.m41 + "px)";
+        wrap.classList.remove("spinning");
+        settled = true;
+      }
+    };
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
@@ -131,18 +170,19 @@
     document.body.classList.add("rolling");
     const roulette = $("roulette-wrap");
     $("roulette-status").textContent = "РУЛЕТКА ЗАПУЩЕНА...";
-    // Server opening runs in parallel; the visual spin always has a fixed duration.
-    const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
-    const spinPromise = animateRoulette();
+    const requestId = crypto.randomUUID();
+    // The server selects and commits the real reward first; the reel loops immediately,
+    // then decelerates onto that exact server-selected item when the response arrives.
+    const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId });
+    const rouletteSpin = startRoulette();
     try {
-      const [spinResult, serverResult] = await Promise.allSettled([spinPromise, resultPromise]);
-      if (spinResult.status === "rejected") throw spinResult.reason;
-      if (serverResult.status === "rejected") throw serverResult.reason;
-      const result = serverResult.value;
-      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
+      const result = await resultPromise;
+      await rouletteSpin.finish(result.item);
+      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
       closeDetails();
       showResult(result);
     } catch (error) {
+      rouletteSpin.cancel();
       roulette.classList.remove("spinning");
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
