@@ -2054,10 +2054,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   gap:8px!important;width:100%;padding:0 14px 2px!important;overflow:hidden!important;
   grid-template-columns:none!important;scrollbar-width:none!important;
 }
-.global-live-drops-track:after{
-  content:"";position:absolute;z-index:8;top:0;right:0;bottom:0;width:clamp(54px,9vw,120px);
-  pointer-events:none;background:linear-gradient(90deg,transparent,rgba(8,10,17,.92));
-}
+.global-live-drops-track:after{content:none!important;display:none!important}
 .global-live-drop-card{
   position:relative!important;display:flex!important;flex:0 0 176px!important;width:176px!important;min-width:176px!important;
   min-height:76px!important;max-height:76px!important;align-items:center;gap:9px!important;
@@ -2093,7 +2090,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   .global-live-drops-track{display:flex!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important}
   .global-live-drops-track::-webkit-scrollbar{display:none!important}
   .global-live-drop-card{flex:0 0 176px!important;scroll-snap-align:start}
-  .global-live-drops-track:after{position:sticky;right:0;flex:0 0 48px;margin-left:-48px;align-self:stretch}
+  .global-live-drops-track:after{content:none!important;display:none!important}
   .topbar{gap:8px!important;width:calc(100% - 20px)!important;margin-bottom:16px!important}
   .brand{gap:7px!important;letter-spacing:.07em!important}
   .brand-mark{width:34px!important;height:34px!important}
