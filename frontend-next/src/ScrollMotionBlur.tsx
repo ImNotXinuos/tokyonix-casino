@@ -3,30 +3,28 @@ import { useEffect } from 'react';
 type Props={enabled:boolean};
 
 /**
- * Velocity-driven directional motion smear using an inline SVG filter graph.
- * The filter combines a vertical Gaussian sample, a displaced faded trail and
- * the crisp source frame. It deliberately does not use CSS filter: blur().
+ * Directional SVG motion smear driven by real scroll events.
+ * Captures viewport and nested-element scrolling (including Telegram WebViews).
  */
 export default function ScrollMotionBlur({enabled}:Props){
   useEffect(()=>{
-    const content=()=>document.querySelector<HTMLElement>('.screen-content');
-    const filter=document.getElementById('tokyonix-scroll-motion-filter');
+    const node=()=>document.querySelector<HTMLElement>('.screen-content');
     const gaussian=document.getElementById('tokyonix-scroll-gaussian');
     const offset=document.getElementById('tokyonix-scroll-offset');
-    let previousY=window.scrollY;
-    let previousTime=performance.now();
+    const filter=document.getElementById('tokyonix-scroll-motion-filter');
     let velocity=0;
     let raf=0;
     let disposed=false;
+    const positions=new WeakMap<object,{y:number;time:number}>();
 
-    const clear=()=>{
-      const node=content();
-      if(node){node.style.filter='none';node.style.willChange='auto';}
+    const reset=()=>{
+      const target=node();
+      if(target){target.style.filter='none';target.style.willChange='auto';}
       gaussian?.setAttribute('stdDeviation','0 0');
       offset?.setAttribute('dy','0');
     };
     if(!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !filter || !gaussian || !offset){
-      clear();
+      reset();
       return;
     }
 
@@ -35,52 +33,60 @@ export default function ScrollMotionBlur({enabled}:Props){
       if(disposed)return;
       velocity*=.82;
       const speed=Math.abs(velocity);
-      const node=content();
-      if(node){
-        if(speed>.12){
-          const deviation=Math.min(5.2,Math.max(.7,speed*3.1));
-          const trail=Math.sign(velocity)*Math.min(13,speed*7.5);
-          gaussian!.setAttribute('stdDeviation','0 '+deviation.toFixed(2));
-          offset!.setAttribute('dy',trail.toFixed(2));
-          node.style.filter='url(#tokyonix-scroll-motion-filter)';
-          node.style.willChange='filter';
-        }else{
-          node.style.filter='none';
-          node.style.willChange='auto';
-          gaussian!.setAttribute('stdDeviation','0 0');
-          offset!.setAttribute('dy','0');
-        }
+      const target=node();
+      if(target && speed>.025){
+        const deviation=Math.min(6.5,Math.max(.35,speed*3.4));
+        const trail=Math.sign(velocity)*Math.min(20,speed*19);
+        gaussian.setAttribute('stdDeviation','0 '+deviation.toFixed(2));
+        offset.setAttribute('dy',trail.toFixed(2));
+        target.style.filter='url(#tokyonix-scroll-motion-filter)';
+        target.style.willChange='filter';
+      }else if(target){
+        target.style.filter='none';
+        target.style.willChange='auto';
+        gaussian.setAttribute('stdDeviation','0 0');
+        offset.setAttribute('dy','0');
       }
-      if(speed>.025)raf=requestAnimationFrame(render);
+      if(speed>.018)raf=requestAnimationFrame(render);
     };
 
-    const onScroll=()=>{
+    const handleScroll=(event:Event)=>{
+      const eventTarget=event.target;
+      let key:object=window;
+      let y=window.scrollY||document.scrollingElement?.scrollTop||0;
+      if(eventTarget instanceof HTMLElement && eventTarget!==document.documentElement && eventTarget!==document.body){
+        key=eventTarget;
+        y=eventTarget.scrollTop;
+      }
       const now=performance.now();
-      const y=window.scrollY||document.scrollingElement?.scrollTop||0;
-      const elapsed=Math.max(8,now-previousTime);
-      const delta=y-previousY;
-      previousY=y;
-      previousTime=now;
-      if(Math.abs(delta)>.15){
-        velocity=Math.max(-7,Math.min(7,delta/elapsed));
+      const previous=positions.get(key);
+      positions.set(key,{y,time:now});
+      if(!previous)return;
+      const elapsed=Math.max(8,now-previous.time);
+      const delta=y-previous.y;
+      if(Math.abs(delta)>.08){
+        velocity=Math.max(-9,Math.min(9,delta/elapsed));
         if(!raf)raf=requestAnimationFrame(render);
       }
     };
-    window.addEventListener('scroll',onScroll,{passive:true});
+
+    document.addEventListener('scroll',handleScroll,{passive:true,capture:true});
+    window.addEventListener('scroll',handleScroll,{passive:true});
     return ()=>{
       disposed=true;
-      window.removeEventListener('scroll',onScroll);
+      document.removeEventListener('scroll',handleScroll,true);
+      window.removeEventListener('scroll',handleScroll);
       if(raf)cancelAnimationFrame(raf);
-      clear();
+      reset();
     };
   },[enabled]);
 
   return <svg className="scroll-motion-filter-defs" aria-hidden="true" focusable="false">
     <defs>
-      <filter id="tokyonix-scroll-motion-filter" x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">
+      <filter id="tokyonix-scroll-motion-filter" x="-35%" y="-35%" width="170%" height="170%" colorInterpolationFilters="sRGB">
         <feGaussianBlur id="tokyonix-scroll-gaussian" in="SourceGraphic" stdDeviation="0 0" result="motionBlur"/>
         <feOffset id="tokyonix-scroll-offset" in="motionBlur" dx="0" dy="0" result="motionTrail"/>
-        <feComponentTransfer in="motionTrail" result="fadedTrail"><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+        <feComponentTransfer in="motionTrail" result="fadedTrail"><feFuncA type="linear" slope=".34"/></feComponentTransfer>
         <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="fadedTrail"/></feMerge>
       </filter>
     </defs>
