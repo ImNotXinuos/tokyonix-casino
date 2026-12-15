@@ -1022,6 +1022,21 @@ export default function App() {
         </div>
       </div>
     </header>
+    <nav className="project-nav" aria-label="Навигация TOKYONIX">
+      <div className="project-nav-primary">
+        <button type="button" className={screen==='Кейсы'?'active':''} onClick={()=>setScreen('Кейсы')}>Кейсы</button>
+        <button type="button" className={screen==='Апгрейд'?'active':''} onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}>Апгрейд</button>
+        <button type="button" className={screen==='Рынок'?'active':''} onClick={()=>setScreen('Рынок')}>Рынок</button>
+        <button type="button" className={screen==='Инвентарь'?'active':''} onClick={()=>setScreen('Инвентарь')}>Инвентарь</button>
+      </div>
+      <div className="project-nav-secondary">
+        <button type="button" className={screen==='Игроки'?'active':''} onClick={()=>setScreen('Игроки')}>Игроки</button>
+        <button type="button" className={screen==='Чат'?'active':''} onClick={()=>setScreen('Чат')}>Чат</button>
+        <button type="button" className={screen==='Профиль'?'active':''} onClick={()=>setScreen('Профиль')}>Профиль</button>
+        <button type="button" className={screen==='Настройки'?'active':''} onClick={()=>setScreen('Настройки')}>Настройки</button>
+      </div>
+    </nav>
+
     {promoModalOpen && createPortal(<div className={"promo-modal-backdrop theme-"+theme} role="presentation" onClick={()=>setPromoModalOpen(false)}><section className="promo-modal" role="dialog" aria-modal="true" aria-label="Активация промокода" onClick={e=>e.stopPropagation()}><div className="promo-modal-head"><div><small>TOKYONIX PROJECT</small><b>Промокод</b></div><button type="button" aria-label="Закрыть окно промокода" onClick={()=>setPromoModalOpen(false)}>×</button></div><p>Введи промокод, чтобы получить награду на баланс.</p><div className="promo-modal-form"><input autoComplete="off" value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button type="button" disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small className="promo-modal-message">{promoMessage}</small>}</section></div>,document.body)}
     {loadState==='ready' && <section className="global-live-drops" aria-label="LIVE DROP">
       <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b></div>
