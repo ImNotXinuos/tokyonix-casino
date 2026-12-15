@@ -2783,7 +2783,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   color:var(--theme-accent)!important;
 }
 .app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-launch-button{
-  border-color:var(--theme-accent)!important;background:linear-gradient(125deg,var(--theme-accent-strong),color-mix(in srgb,var(--theme-accent-strong) 62%,#111)!important);
+  border-color:var(--theme-accent)!important;background:linear-gradient(125deg,var(--theme-accent-strong),color-mix(in srgb,var(--theme-accent-strong) 62%,#111))!important;
   color:#fff!important;box-shadow:0 7px 18px var(--theme-glow)!important;
 }
 .app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-aura{
