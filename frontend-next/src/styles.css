@@ -2421,6 +2421,15 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .upgrade-wheel-orbit{position:absolute;border:1px solid rgba(181,151,220,.18);border-radius:50%;pointer-events:none}
 .upgrade-wheel-orbit-a{inset:2px;animation:upgrade-orbit 22s linear infinite}
 .upgrade-wheel-orbit-b{inset:-10px;border-style:dashed;opacity:.5;animation:upgrade-orbit 32s linear infinite reverse}
+
+.upgrade-arena-target{display:grid;justify-items:center;gap:5px;width:min(100%,240px);margin:13px auto 0;padding:12px 14px;border:1px solid #8c66ff36;border-radius:12px;background:linear-gradient(155deg,#292238b8,#17151f);text-align:center;box-shadow:0 12px 30px #0003}
+.upgrade-arena-target-label{color:#a99acb;font-size:8px;font-weight:850;letter-spacing:1.4px}
+.upgrade-arena-target-art{display:grid;place-items:center;width:100%;height:88px;overflow:hidden}
+.upgrade-arena-target-art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px #0008)}
+.upgrade-arena-target-art>span{color:#bca7f5;font-size:28px}
+.upgrade-arena-target>b{max-width:100%;overflow:hidden;color:#f1edf9;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.upgrade-arena-target>small{color:#a99acb;font-size:8px;font-weight:800;letter-spacing:.08em}
+@media(max-width:760px){.upgrade-arena-target{width:min(100%,210px);padding:9px 11px}.upgrade-arena-target-art{height:72px}}
 .upgrade-wheel-caption{display:flex;flex-direction:column;gap:8px;max-width:260px}
 .upgrade-wheel-caption b{color:#eee6f8;font-size:18px;font-weight:900;letter-spacing:.09em}
 .upgrade-wheel-caption span{color:#a49bad;font-size:12px;line-height:1.55}
