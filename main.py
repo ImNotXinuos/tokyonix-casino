@@ -75,18 +75,24 @@ def jsonb_object(value):
     return value if isinstance(value, dict) else {}
 
 
-MAX_PLAYER_LEVEL = 250
-XP_PER_LEVEL = 100
+MAX_PLAYER_LEVEL = 500
+
+
+def xp_required_for_level(level):
+    level = max(1, min(MAX_PLAYER_LEVEL, int(level)))
+    return 100 * (level - 1) ** 2
+
+
+def level_for_xp(xp):
+    return min(MAX_PLAYER_LEVEL, max(1, int(math.isqrt(max(0, int(xp)) // 100)) + 1))
 
 
 async def apply_xp_progress(db, telegram_id, player, balance_before_rewards, xp_gain):
-    """Apply XP and atomically credit every newly reached level reward."""
+    """Apply the cumulative square XP curve and credit each newly reached level."""
     old_xp = max(0, int(player["xp"] or 0))
     old_level = min(MAX_PLAYER_LEVEL, max(1, int(player["level"] or 1)))
     new_xp = old_xp + max(0, int(xp_gain))
-    calculated_level = min(MAX_PLAYER_LEVEL, new_xp // XP_PER_LEVEL + 1)
-    new_level = min(MAX_PLAYER_LEVEL, max(old_level, calculated_level))
-
+    new_level = level_for_xp(new_xp)
     balance = int(balance_before_rewards)
     rewards = []
     for reached_level in range(old_level + 1, new_level + 1):
@@ -100,7 +106,6 @@ async def apply_xp_progress(db, telegram_id, player, balance_before_rewards, xp_
             telegram_id, str(reward), "G" + str(balance),
             "Награда за достижение уровня " + str(reached_level),
             "levelup:" + str(telegram_id) + ":" + str(reached_level))
-
     await db.execute("UPDATE players SET gold=$1,xp=$2,level=$3 WHERE telegram_id=$4",
         "G" + str(balance), new_xp, new_level, telegram_id)
     return {"balance": balance, "xp": new_xp, "level": new_level, "level_rewards": rewards}
@@ -359,7 +364,11 @@ async def init_db():
             gold TEXT NOT NULL DEFAULT 'G1000', xp BIGINT NOT NULL DEFAULT 0,
             level BIGINT NOT NULL DEFAULT 1, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
-        await db.execute("UPDATE players SET level=LEAST(250,GREATEST(1,level)) WHERE level>250 OR level<1")
+        await db.execute("""UPDATE players SET
+            xp=GREATEST(xp,100*(GREATEST(1,LEAST(500,level))-1)*(GREATEST(1,LEAST(500,level))-1)),
+            level=LEAST(500,GREATEST(1,FLOOR(SQRT(
+                GREATEST(xp,100*(GREATEST(1,LEAST(500,level))-1)*(GREATEST(1,LEAST(500,level))-1))::numeric/100
+            ))::bigint+1)""")
         await db.execute("""CREATE TABLE IF NOT EXISTS slot_games (
             id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
             telegram_id BIGINT NOT NULL, bet TEXT NOT NULL, symbols TEXT NOT NULL,
@@ -563,10 +572,17 @@ async def init_db():
             item_id BIGINT NOT NULL REFERENCES market_items(id), price_gold TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             sold_at TIMESTAMPTZ)""")
-        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS player_market_one_active_item ON player_market_listings(item_id) WHERE status='active'")
+        await db.execute("DROP INDEX IF EXISTS player_market_one_active_item")
+        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS player_market_one_active_item ON player_market_listings(seller_id,item_id) WHERE status='active'")
         await db.execute("CREATE INDEX IF NOT EXISTS player_market_active_idx ON player_market_listings(status,created_at DESC)")
         await db.execute("CREATE INDEX IF NOT EXISTS auction_active_idx ON auction_listings(status,ends_at)")
         await db.execute("CREATE INDEX IF NOT EXISTS global_chat_recent_idx ON global_chat_messages(id DESC)")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_activity_progress (
+            telegram_id BIGINT PRIMARY KEY REFERENCES players(telegram_id) ON DELETE CASCADE,
+            seconds_progress INTEGER NOT NULL DEFAULT 0,
+            last_ping_at TIMESTAMPTZ,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )""")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
         await db.execute("UPDATE market_items SET item_type='decoration' WHERE item_type='avatar'")
         await db.execute("""CREATE TABLE IF NOT EXISTS player_inventory (
@@ -2715,7 +2731,7 @@ async def case_prepare(request: Request):
                 raise HTTPException(503, "Некорректный шанс выпадения ножей.")
             if sum(int(v) for v in definition.get("odds", {}).values()) + int(definition.get("knife_weight", 0)) != 10000:
                 raise HTTPException(503, "Шансы кейса ещё не настроены на 100%.")
-            player = await db.fetchrow("SELECT gold,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            player = await db.fetchrow("SELECT gold,xp,level,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
             if not player:
                 raise HTTPException(404, "Профиль не найден")
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
@@ -2790,13 +2806,16 @@ async def case_open(request: Request):
             duplicate = inserted is None
             # Duplicate items do not generate a GOLD compensation.
             new_balance = balance - price
-            await db.execute("UPDATE players SET gold='G'||$2::text WHERE telegram_id=$1",telegram_id,str(new_balance))
+            progress = await apply_xp_progress(db,telegram_id,player,new_balance,2)
+            new_balance = progress["balance"]
             case_name = definition["name"] if str(body.get("engine", "")) == "next" else definition.get("legacy_name", definition["name"])
             await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES($1,'case_open', $2,'G'||$3::text,$4,$5)""",
                 telegram_id,str(-price),"G"+str(new_balance),"Открытие кейса: "+case_name,"case:"+request_id)
             result = {"success":True,"case_id":case_id,"case_name":case_name,
                 "paid":str(price),"balance":"G"+str(new_balance),"duplicate":duplicate,
+                "xp_gained":2,"xp":progress["xp"],"level":progress["level"],
+                "level_rewards":progress["level_rewards"],
                 "item":{"id":int(reward["id"]),"name":reward["name"],
                 "skin_name":reward["skin_name"],"game_model":reward["game_model"],
                 "description":reward["description"],"rarity":reward["rarity"],
@@ -2937,6 +2956,9 @@ async def skin_upgrade(request: Request):
         if source_id <= 0 or target_id <= 0 or source_id == target_id:
             raise HTTPException(400, "Выбери два разных скина")
         async with db.transaction():
+            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            if not player:
+                raise HTTPException(404,"Профиль не найден")
             source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type,m.price_gold FROM market_items m
                 JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
                 AND m.item_type IN ('weapon_skin','knife_skin') FOR UPDATE OF i""", telegram_id, source_id)
@@ -2966,7 +2988,12 @@ async def skin_upgrade(request: Request):
             await db.execute("""INSERT INTO account_events(telegram_id,event,details)
                 VALUES($1,$2,$3::jsonb)""", telegram_id, "skin_upgrade_success" if success else "skin_upgrade_failed",
                 json.dumps({"source_id":source_id,"target_id":target_id,"chance_percent":round(chance/100,2)}, ensure_ascii=False))
-            return {"success": success, "chance_percent": round(chance / 100, 2),
+            progress = await apply_xp_progress(db,telegram_id,player,gold_to_int(player["gold"]),5) if success else None
+            return {"success": success, "xp_gained":5 if success else 0,
+                "xp":progress["xp"] if progress else int(player["xp"]),
+                "level":progress["level"] if progress else int(player["level"]),
+                "level_rewards":progress["level_rewards"] if progress else [],
+                "chance_percent": round(chance / 100, 2),
                 "source": {"id":source_id,"name":source["name"],"rarity":source["rarity"]},
                 "item": {"id":int(target["id"]),"name":target["name"],"rarity":target["rarity"],
                          "type":target["item_type"],"image_url":target["image_url"]} if success else None}
@@ -3218,7 +3245,8 @@ async def player_market_api(request: Request):
                     await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1 AND profile_prefix_item_id=$2", tid, item_id)
                 elif item["item_type"] == "decoration":
                     await db.execute("UPDATE players SET profile_decoration_item_id=NULL WHERE telegram_id=$1 AND profile_decoration_item_id=$2", tid, item_id)
-                await db.execute("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3)", tid, str(price))
+                listing_id = await db.fetchval("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3) RETURNING id", tid, str(item_id), str(price))
+            return {"success":True,"listing_id":int(listing_id),"message":"Предмет выставлен на рынок"}
         elif action == "buy":
             try:
                 listing_id = int(body.get("listing_id", 0))
@@ -3506,7 +3534,7 @@ async def upload_avatar(request: Request):
 @app.post("/api/account/delete")
 async def delete_account(request: Request):
     _, telegram_id = await authenticated_user(request)
-    if ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID:
+    if str(telegram_id) == OWNER_TELEGRAM_ID:
         raise HTTPException(400, "Владелец не может удалить аккаунт через эту функцию")
     async with pool.acquire() as db:
         async with db.transaction():
@@ -3995,9 +4023,38 @@ async def global_chat(request: Request):
 async def update_presence(request: Request):
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        await db.execute("UPDATE players SET last_seen=NOW() WHERE telegram_id=$1 AND is_deleted=FALSE", telegram_id)
-        online = await db.fetchval("SELECT COUNT(*) FROM players WHERE is_deleted=FALSE AND is_banned=FALSE AND last_seen > NOW() - INTERVAL '2 minutes'")
-    return {"online": int(online or 0)}
+        async with db.transaction():
+            await db.execute("UPDATE players SET last_seen=NOW() WHERE telegram_id=$1 AND is_deleted=FALSE", telegram_id)
+            await db.execute("""INSERT INTO player_activity_progress(telegram_id,seconds_progress,last_ping_at)
+                VALUES($1,0,NOW()) ON CONFLICT(telegram_id) DO NOTHING""",telegram_id)
+            activity = await db.fetchrow("SELECT seconds_progress,last_ping_at FROM player_activity_progress WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            seconds = int(activity["seconds_progress"] or 0)
+            last_ping = activity["last_ping_at"]
+            added = 0
+            if last_ping is not None:
+                elapsed = await db.fetchval("SELECT EXTRACT(EPOCH FROM (NOW()-$1::timestamptz))",last_ping)
+                if elapsed is not None and 0 < float(elapsed) <= 90:
+                    added = min(90,int(float(elapsed)))
+            seconds += added
+            reward_count = seconds // 1200
+            seconds %= 1200
+            await db.execute("UPDATE player_activity_progress SET seconds_progress=$1,last_ping_at=NOW(),updated_at=NOW() WHERE telegram_id=$2",seconds,telegram_id)
+            reward = None
+            if reward_count:
+                player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+                balance = gold_to_int(player["gold"])
+                for n in range(reward_count):
+                    progress = await apply_xp_progress(db,telegram_id,player,balance,3)
+                    player = {"xp":progress["xp"],"level":progress["level"],"gold":"G"+str(progress["balance"])}
+                    balance = progress["balance"] + 1000
+                await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
+                await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                    VALUES($1,'reward',$2,$3,$4,$5)""",telegram_id,str(1000*reward_count),"G"+str(balance),
+                    "Награда за активность в приложении","activity:"+str(telegram_id)+":"+str(int(time.time()))+":"+str(reward_count))
+                reward={"gold":1000*reward_count,"xp":3*reward_count,"level":int(player["level"]),"balance":"G"+str(balance),
+                    "message":"Награда за активность в приложении: +"+str(1000*reward_count)+" GOLD и +"+str(3*reward_count)+" XP"}
+            online = await db.fetchval("SELECT COUNT(*) FROM players WHERE is_deleted=FALSE AND is_banned=FALSE AND last_seen > NOW() - INTERVAL '2 minutes'")
+    return {"online":int(online or 0),"seconds_to_reward":1200-seconds,"reward":reward}
 
 
 @app.get("/api/config")
