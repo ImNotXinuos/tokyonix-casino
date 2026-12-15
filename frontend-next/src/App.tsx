@@ -135,7 +135,6 @@ export default function App() {
   const [marketMinPrice, setMarketMinPrice] = useState('');
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
-  const [inventoryOpen,setInventoryOpen]=useState(false);
   const [upgradeSource,setUpgradeSource]=useState<Record<string,any>|null>(null);
   const [upgradeTargets,setUpgradeTargets]=useState<Record<string,any>[]>([]);
   const [upgradeTargetId,setUpgradeTargetId]=useState('');
