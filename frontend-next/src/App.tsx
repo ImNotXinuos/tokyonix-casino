@@ -521,7 +521,13 @@ export default function App() {
       for(let index=0;index<quantity;index++){
         const requestId='case-'+Date.now().toString(36)+'-'+index+'-'+Math.random().toString(36).slice(2,10);
         try{
-          const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+          let result:Record<string,any>;
+          try{
+            result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+          }catch(firstError){
+            // Reuse the same idempotency key so a lost response cannot cause a second charge.
+            result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+          }
           results.push({...result,request_id:requestId});
         }catch(error){failure=error;break;}
       }
