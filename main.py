@@ -3044,6 +3044,77 @@ async def inventory_list(request: Request):
     return {"items":items,"active":active}
 
 
+@app.post("/api/inventory/sell")
+async def inventory_sell(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    try:
+        item_id = int(body.get("item_id", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Некорректный предмет")
+    if item_id <= 0:
+        raise HTTPException(400, "Некорректный предмет")
+
+    reference_id = "inventory:sell:" + str(telegram_id) + ":" + str(item_id) + ":" + secrets.token_hex(8)
+    async with pool.acquire() as db:
+        async with db.transaction():
+            player = await db.fetchrow(
+                "SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id
+            )
+            if not player:
+                raise HTTPException(404, "Профиль не найден")
+            item = await db.fetchrow("""SELECT m.id,m.name,m.item_type,m.effect_value,m.image_url,m.price_gold
+                FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+                WHERE i.telegram_id=$1 AND i.item_id=$2
+                FOR UPDATE OF i,m""", telegram_id, item_id)
+            if not item:
+                raise HTTPException(404, "Предмет уже отсутствует в инвентаре")
+            if item["name"] in {"Префикс · Разработчик", "Префикс · Администратор"}:
+                raise HTTPException(403, "Ролевой префикс нельзя продать")
+            locked = await db.fetchval("""SELECT
+                EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending'
+                    AND (offered_item_id=$1 OR requested_item_id=$1))""", item_id)
+            if locked:
+                raise HTTPException(409, "Предмет участвует в активной сделке и пока не может быть продан")
+            price = gold_to_int(item["price_gold"])
+            if price <= 0:
+                raise HTTPException(400, "У этого предмета не настроена цена продажи")
+            balance = gold_to_int(player["gold"])
+            new_balance = balance + price
+            deleted = await db.fetchrow(
+                "DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2 RETURNING item_id",
+                telegram_id, item_id
+            )
+            if not deleted:
+                raise HTTPException(409, "Предмет уже был продан или перемещён")
+            kind = item["item_type"]
+            await db.execute("DELETE FROM player_equipped_case_items WHERE telegram_id=$1 AND item_id=$2", telegram_id, item_id)
+            if kind == "prefix":
+                await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1 AND profile_prefix_item_id=$2", telegram_id, item_id)
+            elif kind == "decoration":
+                await db.execute("UPDATE players SET profile_decoration_item_id=NULL WHERE telegram_id=$1 AND profile_decoration_item_id=$2", telegram_id, item_id)
+            elif kind == "avatar":
+                await db.execute("UPDATE players SET avatar='' WHERE telegram_id=$1 AND avatar=$2", telegram_id, item["image_url"] or "")
+            elif kind == "frame":
+                await db.execute("UPDATE players SET profile_frame='' WHERE telegram_id=$1 AND profile_frame=$2", telegram_id, item["effect_value"] or "")
+            elif kind == "nickname_font":
+                await db.execute("UPDATE players SET profile_nickname_font='default' WHERE telegram_id=$1 AND profile_nickname_font=$2", telegram_id, item["effect_value"] or "")
+            elif kind == "nickname_color":
+                await db.execute("""UPDATE players SET
+                    nickname_color=CASE WHEN nickname_color=$2 THEN '' ELSE nickname_color END,
+                    profile_nickname_effect=CASE WHEN profile_nickname_effect=$3 THEN '' ELSE profile_nickname_effect END
+                    WHERE telegram_id=$1""", telegram_id, item["effect_value"] or "", item["effect_value"] or "")
+            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G" + str(new_balance), telegram_id)
+            await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                VALUES($1,'market',$2,$3,$4,$5)""", telegram_id, str(price), "G" + str(new_balance),
+                "Продажа: " + str(item["name"]), reference_id)
+
+    return {"success": True, "balance": "G" + str(new_balance), "sold": str(price),
+            "message": "Предмет продан за " + format(price, ",").replace(",", " ") + " GOLD"}
+
+
 @app.post("/api/inventory/equip")
 async def inventory_equip(request: Request):
     if not BOT_TOKEN:
