@@ -1591,52 +1591,46 @@ async def update_equipped_titles(request: Request):
 @app.post("/api/player/profile")
 async def public_player_profile(request: Request):
     if not BOT_TOKEN:
-        raise HTTPException(503, "Bot is not configured")
-    body, viewer_id = await authenticated_user(request)
-    try:
-        public_id = int(body.get("player_id", 0))
-    except (TypeError, ValueError):
-        raise HTTPException(400, "Некорректный ID игрока")
-    if public_id <= 0:
-        raise HTTPException(400, "Некорректный ID игрока")
+        raise HTTPException(503,"Bot is not configured")
+    body,viewer_id=await authenticated_user(request)
+    try: public_id=int(body.get("player_id",0))
+    except (TypeError,ValueError): raise HTTPException(400,"Некорректный ID игрока")
+    if public_id<=0: raise HTTPException(400,"Некорректный ID игрока")
     async with pool.acquire() as db:
-        player = await db.fetchrow("""SELECT p.player_id,p.username,p.first_name,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at,
-            CASE WHEN p.telegram_id::text=$2 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE((SELECT string_agg(et.title,' · ' ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),COALESCE(mi.effect_value,'')) END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' WHEN EXISTS(SELECT 1 FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id) THEN 'Префикс участника' ELSE COALESCE(mi.description,'') END AS prefix_description,
-            deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
+        player=await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.xp,p.level,
+            p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
+            p.created_at,(p.is_admin OR au.telegram_id IS NOT NULL) AS is_admin
             FROM players p LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
-            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id) WHERE p.player_id=$1""", public_id, OWNER_TELEGRAM_ID)
-        if not player:
-            raise HTTPException(404, "Игрок не найден")
-        target_telegram_id=await db.fetchval("SELECT telegram_id FROM players WHERE player_id=$1",public_id)
-        task_title_rows=await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",target_telegram_id)
-        equipped_title_rows=await db.fetch("SELECT title FROM player_equipped_titles WHERE telegram_id=$1 ORDER BY position,created_at",target_telegram_id)
+            WHERE p.player_id=$1 AND p.is_deleted=FALSE""",public_id)
+        if not player: raise HTTPException(404,"Игрок не найден")
+        target_id=int(player["telegram_id"])
+        stats=await case_profile_statistics(db,target_id)
+        prefixes=await automatic_prefixes_for_player(db,target_id)
         tradable_rows=await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.effect_value,m.image_url
             FROM player_inventory i JOIN market_items m ON m.id=i.item_id
             WHERE i.telegram_id=$1 AND m.tradable=TRUE
               AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
               AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
-            ORDER BY i.acquired_at DESC""",target_telegram_id)
-        case_stats = await case_profile_statistics(db, target_telegram_id)
-        automatic_prefixes = await automatic_prefixes_for_player(db, target_telegram_id)
-    unlocked_public_titles=list(dict.fromkeys(str(row["title"]) for row in task_title_rows if row["title"]))
-    if int(target_telegram_id) == int(OWNER_TELEGRAM_ID) and "Разработчик" not in unlocked_public_titles:
-        unlocked_public_titles.insert(0,"Разработчик")
-    if player["is_vip"] and "VIP" not in unlocked_public_titles:
-        unlocked_public_titles.append("VIP")
-    public_titles=[str(row["title"]) for row in equipped_title_rows if str(row["title"]) in unlocked_public_titles][:3]
-    return {"can_trade":viewer_id != target_telegram_id,
+              AND NOT EXISTS(SELECT 1 FROM player_market_listings l WHERE l.item_id=m.id AND l.status='active')
+            ORDER BY i.acquired_at DESC""",target_id)
+    if target_id==int(OWNER_TELEGRAM_ID):
+        prefix="Разработчик"
+    elif player["is_admin"]:
+        prefix="Администратор"
+    else:
+        prefix=" · ".join(prefixes)
+    return {"can_trade":int(viewer_id)!=target_id,
         "player":{"id":int(player["player_id"]),"username":player["username"],
-        "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
-        "level":int(player["level"]),"vip":bool(player["is_vip"]),
-        "avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],
-        "decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "",
-        "prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "",
-        "automatic_prefixes":automatic_prefixes,"task_titles":public_titles,"unlocked_titles":unlocked_public_titles,"created_at":player["created_at"].isoformat()},
-        "tradable_items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],"type":r["item_type"],
-            "effect_value":r["effect_value"],"image_url":r["image_url"]} for r in tradable_rows],
-        "stats":case_stats}
+            "first_name":player["first_name"] or "Игрок","xp":int(player["xp"]),
+            "level":int(player["level"]),"vip":bool(player["is_vip"]),
+            "avatar":player["avatar"] or "","frame":player["profile_frame"] or "",
+            "nickname_color":player["nickname_color"] or "","nickname_font":player["profile_nickname_font"] or "default",
+            "nickname_effect":player["profile_nickname_effect"] or "","prefix":prefix,
+            "automatic_prefixes":prefixes,"created_at":player["created_at"].isoformat()},
+        "tradable_items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],
+            "type":r["item_type"],"effect_value":r["effect_value"],"image_url":r["image_url"]} for r in tradable_rows],
+        "stats":stats}
+
 
 @app.post("/api/balance")
 async def balance_snapshot(request: Request):
