@@ -1,4 +1,3 @@
-import React from 'react';
 type Props = {
  player: any;
  prefixSelection: string[] | null;
