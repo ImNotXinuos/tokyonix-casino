@@ -1765,6 +1765,23 @@ async def admin_check(request: Request):
     return {"authorized": True, "admin_id": admin_id, "owner": str(admin_id) == OWNER_TELEGRAM_ID}
 
 
+@app.post("/api/admin/logs")
+async def admin_logs(request: Request):
+    _, admin_id = await require_owner(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT a.id,a.admin_id,a.action,a.target_id,a.details,a.created_at,
+            COALESCE(NULLIF(ad.first_name,''),NULLIF(ad.username,''),'') AS admin_name,
+            COALESCE(NULLIF(t.first_name,''),NULLIF(t.username,''),'') AS target_name
+            FROM admin_actions a
+            LEFT JOIN players ad ON ad.telegram_id=a.admin_id
+            LEFT JOIN players t ON t.telegram_id=a.target_id
+            ORDER BY a.id DESC LIMIT 100""")
+    return {"logs":[{"id":r["id"],"admin_id":r["admin_id"],"admin_name":r["admin_name"],
+        "action":r["action"],"action_label":ADMIN_ACTION_LABELS.get(r["action"],r["action"]),
+        "target_id":r["target_id"],"target_name":r["target_name"],
+        "details":r["details"] or {},"created_at":r["created_at"].isoformat()} for r in rows]}
+
+
 @app.post("/api/admin/overview")
 async def admin_overview(request: Request):
     _, admin_id = await require_owner(request)
@@ -1904,7 +1921,7 @@ async def admin_manage_player_inventory(request: Request):
     except (TypeError,ValueError):
         raise HTTPException(400,"Некорректный ID игрока или предмета")
     action=str(body.get("action","")).strip().lower()
-    if target_id<=0 or action not in {"remove","clear"}:
+    if target_id<=0 or action not in {"remove","clear","grant"}:
         raise HTTPException(400,"Некорректное действие")
     if action=="clear" and body.get("confirmation")!="ОЧИСТИТЬ ИНВЕНТАРЬ "+str(target_id):
         raise HTTPException(400,"Не подтверждено полное удаление инвентаря")
@@ -1915,6 +1932,22 @@ async def admin_manage_player_inventory(request: Request):
             player=await db.fetchrow("SELECT telegram_id FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
             if not player:
                 raise HTTPException(404,"Игрок не найден")
+            if action=="grant":
+                if item_id<=0:
+                    raise HTTPException(400,"Не выбран предмет")
+                item=await db.fetchrow("SELECT id,name,item_type FROM market_items WHERE id=$1",item_id)
+                if not item:
+                    raise HTTPException(404,"Предмет каталога не найден")
+                if item["name"] == "Префикс · Разработчик" and target_id != int(OWNER_TELEGRAM_ID):
+                    raise HTTPException(403,"Префикс разработчика нельзя выдавать другим игрокам")
+                if item["name"] == "Префикс · Администратор":
+                    target_is_admin = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)", target_id)
+                    if not target_is_admin:
+                        raise HTTPException(403,"Администраторский префикс доступен только администраторам")
+                inserted=await db.fetchval("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id",target_id,item_id)
+                details={"action":"grant","item_id":item_id,"item_type":item["item_type"]}
+                await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'inventory_manage',$2,$3::jsonb)",admin_id,target_id,json.dumps(details))
+                return {"success":True,"message":"Предмет «"+str(item["name"])+"» выдан." if inserted else "Этот предмет уже есть в инвентаре."}
             busy=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE seller_id=$1 AND status='active')
                 OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (from_user=$1 OR to_user=$1))""",target_id)
             if busy:
@@ -2023,7 +2056,10 @@ async def admin_player_moderation_ban(request: Request):
         hours = int(body.get("hours", 0))
     except (TypeError, ValueError):
         raise HTTPException(400, "Некорректный игрок или срок блокировки")
+    action = str(body.get("action", "ban")).strip().lower()
     reason = str(body.get("reason", "")).strip()[:500] or "Нарушение правил чата"
+    if action not in {"ban", "unban"}:
+        raise HTTPException(400, "Неизвестное действие")
     if target_id <= 0 or target_id == admin_id or target_id == int(OWNER_TELEGRAM_ID):
         raise HTTPException(400, "Нельзя заблокировать этот аккаунт")
     if hours < 0 or hours > 87600:
@@ -2035,6 +2071,10 @@ async def admin_player_moderation_ban(request: Request):
         exists = await db.fetchval("SELECT EXISTS(SELECT 1 FROM players WHERE telegram_id=$1)", target_id)
         if not exists:
             raise HTTPException(404, "Игрок не найден")
+        if action == "unban":
+            await db.execute("UPDATE players SET is_banned=FALSE,ban_reason='',ban_until=NULL,warning_count=0 WHERE telegram_id=$1", target_id)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_ban',$2,$3::jsonb)", admin_id, target_id, json.dumps({"action":"unban"}))
+            return {"success":True,"message":"Блокировка снята, счётчик предупреждений обнулён."}
         until = datetime.now(timezone.utc) + timedelta(hours=hours) if hours else None
         await db.execute("UPDATE players SET is_banned=TRUE,ban_reason=$1,ban_until=$2 WHERE telegram_id=$3", reason, until, target_id)
         await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'player_ban',$2,$3::jsonb)", admin_id, target_id, json.dumps({"reason":reason,"hours":hours}))
