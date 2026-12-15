@@ -4,7 +4,10 @@ import {
   getTelegramQrLoginStatus,
   refreshTelegramQrLogin,
   submitTelegramQrPassword,
-  startWebTelegramLogin,
+  loadTelegramLoginSdk,
+  createTelegramWidgetNonce,
+  completeTelegramWidgetLogin,
+  openTelegramLoginPopup,
   redeemNativeTelegramTicket,
 } from './api';
 
@@ -17,8 +20,38 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [widgetClientId, setWidgetClientId] = useState(0);
+  const [widgetNonce, setWidgetNonce] = useState('');
+  const [widgetReady, setWidgetReady] = useState(false);
   const onAuthenticatedRef = useRef(onAuthenticated);
   onAuthenticatedRef.current = onAuthenticated;
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([loadTelegramLoginSdk(), createTelegramWidgetNonce()])
+      .then(([, auth]) => {
+        if (!active) return;
+        setWidgetClientId(auth.client_id);
+        setWidgetNonce(auth.nonce);
+        setWidgetReady(true);
+      })
+      .catch(error => {
+        if (active) setMessage(error instanceof Error ? error.message : 'Не удалось подготовить вход через Telegram.');
+      });
+    return () => { active = false; };
+  }, []);
+
+  const renewWidgetNonce = async () => {
+    try {
+      const auth = await createTelegramWidgetNonce();
+      setWidgetClientId(auth.client_id);
+      setWidgetNonce(auth.nonce);
+      setWidgetReady(true);
+    } catch (error) {
+      setWidgetReady(false);
+      setMessage(error instanceof Error ? error.message : 'Не удалось обновить вход Telegram.');
+    }
+  };
 
   const startQr = async () => {
     setBusy(true);
@@ -120,14 +153,37 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
     }
   };
 
-  const loginWithoutQr = async () => {
+  const loginWithoutQr = () => {
+    if (!widgetReady || !widgetClientId || !widgetNonce) {
+      setMessage('Вход через Telegram ещё загружается. Попробуй через несколько секунд.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
-      await startWebTelegramLogin();
+      // Telegram's official SDK opens its auth popup synchronously from this click.
+      openTelegramLoginPopup(widgetClientId, widgetNonce, async result => {
+        if (result.error || !result.id_token) {
+          setMessage(result.error || 'Вход через Telegram отменён или не завершён.');
+          setBusy(false);
+          void renewWidgetNonce();
+          return;
+        }
+        try {
+          const issued = await completeTelegramWidgetLogin(result.id_token);
+          await redeemNativeTelegramTicket(issued.ticket);
+          onAuthenticatedRef.current();
+        } catch (error) {
+          setMessage(error instanceof Error ? error.message : 'Не удалось завершить вход через Telegram.');
+        } finally {
+          setBusy(false);
+          void renewWidgetNonce();
+        }
+      });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Не удалось открыть Telegram Login.');
+      setMessage(error instanceof Error ? error.message : 'Не удалось открыть окно Telegram Login.');
       setBusy(false);
+      void renewWidgetNonce();
     }
   };
 
@@ -137,8 +193,8 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
         <button className="primary-action" type="button" disabled={busy || state === 'starting'} onClick={() => void startQr()}>
           {state === 'starting' ? 'Создаём QR-код…' : 'Войти по QR-коду'}
         </button>
-        <button className="small-action" type="button" disabled={busy} onClick={() => void loginWithoutQr()}>
-          Войти без QR-кода
+        <button className="small-action" type="button" disabled={busy || !widgetReady} onClick={loginWithoutQr}>
+          {!widgetReady ? 'Подключаем Telegram…' : 'Войти без QR-кода'}
         </button>
       </div>
       {qr && (state === 'pending' || state === 'password_required' || state === 'expired') && (

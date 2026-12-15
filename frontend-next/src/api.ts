@@ -8,6 +8,67 @@ let nativeAccessToken = '';
 export function getNativeAccessToken(): string { return nativeAccessToken; }
 export function setNativeAccessToken(token: string): void { nativeAccessToken = token; }
 
+let telegramLoginSdkPromise: Promise<void> | null = null;
+
+export function loadTelegramLoginSdk(): Promise<void> {
+  if (window.Telegram?.Login?.auth) return Promise.resolve();
+  if (!telegramLoginSdkPromise) {
+    telegramLoginSdkPromise = new Promise<void>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>('script[data-telegram-login-sdk]');
+      const script = existing || document.createElement('script');
+      const onLoad = () => window.Telegram?.Login?.auth
+        ? resolve()
+        : reject(new Error('Telegram Login SDK загружен некорректно.'));
+      const onError = () => reject(new Error('Не удалось загрузить официальный Telegram Login SDK.'));
+      script.addEventListener('load', onLoad, { once: true });
+      script.addEventListener('error', onError, { once: true });
+      if (!existing) {
+        script.src = 'https://oauth.telegram.org/js/telegram-login.js';
+        script.async = true;
+        script.dataset.telegramLoginSdk = 'true';
+        document.head.appendChild(script);
+      } else if (window.Telegram?.Login?.auth) {
+        resolve();
+      }
+    }).catch(error => {
+      telegramLoginSdkPromise = null;
+      throw error;
+    });
+  }
+  return telegramLoginSdkPromise;
+}
+
+export async function createTelegramWidgetNonce(): Promise<{ client_id: number; nonce: string }> {
+  const response = await fetch(apiUrl('/api/auth/telegram/widget/start'), {
+    method: 'POST', credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось подготовить вход через Telegram.');
+  return payload as { client_id: number; nonce: string };
+}
+
+export async function completeTelegramWidgetLogin(idToken: string): Promise<{ ticket: string }> {
+  const response = await fetch(apiUrl('/api/auth/telegram/widget/complete'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_token: idToken }),
+    credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось подтвердить вход через Telegram.');
+  return payload as { ticket: string };
+}
+
+export function openTelegramLoginPopup(
+  clientId: number,
+  nonce: string,
+  callback: (result: TelegramLoginResult) => void
+): void {
+  const sdk = window.Telegram?.Login;
+  if (!sdk?.auth) throw new Error('Официальный Telegram Login SDK ещё не загружен.');
+  sdk.auth({ client_id: clientId, scope: ['profile'], nonce }, callback);
+}
+
 export async function startWebTelegramLogin(): Promise<void> {
   // Navigate directly to the backend endpoint. It creates the OIDC state and
   // responds with an HTTP 302 to Telegram, avoiding a fetch-then-navigate hop.
@@ -83,8 +144,19 @@ export interface TelegramWebApp {
   ready?: () => void;
   expand?: () => void;
 }
+export interface TelegramLoginResult {
+  id_token?: string;
+  error?: string;
+  user?: unknown;
+}
+type TelegramLoginSdk = {
+  auth: (
+    options: { client_id: number; scope: Array<'profile' | 'phone' | 'write'>; nonce: string; lang?: string },
+    callback: (result: TelegramLoginResult) => void
+  ) => void;
+};
 declare global {
-  interface Window { Telegram?: { WebApp?: TelegramWebApp } }
+  interface Window { Telegram?: { WebApp?: TelegramWebApp; Login?: TelegramLoginSdk } }
 }
 
 export function getTelegramInitData(): string {
