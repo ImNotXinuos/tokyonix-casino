@@ -3280,58 +3280,50 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 
 
-/* Account dropdown: real menu containing Balance, Promo, Updates and Profile.
-   Frost only the panel surface; preserve crisp text, icons and existing theme accents. */
-.app-shell .profile-menu-panel{
+/* Account dropdown — explicit glass treatment on the actual rendered menu. */
+.app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass{
   background:
-    radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--ui-accent) 13%,transparent),transparent 58%),
-    linear-gradient(145deg,rgba(27,30,46,.70),rgba(10,14,25,.66))!important;
-  border:1px solid color-mix(in srgb,var(--ui-accent) 34%,rgba(235,240,255,.18))!important;
-  -webkit-backdrop-filter:blur(24px) saturate(1.28)!important;
-  backdrop-filter:blur(24px) saturate(1.28)!important;
-  box-shadow:0 20px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.14)!important;
+    radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 58%),
+    linear-gradient(145deg,rgba(31,36,55,.48),rgba(8,12,23,.46))!important;
+  border:1px solid color-mix(in srgb,var(--ui-accent) 48%,rgba(235,240,255,.28))!important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.5) brightness(1.08)!important;
+  backdrop-filter:blur(30px) saturate(1.5) brightness(1.08)!important;
+  box-shadow:0 22px 58px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.17),inset 0 0 26px rgba(255,255,255,.025)!important;
 }
-.app-shell .profile-menu-identity{
-  background:rgba(255,255,255,.035);
-  border:1px solid rgba(255,255,255,.09);
-  border-radius:12px;
-  margin:0 0 8px;
-  padding:9px;
+.app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass .profile-menu-identity{
+  background:rgba(255,255,255,.075)!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  border-radius:12px!important;
+  padding:10px!important;
 }
-.app-shell .profile-menu-panel>button:not(.profile-menu-backdrop){
-  background:rgba(255,255,255,.045)!important;
-  border-color:rgba(235,240,255,.11)!important;
-  -webkit-backdrop-filter:blur(10px) saturate(1.12);
-  backdrop-filter:blur(10px) saturate(1.12);
-  box-shadow:inset 0 1px rgba(255,255,255,.055)!important;
+.app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass>button:not(.profile-menu-backdrop){
+  background:rgba(255,255,255,.075)!important;
+  border:1px solid rgba(235,240,255,.14)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.075)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
 }
-.app-shell .profile-menu-panel>button:not(.profile-menu-backdrop):hover,
-.app-shell .profile-menu-panel>button:not(.profile-menu-backdrop):focus-visible{
-  background:color-mix(in srgb,var(--ui-accent) 15%,rgba(255,255,255,.055))!important;
-  border-color:color-mix(in srgb,var(--ui-accent) 42%,rgba(255,255,255,.14))!important;
+.app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass>button:not(.profile-menu-backdrop):hover,
+.app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass>button:not(.profile-menu-backdrop):focus-visible{
+  background:color-mix(in srgb,var(--ui-accent) 22%,rgba(255,255,255,.09))!important;
+  border-color:color-mix(in srgb,var(--ui-accent) 58%,rgba(255,255,255,.18))!important;
 }
-.app-shell .profile-menu-panel>button.profile-menu-updates{
-  border-top:1px solid rgba(235,240,255,.14)!important;
-  margin-top:7px!important;
-  padding-top:10px!important;
-}
-.app-shell.theme-winter .profile-menu-panel{
+.app-shell.theme-winter .profile-menu-wrap .profile-menu-panel.account-dropdown-glass{
   background:
-    radial-gradient(ellipse at 0% 0%,rgba(139,213,255,.16),transparent 58%),
-    linear-gradient(145deg,rgba(18,43,61,.76),rgba(7,19,32,.72))!important;
-  border-color:rgba(139,213,255,.34)!important;
-  box-shadow:0 20px 55px rgba(0,0,0,.46),inset 0 1px rgba(220,244,255,.15)!important;
+    radial-gradient(ellipse at 8% 0%,rgba(139,213,255,.22),transparent 58%),
+    linear-gradient(145deg,rgba(18,49,70,.52),rgba(5,18,31,.48))!important;
+  border-color:rgba(139,213,255,.48)!important;
 }
-.app-shell.theme-winter .profile-menu-identity{
-  background:rgba(139,213,255,.055);
-  border-color:rgba(139,213,255,.14);
+.app-shell.theme-winter .profile-menu-wrap .profile-menu-panel.account-dropdown-glass>button:not(.profile-menu-backdrop){
+  background:rgba(139,213,255,.09)!important;
+  border-color:rgba(139,213,255,.2)!important;
 }
-.app-shell.theme-winter .profile-menu-panel>button:not(.profile-menu-backdrop){
-  background:rgba(139,213,255,.055)!important;
-  border-color:rgba(139,213,255,.15)!important;
+
+/* SVG filter graph supplies the directional scroll smear; no CSS blur() fallback. */
+.app-shell .screen-content.scroll-blur-enabled{
+  will-change:filter;
+  backface-visibility:hidden;
 }
-.app-shell.theme-winter .profile-menu-panel>button:not(.profile-menu-backdrop):hover,
-.app-shell.theme-winter .profile-menu-panel>button:not(.profile-menu-backdrop):focus-visible{
-  background:rgba(100,181,224,.18)!important;
-  border-color:rgba(139,213,255,.4)!important;
+@media(prefers-reduced-motion:reduce){
+  .app-shell .screen-content.scroll-blur-enabled{filter:none!important;will-change:auto}
 }
