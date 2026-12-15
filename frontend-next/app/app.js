@@ -93,80 +93,35 @@
     $("roulette-wrap").classList.remove("spinning");
     $("roulette-status").textContent = "ГОТОВО К ОТКРЫТИЮ";
   }
-  async function animateRoulette(resultPromise) {
+  async function animateRoulette() {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
     const pool = (state.selected.contents || []).filter(item => item.image_url);
-    const winnerIndex = 91;
     const randomCell = () => pool[Math.floor(Math.random() * pool.length)] || {};
     const pattern = Array.from({length:49}, randomCell);
     const cells = pattern.concat(pattern.map(item => ({...item})));
     track.style.transition = "none";
-    track.innerHTML = cells.map(item => rouletteCard(item,false)).join("");
+    track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     track.style.transform = "translateX(0px)";
     void track.offsetWidth;
 
-    // Two identical reel lengths let the waiting animation loop seamlessly.
-    // The animation starts immediately and never pauses/restarts while waiting.
     const loopDistance = track.children[49].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
+    const spinDistance = loopDistance * 1.72;
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
-    const waitingAnimation = track.animate(
-      [{transform:"translateX(0px)"},{transform:"translateX(-" + loopDistance + "px)"}],
-      {duration:850,easing:"linear",iterations:6,fill:"forwards"}
+    const spin = track.animate(
+      [{transform:"translateX(0px)"},{transform:"translateX(-" + spinDistance + "px)"}],
+      {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
     );
-
-    let result;
     try {
-      result = await resultPromise;
-    } catch (error) {
+      await spin.finished;
+    } finally {
       const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
       track.style.transform = "translateX(" + matrix.m41 + "px)";
-      waitingAnimation.cancel();
-      throw error;
+      spin.cancel();
+      wrap.classList.remove("spinning");
     }
-    if (!result || !result.item) {
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-      track.style.transform = "translateX(" + matrix.m41 + "px)";
-      waitingAnimation.cancel();
-      throw new Error("Сервер не вернул выигранный предмет");
-    }
-
-    // Freeze at the exact current visual position, without rebuilding the reel.
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-    const currentOffset = matrix.m41;
-    track.style.transform = "translateX(" + currentOffset + "px)";
-    waitingAnimation.cancel();
-
-    // Replace only the future winning tile; all surrounding tiles keep their
-    // positions, so there is no visual reset or second spin.
-    track.children[winnerIndex].outerHTML = rouletteCard(result.item);
-    const target = track.children[winnerIndex];
-    const viewport = track.parentElement;
-    const landingRatio = 0.12 + Math.random() * 0.76;
-    const viewportRect = viewport.getBoundingClientRect();
-    const targetRect = target.getBoundingClientRect();
-    const landingPoint = targetRect.left - viewportRect.left + targetRect.width * landingRatio;
-    const remaining = Math.max(0, landingPoint - viewport.clientWidth / 2);
-
-    await new Promise(resolve => {
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        track.removeEventListener("transitionend", finish);
-        $("roulette-status").textContent = "ПРЕДМЕТ НАЙДЕН";
-        wrap.classList.remove("spinning");
-        resolve();
-      };
-      requestAnimationFrame(() => {
-        track.style.transition = "transform 2.4s cubic-bezier(.10,.72,.10,1)";
-        track.style.transform = "translateX(" + (currentOffset - remaining) + "px)";
-        track.addEventListener("transitionend", finish, {once:true});
-        setTimeout(finish, 2900);
-      });
-    });
-    return result;
+    $("roulette-status").textContent = "ОЖИДАНИЕ ПОДТВЕРЖДЕНИЯ...";
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
@@ -176,10 +131,11 @@
     document.body.classList.add("rolling");
     const roulette = $("roulette-wrap");
     $("roulette-status").textContent = "РУЛЕТКА ЗАПУЩЕНА...";
-    // Fire the server request and start the reel in the same click handler.
+    // Server opening runs in parallel; the visual spin always has a fixed duration.
     const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
+    const spinPromise = animateRoulette();
     try {
-      const result = await animateRoulette(resultPromise);
+      const [, result] = await Promise.all([spinPromise, resultPromise]);
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
       closeDetails();
       showResult(result);
