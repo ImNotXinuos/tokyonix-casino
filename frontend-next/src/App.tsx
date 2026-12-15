@@ -1226,7 +1226,7 @@ export default function App() {
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme} onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
             <div className="case-detail-heading"><div><small>КЕЙС · {selectedCaseInfo?.name||'TOKYONIX'}</small><h2>{selectedCaseInfo?.name||'Выбранный кейс'}</h2><span>{caseContents.length} ПРЕДМЕТОВ · {formatGold(selectedCaseInfo?.price_gold||0)} GOLD</span></div></div>
-            <div className="case-static-roulette case-preview-roulette" style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selected)} as any}>
+            <div className="case-static-roulette case-preview-roulette" style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
               <div className="case-preview-reel" aria-hidden="true">
                 <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track">
                   {[...caseContents,...caseContents].map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
