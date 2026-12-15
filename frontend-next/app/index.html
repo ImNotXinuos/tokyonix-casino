@@ -14,6 +14,7 @@
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <div class="app-splash" id="app-splash" aria-hidden="true"><div class="splash-mark"><i></i><i></i><i></i></div><div class="splash-word">TOKYO<span>NIX</span></div><div class="splash-caption">CASE PROJECT</div><div class="splash-loader"><i></i></div></div>
   <header class="topbar">
     <a class="brand" href="/" aria-label="TOKYONIX home">
       <span class="brand-mark"><i></i><i></i><i></i></span>
@@ -47,7 +48,7 @@
         <h1>Твоя следующая<br><em>легенда</em> начинается здесь.</h1>
         <p class="welcome-copy">Открывай кейсы. Находи редкие предметы. Собирай коллекцию, которая говорит за тебя.</p>
       </div>
-      <div class="welcome-stats"><div><strong>20</strong><span>УНИКАЛЬНЫХ КЕЙСОВ</span></div><b></b><div><strong>35</strong><span>ПРЕДМЕТОВ В КЕЙСЕ</span></div></div>
+      <div class="welcome-stats"><div><strong>20</strong><span>УНИКАЛЬНЫХ КЕЙСОВ</span></div></div>
     </section>
 
     <section class="featured" id="featured">
@@ -58,7 +59,6 @@
         <div class="featured-bottom"><button class="primary-button" id="featured-open">Смотреть кейс <span>↗</span></button><span class="featured-price" id="featured-price">2 500 <small>GOLD</small></span></div>
       </div>
       <div class="featured-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="featured-glow"></div><img id="featured-image" src="/case-art/nebula.webp" alt="Nebula case"></div>
-      <div class="featured-index">01 <span>/ 20</span></div>
     </section>
 
     <section class="section-head">
@@ -91,7 +91,7 @@
     <section class="case-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <button class="close-button" id="modal-close" aria-label="Закрыть">×</button>
       <div class="modal-top"><div class="modal-art"><div class="modal-art-glow"></div><img id="modal-image" alt=""></div>
-        <div class="modal-info"><div class="eyebrow left">TOKYONIX CASE</div><h2 id="modal-title">CASE NAME</h2><p id="modal-subtitle">35 предметов внутри · серверный шанс выпадения</p><div class="modal-meta"><div><span>СТОИМОСТЬ</span><strong id="modal-price">— GOLD</strong></div><div><span>ШАНС НОЖА</span><strong id="modal-knife">—</strong></div><div><span>ПРЕДМЕТОВ</span><strong id="modal-items-count">—</strong></div></div><button class="primary-button open-button" id="open-case">Открыть кейс <span>↗</span></button><p class="modal-hint">Результат открытия определяется сервером TOKYONIX.</p></div>
+        <div class="modal-info"><div class="eyebrow left">TOKYONIX CASE</div><h2 id="modal-title">CASE NAME</h2><p id="modal-subtitle">Серверный шанс выпадения · результат определяется при открытии</p><div class="modal-meta"><div><span>СТОИМОСТЬ</span><strong id="modal-price">— GOLD</strong></div><div><span>ШАНС НОЖА</span><strong id="modal-knife">—</strong></div><div><span>ПРЕДМЕТОВ</span><strong id="modal-items-count">—</strong></div></div><button class="primary-button open-button" id="open-case">Открыть кейс <span>↗</span></button><p class="modal-hint">Результат открытия определяется сервером TOKYONIX.</p></div>
       </div>
       <div class="roulette-wrap" id="roulette-wrap" aria-label="Рулетка открытия кейса"><div class="roulette-label"><span>CASE ROULETTE</span><small>РЕЗУЛЬТАТ ОПРЕДЕЛЯЕТ СЕРВЕР</small></div><div class="roulette-viewport"><div class="roulette-pointer"></div><div class="roulette-track" id="roulette-track"></div></div><div class="roulette-status" id="roulette-status">ГОТОВ К ОТКРЫТИЮ</div></div>
       <div class="modal-content-head"><div><div class="eyebrow left">INSIDE THE CASE</div><h3>Содержимое кейса</h3></div><span id="modal-pool-label">35 ITEMS</span></div>
