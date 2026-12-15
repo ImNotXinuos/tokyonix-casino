@@ -3008,6 +3008,72 @@ async def skin_upgrade(request: Request):
                 "item": {"id":int(target["id"]),"name":target["name"],"rarity":target["rarity"],
                          "type":target["item_type"],"image_url":target["image_url"]} if success else None}
 
+
+@app.post("/api/contracts")
+async def skin_contract(request: Request):
+    """Server-authoritative trade-up contract: consumes 3-10 owned skins and grants one result."""
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    action = str(body.get("action", "options")).lower()
+    async with pool.acquire() as db:
+        if action == "options":
+            rows = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url,m.price_gold
+                FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+                WHERE i.telegram_id=$1 AND m.item_type IN ('weapon_skin','knife_skin')
+                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+                ORDER BY m.price_gold DESC,m.id DESC LIMIT 300""", telegram_id)
+            return {"items":[{"id":int(r["id"]),"name":r["name"],"rarity":r["rarity"],
+                "type":r["item_type"],"image_url":r["image_url"],"price_gold":int(r["price_gold"] or 0)} for r in rows]}
+        if action != "attempt":
+            raise HTTPException(400, "Неизвестное действие")
+        raw_ids = body.get("item_ids")
+        if not isinstance(raw_ids, list) or not 3 <= len(raw_ids) <= 10:
+            raise HTTPException(400, "Для контракта выбери от 3 до 10 предметов")
+        try:
+            item_ids = [int(value) for value in raw_ids]
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Некорректный список предметов")
+        if any(value <= 0 for value in item_ids) or len(set(item_ids)) != len(item_ids):
+            raise HTTPException(400, "Предметы должны быть уникальными")
+        async with db.transaction():
+            owned = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.price_gold
+                FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+                WHERE i.telegram_id=$1 AND m.id=ANY($2::bigint[])
+                ORDER BY m.id FOR UPDATE OF i""", telegram_id, item_ids)
+            if len(owned) != len(item_ids):
+                raise HTTPException(409, "Один или несколько предметов уже отсутствуют в инвентаре")
+            blocked = await db.fetchval("""SELECT EXISTS(
+                SELECT 1 FROM auction_listings WHERE item_id=ANY($1::bigint[]) AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending'
+                AND (offered_item_id=ANY($1::bigint[]) OR requested_item_id=ANY($1::bigint[])))""", item_ids)
+            if blocked:
+                raise HTTPException(409, "Предмет участвует в обмене или аукционе")
+            total = sum(int(row["price_gold"] or 0) for row in owned)
+            if total <= 0:
+                raise HTTPException(400, "Не удалось определить стоимость выбранных предметов")
+            candidates = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url,m.price_gold
+                FROM market_items m WHERE m.enabled=TRUE
+                AND m.item_type IN ('weapon_skin','knife_skin') AND m.image_url<>''
+                AND m.price_gold BETWEEN $1 AND $2
+                AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$3 AND i.item_id=m.id)
+                AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
+                AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
+                ORDER BY m.id LIMIT 500""", max(1, int(total * 0.25)), int(total * 4), telegram_id)
+            if not candidates:
+                raise HTTPException(409, "Для этой суммы пока нет доступных результатов контракта")
+            result = secrets.choice(candidates)
+            await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=ANY($2::bigint[])", telegram_id, item_ids)
+            await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2)", telegram_id, int(result["id"]))
+            await db.execute("""INSERT INTO account_events(telegram_id,event,details)
+                VALUES($1,'skin_contract_completed',$2::jsonb)""", telegram_id,
+                json.dumps({"input_ids":item_ids,"input_value":total,"result_id":int(result["id"]),
+                    "result_value":int(result["price_gold"] or 0)}, ensure_ascii=False))
+            return {"success":True,"input_value":total,"consumed_ids":item_ids,
+                "item":{"id":int(result["id"]),"name":result["name"],"rarity":result["rarity"],
+                    "type":result["item_type"],"image_url":result["image_url"],"price_gold":int(result["price_gold"] or 0)}}
+
 @app.post("/api/market")
 async def market_list(request: Request):
     if not BOT_TOKEN:
