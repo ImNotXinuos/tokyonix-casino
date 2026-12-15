@@ -27,3 +27,11 @@
 .roulette-wrap.spinning .roulette-status{color:var(--lime)}
 @media(max-width:650px){.roulette-wrap{margin-bottom:17px;padding:13px 0 10px}.roulette-viewport{height:124px}.roulette-item{flex-basis:88px;height:100px}.roulette-item img{height:62px}.roulette-label small{font-size:6px;letter-spacing:.7px}}
 @media(prefers-reduced-motion:reduce){.roulette-track{will-change:auto}}
+
+/* Idle roulette preview: populated but softly blurred until opening starts. */
+.roulette-track{transition:filter .48s ease,opacity .48s ease}
+.roulette-wrap:not(.spinning) .roulette-track{filter:blur(3px);opacity:.58}
+.roulette-wrap.spinning .roulette-track{filter:blur(0);opacity:1}
+.roulette-pointer{opacity:.38;transition:opacity .48s ease}
+.roulette-wrap.spinning .roulette-pointer{opacity:1}
+.roulette-empty{flex:1;display:grid;place-items:center;color:#71806c;font:800 8px "DM Sans";letter-spacing:2px}
