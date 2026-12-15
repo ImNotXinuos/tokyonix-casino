@@ -4025,3 +4025,176 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   .case-preview-reel-track .case-reel-item img,
   .case-preview-reel-track .case-reel-item>span{width:52px!important;height:52px!important}
 }
+
+
+/* KnifeDrop-inspired TOKYONIX finish.
+   Keep the existing layout and all server-owned game/economy behavior intact.
+   Rarity is used only as a restrained local accent; the base material stays dark. */
+.app-shell.theme-default{
+  --tnx-surface:rgba(20,18,29,.94);
+  --tnx-surface-raised:rgba(29,25,42,.96);
+  --tnx-border:rgba(218,204,245,.13);
+  --tnx-border-strong:rgba(190,158,242,.38);
+  --tnx-violet:#9b7be8;
+  --tnx-violet-glow:rgba(145,106,214,.18);
+}
+.app-shell.theme-default .screen-content .case-card{
+  border:1px solid var(--tnx-border)!important;
+  border-radius:16px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--case-accent) 11%,transparent),transparent 66%),
+    linear-gradient(155deg,rgba(35,30,47,.96),rgba(14,14,21,.98) 76%)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 8px 22px rgba(0,0,0,.24)!important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+.app-shell.theme-default .screen-content .case-card:active{transform:scale(.97)!important}
+.app-shell.theme-default .screen-content .case-card.selected{
+  border-color:color-mix(in srgb,var(--case-accent) 62%,rgba(255,255,255,.16))!important;
+  animation:none!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--case-accent) 18%,transparent),0 10px 28px rgba(0,0,0,.28),0 0 20px color-mix(in srgb,var(--case-accent) 16%,transparent)!important;
+}
+.app-shell.theme-default .screen-content .case-card.selected::before{
+  border-width:1px!important;
+  opacity:.58!important;
+  animation:none!important;
+  box-shadow:0 0 9px color-mix(in srgb,var(--case-accent) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--case-accent) 12%,transparent)!important;
+}
+.app-shell.theme-default .screen-content .case-card-tag{
+  color:#aaa0bd!important;
+  letter-spacing:.13em!important;
+}
+.app-shell.theme-default .screen-content .case-card-art{
+  border:1px solid rgba(255,255,255,.045);
+  background:
+    radial-gradient(ellipse at 50% 58%,color-mix(in srgb,var(--case-accent) 17%,transparent),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.025),transparent)!important;
+}
+.app-shell.theme-default .screen-content .case-card-art .case-art-image{
+  filter:drop-shadow(0 10px 15px rgba(0,0,0,.48));
+  transition:transform .2s ease,filter .2s ease;
+}
+.app-shell.theme-default .screen-content .case-card-name{color:#f1edf8!important}
+.app-shell.theme-default .screen-content .case-card-count{color:#91899e!important}
+.app-shell.theme-default .screen-content .case-card>strong{color:#e6d5ff!important}
+@media(hover:hover) and (pointer:fine){
+  .app-shell.theme-default .screen-content .case-card:hover{
+    transform:translateY(-3px)!important;
+    border-color:color-mix(in srgb,var(--case-accent) 44%,rgba(255,255,255,.16))!important;
+    box-shadow:inset 0 1px rgba(255,255,255,.08),0 14px 30px rgba(0,0,0,.3),0 0 18px color-mix(in srgb,var(--case-accent) 12%,transparent)!important;
+  }
+}
+.app-shell.theme-default .screen-content .case-detail{
+  border-color:rgba(190,158,242,.2)!important;
+  border-radius:19px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(139,103,203,.13),transparent 58%),
+    linear-gradient(150deg,rgba(27,24,37,.98),rgba(12,13,20,.99))!important;
+  box-shadow:0 20px 55px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.06)!important;
+}
+.app-shell.theme-default .screen-content .case-preview-roulette{
+  border-color:rgba(190,158,242,.2)!important;
+  background:linear-gradient(145deg,#171421,#0b0c13)!important;
+}
+.app-shell.theme-default .screen-content .case-item-grid-all>.case-item{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-color:color-mix(in srgb,var(--rarity-color,#b1b5ce) 34%,rgba(255,255,255,.07))!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity-color,#b1b5ce) 10%,transparent),transparent 68%),
+    linear-gradient(150deg,rgba(31,28,40,.98),rgba(13,14,21,.99))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 9px 22px rgba(0,0,0,.25)!important;
+}
+.app-shell.theme-default .screen-content .case-item-grid-all>.case-item:after{
+  height:2px!important;
+  opacity:.8;
+  box-shadow:0 0 9px color-mix(in srgb,var(--rarity-color,#b1b5ce) 60%,transparent)!important;
+}
+.app-shell.theme-default .global-live-drops{
+  border:1px solid rgba(190,158,242,.13)!important;
+  border-radius:16px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(132,97,190,.11),transparent 62%),
+    linear-gradient(145deg,rgba(23,20,32,.96),rgba(12,13,20,.98))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.05),0 12px 30px rgba(0,0,0,.22)!important;
+}
+.app-shell.theme-default .global-live-drops::after{
+  background:linear-gradient(90deg,rgba(9,9,15,.9),transparent 8%,transparent 92%,rgba(9,9,15,.9))!important;
+}
+.app-shell.theme-default .global-live-drop-card{
+  border:1px solid color-mix(in srgb,var(--drop-rarity-color,#9b7be8) 25%,rgba(255,255,255,.07))!important;
+  border-radius:12px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--drop-rarity-color,#9b7be8) 9%,transparent),transparent 72%),
+    linear-gradient(155deg,rgba(35,30,46,.96),rgba(13,14,21,.98))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.05),0 7px 18px rgba(0,0,0,.2)!important;
+  transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+.app-shell.theme-default .global-live-drop-art{
+  border:1px solid color-mix(in srgb,var(--drop-rarity-color,#9b7be8) 24%,rgba(255,255,255,.08))!important;
+  border-radius:10px!important;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--drop-rarity-color,#9b7be8) 15%,transparent),rgba(7,7,12,.5))!important;
+}
+.app-shell.theme-default .upgrade-page-intro,
+.app-shell.theme-default .upgrade-select-section,
+.app-shell.theme-default .upgrade-wheel-panel,
+.app-shell.theme-default .upgrade-arena-selected{
+  border-color:rgba(190,158,242,.18)!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(137,101,197,.12),transparent 64%),
+    linear-gradient(150deg,rgba(27,24,37,.97),rgba(12,13,20,.99))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 12px 30px rgba(0,0,0,.24)!important;
+}
+.app-shell.theme-default .upgrade-wheel-stage{
+  filter:drop-shadow(0 14px 24px rgba(0,0,0,.32));
+}
+.app-shell.theme-default .upgrade-wheel-rotor{
+  border-color:#65527e!important;
+  background:conic-gradient(from -8deg,#211b2c 0deg,#80669e 14deg,#191622 28deg,#49365f 42deg,#191622 60deg,#8b70a8 76deg,#201a2a 92deg,#59416f 110deg,#191622 128deg,#8b70a8 145deg,#201a2a 165deg,#49365f 184deg,#191622 205deg,#8b70a8 224deg,#201a2a 245deg,#59416f 265deg,#191622 286deg,#a58ac1 307deg,#201a2a 328deg,#70548a 345deg,#211b2c 360deg)!important;
+  box-shadow:0 0 0 2px rgba(218,198,245,.16),0 0 26px rgba(145,106,214,.18),inset 0 0 0 8px rgba(7,7,12,.86)!important;
+}
+.app-shell.theme-default .upgrade-wheel-inner{
+  border-color:rgba(195,166,230,.48)!important;
+  background:radial-gradient(circle at 35% 25%,#332a40,#14111d 70%)!important;
+  box-shadow:0 0 0 7px rgba(7,7,11,.86),0 0 20px rgba(145,106,214,.2),inset 0 2px 10px rgba(255,255,255,.07)!important;
+}
+.app-shell.theme-default .upgrade-wheel-pointer{
+  border-bottom-color:#d9c9ed!important;
+  filter:drop-shadow(0 3px 7px rgba(0,0,0,.85)) drop-shadow(0 0 7px rgba(179,145,222,.55))!important;
+}
+.app-shell.theme-default .upgrade-skin-card{
+  border-color:rgba(190,174,214,.13)!important;
+  border-radius:13px!important;
+  background:linear-gradient(155deg,rgba(35,30,46,.97),rgba(13,14,21,.99) 76%)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.18)!important;
+}
+.app-shell.theme-default .upgrade-skin-card:before{
+  background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--item-rarity,#9b7be8) 10%,transparent),transparent 68%)!important;
+}
+.app-shell.theme-default .upgrade-skin-card.selected{
+  border-color:rgba(183,151,229,.62)!important;
+  background:linear-gradient(155deg,rgba(55,43,72,.98),rgba(17,15,25,.99))!important;
+  box-shadow:0 0 0 1px rgba(183,151,229,.18),0 0 20px rgba(145,106,214,.14)!important;
+}
+.app-shell.theme-default .upgrade-launch-panel{
+  border-color:rgba(190,158,242,.2)!important;
+  background:linear-gradient(120deg,rgba(45,34,60,.78),rgba(14,14,22,.98))!important;
+}
+@media(hover:hover) and (pointer:fine){
+  .app-shell.theme-default .upgrade-skin-card:hover:not(:disabled){
+    transform:translateY(-2px)!important;
+    border-color:rgba(190,158,242,.42)!important;
+    box-shadow:0 10px 23px rgba(0,0,0,.26),0 0 14px rgba(145,106,214,.1)!important;
+  }
+}
+@media(max-width:600px){
+  .app-shell.theme-default .screen-content .case-card{border-radius:14px!important}
+  .app-shell.theme-default .screen-content .case-card-art{height:98px}
+  .app-shell.theme-default .screen-content .case-detail{padding:14px 11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell.theme-default .screen-content .case-card,
+  .app-shell.theme-default .global-live-drop-card,
+  .app-shell.theme-default .upgrade-skin-card{transition:none!important}
+  .app-shell.theme-default .screen-content .case-card.selected,
+  .app-shell.theme-default .screen-content .case-card.selected::before{animation:none!important}
+}
