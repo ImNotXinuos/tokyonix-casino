@@ -1349,10 +1349,10 @@ async def login(request: Request):
             SET username=EXCLUDED.username, first_name=EXCLUDED.first_name, last_seen=NOW()
             WHERE players.is_deleted=FALSE""",
             telegram_id, user.get("username"), user.get("first_name") or "Игрок")
-        row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip, is_deleted, is_banned, ban_reason, ban_until FROM players WHERE telegram_id=$1", telegram_id)
+        row = await db.fetchrow("SELECT telegram_id, player_id, username, first_name, gold, xp, level, is_vip, avatar, is_deleted, is_banned, ban_reason, ban_until FROM players WHERE telegram_id=$1", telegram_id)
     deleted=bool(row["is_deleted"])
     banned=bool(row["is_banned"] and (not row["ban_until"] or row["ban_until"] > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)))
-    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": min(MAX_PLAYER_LEVEL, int(row["level"])), "vip": row["is_vip"]}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID), "account_deleted":deleted,"banned":banned,"ban_reason":row["ban_reason"],"ban_until":row["ban_until"].isoformat() if row["ban_until"] else None}
+    return {"player": {"id": row["player_id"], "telegram_id": row["telegram_id"], "username": row["username"], "first_name": row["first_name"], "gold": str(gold_to_int(row["gold"])), "xp": row["xp"], "level": min(MAX_PLAYER_LEVEL, int(row["level"])), "vip": row["is_vip"], "avatar": row["avatar"] or ""}, "is_admin": bool(ADMIN_TELEGRAM_ID and str(telegram_id) == ADMIN_TELEGRAM_ID), "account_deleted":deleted,"banned":banned,"ban_reason":row["ban_reason"],"ban_until":row["ban_until"].isoformat() if row["ban_until"] else None}
 
 
 DAILY_REWARD = 1000
@@ -1618,152 +1618,109 @@ async def progress_status(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id = await authenticated_user(request)
     async with pool.acquire() as db:
-        # Collect all-time, daily and weekly game counters in one aggregate query.
-        stats = await db.fetchrow("""WITH game_rows AS (
-                SELECT created_at, net::numeric AS net, bet::numeric AS bet
-                FROM slot_games WHERE telegram_id=$1
-                UNION ALL
-                SELECT created_at, net::numeric AS net, bet::numeric AS bet
-                FROM casino_games WHERE telegram_id=$1
-            )
-            SELECT
-                COUNT(*)::bigint AS total_games,
-                COUNT(*) FILTER (WHERE net>0)::bigint AS total_wins,
-                COALESCE(SUM(bet),0)::numeric AS total_wagered,
-                COUNT(*) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date)::bigint AS daily_games,
-                COUNT(*) FILTER (WHERE net>0 AND created_at >= (NOW() AT TIME ZONE 'UTC')::date)::bigint AS daily_wins,
-                COALESCE(SUM(bet) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date),0)::numeric AS daily_wagered,
-                COUNT(*) FILTER (WHERE created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC'))::bigint AS weekly_games,
-                COUNT(*) FILTER (WHERE net>0 AND created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC'))::bigint AS weekly_wins,
-                COALESCE(SUM(bet) FILTER (WHERE created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC')),0)::numeric AS weekly_wagered
-            FROM game_rows""", telegram_id)
-        player = await db.fetchrow("""SELECT gold,xp,level,
+        stats = await db.fetchrow("""SELECT
+            (SELECT COUNT(*) FROM case_openings WHERE telegram_id=$1) AS cases_all,
+            (SELECT COUNT(*) FROM case_openings WHERE telegram_id=$1 AND created_at >= (NOW() AT TIME ZONE 'UTC')::date) AS cases_daily,
+            (SELECT COUNT(*) FROM case_openings WHERE telegram_id=$1 AND created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC')) AS cases_weekly,
+            (SELECT COUNT(*) FROM account_events WHERE telegram_id=$1 AND event IN ('skin_upgrade_success','skin_upgrade_failed')) AS upgrades_all,
+            (SELECT COUNT(*) FROM account_events WHERE telegram_id=$1 AND event IN ('skin_upgrade_success','skin_upgrade_failed') AND created_at >= (NOW() AT TIME ZONE 'UTC')::date) AS upgrades_daily,
+            (SELECT COUNT(*) FROM account_events WHERE telegram_id=$1 AND event IN ('skin_upgrade_success','skin_upgrade_failed') AND created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC')) AS upgrades_weekly,
+            (SELECT COUNT(*) FROM account_events WHERE telegram_id=$1 AND event='skin_upgrade_success') AS upgrade_success_all,
+            (SELECT COUNT(*) FROM account_events WHERE telegram_id=$1 AND event='skin_upgrade_success' AND created_at >= (NOW() AT TIME ZONE 'UTC')::date) AS upgrade_success_daily,
+            (SELECT COUNT(*) FROM account_events WHERE telegram_id=$1 AND event='skin_upgrade_success' AND created_at >= date_trunc('week',NOW() AT TIME ZONE 'UTC')) AS upgrade_success_weekly""",telegram_id)
+        player = await db.fetchrow("""SELECT xp,level,
                 (NOW() AT TIME ZONE 'UTC')::date AS today,
-                date_trunc('week',NOW() AT TIME ZONE 'UTC')::date AS week_start,
-                EXISTS(SELECT 1 FROM daily_claims d WHERE d.telegram_id=$1
-                    AND d.claim_date=(NOW() AT TIME ZONE 'UTC')::date) AS daily_reward_claimed
-            FROM players WHERE telegram_id=$1""", telegram_id)
-        if not player:
-            raise HTTPException(404, "Профиль не найден")
-        claims = await db.fetch("SELECT reward_key,claim_date FROM progress_claims WHERE telegram_id=$1",telegram_id)
-    today=player["today"]
-    week_start=player["week_start"]
-    claimed={(r["reward_key"],str(r["claim_date"])) for r in claims}
+                date_trunc('week',NOW() AT TIME ZONE 'UTC')::date AS week_start
+            FROM players WHERE telegram_id=$1""",telegram_id)
+        claims=await db.fetch("SELECT reward_key,claim_date FROM progress_claims WHERE telegram_id=$1",telegram_id)
+    if not player: raise HTTPException(404,"Профиль не найден")
     metric_values={
-        ("permanent","games"):int(stats["total_games"]),
-        ("permanent","wins"):int(stats["total_wins"]),
-        ("permanent","wagered"):int(stats["total_wagered"]),
-        ("daily","games"):int(stats["daily_games"]),
-        ("daily","wins"):int(stats["daily_wins"]),
-        ("daily","wagered"):int(stats["daily_wagered"]),
-        ("weekly","games"):int(stats["weekly_games"]),
-        ("weekly","wins"):int(stats["weekly_wins"]),
-        ("weekly","wagered"):int(stats["weekly_wagered"]),
+        ("permanent","cases"):int(stats["cases_all"]),
+        ("daily","cases"):int(stats["cases_daily"]),
+        ("weekly","cases"):int(stats["cases_weekly"]),
+        ("permanent","upgrades"):int(stats["upgrades_all"]),
+        ("daily","upgrades"):int(stats["upgrades_daily"]),
+        ("weekly","upgrades"):int(stats["upgrades_weekly"]),
+        ("permanent","upgrade_success"):int(stats["upgrade_success_all"]),
+        ("daily","upgrade_success"):int(stats["upgrade_success_daily"]),
+        ("weekly","upgrade_success"):int(stats["upgrade_success_weekly"]),
         ("permanent","level"):int(player["level"]),
-        ("daily","daily_reward"):1 if player["daily_reward_claimed"] else 0,
     }
-    definitions = {
-        "first_game":("permanent","Первый запуск","Сыграй первую игру","games",1,0,25,""),
-        "games_10":("permanent","Игрок","Сыграй 10 игр","games",10,0,50,""),
-        "wins_5":("permanent","Везунчик","Одержи 5 побед","wins",5,0,75,""),
-        "wagered_10000":("permanent","Большая игра","Поставь суммарно 10 000 GOLD","wagered",10000,0,100,""),
-        "level_5":("permanent","Опытный игрок","Достигни 5 уровня","level",5,0,100,""),
-        "w_a_games_20":("weekly","Неделя в игре","Сыграй 20 игр за неделю","games",20,500,0,""),
-        "w_a_wins_5":("weekly","Неделя побед","Одержи 5 побед за неделю","wins",5,700,0,""),
-        "w_a_wager_5000":("weekly","Большой оборот","Поставь 5 000 GOLD за неделю","wagered",5000,900,0,""),
-        "d_t_play_3":("daily","Три раунда","Сделай 3 ставки сегодня","games",3,150,0,""),
-        "d_t_win_1":("daily","Поймай выигрыш","Получи хотя бы один выигрыш сегодня","wins",1,200,0,""),
-        "d_t_wager_1000":("daily","Активный день","Поставь 1 000 GOLD сегодня","wagered",1000,250,0,""),
-        "d_t_daily_reward":("daily","Забери подарок","Получи ежедневную награду","daily_reward",1,100,0,""),
-        "w_t_play_10":("weekly","Игровая неделя","Сыграй 10 раз за неделю","games",10,350,0,""),
-        "w_t_win_3":("weekly","Три победы","Одержи 3 победы за неделю","wins",3,450,0,""),
-        "w_t_wager_3000":("weekly","Недельный оборот","Поставь 3 000 GOLD за неделю","wagered",3000,550,0,""),
-        "p_t_play_50":("permanent","Постоянный игрок","Сыграй 50 игр за всё время","games",50,0,150,""),
-        "p_t_win_25":("permanent","Серия побед","Одержи 25 побед за всё время","wins",25,0,200,""),
-        "p_t_wager_50000":("permanent","Крупный игрок","Поставь 50 000 GOLD за всё время","wagered",50000,0,250,""),
-        "p_t_games_100":("permanent","Сотня раундов","Сыграй 100 игр за всё время","games",100,2000,300,"Титул «Активный игрок»"),
-        "p_t_wins_50":("permanent","Пятьдесят побед","Одержи 50 побед за всё время","wins",50,3000,400,"Титул «Везунчик»"),
-        "p_t_wager_250000":("permanent","Большой оборот","Поставь суммарно 250 000 GOLD","wagered",250000,0,600,""),
-        "p_t_level_25":("permanent","Ветеран казино","Достигни 25 уровня","level",25,5000,500,"Титул «Ветеран»"),
-        "p_t_games_500":("permanent","Пятьсот игр","Сыграй 500 игр за всё время","games",500,0,750,""),
-        "p_t_wager_1000000":("permanent","Миллионный оборот","Поставь суммарно 1 000 000 GOLD","wagered",1000000,0,1200,""),
-        "p_t_wins_250":("permanent","Легендарная серия","Одержи 250 побед за всё время","wins",250,10000,1000,"Титул «Легенда»"),
-        "p_t_level_50":("permanent","Элита TOKYONIX","Достигни 50 уровня","level",50,15000,1200,"Титул «Элита»"),
-        "p_t_level_100":("permanent","Мастер TOKYONIX","Достигни 100 уровня","level",100,25000,1500,"Титул «Мастер TOKYONIX»"),
+    definitions={
+        "d_case_1":("daily","Первый кейс","Открой один кейс сегодня","cases",1,50,0,""),
+        "d_case_3":("daily","Три открытия","Открой три кейса сегодня","cases",3,120,0,""),
+        "d_upgrade_1":("daily","Первая попытка","Сделай одну попытку апгрейда сегодня","upgrades",1,100,0,""),
+        "w_case_10":("weekly","Коллекционер недели","Открой 10 кейсов за неделю","cases",10,600,0,""),
+        "w_upgrade_5":("weekly","Неделя улучшений","Сделай 5 попыток апгрейда за неделю","upgrades",5,700,0,""),
+        "w_upgrade_success_3":("weekly","Точный расчёт","Успешно улучши 3 предмета за неделю","upgrade_success",3,1000,0,""),
+        "p_case_100":("permanent","Сотня открытий","Открой 100 кейсов","cases",100,0,200,""),
+        "p_upgrade_25":("permanent","Путь улучшений","Сделай 25 попыток апгрейда","upgrades",25,0,250,""),
+        "p_upgrade_success_10":("permanent","Мастер апгрейда","Успешно улучши 10 предметов","upgrade_success",10,1500,300,"Титул «Мастер апгрейда»"),
+        "p_level_5":("permanent","Первые ступени","Достигни 5 уровня","level",5,0,100,""),
+        "p_level_25":("permanent","Ветеран TOKYONIX","Достигни 25 уровня","level",25,3000,500,"Титул «Ветеран TOKYONIX»"),
     }
-    groups = {"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
-    scope_dates = {"daily":str(today),"weekly":str(week_start),"permanent":"2000-01-01"}
+    groups={"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
+    scope_dates={"daily":str(player["today"]),"weekly":str(player["week_start"]),"permanent":"2000-01-01"}
+    claimed={(str(r["reward_key"]),str(r["claim_date"])) for r in claims}
     for key,(scope,title,description,metric,target,reward_gold,reward_xp,special_reward) in definitions.items():
-        value = metric_values[(scope,metric)]
-        date_key = scope_dates[scope]
-        legacy_key = {"d_t_play_3":"play_3","d_t_win_1":"win_1","d_t_wager_1000":"wager_1000","d_t_daily_reward":"daily_reward"}.get(key)
-        was_claimed = (key,date_key) in claimed or bool(legacy_key and (legacy_key,date_key) in claimed)
-        item = {"id":key,"title":title,"description":description,"progress":min(value,target),"target":target,
-            "reward_gold":reward_gold,"reward_xp":reward_xp,"special_reward":special_reward,
-            "completed":value>=target,"claimed":was_claimed}
-        groups[scope+"_tasks"].append(item)
-    return {**groups,"date":str(today),"week_start":str(week_start)}
+        value=metric_values[(scope,metric)]
+        date_key=scope_dates[scope]
+        groups[scope+"_tasks"].append({"id":key,"title":title,"description":description,
+            "progress":min(value,target),"target":target,"reward_gold":reward_gold,"reward_xp":reward_xp,
+            "special_reward":special_reward,"completed":value>=target,"claimed":(key,date_key) in claimed})
+    return {**groups,"date":str(player["today"]),"week_start":str(player["week_start"])}
 
 
 @app.post("/api/progress/claim")
 async def claim_progress_reward(request: Request):
     if not BOT_TOKEN:
-        raise HTTPException(503, "Bot is not configured")
-    body, telegram_id = await authenticated_user(request)
-    reward_key = str(body.get("id", ""))
-    definitions = {
-        "first_game":("permanent","games",1,0,25,""),"games_10":("permanent","games",10,0,50,""),
-        "wins_5":("permanent","wins",5,0,75,""),"wagered_10000":("permanent","wagered",10000,0,100,""),
-        "level_5":("permanent","level",5,0,100,""),
-        "w_a_games_20":("weekly","games",20,500,0,""),"w_a_wins_5":("weekly","wins",5,700,0,""),"w_a_wager_5000":("weekly","wagered",5000,900,0,""),
-        "d_t_play_3":("daily","games",3,150,0,""),"d_t_win_1":("daily","wins",1,200,0,""),"d_t_wager_1000":("daily","wagered",1000,250,0,""),"d_t_daily_reward":("daily","daily_reward",1,100,0,""),
-        "w_t_play_10":("weekly","games",10,350,0,""),"w_t_win_3":("weekly","wins",3,450,0,""),"w_t_wager_3000":("weekly","wagered",3000,550,0,""),
-        "p_t_play_50":("permanent","games",50,0,150,""),"p_t_win_25":("permanent","wins",25,0,200,""),"p_t_wager_50000":("permanent","wagered",50000,0,250,""),
-        "p_t_games_100":("permanent","games",100,2000,300,"Титул «Активный игрок»"),
-        "p_t_wins_50":("permanent","wins",50,3000,400,"Титул «Везунчик»"),
-        "p_t_wager_250000":("permanent","wagered",250000,0,600,""),
-        "p_t_level_25":("permanent","level",25,5000,500,"Титул «Ветеран»"),
-        "p_t_games_500":("permanent","games",500,0,750,""),
-        "p_t_wager_1000000":("permanent","wagered",1000000,0,1200,""),
-        "p_t_wins_250":("permanent","wins",250,10000,1000,"Титул «Легенда»"),
-        "p_t_level_50":("permanent","level",50,15000,1200,"Титул «Элита»"),
-        "p_t_level_100":("permanent","level",100,25000,1500,"Титул «Мастер TOKYONIX»"),
+        raise HTTPException(503,"Bot is not configured")
+    body,telegram_id=await authenticated_user(request)
+    reward_key=str(body.get("id",""))
+    definitions={
+        "d_case_1":("daily","cases",1,50,0,""),
+        "d_case_3":("daily","cases",3,120,0,""),
+        "d_upgrade_1":("daily","upgrades",1,100,0,""),
+        "w_case_10":("weekly","cases",10,600,0,""),
+        "w_upgrade_5":("weekly","upgrades",5,700,0,""),
+        "w_upgrade_success_3":("weekly","upgrade_success",3,1000,0,""),
+        "p_case_100":("permanent","cases",100,0,200,""),
+        "p_upgrade_25":("permanent","upgrades",25,0,250,""),
+        "p_upgrade_success_10":("permanent","upgrade_success",10,1500,300,"Титул «Мастер апгрейда»"),
+        "p_level_5":("permanent","level",5,0,100,""),
+        "p_level_25":("permanent","level",25,3000,500,"Титул «Ветеран TOKYONIX»"),
     }
-    if reward_key not in definitions:
-        raise HTTPException(400, "Неизвестная награда")
-    scope,metric,target,reward_gold,reward_xp,special_reward = definitions[reward_key]
+    if reward_key not in definitions: raise HTTPException(400,"Неизвестная награда")
+    scope,metric,target,reward_gold,reward_xp,special_reward=definitions[reward_key]
     async with pool.acquire() as db:
         async with db.transaction():
-            player = await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
-            if not player:
-                raise HTTPException(404,"Профиль не найден")
-            today = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
-            week_start = await db.fetchval("SELECT date_trunc('week',NOW() AT TIME ZONE 'UTC')::date")
-            claim_date = today if scope=="daily" else week_start if scope=="weekly" else await db.fetchval("SELECT DATE '2000-01-01'")
-            legacy_key = {"d_t_play_3":"play_3","d_t_win_1":"win_1","d_t_wager_1000":"wager_1000","d_t_daily_reward":"daily_reward"}.get(reward_key)
-            already = await db.fetchval("SELECT EXISTS(SELECT 1 FROM progress_claims WHERE telegram_id=$1 AND (reward_key=$2 OR reward_key=$4) AND claim_date=$3)",telegram_id,reward_key,claim_date,legacy_key or reward_key)
-            if already:
-                raise HTTPException(409,"Эта награда уже получена")
+            player=await db.fetchrow("SELECT gold,xp,level FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            if not player: raise HTTPException(404,"Профиль не найден")
+            today=await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
+            week_start=await db.fetchval("SELECT date_trunc('week',NOW() AT TIME ZONE 'UTC')::date")
+            claim_date=today if scope=="daily" else week_start if scope=="weekly" else await db.fetchval("SELECT DATE '2000-01-01'")
+            already=await db.fetchval("SELECT EXISTS(SELECT 1 FROM progress_claims WHERE telegram_id=$1 AND reward_key=$2 AND claim_date=$3)",telegram_id,reward_key,claim_date)
+            if already: raise HTTPException(409,"Эта награда уже получена")
             if metric=="level":
-                value = int(player["level"])
-            elif metric=="daily_reward":
-                value = int(await db.fetchval("SELECT EXISTS(SELECT 1 FROM daily_claims WHERE telegram_id=$1 AND claim_date=$2)",telegram_id,today))
-            elif scope=="permanent":
-                sql = {"games":"SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1)","wins":"SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1 AND net::numeric>0)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1 AND net::numeric>0)","wagered":"SELECT (SELECT COALESCE(SUM(bet::numeric),0) FROM slot_games WHERE telegram_id=$1)+(SELECT COALESCE(SUM(bet::numeric),0) FROM casino_games WHERE telegram_id=$1)"}[metric]
-                value = int(await db.fetchval(sql,telegram_id))
+                value=int(player["level"])
             else:
-                period_end = claim_date + timedelta(days=1 if scope=="daily" else 7)
-                if metric=="games":
-                    sql = "SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)"
-                elif metric=="wins":
-                    sql = "SELECT (SELECT COUNT(*) FROM slot_games WHERE telegram_id=$1 AND net::numeric>0 AND created_at >= $2::date AND created_at < $3::date)+(SELECT COUNT(*) FROM casino_games WHERE telegram_id=$1 AND net::numeric>0 AND created_at >= $2::date AND created_at < $3::date)"
+                table="case_openings" if metric=="cases" else "account_events"
+                if metric=="cases":
+                    event_filter=""
+                elif metric=="upgrades":
+                    event_filter=" AND event IN ('skin_upgrade_success','skin_upgrade_failed')"
                 else:
-                    sql = "SELECT (SELECT COALESCE(SUM(bet::numeric),0) FROM slot_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)+(SELECT COALESCE(SUM(bet::numeric),0) FROM casino_games WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date)"
-                value = int(await db.fetchval(sql,telegram_id,claim_date,period_end))
-            if value < target:
-                raise HTTPException(400,"Задание ещё не выполнено")
-            progress = await apply_xp_progress(db,telegram_id,player,gold_to_int(player["gold"]),reward_xp)
-            balance = progress["balance"] + reward_gold
+                    event_filter=" AND event='skin_upgrade_success'"
+                if scope=="permanent":
+                    query="SELECT COUNT(*) FROM "+table+" WHERE telegram_id=$1"+event_filter
+                    value=int(await db.fetchval(query,telegram_id))
+                else:
+                    period_end=claim_date+timedelta(days=1 if scope=="daily" else 7)
+                    query="SELECT COUNT(*) FROM "+table+" WHERE telegram_id=$1 AND created_at >= $2::date AND created_at < $3::date"+event_filter
+                    value=int(await db.fetchval(query,telegram_id,claim_date,period_end))
+            if value<target: raise HTTPException(400,"Задание ещё не выполнено")
+            progress=await apply_xp_progress(db,telegram_id,player,gold_to_int(player["gold"]),reward_xp)
+            balance=progress["balance"]+reward_gold
             await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
             await db.execute("INSERT INTO progress_claims (telegram_id,reward_key,claim_date,amount,reward_xp,special_reward) VALUES ($1,$2,$3,$4,$5,$6)",
                 telegram_id,reward_key,claim_date,str(reward_gold),reward_xp,special_reward)
@@ -1772,9 +1729,13 @@ async def claim_progress_reward(request: Request):
                     telegram_id,reward_key,special_reward)
             if reward_gold:
                 await db.execute("""INSERT INTO transactions (telegram_id,kind,amount,balance_after,description,reference_id)
-                    VALUES ($1,'reward',$2,$3,$4,$5)""",telegram_id,str(reward_gold),"G"+str(balance),"Награда за задание: "+reward_key,"progress:"+str(telegram_id)+":"+reward_key+":"+str(claim_date))
-    return {"claimed":True,"amount":reward_gold,"xp":reward_xp,"level":progress["level"],"level_rewards":progress["level_rewards"],
-        "special_reward":special_reward,"balance":str(balance),"message":"Награда за задание получена!"}
+                    VALUES ($1,'reward',$2,$3,$4,$5)""",telegram_id,str(reward_gold),"G"+str(balance),"Награда за задание: "+reward_key,
+                    "progress:"+str(telegram_id)+":"+reward_key+":"+str(claim_date))
+    return {"claimed":True,"amount":reward_gold,"xp":reward_xp,"level":progress["level"],
+        "level_rewards":progress["level_rewards"],"special_reward":special_reward,
+        "balance":str(balance),"message":"Награда за задание получена!"}
+
+
 
 
 # ------------------------- OWNER ADMIN PANEL -------------------------
@@ -1807,13 +1768,12 @@ async def admin_overview(request: Request):
     async with pool.acquire() as db:
         players = await db.fetchrow("""SELECT COUNT(*) AS total,
             COUNT(*) FILTER (WHERE last_seen > NOW() - INTERVAL '15 minutes') AS active,
-            COALESCE(SUM(substring(gold from 2)::numeric),0) AS gold FROM players""")
-        slot = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(payout::numeric),0) AS payouts FROM slot_games")
-        casino = await db.fetchrow("SELECT COUNT(*) AS games, COALESCE(SUM(bet::numeric),0) AS wagered, COALESCE(SUM(payout::numeric),0) AS payouts FROM casino_games")
-    return {"players": int(players["total"]), "active": int(players["active"]),
-        "gold": str(int(players["gold"])), "games": int(slot["games"])+int(casino["games"]),
-        "wagered": str(int(slot["wagered"])+int(casino["wagered"])),
-        "payouts": str(int(slot["payouts"])+int(casino["payouts"]))}
+            COALESCE(SUM(substring(gold from 2)::numeric),0) AS gold FROM players WHERE is_deleted=FALSE""")
+        cases = await db.fetchrow("""SELECT COUNT(*) AS opened,COALESCE(SUM(paid_gold::numeric),0) AS spent
+            FROM case_openings""")
+    return {"players":int(players["total"]),"active":int(players["active"]),
+        "gold":str(int(players["gold"])),"cases_opened":int(cases["opened"]),
+        "gold_spent":str(int(cases["spent"]))}
 
 
 @app.post("/api/admin/players")
@@ -2153,22 +2113,16 @@ async def admin_player_transactions(request: Request):
 async def admin_settings(request: Request):
     body, admin_id = await require_owner(request)
     if body.get("save"):
-        allowed={"daily_reward":(0,10**18),"min_bet":(1,10**18),"max_bet":(1,10**18),"stars_rate":(1,10**12)}
         values=body.get("values",{})
+        if not isinstance(values,dict) or "stars_rate" not in values:
+            raise HTTPException(400,"Можно изменить только курс Telegram Stars")
+        try: rate=int(values["stars_rate"])
+        except (TypeError,ValueError): raise HTTPException(400,"Курс должен быть целым числом GOLD")
+        if rate<1 or rate>10**12: raise HTTPException(400,"Курс должен быть от 1 до 1 000 000 000 000 GOLD за Star")
         async with pool.acquire() as db:
-            async with db.transaction():
-                current={}
-                for key,(low,high) in allowed.items():
-                    if key not in values: continue
-                    try: value=int(values[key])
-                    except (TypeError,ValueError): raise HTTPException(400,"Параметр должен быть целым числом")
-                    if value<low or value>high: raise HTTPException(400,"Значение вне допустимого диапазона")
-                    current[key]=value
-                    await db.execute("""INSERT INTO runtime_settings(key,value) VALUES($1,$2)
-                        ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",key,str(value))
-                minv=int(await runtime_setting("min_bet","10")); maxv=int(await runtime_setting("max_bet","1000000000"))
-                if minv>maxv: raise HTTPException(400,"Минимальная ставка не может быть выше максимальной")
-                await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'settings_update',$2::jsonb)",admin_id,json.dumps(current))
+            await db.execute("""INSERT INTO runtime_settings(key,value) VALUES('stars_rate',$1)
+                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",str(rate))
+            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'settings_update',$2::jsonb)",admin_id,json.dumps({"stars_rate":rate}))
     async with pool.acquire() as db:
         rows=await db.fetch("SELECT key,value FROM runtime_settings")
     return {"settings":{r["key"]:r["value"] for r in rows}}
@@ -2828,13 +2782,10 @@ async def case_open(request: Request):
             inserted = await db.fetchval("""INSERT INTO player_inventory(telegram_id,item_id)
                 VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id""",telegram_id,reward["id"])
             duplicate = inserted is None
-            refund = int(price * 0.25) if duplicate else 0
-            new_balance = balance - price + refund
+            # Duplicate items do not generate a GOLD compensation.
+            refund = 0
+            new_balance = balance - price
             await db.execute("UPDATE players SET gold='G'||$2::text WHERE telegram_id=$1",telegram_id,str(new_balance))
-            if refund:
-                await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
-                    VALUES($1,'case_duplicate',$2,'G'||$3::text,'Компенсация за повторный предмет',$4)""",
-                    telegram_id,str(refund),str(new_balance),"case:"+request_id+":refund")
             case_name = definition["name"] if str(body.get("engine", "")) == "next" else definition.get("legacy_name", definition["name"])
             await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
                 VALUES($1,'case_open', $2,'G'||$3::text,$4,$5)""",
@@ -3530,6 +3481,9 @@ async def upload_avatar(request: Request):
     body,tid=await authenticated_user(request)
     data=str(body.get("data_url","")).strip()
     match=re.fullmatch(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)",data)
+    if not data:
+        await pool.execute("UPDATE players SET avatar='' WHERE telegram_id=$1",tid)
+        return {"success":True,"avatar":""}
     if not match: raise HTTPException(400,"Поддерживаются только PNG, JPG и WEBP")
     try: raw=base64.b64decode(match.group(2),validate=True)
     except Exception: raise HTTPException(400,"Файл изображения повреждён")
@@ -4019,8 +3973,8 @@ async def global_chat(request: Request):
             message=str(body.get("message","")).strip()
             if not message or len(message)>400: raise HTTPException(400,"Сообщение должно содержать от 1 до 400 символов")
             last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
-            if last and (datetime.now(timezone.utc)-last).total_seconds()<2: raise HTTPException(429,"Подожди немного перед следующим сообщением")
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
+            return {"sent":True}
         rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
             COALESCE((SELECT array_agg(et.title ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),ARRAY[]::text[]) AS task_titles,
             CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE(mi.effect_value,'') END AS prefix_value,
