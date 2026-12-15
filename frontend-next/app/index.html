@@ -25,7 +25,23 @@
     </div>
   </header>
 
-  <main class="shell">
+
+  <nav class="project-nav" id="project-nav" aria-label="Разделы TOKYONIX" hidden>
+    <div class="project-nav-inner">
+      <button class="project-link active" data-page="cases">Кейсы</button>
+      <button class="project-link" data-page="upgrade">Апгрейд</button>
+      <button class="project-link" data-page="market">Рынок</button>
+      <button class="project-link" data-page="inventory">Инвентарь</button>
+      <button class="project-link" data-page="players">Игроки</button>
+      <button class="project-link" data-page="chat">Чат</button>
+      <button class="project-link" data-page="profile">Профиль</button>
+      <button class="project-link" data-page="tasks">Задания</button>
+      <button class="project-link" data-page="activity">Активность</button>
+      <button class="project-link" data-page="settings">Настройки</button>
+      <button class="project-link admin-link" data-page="admin" hidden>Админ-панель</button>
+    </div>
+  </nav>
+  <main class="shell" id="cases-view">
     <section class="welcome-row">
       <div><div class="eyebrow"><span class="eyebrow-line"></span> THE CASE EXPERIENCE <span class="eyebrow-line"></span></div>
         <h1>Твоя следующая<br><em>легенда</em> начинается здесь.</h1>
@@ -56,6 +72,18 @@
 
     <section class="bottom-note"><div class="note-symbol">✳</div><div><strong>Честная механика. Реальные предметы.</strong><p>Результат каждого открытия определяет сервер. Все шансы и предметы берутся из действующего каталога TOKYONIX.</p></div><span class="note-version">TOKYONIX / V1.0</span></section>
   </main>
+
+  <main class="shell workspace" id="workspace" hidden></main>
+
+  <div class="app-lock-screen" id="app-lock-screen" hidden>
+    <div class="app-lock-card">
+      <div class="app-lock-mark">T</div>
+      <div class="eyebrow left">TOKYONIX PROJECT</div>
+      <h1>Временно закрыто</h1>
+      <p>Администрация временно ограничила доступ к приложению. Попробуй зайти немного позже.</p>
+      <span class="app-lock-status"><i></i> Технический перерыв</span>
+    </div>
+  </div>
 
   <div class="auth-screen" id="auth-screen" hidden><div class="auth-card"><div class="brand-mark large"><i></i><i></i><i></i></div><div class="eyebrow">WELCOME TO TOKYONIX</div><h2>Открой TOKYONIX<br><em>в Telegram</em></h2><p>Безопасный вход доступен через Telegram Mini App. Открой приложение из официального бота, чтобы продолжить.</p><div class="auth-lock">TELEGRAM MINI APP <span>● ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ</span></div></div></div>
 

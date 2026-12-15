@@ -6,9 +6,12 @@
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const prefixText = (value) => { const text=String(value||"").replace(/^\[|\]$/g,""); return text==="DEVELOPER"?"РАЗРАБОТЧИК":text==="ADMIN"?"АДМИНИСТРАТОР":text; };
   const imagePath = (url) => {
-    const value = String(url || "");
-    return value.startsWith("/skins/") ? value : "/skins/" + value.replace(/^\/+/, "");
+    const value = String(url || "").trim();
+    if (!value) return "";
+    if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
+    return "/skins/" + value.replace(/^\/+/, "");
   };
   async function api(path, payload = {}) {
     const response = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...payload, initData }) });
@@ -201,6 +204,7 @@
       if (spinState.status === "rejected") throw spinState.reason;
       if (resultState.status === "rejected") throw resultState.reason;
       const result = resultState.value;
+      const prepared = await preparationPromise;
       if (!result.item) throw new Error("Сервер не вернул результат открытия");
       if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
       if (result.balance != null) {
@@ -241,9 +245,33 @@
     if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor("#090b10"); if (tg.setBackgroundColor) tg.setBackgroundColor("#090b10"); }
     if (!initData) { $("auth-screen").hidden = false; $("case-grid").innerHTML = '<div class="empty-state">Вход доступен только из Telegram Mini App.</div>'; return; }
     try {
+      const appStatus = await api("/api/app-status");
+      if (appStatus.locked) {
+        $("app-lock-screen").hidden = false;
+        $("auth-screen").hidden = true;
+        $("cases-view").hidden = true;
+        pageRoot().hidden = true;
+        return;
+      }
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
+      $("project-nav").hidden = false;
+      if (!window.__tokyonixLockWatch) {
+        window.__tokyonixLockWatch = setInterval(async () => {
+          try {
+            const status = await api("/api/app-status");
+            if (status.locked) {
+              $("app-lock-screen").hidden = false;
+              $("auth-screen").hidden = true;
+              $("cases-view").hidden = true;
+              pageRoot().hidden = true;
+            }
+          } catch (_) {}
+        }, 15000);
+      }
+
+      try { await api("/api/admin/check"); document.querySelector('[data-page="admin"]').hidden = false; } catch (_) {}
       const response = await api("/api/cases", { engine:"next" });
       state.cases = response.cases || []; state.recent = response.recent || [];
       renderCases();
@@ -265,5 +293,220 @@
     renderCases();
   }));
   document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDetails(); closeResult(); } });
+
+  const workspaceState = { page:"cases", market:[], inventory:[], upgradeSource:null, upgradeTarget:null, upgradeTargets:[], leaderboardType:"gold", activityType:"all", adminOwner:false };
+  const pageRoot = () => $("workspace");
+  const pageFrame = (title, subtitle, content, toolsHtml="") =>
+    '<div class="page-head"><div><div class="eyebrow left">TOKYONIX PROJECT</div><h1>'+safe(title)+'</h1><p>'+safe(subtitle)+'</p></div><div class="page-tools">'+toolsHtml+'</div></div>'+content;
+  const emptyPage = (message) => '<div class="page-empty">'+safe(message)+'</div>';
+  const itemCard = (item, action, label) => '<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-muted">'+safe(item.rarity||item.type||"Предмет")+'</div><div class="page-row" style="justify-content:space-between;margin-top:10px">'+(item.price_gold!=null||item.price!=null?'<span class="page-price">'+fmt(item.price_gold??item.price)+' GOLD</span>':'<span class="page-chip">В коллекции</span>')+(item.owned?'<span class="page-chip">Уже есть</span>':'')+'</div><div class="page-card-actions">'+(action?'<button class="page-button" data-action="'+safe(action)+'" data-id="'+safe(item.id)+'" '+(item.owned?'disabled':'')+'>'+safe(label||"Выбрать")+'</button>':'')+'</div></div></article>';
+  function showWorkspace(page) {
+    workspaceState.page=page;
+    $("cases-view").hidden = page!=="cases";
+    pageRoot().hidden = page==="cases";
+    document.querySelectorAll(".project-link").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
+    if(page!=="cases") loadWorkspacePage(page);
+  }
+  async function loadWorkspacePage(page) {
+    const root=pageRoot();
+    root.innerHTML=emptyPage("Загружаем раздел...");
+    try {
+      if(page==="market") return await renderMarket();
+      if(page==="inventory") return await renderInventory();
+      if(page==="upgrade") return await renderUpgrade();
+      if(page==="players") return await renderPlayers();
+      if(page==="chat") return await renderChat();
+      if(page==="profile") return await renderProfile();
+      if(page==="activity") return await renderActivity();
+      if(page==="tasks") return await renderTasks();
+      if(page==="settings") return renderSettings();
+      if(page==="admin") return await renderAdmin();
+    } catch(error) {
+      root.innerHTML=pageFrame("Не удалось загрузить раздел","Запрос к серверу не выполнен.",emptyPage(error.message),'<button class="page-button" id="page-retry">Повторить</button>');
+      const retry=$("page-retry"); if(retry) retry.onclick=()=>loadWorkspacePage(page);
+    }
+  }
+  async function renderMarket() {
+    const data=await api("/api/market");
+    workspaceState.market=data.items||[];
+    const items=workspaceState.market;
+    const cards=items.length?items.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
+    pageRoot().innerHTML=pageFrame("Рынок","Выбирай предметы из каталога TOKYONIX. Покупка и списание GOLD подтверждаются сервером.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="market-search" placeholder="Поиск по названию или редкости"><select class="page-select" id="market-sort"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select></div></div><div class="page-grid" id="market-grid">'+cards+'</div>');
+    $("market-search").oninput=filterMarket; $("market-sort").onchange=filterMarket;
+    bindMarketActions();
+  }
+
+  function bindMarketActions() {
+    pageRoot().querySelectorAll('[data-action="buy-market"]').forEach(b=>b.onclick=()=>buyMarketItem(Number(b.dataset.id)));
+  }
+  function filterMarket() {
+    const q=$("market-search").value.trim().toLowerCase(),sort=$("market-sort").value;
+    let items=workspaceState.market.filter(x=>(x.name+" "+x.rarity+" "+x.type).toLowerCase().includes(q));
+    if(sort==="cheap")items.sort((a,b)=>Number(a.price_gold)-Number(b.price_gold));
+    if(sort==="expensive")items.sort((a,b)=>Number(b.price_gold)-Number(a.price_gold));
+    $("market-grid").innerHTML=items.length?items.map(x=>itemCard(x,"buy-market","Купить")).join(""):emptyPage("Ничего не найдено.");
+    bindMarketActions();
+  }
+
+  async function buyMarketItem(id) {
+    const item=workspaceState.market.find(x=>Number(x.id)===id); if(!item||item.owned)return;
+    if(!confirm('Купить «'+item.name+'» за '+fmt(item.price_gold)+' GOLD?'))return;
+    try{const result=await api("/api/market/buy",{item_id:id});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Покупка успешна");await renderMarket();}
+    catch(error){toast(error.message)}
+  }
+  const inventoryItemCard = (item) => '<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-muted">'+safe(item.rarity||item.type||"Предмет")+'</div><div class="page-row" style="justify-content:space-between;margin-top:10px">'+(item.equipped?'<span class="page-chip">Надет</span>':'<span class="page-chip">В коллекции</span>')+'</div><div class="page-card-actions"><button class="page-button" data-inventory-id="'+safe(item.id)+'" data-inventory-action="'+(item.equipped?'unequip':'equip')+'">'+(item.equipped?'Снять':'Надеть')+'</button></div></div></article>';
+  async function renderInventory() {
+    const data=await api("/api/inventory"); workspaceState.inventory=data.items||[];
+    const items=workspaceState.inventory;
+    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов TOKYONIX.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="inventory-search" placeholder="Найти предмет"><select class="page-select" id="inventory-filter"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option><option value="glove_skin">Перчатки</option><option value="charm">Брелоки</option><option value="sticker">Стикеры</option><option value="avatar">Аватары</option><option value="frame">Рамки</option><option value="prefix">Префиксы</option><option value="decoration">Украшения</option><option value="nickname_color">Цвета ника</option><option value="nickname_font">Шрифты ника</option><option value="nickname_effect">Эффекты ника</option></select><span class="page-chip" id="inventory-count">'+items.length+' предметов</span></div></div><div class="page-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин."))+'</div>');
+    $("inventory-search").oninput=filterInventory;$("inventory-filter").onchange=filterInventory;
+    bindInventoryActions();
+  }
+  function bindInventoryActions(){
+    pageRoot().querySelectorAll("[data-inventory-id]").forEach(b=>b.onclick=()=>equipInventoryItem(Number(b.dataset.inventoryId),b.dataset.inventoryAction));
+  }
+  async function equipInventoryItem(id,action){
+    const button=pageRoot().querySelector('[data-inventory-id="'+id+'"]');
+    if(button)button.disabled=true;
+    try{
+      const result=await api("/api/inventory/equip",{item_id:id,action});
+      toast(result.message||"Инвентарь обновлён");
+      await renderInventory();
+    }catch(error){if(button)button.disabled=false;toast(error.message)}
+  }
+  function filterInventory(){
+    const q=$("inventory-search").value.trim().toLowerCase(),type=$("inventory-filter").value;
+    const items=workspaceState.inventory.filter(x=>(type==="all"||x.type===type)&&(String(x.name||"")+" "+String(x.rarity||"")+" "+String(x.game_model||"")+" "+String(x.skin_name||"")).toLowerCase().includes(q));
+    $("inventory-count").textContent=items.length+" предметов";
+    $("inventory-grid").innerHTML=items.length?items.map(inventoryItemCard).join(""):emptyPage("Предметы не найдены.");
+    bindInventoryActions();
+  }
+
+  async function renderUpgrade(){
+    const data=await api("/api/inventory");workspaceState.inventory=(data.items||[]).filter(x=>["weapon_skin","knife_skin"].includes(x.type));
+    workspaceState.upgradeSource=null;workspaceState.upgradeTarget=null;workspaceState.upgradeTargets=[];
+    const choices=workspaceState.inventory.length?workspaceState.inventory.map(x=>'<button class="page-button" data-source="'+x.id+'">'+safe(x.name)+'</button>').join(""):emptyPage("Для апгрейда нужны оружейные скины или ножи в инвентаре.");
+    pageRoot().innerHTML=pageFrame("Апгрейд","Выбери исходный предмет и цель. Шанс и результат рассчитывает сервер.",'<div class="page-panel"><h2>1. Мой предмет</h2><div class="page-form-row" id="upgrade-sources">'+choices+'</div><div id="upgrade-source-info" class="page-muted" style="margin-top:12px">Исходный предмет не выбран.</div></div><div class="page-panel"><h2>2. Желаемый предмет</h2><div id="upgrade-targets" class="page-grid">'+emptyPage("Сначала выбери исходный предмет.")+'</div></div><div class="page-panel"><div class="page-row" style="justify-content:space-between"><div><div class="page-muted">Серверный шанс</div><strong id="upgrade-chance" class="page-price">—</strong></div><button class="page-button primary" id="upgrade-run" disabled>Запустить апгрейд</button></div><div id="upgrade-result"></div></div>');
+    pageRoot().querySelectorAll("[data-source]").forEach(b=>b.onclick=()=>selectUpgradeSource(Number(b.dataset.source)));
+    $("upgrade-run").onclick=runUpgrade;
+  }
+  async function selectUpgradeSource(id){
+    const source=workspaceState.inventory.find(x=>Number(x.id)===id);if(!source)return;
+    workspaceState.upgradeSource=source;workspaceState.upgradeTarget=null;
+    try{
+      const data=await api("/api/upgrade",{action:"options",source_id:id});workspaceState.upgradeTargets=data.targets||[];
+      $("upgrade-source-info").textContent=source.name+" · "+source.rarity;
+      $("upgrade-targets").innerHTML=workspaceState.upgradeTargets.length?workspaceState.upgradeTargets.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity)+' · шанс '+fmt(x.chance_percent)+'%</div><button class="page-button" data-target="'+x.id+'" style="margin-top:10px">Выбрать цель</button></div></article>').join(""):emptyPage("Нет доступных целей для этого предмета.");
+      $("upgrade-targets").querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{workspaceState.upgradeTarget=workspaceState.upgradeTargets.find(x=>Number(x.id)===Number(b.dataset.target));$("upgrade-chance").textContent=workspaceState.upgradeTarget.chance_percent+"%";$("upgrade-run").disabled=false;$("upgrade-targets").querySelectorAll("[data-target]").forEach(x=>x.classList.toggle("primary",x===b));});
+    }catch(error){toast(error.message)}
+  }
+  async function runUpgrade(){
+    if(!workspaceState.upgradeSource||!workspaceState.upgradeTarget)return;
+    $("upgrade-run").disabled=true;
+    try{
+      const result=await api("/api/upgrade",{action:"attempt",source_id:workspaceState.upgradeSource.id,target_id:workspaceState.upgradeTarget.id});
+      const resultHtml='<div class="page-result">'+(result.success?'УСПЕХ — предмет получен: ':'НЕУДАЧА — исходный предмет потерян: ')+safe(result.success?result.item?.name:result.source?.name)+'<div class="page-muted">Шанс попытки: '+fmt(result.chance_percent)+'%</div></div>';
+      await renderUpgrade();
+      $("upgrade-result").innerHTML=resultHtml;
+    }catch(error){toast(error.message);$("upgrade-run").disabled=false}
+  }
+  async function renderPlayers(){
+    const data=await api("/api/leaderboard",{record_type:workspaceState.leaderboardType});
+    const rows=data.players||[];
+    pageRoot().innerHTML=pageFrame("Игроки","Таблица лидеров сообщества TOKYONIX.",'<div class="page-segment"><button data-board="gold" class="'+(workspaceState.leaderboardType==="gold"?"active":"")+'">По GOLD</button><button data-board="level" class="'+(workspaceState.leaderboardType==="level"?"active":"")+'">По уровню</button></div><div class="page-panel"><div class="page-muted">Твоё место: <strong>'+fmt(data.place)+'</strong></div><table class="page-table"><thead><tr><th>ИГРОК</th><th>УРОВЕНЬ</th><th>'+safe(data.record_label||"РЕЗУЛЬТАТ")+'</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td><div class="page-row"><span class="page-avatar">'+(i+1)+'</span><div><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><div class="page-muted">'+safe(prefixText(p.prefix))+'</div></div></div></td><td>'+fmt(p.level)+'</td><td>'+fmt(p.value)+'</td><td><button class="page-button" data-player="'+p.id+'">Профиль</button></td></tr>').join("")+'</tbody></table></div>');
+    pageRoot().querySelectorAll("[data-board]").forEach(b=>b.onclick=()=>{workspaceState.leaderboardType=b.dataset.board;renderPlayers()});
+    pageRoot().querySelectorAll("[data-player]").forEach(b=>b.onclick=()=>renderPublicProfile(Number(b.dataset.player)));
+  }
+  async function renderPublicProfile(id){
+    try{
+      const d=await api("/api/player/profile",{player_id:id}),p=d.player||{},s=d.stats||{};
+      pageRoot().innerHTML=pageFrame(p.first_name||p.username||"Профиль игрока","Публичный профиль · ID "+p.id,'<button class="page-button" id="back-players">← К игрокам</button><div class="page-stat-grid" style="margin-top:16px"><div class="page-stat"><strong>'+fmt(p.level)+'</strong><span>Уровень</span></div><div class="page-stat"><strong>'+fmt(s.games)+'</strong><span>Игр</span></div><div class="page-stat"><strong>'+fmt(s.win_rate)+'%</strong><span>Побед</span></div><div class="page-stat"><strong>'+fmt(s.biggest_win)+'</strong><span>Макс. выигрыш</span></div></div><div class="page-panel"><h2>Коллекция для обмена</h2><div class="page-grid">'+((d.tradable_items||[]).map(x=>itemCard(x,null)).join("")||emptyPage("Нет доступных предметов."))+'</div></div>');
+      $("back-players").onclick=renderPlayers;
+    }catch(e){toast(e.message)}
+  }
+  async function renderChat(){
+    const d=await api("/api/chat"),messages=d.messages||[];
+    pageRoot().innerHTML=pageFrame("Общий чат","Сообщения сообщества TOKYONIX.",'<div class="page-panel"><div class="page-message-list" id="chat-messages">'+messages.map(m=>'<article class="page-message"><div class="page-message-meta"><strong>'+safe(m.name)+' '+safe(prefixText(m.prefix))+'</strong><span>'+new Date(m.created_at).toLocaleString("ru-RU")+'</span></div><div class="page-message-text">'+safe(m.message)+'</div></article>').join("")+'</div></div><div class="page-panel"><textarea class="page-textarea" id="chat-input" maxlength="400" placeholder="Напиши сообщение..."></textarea><div class="page-row" style="justify-content:space-between;margin-top:10px"><span class="page-muted">'+(d.muted_until?'Ограничение до '+new Date(d.muted_until).toLocaleString("ru-RU"):'До 400 символов')+'</span><button class="page-button primary" id="chat-send" '+(d.muted_until?'disabled':'')+'>Отправить</button></div></div>');
+    $("chat-send").onclick=async()=>{const message=$("chat-input").value.trim();if(!message)return;try{await api("/api/chat",{action:"send",message});await renderChat()}catch(e){toast(e.message)}};
+  }
+  async function renderProfile(){
+    const d=await api("/api/profile/stats"),p=d.player||{},s=d.stats||{},xp=Number(p.xp||0),level=Number(p.level||1),progress=level>=250?100:Math.min(100,xp%100);
+    pageRoot().innerHTML=pageFrame("Мой профиль","Твой аккаунт и статистика TOKYONIX.",'<div class="page-panel"><div class="page-row"><div class="page-avatar" style="width:58px;height:58px;font-size:20px">'+safe((p.first_name||p.username||"T").slice(0,1).toUpperCase())+'</div><div><h2 style="margin:0">'+safe(p.first_name||p.username||"Игрок")+'</h2><div class="page-muted">ID '+fmt(p.id)+' · '+safe(p.prefix||"Участник")+'</div></div></div><div class="page-row" style="justify-content:space-between;margin-top:18px"><strong>Уровень '+level+'</strong><span class="page-muted">'+(level>=250?'МАКСИМУМ':fmt(xp%100)+' / 100 XP')+'</span></div><div class="page-progress"><i style="width:'+progress+'%"></i></div></div><div class="page-stat-grid"><div class="page-stat"><strong>'+fmt(s.games)+'</strong><span>Игр сыграно</span></div><div class="page-stat"><strong>'+fmt(s.wins)+'</strong><span>Побед</span></div><div class="page-stat"><strong>'+fmt(s.win_rate)+'%</strong><span>Винрейт</span></div><div class="page-stat"><strong>'+fmt(s.biggest_win)+'</strong><span>Крупнейший выигрыш</span></div></div><div class="page-panel"><h2>Титулы профиля</h2><div class="page-muted">Можно выбрать до трёх уже открытых титулов.</div><div id="title-options" class="page-form-row" style="margin-top:12px">'+(p.unlocked_titles||[]).map(t=>'<label class="page-chip"><input type="checkbox" value="'+safe(t)+'" '+((p.task_titles||[]).includes(t)?'checked':'')+'> '+safe(t)+'</label>').join("")+'</div><button class="page-button primary" id="save-titles" style="margin-top:14px">Сохранить титулы</button></div>');
+    $("save-titles").onclick=async()=>{const titles=[...$("title-options").querySelectorAll("input:checked")].map(x=>x.value);if(titles.length>3){toast("Можно выбрать не более трёх титулов");return}try{await api("/api/profile/titles",{titles});toast("Титулы обновлены");await renderProfile()}catch(e){toast(e.message)}};
+  }
+  async function renderActivity(){
+    const d=await api("/api/activity",{category:workspaceState.activityType}),items=d.items||[];
+    pageRoot().innerHTML=pageFrame("Активность","История действий и изменений баланса аккаунта.",'<div class="page-segment">'+["all","purchases","spending","credits","wins","losses","trades","auction"].map(x=>'<button data-activity="'+x+'" class="'+(workspaceState.activityType===x?"active":"")+'">'+({all:"Всё",purchases:"Покупки",spending:"Расходы",credits:"Начисления",wins:"Победы",losses:"Поражения",trades:"Обмены",auction:"Аукцион"}[x])+'</button>').join("")+'</div><div class="page-panel"><table class="page-table"><thead><tr><th>СОБЫТИЕ</th><th>СУММА</th><th>ДАТА</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+safe(x.description)+'</td><td style="color:'+(Number(x.amount)>=0?'var(--lime)':'#e7a08a')+'">'+(Number(x.amount)>0?"+":"")+fmt(x.amount)+' G</td><td>'+new Date(x.created_at).toLocaleString("ru-RU")+'</td></tr>').join("")+'</tbody></table>'+(items.length?"":emptyPage("История пока пуста."))+'</div>');
+    pageRoot().querySelectorAll("[data-activity]").forEach(b=>b.onclick=()=>{workspaceState.activityType=b.dataset.activity;renderActivity()});
+  }
+
+  let taskScope="daily";
+  async function renderTasks(){
+    const d=await api("/api/progress");
+    const groups={daily:d.daily_tasks||[],weekly:d.weekly_tasks||[],permanent:d.permanent_tasks||[]};
+    const labels={daily:"Ежедневные",weekly:"Еженедельные",permanent:"Постоянные"};
+    const items=groups[taskScope]||[];
+    const cards=items.map(t=>{
+      const pct=Math.min(100,Math.round(Number(t.progress||0)*100/Math.max(1,Number(t.target||1))));
+      const reward=[Number(t.reward_gold||0)?fmt(t.reward_gold)+" GOLD":"",Number(t.reward_xp||0)?fmt(t.reward_xp)+" XP":"",t.special_reward||""].filter(Boolean).join(" · ")||"Без дополнительной награды";
+      return '<article class="page-card"><div class="page-card-body"><div class="page-row" style="justify-content:space-between"><span class="page-chip">'+(t.claimed?"Получено":t.completed?"Выполнено":"В процессе")+'</span><span class="page-muted">'+fmt(t.progress)+' / '+fmt(t.target)+'</span></div><h3 class="page-card-title" style="margin-top:12px">'+safe(t.title)+'</h3><div class="page-muted">'+safe(t.description)+'</div><div class="page-progress"><i style="width:'+pct+'%"></i></div><div class="page-muted" style="margin-top:10px">Награда: '+safe(reward)+'</div>'+(t.completed&&!t.claimed?'<button class="page-button primary" data-claim-task="'+safe(t.id)+'" style="width:100%;margin-top:12px">Забрать награду</button>':'')+'</div></article>';
+    }).join("");
+    pageRoot().innerHTML=pageFrame("Задания","Выполняй ежедневные, еженедельные и постоянные цели, получай GOLD и XP.",'<div class="page-segment">'+["daily","weekly","permanent"].map(x=>'<button data-task-scope="'+x+'" class="'+(taskScope===x?"active":"")+'">'+labels[x]+'</button>').join("")+'</div><div class="page-muted" style="margin:0 0 14px">'+(taskScope==="daily"?"Сброс каждый день по UTC.":taskScope==="weekly"?"Сброс каждую неделю по UTC.":"Прогресс сохраняется постоянно.")+'</div><div class="page-grid">'+(cards||emptyPage("В этой категории пока нет заданий."))+'</div>');
+    pageRoot().querySelectorAll("[data-task-scope]").forEach(b=>b.onclick=()=>{taskScope=b.dataset.taskScope;renderTasks()});
+    pageRoot().querySelectorAll("[data-claim-task]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const result=await api("/api/progress/claim",{id:b.dataset.claimTask});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Награда получена");await renderTasks()}catch(e){b.disabled=false;toast(e.message)}});
+  }
+
+  function renderSettings(){
+    const reduce=localStorage.getItem("tokyonix-reduce-motion")==="true";
+    pageRoot().innerHTML=pageFrame("Настройки","Параметры отображения интерфейса на этом устройстве.",'<div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div>');
+    $("reduce-motion").onchange=e=>{localStorage.setItem("tokyonix-reduce-motion",String(e.target.checked));document.documentElement.classList.toggle("reduce-motion",e.target.checked);toast("Настройка сохранена")};
+  }
+  async function renderAdmin(){
+    const check=await api("/api/admin/check");workspaceState.adminOwner=!!check.owner;
+    let body='<div class="page-panel"><h2>Панель администратора</h2><div class="page-muted">Доступ подтверждён сервером. Все изменения проверяются сервером.</div></div>';
+    if(check.owner){
+      const [overview,lock]=await Promise.all([api("/api/admin/overview"),api("/api/admin/app-lock")]);
+      body+='<div class="page-stat-grid"><div class="page-stat"><strong>'+fmt(overview.players)+'</strong><span>Игроков</span></div><div class="page-stat"><strong>'+fmt(overview.active)+'</strong><span>Активны 15 мин</span></div><div class="page-stat"><strong>'+fmt(overview.games)+'</strong><span>Игр</span></div><div class="page-stat"><strong>'+fmt(overview.gold)+'</strong><span>GOLD в системе</span></div></div><div class="page-panel"><h2>Блокировка приложения</h2><label class="page-toggle"><span><strong>Режим блокировки</strong><br><span class="page-muted">Закрывает вход всем игрокам, владелец сохраняет доступ.</span></span><input id="app-lock-toggle" type="checkbox" '+(lock.enabled?'checked':'')+'></label></div>';
+    }
+    body+='<div class="page-panel"><h2>Управление игроками</h2><div class="page-form-row"><input class="page-search" id="admin-player-search" placeholder="Ник, ID игрока или Telegram ID"><button class="page-button" id="admin-player-find">Найти</button></div><div id="admin-player-results" class="page-muted" style="margin-top:12px">Введи запрос для поиска.</div></div><div id="admin-player-detail"></div>';
+    pageRoot().innerHTML=pageFrame("Админ-панель","Управление игроками, модерацией и доступом к TOKYONIX.",body);
+    const lock=$("app-lock-toggle");if(lock)lock.onchange=async e=>{try{await api("/api/admin/app-lock",{save:true,enabled:e.target.checked});toast(e.target.checked?"Блокировка включена":"Блокировка отключена")}catch(err){e.target.checked=!e.target.checked;toast(err.message)}};
+    $("admin-player-find").onclick=searchAdminPlayers;
+    $("admin-player-search").onkeydown=e=>{if(e.key==="Enter")searchAdminPlayers()};
+  }
+  async function searchAdminPlayers(){
+    const box=$("admin-player-results");box.textContent="Ищем игроков...";
+    try{
+      const d=await api("/api/admin/players",{query:$("admin-player-search").value});
+      workspaceState.adminPlayers=d.players||[];
+      box.innerHTML=workspaceState.adminPlayers.map(p=>'<button class="page-row" data-admin-target="'+safe(p.id)+'" style="width:100%;justify-content:space-between;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:left;cursor:pointer"><span><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><br><span class="page-muted">#'+fmt(p.player_id)+' · '+(p.is_admin?"Администратор":"Игрок")+' · предупреждения '+fmt(p.warning_count)+'</span></span><span class="page-chip">'+(p.banned?"БАН":"АКТИВЕН")+'　›</span></button>').join("")||"Ничего не найдено.";
+      box.querySelectorAll("[data-admin-target]").forEach(b=>b.onclick=()=>loadAdminPlayer(Number(b.dataset.adminTarget)));
+    }catch(e){box.textContent=e.message}
+  }
+  async function loadAdminPlayer(targetId){
+    const player=(workspaceState.adminPlayers||[]).find(p=>Number(p.id)===targetId);
+    if(!player)return;
+    const detail=$("admin-player-detail");detail.innerHTML=emptyPage("Загружаем данные игрока...");
+    try{
+      const inventory=workspaceState.adminOwner?await api("/api/admin/player/inventory",{target_id:targetId}):null;
+      const ownerFields=workspaceState.adminOwner?'<div class="page-form-row"><label class="page-muted">GOLD<input class="page-input" id="admin-gold" type="number" min="0" value="'+safe(player.gold||"0")+'"></label><label class="page-muted">Уровень<input class="page-input" id="admin-level" type="number" min="1" max="250" value="'+safe(player.level||1)+'"></label><label class="page-muted">XP<input class="page-input" id="admin-xp" type="number" min="0" value="'+safe(player.xp||0)+'"></label></div><div class="page-form-row" style="margin-top:12px"><label class="page-chip"><input id="admin-vip" type="checkbox" '+(player.vip?'checked':'')+'> VIP</label><label class="page-chip"><input id="admin-banned" type="checkbox" '+(player.banned?'checked':'')+'> Заблокирован</label><button class="page-button primary" id="admin-save-player">Сохранить данные</button></div><div class="page-muted" style="margin-top:8px">Изменения баланса, уровня и статуса применяются сервером.</div>':'';
+      const inventoryHtml=workspaceState.adminOwner?'<div class="page-panel"><div class="page-row" style="justify-content:space-between"><h2>Инвентарь · '+inventory.items.length+'</h2><button class="page-button" id="admin-clear-inventory">Очистить инвентарь</button></div><div class="page-grid">'+(inventory.items.length?inventory.items.map(item=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-muted">'+safe(item.rarity||item.type)+(item.equipped?" · надет":"")+'</div><button class="page-button" data-admin-remove-item="'+safe(item.id)+'" style="margin-top:10px;width:100%">Удалить</button></div></article>').join(""):emptyPage("Инвентарь пуст."))+'</div></div>':'';
+      detail.innerHTML='<div class="page-panel"><div class="page-row" style="justify-content:space-between"><div><h2 style="margin:0">'+safe(player.first_name||player.username||"Игрок")+'</h2><div class="page-muted">Внутренний ID #'+fmt(player.player_id)+' · предупреждения '+fmt(player.warning_count)+'</div></div><span class="page-chip">'+(player.banned?"ЗАБЛОКИРОВАН":"АКТИВЕН")+'</span></div>'+ownerFields+'</div><div class="page-panel"><h2>Модерация</h2><div class="page-form-row"><input class="page-input" id="admin-ban-hours" type="number" min="0" max="87600" value="24" placeholder="Часы бана"><input class="page-input" id="admin-ban-reason" placeholder="Причина блокировки"><button class="page-button" id="admin-ban">Заблокировать</button></div><div class="page-form-row" style="margin-top:10px"><input class="page-input" id="admin-mute-minutes" type="number" min="1" max="43200" value="60" placeholder="Минуты мута"><input class="page-input" id="admin-mute-reason" placeholder="Причина мута"><button class="page-button" id="admin-mute">Выдать мут</button><button class="page-button" id="admin-unmute">Снять мут</button><button class="page-button" id="admin-warn">Предупреждение</button></div></div>'+(workspaceState.adminOwner?'<div class="page-panel"><h2>Права администратора</h2><button class="page-button" id="admin-role-toggle">'+(player.is_admin?"Снять права администратора":"Назначить администратором")+'</button></div>'+inventoryHtml:'');
+      if(workspaceState.adminOwner){
+        $("admin-save-player").onclick=async()=>{try{await api("/api/admin/player/update",{target_id:targetId,gold:$("admin-gold").value,level:$("admin-level").value,xp:$("admin-xp").value,vip:$("admin-vip").checked,banned:$("admin-banned").checked,warning_count:player.warning_count});toast("Данные игрока сохранены");await searchAdminPlayers();await loadAdminPlayer(targetId)}catch(e){toast(e.message)}};
+        $("admin-role-toggle").onclick=async()=>{try{await api("/api/admin/player/admin-role",{target_id:targetId,enabled:!player.is_admin});toast(player.is_admin?"Права администратора сняты":"Игрок назначен администратором");await searchAdminPlayers();await loadAdminPlayer(targetId)}catch(e){toast(e.message)}};
+        $("admin-clear-inventory").onclick=async()=>{const phrase="ОЧИСТИТЬ ИНВЕНТАРЬ "+targetId;if(!confirm("Удалить все предметы этого игрока? Это действие нельзя отменить."))return;try{await api("/api/admin/player/inventory/manage",{target_id:targetId,action:"clear",confirmation:phrase});toast("Инвентарь очищен");await loadAdminPlayer(targetId)}catch(e){toast(e.message)}};
+        detail.querySelectorAll("[data-admin-remove-item]").forEach(b=>b.onclick=async()=>{try{await api("/api/admin/player/inventory/manage",{target_id:targetId,item_id:Number(b.dataset.adminRemoveItem),action:"remove"});toast("Предмет удалён");await loadAdminPlayer(targetId)}catch(e){toast(e.message)}});
+      }
+      $("admin-warn").onclick=async()=>{try{const r=await api("/api/admin/player/warning",{target_id:targetId});toast(r.message);await searchAdminPlayers();await loadAdminPlayer(targetId)}catch(e){toast(e.message)}};
+      $("admin-ban").onclick=async()=>{const hours=Number($("admin-ban-hours").value);if(!Number.isInteger(hours)||hours<0||hours>87600){toast("Укажи срок от 0 до 87600 часов");return}try{const r=await api("/api/admin/player/moderation-ban",{target_id:targetId,hours,reason:$("admin-ban-reason").value});toast(r.message);await searchAdminPlayers();await loadAdminPlayer(targetId)}catch(e){toast(e.message)}};
+      $("admin-mute").onclick=async()=>{const minutes=Number($("admin-mute-minutes").value);if(!Number.isInteger(minutes)||minutes<1||minutes>43200){toast("Укажи срок мута от 1 минуты до 30 дней");return}try{const r=await api("/api/admin/player/mute",{target_id:targetId,minutes,reason:$("admin-mute-reason").value,action:"mute"});toast(r.message);await loadAdminPlayer(targetId)}catch(e){toast(e.message)}};
+      $("admin-unmute").onclick=async()=>{try{const r=await api("/api/admin/player/mute",{target_id:targetId,minutes:0,action:"unmute"});toast(r.message)}catch(e){toast(e.message)}};
+    }catch(e){detail.innerHTML=emptyPage(e.message)}
+  }
+
+  document.querySelectorAll(".project-link").forEach(button=>button.addEventListener("click",()=>showWorkspace(button.dataset.page)));
+  document.documentElement.classList.toggle("reduce-motion",localStorage.getItem("tokyonix-reduce-motion")==="true");
+
   boot();
 })();
