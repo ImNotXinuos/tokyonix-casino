@@ -15,8 +15,8 @@
   "dependencies": {
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
-    "@capacitor/app": "^7.4.3",
-    "@capacitor/browser": "^7.4.3",
+    "@capacitor/app": "^7.0.1",
+    "@capacitor/browser": "^7.0.1",
     "@vitejs/plugin-react": "^4.3.4",
     "gsap": "^3.14.2",
     "pixi-filters": "^6.1.3",
