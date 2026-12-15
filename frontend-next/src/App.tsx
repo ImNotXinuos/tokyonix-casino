@@ -497,7 +497,7 @@ export default function App() {
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
     const quantity=Math.max(1,Math.min(10,Number(caseQuantity)||1));
-    const totalPrice=Number(selectedCaseInfo?.price_gold||0)*quantity;
+    const totalPrice=caseUnitPrice*quantity;
     if(playerGold<totalPrice){setCaseError('Недостаточно GOLD для выбранного количества открытий.');return;}
     setCaseBusy(true);setCaseRolling(!caseFastOpen);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
     let reelAnimation:Animation|null=null;
@@ -917,6 +917,7 @@ export default function App() {
   const player = profile?.player;
   const playerGold = Number(String(player?.gold||0).replace(/^G/i,''))||0;
   const selectedCaseInfo = caseList.find(item=>item.id===selectedCase);
+  const caseUnitPrice=Math.floor(Number(selectedCaseInfo?.price_gold||0)*(player?.vip?0.5:1));
   const filteredInventoryItems=useMemo(()=>inventoryItems.filter(item=>{
     const name=String(item.skin_name||item.name||'').toLocaleLowerCase('ru');
     const type=String(item.type||'other');
@@ -1341,9 +1342,9 @@ export default function App() {
             <div className="case-opening-controls">
               <div className="case-quantity-control" role="group" aria-label="Количество кейсов">{[1,2,3,4,5,10].map(count=><button type="button" key={count} className={caseQuantity===count?'active':''} aria-pressed={caseQuantity===count} disabled={caseBusy} onClick={()=>setCaseQuantity(count)}>{count}×</button>)}</div>
               <label className="case-fast-toggle"><input type="checkbox" checked={caseFastOpen} disabled={caseBusy} onChange={event=>setCaseFastOpen(event.target.checked)}/><span>Быстрое открытие</span></label>
-              <small>Итого: {formatGold(Number(selectedCaseInfo?.price_gold||0)*caseQuantity)} GOLD</small>
+              <small>Итого: {formatGold(caseUnitPrice*caseQuantity)} GOLD</small>
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(Number(selectedCaseInfo?.price_gold||0)*caseQuantity)+' GOLD'}</button>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<caseUnitPrice*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(caseUnitPrice*caseQuantity)+' GOLD'}</button>
             {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
               {caseResult&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
                 <div className="case-win-aura"></div>
