@@ -2241,7 +2241,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             item_price = gold_to_int(row["price_gold"])
         except (TypeError, ValueError):
             continue
-        if item_price < 1000:
+        if item_price <= 0:
             continue
         rarity_name = str(row["rarity"] or "").strip()
         rarity_folded = rarity_name.casefold()
@@ -2266,9 +2266,43 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         pool_signature.append((item_id, item_type, rarity))
     pool_signature.sort()
 
+    # Reserve one best prize per case, plus Gold Skull and the next three
+    # strongest prizes for Leviathan. Every prize stays below its case ceiling.
+    all_candidates = [item for items in candidates_by_type.values() for item in items]
+    exclusive_prizes = {"leviathan": [GOLD_SKULL_ITEM_ID]}
+    reserved_prize_ids = {GOLD_SKULL_ITEM_ID}
+    leviathan_top = sorted(
+        (item for item in all_candidates
+         if item["id"] != GOLD_SKULL_ITEM_ID
+         and item["price"] < int(definitions["leviathan"]["price"])),
+        key=lambda item: (-item["price"], item["id"])
+    )[:3]
+    exclusive_prizes["leviathan"].extend(item["id"] for item in leviathan_top)
+    reserved_prize_ids.update(item["id"] for item in leviathan_top)
+
+    for case_id, case_price in priced_cases.items():
+        if case_id == "leviathan":
+            continue
+        cap = int(CASE_PRIZE_CAPS.get(case_id, case_price * 2))
+        allowed_types = {"weapon_skin", "knife_skin"} if case_id == "starter" else set(CASE_ITEM_TYPES)
+        choices = [
+            item for item in all_candidates
+            if item["id"] not in reserved_prize_ids
+            and item["item_type"] in allowed_types
+            and case_price < item["price"] <= cap
+        ]
+        if not choices:
+            raise RuntimeError(
+                f"No exclusive prize in allowed price range for {case_id}: open={case_price}, cap={cap}"
+            )
+        prize = max(choices, key=lambda item: (item["price"], -item["id"]))
+        exclusive_prizes[case_id] = [prize["id"]]
+        reserved_prize_ids.add(prize["id"])
+
     signature_payload = {
-        "algorithm": "exclusive-prize-ladder-v5",
-        "exclusive_prizes": CASE_EXCLUSIVE_PRIZES,
+        "algorithm": "case-price-caps-exclusive-ladder-v6",
+        "exclusive_prizes": exclusive_prizes,
+        "prize_caps": CASE_PRIZE_CAPS,
         "cases": [
             (case_id, price, [
                 int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
@@ -2280,20 +2314,20 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     }
     signature = json.dumps(signature_payload, separators=(",", ":"), ensure_ascii=False)
     signature_row = await db.fetchrow(
-        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v5'"
+        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v6'"
     )
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
 
-    # The regular mix is selected from available priced catalogue items.
-    required_counts = {
+    # Nebula is intentionally weapon-and-knife-only to respect its 1,500 GOLD cap.
+    standard_required_counts = {
         "knife_skin": {"Arcane": 8},
         "glove_skin": {"Arcane": 5},
         "sticker": {"Rare": 1, "Epic": 1},
         "charm": {"Arcane": 1},
     }
     log.info(
-        "Balanced case selector candidates (price >= 1000 GOLD): %s",
+        "Case selector candidates (positive-price catalogue): %s",
         {kind: len(candidates_by_type[kind]) for kind in CASE_ITEM_TYPES}
     )
 
@@ -2308,16 +2342,20 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         case_assignments = []
         failure = None
 
-        case_min_price = max(1000, min(10000, int(case_price * 0.02)))
-
-        case_max_price = min(900000, max(25000, case_price * 10))
+        case_min_price = max(100, min(10000, int(case_price * 0.02)))
+        case_max_price = int(CASE_PRIZE_CAPS.get(case_id, case_price * 2))
+        required_counts = (
+            {"knife_skin": {"Arcane": 8}}
+            if case_id == "starter"
+            else standard_required_counts
+        )
 
         def pick(item_type, rarity, *, min_price=case_min_price, max_price=case_max_price, weight=100):
             choices = [
                 item for item in candidates_by_type[item_type]
                 if item["id"] not in selected
                 and item["rarity"] == rarity
-                and item["id"] not in CASE_EXCLUSIVE_PRIZE_IDS
+                and item["id"] not in reserved_prize_ids
                 and item["price"] >= min_price
                 and (max_price is None or item["price"] <= max_price)
             ]
@@ -2336,7 +2374,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 "sticker": {"Rare": 0.6, "Epic": 1.4, "Legendary": 2.5, "Arcane": 5.0},
                 "charm": {"Nameless": 18.0, "Arcane": 4.0},
             }
-            target_price = max(1000, int(case_price * target_multipliers.get(item_type, {}).get(rarity, 1.0)))
+            target_price = max(100, int(case_price * target_multipliers.get(item_type, {}).get(rarity, 1.0)))
             choices.sort(key=lambda item: (
                 global_usage.get(item["id"], 0),
                 abs(math.log(max(1, item["price"]) / target_price)),
@@ -2349,11 +2387,11 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
 
         # No forced 10k–20k Legendary filler. The price floor rises with the
         # case price; the exclusive prize list is kept out of this regular pool.
-        remaining_weapon_counts = {
-            "Epic": 3,
-            "Legendary": 8,
-            "Arcane": 8,
-        }
+        remaining_weapon_counts = (
+            {"Rare": 8, "Epic": 3, "Legendary": 8, "Arcane": 8}
+            if case_id == "starter"
+            else {"Epic": 3, "Legendary": 8, "Arcane": 8}
+        )
         if not failure:
             for rarity, count in remaining_weapon_counts.items():
                 for _ in range(count):
@@ -2404,7 +2442,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     # Add the exclusive prize ladder only after the regular 35-item pool is
     # built. Prize IDs are reserved globally, so no other case can contain them.
     for case_id in successful_case_ids:
-        for item_id in CASE_EXCLUSIVE_PRIZES.get(case_id, []):
+        for item_id in exclusive_prizes.get(case_id, []):
             assignment_rows.append((case_id, item_id, "exclusive_top_prize", 1))
 
     async with db.transaction():
@@ -2422,7 +2460,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_balanced_assignment_signature_v5',$1)
+               VALUES('case_item_balanced_assignment_signature_v6',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
