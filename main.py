@@ -1638,23 +1638,30 @@ async def leaderboard(request: Request):
         if record_type in {"best_daily","best_all"}:
             rows=await db.fetch("""SELECT DISTINCT ON (co.telegram_id)
                 p.player_id,p.telegram_id,p.username,p.first_name,p.level,
+                (p.is_admin OR au.telegram_id IS NOT NULL) AS is_admin,
                 co.case_id,co.created_at,co.result_json->'item'->>'name' AS item_name,
                 co.result_json->'item'->>'image_url' AS image_url,
                 co.result_json->'item'->>'rarity' AS rarity,
                 CASE WHEN COALESCE(co.result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
                      THEN (co.result_json->'item'->>'price_gold')::numeric ELSE 0 END AS value
                 FROM case_openings co JOIN players p ON p.telegram_id=co.telegram_id
+                LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
                 WHERE p.is_deleted=FALSE AND co.case_id=ANY($1::text[])
                   AND ($2::boolean=FALSE OR co.created_at >= (NOW() AT TIME ZONE 'UTC')::date)
                 ORDER BY co.telegram_id,value DESC,co.created_at DESC""",case_ids,record_type=="best_daily")
             rows=sorted(rows,key=lambda r:(int(r["value"] or 0),int(r["player_id"])),reverse=True)[:10]
             result=[]
             for r in rows:
-                prefixes=await automatic_prefixes_for_player(db,int(r["telegram_id"]))
+                if int(r["telegram_id"])==int(OWNER_TELEGRAM_ID):
+                    prefix="Разработчик"
+                elif r["is_admin"]:
+                    prefix="Администратор"
+                else:
+                    prefix=" · ".join(await automatic_prefixes_for_player(db,int(r["telegram_id"])))
                 definition=definitions.get(str(r["case_id"])) or {}
                 result.append({"id":int(r["player_id"]),"username":r["username"],
                     "first_name":r["first_name"] or "Игрок","level":int(r["level"]),
-                    "prefix":" · ".join(prefixes),"value":str(int(r["value"] or 0)),
+                    "prefix":prefix,"value":str(int(r["value"] or 0)),
                     "item":{"name":r["item_name"] or "Предмет","image_url":r["image_url"] or "",
                         "rarity":r["rarity"] or "","price_gold":str(int(r["value"] or 0)),
                         "case_id":r["case_id"],"case_name":definition.get("name",str(r["case_id"])),
@@ -1680,6 +1687,7 @@ async def leaderboard(request: Request):
                 WHERE event='skin_upgrade_success' GROUP BY telegram_id
             )
             SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.level,
+                (p.is_admin OR EXISTS(SELECT 1 FROM admin_users au WHERE au.telegram_id=p.telegram_id)) AS is_admin,
                 substring(p.gold from 2)::numeric AS gold_value,
                 COALESCE(cc.value,0) AS case_value,COALESCE(ic.value,0) AS collection_value,
                 COALESCE(ms.value,0) AS sales_value,COALESCE(nm.value,0) AS nameless_value,
@@ -1695,10 +1703,15 @@ async def leaderboard(request: Request):
         rows=sorted(rows,key=lambda r:(int(r[metric_field] or 0),int(r["player_id"])),reverse=True)[:10]
         result=[]
         for r in rows:
-            prefixes=await automatic_prefixes_for_player(db,int(r["telegram_id"]))
+            if int(r["telegram_id"])==int(OWNER_TELEGRAM_ID):
+                prefix="Разработчик"
+            elif r["is_admin"]:
+                prefix="Администратор"
+            else:
+                prefix=" · ".join(await automatic_prefixes_for_player(db,int(r["telegram_id"])))
             result.append({"id":int(r["player_id"]),"username":r["username"],
                 "first_name":r["first_name"] or "Игрок","level":int(r["level"]),
-                "prefix":" · ".join(prefixes),"value":str(int(r[metric_field] or 0))})
+                "prefix":prefix,"value":str(int(r[metric_field] or 0))})
         own_id=await db.fetchval("SELECT player_id FROM players WHERE telegram_id=$1",telegram_id)
         own_place=next((idx+1 for idx,r in enumerate(result) if r["id"]==int(own_id or 0)),0)
     labels={"gold":"GOLD на балансе","level":"Уровень","cases":"Кейсов открыто",
