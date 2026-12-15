@@ -1530,43 +1530,32 @@ async def case_profile_statistics(db, telegram_id: int):
 @app.post("/api/profile/stats")
 async def profile_stats(request: Request):
     if not BOT_TOKEN:
-        raise HTTPException(503, "Bot is not configured")
-    _, telegram_id = await authenticated_user(request)
+        raise HTTPException(503,"Bot is not configured")
+    _,telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
-        if str(telegram_id) == OWNER_TELEGRAM_ID:
-            developer_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Разработчик' ORDER BY id LIMIT 1")
-            if developer_prefix_id:
-                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,developer_prefix_id)
-                await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",developer_prefix_id,telegram_id)
-        else:
-            is_admin_role = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)",telegram_id)
-            if is_admin_role:
-                admin_prefix_id = await db.fetchval("SELECT id FROM market_items WHERE name='Префикс · Администратор' ORDER BY id LIMIT 1")
-                if admin_prefix_id:
-                    await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING",telegram_id,admin_prefix_id)
-                    await db.execute("UPDATE players SET profile_prefix_item_id=$1 WHERE telegram_id=$2",admin_prefix_id,telegram_id)
-        player = await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,p.created_at,
-            CASE WHEN p.telegram_id::text=$2 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE((SELECT string_agg(et.title,' · ' ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),COALESCE(mi.effect_value,'')) END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$2 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' WHEN EXISTS(SELECT 1 FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id) THEN 'Префикс участника' ELSE COALESCE(mi.description,'') END AS prefix_description,
-            deco.effect_value AS decoration_value,deco.image_url AS decoration_image_url
+        player=await db.fetchrow("""SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.gold,p.xp,p.level,
+            p.is_vip,p.avatar,p.profile_frame,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
+            p.created_at,(p.is_admin OR au.telegram_id IS NOT NULL) AS is_admin
             FROM players p LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
-            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            LEFT JOIN market_items deco ON deco.id=p.profile_decoration_item_id AND EXISTS(SELECT 1 FROM player_inventory di WHERE di.telegram_id=p.telegram_id AND di.item_id=deco.id)
-            WHERE p.telegram_id=$1""", telegram_id, OWNER_TELEGRAM_ID)
+            WHERE p.telegram_id=$1 AND p.is_deleted=FALSE""",telegram_id)
         if not player:
-            raise HTTPException(404, "Профиль не найден")
-        case_stats = await case_profile_statistics(db, telegram_id)
-        automatic_prefixes = await automatic_prefixes_for_player(db, telegram_id)
-        task_titles = await db.fetch("SELECT title FROM player_task_titles WHERE telegram_id=$1 ORDER BY created_at,title",telegram_id)
-        equipped_titles = await db.fetch("SELECT title FROM player_equipped_titles WHERE telegram_id=$1 ORDER BY position,created_at",telegram_id)
-    unlocked_titles = list(dict.fromkeys(str(r["title"]) for r in task_titles if r["title"]))
-    if telegram_id == int(OWNER_TELEGRAM_ID) and "Разработчик" not in unlocked_titles:
-        unlocked_titles.insert(0, "Разработчик")
-    if player["is_vip"] and "VIP" not in unlocked_titles:
-        unlocked_titles.append("VIP")
-    title_list = [str(r["title"]) for r in equipped_titles if str(r["title"]) in unlocked_titles][:3]
-    return {"player":{"id":player["player_id"],"username":player["username"],"first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),"xp":player["xp"],"level":player["level"],"vip":player["is_vip"],"avatar":player["avatar"],"frame":player["profile_frame"],"nickname_color":player["nickname_color"],"nickname_font":player["profile_nickname_font"],"nickname_effect":player["profile_nickname_effect"],"decoration_value":player["decoration_value"] or "","decoration_image_url":player["decoration_image_url"] or "","prefix":player["prefix_value"] or "","prefix_description":player["prefix_description"] or "","automatic_prefixes":automatic_prefixes,"task_titles":title_list,"unlocked_titles":unlocked_titles,"created_at":player["created_at"].isoformat()},"stats":case_stats}
-
+            raise HTTPException(404,"Профиль не найден")
+        stats=await case_profile_statistics(db,telegram_id)
+        prefixes=await automatic_prefixes_for_player(db,telegram_id)
+    if int(telegram_id)==int(OWNER_TELEGRAM_ID):
+        prefix="Разработчик"
+    elif player["is_admin"]:
+        prefix="Администратор"
+    else:
+        prefix=" · ".join(prefixes)
+    return {"player":{"id":int(player["player_id"]),"username":player["username"],
+        "first_name":player["first_name"],"gold":str(gold_to_int(player["gold"])),
+        "xp":int(player["xp"]),"level":int(player["level"]),"vip":bool(player["is_vip"]),
+        "avatar":player["avatar"] or "","frame":player["profile_frame"] or "",
+        "nickname_color":player["nickname_color"] or "","nickname_font":player["profile_nickname_font"] or "default",
+        "nickname_effect":player["profile_nickname_effect"] or "","prefix":prefix,
+        "automatic_prefixes":prefixes,"created_at":player["created_at"].isoformat()},
+        "stats":stats}
 
 
 @app.post("/api/profile/titles")
