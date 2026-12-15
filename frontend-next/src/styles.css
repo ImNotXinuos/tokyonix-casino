@@ -845,7 +845,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 /* Inventory cards contain artwork, item name, and the equip action. */
 .profile-inventory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;width:100%;min-width:0}
-.profile-inventory-item{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;min-width:0;min-height:0;padding:12px;border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 30%,rgba(255,255,255,.08));border-radius:16px;background:linear-gradient(155deg,rgba(29,29,43,.96),rgba(15,16,25,.98));box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.profile-inventory-item{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;min-width:0;min-height:0;padding:12px;border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 30%,rgba(255,255,255,.08));border-radius:16px;background:linear-gradient(155deg,rgba(29,29,43,.96),rgba(15,16,25,.98));box-shadow:0 10px 28px rgba(0,0,0,.16);transition:border-color .18s ease,box-shadow .18s ease}
 .profile-inventory-name{flex:0 0 auto;min-width:0;overflow-wrap:anywhere;color:#f1f6fc;font-size:12px;font-weight:750;line-height:1.35}
 .inventory-toggle{flex:0 0 auto;min-width:92px;min-height:38px;padding:8px 12px;border:1px solid #8bd5ff66;border-radius:10px;background:#438fc522;color:#dff4ff;font-size:10px;font-weight:850}
 .inventory-toggle.equipped{border-color:#6ad7ad66;background:#1a74502b;color:#a6f2d1}
@@ -3026,13 +3026,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
     0 0 24px color-mix(in srgb,var(--case-accent,#b9a5ff) 28%,transparent),
     inset 0 1px rgba(255,255,255,.12)!important;
 }
-.app-shell .screen-content .profile-inventory-item{
-  background:linear-gradient(145deg,rgba(30,34,52,.62),rgba(12,17,29,.58))!important;
-  border-color:rgba(210,205,255,.19)!important;
-  -webkit-backdrop-filter:blur(15px) saturate(1.16)!important;
-  backdrop-filter:blur(15px) saturate(1.16)!important;
-  box-shadow:inset 0 1px rgba(255,255,255,.1),0 9px 22px rgba(0,0,0,.22)!important;
-}
+
 .app-shell.theme-winter .screen-content .case-card{
   background:linear-gradient(145deg,rgba(25,58,80,.62),rgba(10,24,39,.62))!important;
   border-color:rgba(139,213,255,.3)!important;
@@ -3043,11 +3037,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   box-shadow:0 0 0 1px rgba(139,213,255,.52),0 0 25px rgba(99,185,239,.28),
     inset 0 1px rgba(220,244,255,.14)!important;
 }
-.app-shell.theme-winter .screen-content .profile-inventory-item{
-  background:linear-gradient(145deg,rgba(25,58,80,.62),rgba(10,24,39,.62))!important;
-  border-color:rgba(139,213,255,.28)!important;
-  box-shadow:inset 0 1px rgba(220,244,255,.12),0 9px 22px rgba(0,0,0,.24)!important;
-}
+
 
 
 /* Full TOKYONIX frosted-glass pass: real surfaces used by every Next screen.
@@ -3716,19 +3706,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 
 
 /* Inventory-only frosted glass: no shared item/card selectors. */
-.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item{
-  position:relative;
-  border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 42%,rgba(220,238,255,.2))!important;
-  background:linear-gradient(145deg,
-    color-mix(in srgb,var(--item-rarity,#8bd5ff) 13%,rgba(25,37,55,.78)),
-    rgba(8,15,27,.76) 78%)!important;
-  -webkit-backdrop-filter:blur(16px) saturate(1.28);
-  backdrop-filter:blur(16px) saturate(1.28);
-  box-shadow:inset 0 1px rgba(255,255,255,.13),
-    0 8px 22px rgba(0,0,0,.2),
-    0 0 15px color-mix(in srgb,var(--item-rarity,#8bd5ff) 13%,transparent);
-  transition:border-color .18s ease,box-shadow .18s ease;
-}
+
 .app-shell .screen-content .profile-inventory-grid>.profile-inventory-item .profile-inventory-art{
   border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 34%,rgba(255,255,255,.16));
   border-radius:11px;
@@ -3741,15 +3719,8 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 72%,rgba(255,255,255,.3))!important;
   box-shadow:inset 0 1px rgba(255,255,255,.16),0 0 0 2px color-mix(in srgb,var(--item-rarity,#8bd5ff) 20%,transparent),0 10px 24px rgba(0,0,0,.24);
 }
-.app-shell.theme-winter .screen-content .profile-inventory-grid>.profile-inventory-item{
-  background:linear-gradient(145deg,
-    color-mix(in srgb,var(--item-rarity,#8bd5ff) 12%,rgba(24,55,78,.82)),
-    rgba(8,24,40,.82) 78%)!important;
-  border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 46%,rgba(139,213,255,.22))!important;
-}
-@media(prefers-reduced-motion:reduce){
-  .app-shell .screen-content .profile-inventory-grid>.profile-inventory-item{transition:none}
-}
+
+
 
 
 /* Profile summary only: translucent glass without changing profile layout or controls. */
