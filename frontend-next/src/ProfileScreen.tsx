@@ -27,12 +27,12 @@ export default function ProfileScreen(props:Props){
    <div className="kd-profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip?'VIP активен':'VIP не активен'}</span></div>
    {player.prefix_description&&<p className="kd-profile-description">{player.prefix_description}</p>}
    <div className="kd-prefix-wardrobe">
-    <div className="kd-kd-prefix-wardrobe-heading"><div><b>Мои префиксы</b><small>Выбирай оформление рядом с ником</small></div><span>{new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])]).size} ОТКРЫТО</span></div>
-    <div className="kd-kd-prefix-wardrobe-grid">
-     {Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).length?Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).map(prefix=>{const selected=(prefixSelection??player.task_titles??[]).includes(prefix);return <label className={selected?'kd-kd-prefix-wardrobe-item equipped':'kd-kd-prefix-wardrobe-item'} key={prefix}>
+    <div className="kd-prefix-wardrobe-heading"><div><b>Мои префиксы</b><small>Выбирай оформление рядом с ником</small></div><span>{new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])]).size} ОТКРЫТО</span></div>
+    <div className="kd-prefix-wardrobe-grid">
+     {Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).length?Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).map(prefix=>{const selected=(prefixSelection??player.task_titles??[]).includes(prefix);return <label className={selected?'kd-prefix-wardrobe-item equipped':'kd-prefix-wardrobe-item'} key={prefix}>
       <input type="checkbox" checked={selected} onChange={event=>onTogglePrefix(prefix,event.target.checked)}/>
-      <div className="kd-kd-prefix-wardrobe-preview"><span>{prefix}</span></div><b>{prefix}</b><small>{selected?'Выбран для отображения':'Нажми, чтобы выбрать'}</small>
-     </label>;}) : <div className="kd-kd-prefix-wardrobe-empty">Пока нет открытых префиксов. Выполняй задания и повышай прогресс участника.</div>}
+      <div className="kd-prefix-wardrobe-preview"><span>{prefix}</span></div><b>{prefix}</b><small>{selected?'Выбран для отображения':'Нажми, чтобы выбрать'}</small>
+     </label>;}) : <div className="kd-prefix-wardrobe-empty">Пока нет открытых префиксов. Выполняй задания и повышай прогресс участника.</div>}
     </div>
     <button type="button" className="kd-prefix-save" disabled={prefixBusy} onClick={()=>void onSavePrefixes()}>{prefixBusy?'СОХРАНЯЕМ…':'СОХРАНИТЬ ПРЕФИКСЫ'}</button>
     {prefixMessage&&<small className="kd-prefix-message">{prefixMessage}</small>}
