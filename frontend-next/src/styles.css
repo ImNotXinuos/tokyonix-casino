@@ -3939,3 +3939,30 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 .case-filter-empty{grid-column:1/-1}
 @media(max-width:760px){.case-catalog-filters{grid-template-columns:1fr 1fr}.case-catalog-search{grid-column:1/-1}.case-catalog-price{grid-column:1/-1}.case-affordable-filter{grid-column:1}.case-filter-reset{grid-column:2}}
 @media(min-width:900px){.case-catalog-filters{padding:16px;gap:12px}.case-catalog-search,.case-catalog-filters select,.case-catalog-price input{min-height:46px;font-size:12px}.case-affordable-filter,.case-filter-reset{font-size:11px}}
+
+
+/* Case reel motion: hide item details at speed, keep the server-selected reward unchanged. */
+.case-preview-roulette.is-opening .case-preview-reel{
+  filter:blur(5px)!important;
+  opacity:.9!important;
+  transform:scale(1.045)!important;
+}
+.case-preview-roulette.is-opening .case-reel-item img,
+.case-preview-roulette.is-opening .case-reel-item>span,
+.case-preview-roulette.is-opening .case-reel-item>b,
+.case-preview-roulette.is-opening .case-reel-item>small{
+  opacity:0!important;
+  filter:blur(9px)!important;
+  transition:opacity .12s ease,filter .12s ease!important;
+}
+.case-preview-roulette:not(.is-opening) .case-reel-item img,
+.case-preview-roulette:not(.is-opening) .case-reel-item>span,
+.case-preview-roulette:not(.is-opening) .case-reel-item>b,
+.case-preview-roulette:not(.is-opening) .case-reel-item>small{
+  opacity:1;
+  filter:blur(0);
+  transition:opacity .28s ease,filter .28s ease;
+}
+@media(prefers-reduced-motion:reduce){
+  .case-preview-roulette.is-opening .case-preview-reel{filter:blur(2px)!important}
+}
