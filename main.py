@@ -2162,6 +2162,57 @@ def case_item_weight(item):
     return max(1, int(item["drop_weight"] or 1)) * CASE_RARITY_FACTORS.get(rarity_key, 100)
 
 
+CATALOG_SYNCED = False
+
+async def sync_knifedrop_catalog(db):
+    """Import only unique KnifeDrop skin cutouts into the three original TOKYONIX cases."""
+    global CATALOG_SYNCED
+    if CATALOG_SYNCED:
+        return
+    manifest_path = os.path.join(os.path.dirname(__file__), "data", "knifedrop_items.json")
+    if not os.path.isfile(manifest_path):
+        CATALOG_SYNCED = True
+        return
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as handle:
+            manifest = json.load(handle)
+        items = manifest.get("items", [])
+        if not isinstance(items, list) or not items:
+            log.warning("KnifeDrop item manifest is empty; skipping import")
+            return
+        records = []
+        for item in items:
+            image_url = str(item.get("image_url", "")).strip()
+            case_id = str(item.get("case_id", ""))
+            if not image_url.startswith("https://") or case_id not in ("starter", "premium", "elite"):
+                continue
+            external_key = "knifedrop:" + hashlib.sha256(image_url.encode("utf-8")).hexdigest()
+            records.append((
+                str(item.get("name", "Предмет"))[:120],
+                str(item.get("description", "2D-вырезка предмета из каталога скинов KnifeDrop."))[:500],
+                str(item.get("rarity", "Rare"))[:40],
+                str(item.get("item_type", "weapon_skin"))[:40],
+                case_id, str(item.get("game_model", ""))[:100],
+                str(item.get("skin_name", ""))[:120],
+                max(1, min(100000, int(item.get("drop_weight", 1)))),
+                image_url[:1000], external_key))
+        if records:
+            await db.executemany("""INSERT INTO market_items
+                (name,description,price_gold,price_stars,rarity,enabled,item_type,effect_value,
+                 case_id,game_model,skin_name,drop_weight,image_url,auctionable,tradable,external_key)
+                VALUES($1,$2,'0',0,$3,TRUE,$4,'',$5,$6,$7,$8,$9,TRUE,TRUE,$10)
+                ON CONFLICT (external_key) WHERE external_key <> '' DO UPDATE SET
+                    name=EXCLUDED.name,description=EXCLUDED.description,rarity=EXCLUDED.rarity,
+                    enabled=TRUE,item_type=EXCLUDED.item_type,case_id=EXCLUDED.case_id,
+                    game_model=EXCLUDED.game_model,skin_name=EXCLUDED.skin_name,
+                    drop_weight=EXCLUDED.drop_weight,image_url=EXCLUDED.image_url""", records)
+            log.info("Imported %s unique KnifeDrop cutouts into original TOKYONIX cases", len(records))
+        CATALOG_SYNCED = True
+    except (OSError, ValueError, TypeError) as exc:
+        log.exception("KnifeDrop item catalogue import failed: %s", exc)
+
+
+
 async def load_case_definitions(db):
     row = await db.fetchrow("SELECT value FROM runtime_settings WHERE key='case_definitions_v1'")
     if not row:
@@ -2448,6 +2499,7 @@ async def cases_list(request: Request):
     body, telegram_id = await authenticated_user(request)
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
+        await sync_knifedrop_catalog(db)
         definitions = await load_case_definitions(db)
         if is_next_engine:
             await sync_case_item_assignments_by_price(db, definitions)
