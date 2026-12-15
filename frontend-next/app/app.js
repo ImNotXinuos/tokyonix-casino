@@ -93,26 +93,22 @@
     $("roulette-wrap").classList.remove("spinning");
     $("roulette-status").textContent = "ГОТОВО К ОТКРЫТИЮ";
   }
-  async function startRoulette(serverItem) {
-    if (!serverItem || !serverItem.image_url) throw new Error("Сервер не вернул предмет для остановки рулетки");
+  async function startRoulette() {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
     const viewport = track.parentElement;
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
 
-    // The server result is already fixed and committed before this function starts.
-    // The winning card is placed in the reel before the 4.2-second animation begins.
-    const winnerIndex = 72;
-    const cells = Array.from({length:96}, (_,index) =>
-      index === winnerIndex ? serverItem : pool[Math.floor(Math.random() * pool.length)]
-    );
+    // Purely visual spin: it starts immediately and never waits for the server.
+    const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
     track.style.transform = "translateX(0px)";
     track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     void track.offsetWidth;
 
+    const winnerIndex = 72;
     const winner = track.children[winnerIndex];
     const winnerRect = winner.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
@@ -120,7 +116,7 @@
       - (winnerRect.left + winnerRect.width / 2);
 
     wrap.classList.add("spinning");
-    $("roulette-status").textContent = "РЕЗУЛЬТАТ ВЫБРАН · РУЛЕТКА КРУТИТСЯ...";
+    $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
     const animation = track.animate(
       [{transform:"translateX(0px)"},{transform:"translateX(" + targetX + "px)"}],
       {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
@@ -139,20 +135,18 @@
     if (!state.selected || state.opening) return;
     if (!initData) { toast("Открой приложение через Telegram"); return; }
     state.opening = true;
-    const button = $("open-case"); button.disabled = true; button.textContent = "ПОЛУЧАЕМ РЕЗУЛЬТАТ...";
+    const button = $("open-case"); button.disabled = true; button.textContent = "РУЛЕТКА КРУТИТСЯ...";
     document.body.classList.add("rolling");
-    $("roulette-status").textContent = "СЕРВЕР ВЫБИРАЕТ ПРЕДМЕТ...";
     const requestId = crypto.randomUUID();
     try {
-      // Wait for the server to select, persist, and return the actual reward.
-      // No roulette animation runs while the server is processing this request.
-      const result = await api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId });
+      // Start the fixed-duration animation immediately on click.
+      // The server request runs independently in parallel and cannot start,
+      // pause, extend, or restart the visual animation.
+      const spinPromise = startRoulette();
+      const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId });
+      const [result] = await Promise.all([resultPromise, spinPromise]);
       if (!result.item) throw new Error("Сервер не вернул результат открытия");
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
-
-      // The result is now known. Start exactly one fixed 4200 ms animation.
-      button.textContent = "РУЛЕТКА КРУТИТСЯ...";
-      await startRoulette(result.item);
       closeDetails();
       showResult(result);
     } catch (error) {
