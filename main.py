@@ -1132,6 +1132,9 @@ app.add_middleware(
 @app.middleware("http")
 async def prevent_stale_frontend_html_cache(request: Request, call_next):
     response = await call_next(request)
+    # Telegram Login may use cross-window messaging during OAuth handoff.
+    # Keep the opener relationship available for Telegram's login popup.
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
     if request.url.path in {"/", "/static/next-engine/index.html"}:
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
