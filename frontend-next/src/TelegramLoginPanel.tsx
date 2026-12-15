@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   createTelegramQrLogin,
   getTelegramQrLoginStatus,
@@ -98,7 +98,7 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
     }
   };
 
-  const submitPassword = async (event: React.FormEvent) => {
+  const submitPassword = async (event: FormEvent) => {
     event.preventDefault();
     if (!loginId || !password || busy) return;
     setBusy(true);
