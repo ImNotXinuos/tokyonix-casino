@@ -1765,6 +1765,23 @@ async def admin_check(request: Request):
     return {"authorized": True, "admin_id": admin_id, "owner": str(admin_id) == OWNER_TELEGRAM_ID}
 
 
+@app.post("/api/admin/logs")
+async def admin_logs(request: Request):
+    _, admin_id = await require_owner(request)
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT a.id,a.admin_id,a.action,a.target_id,a.details,a.created_at,
+            COALESCE(NULLIF(ad.first_name,''),NULLIF(ad.username,''),'') AS admin_name,
+            COALESCE(NULLIF(t.first_name,''),NULLIF(t.username,''),'') AS target_name
+            FROM admin_actions a
+            LEFT JOIN players ad ON ad.telegram_id=a.admin_id
+            LEFT JOIN players t ON t.telegram_id=a.target_id
+            ORDER BY a.id DESC LIMIT 100""")
+    return {"logs":[{"id":r["id"],"admin_id":r["admin_id"],"admin_name":r["admin_name"],
+        "action":r["action"],"action_label":ADMIN_ACTION_LABELS.get(r["action"],r["action"]),
+        "target_id":r["target_id"],"target_name":r["target_name"],
+        "details":r["details"] or {},"created_at":r["created_at"].isoformat()} for r in rows]}
+
+
 @app.post("/api/admin/overview")
 async def admin_overview(request: Request):
     _, admin_id = await require_owner(request)
@@ -1904,7 +1921,7 @@ async def admin_manage_player_inventory(request: Request):
     except (TypeError,ValueError):
         raise HTTPException(400,"Некорректный ID игрока или предмета")
     action=str(body.get("action","")).strip().lower()
-    if target_id<=0 or action not in {"remove","clear"}:
+    if target_id<=0 or action not in {"remove","clear","grant"}:
         raise HTTPException(400,"Некорректное действие")
     if action=="clear" and body.get("confirmation")!="ОЧИСТИТЬ ИНВЕНТАРЬ "+str(target_id):
         raise HTTPException(400,"Не подтверждено полное удаление инвентаря")
@@ -1919,6 +1936,16 @@ async def admin_manage_player_inventory(request: Request):
                 OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (from_user=$1 OR to_user=$1))""",target_id)
             if busy:
                 raise HTTPException(409,"Сначала заверши или отмени активные аукционы и обмены игрока.")
+            if action=="grant":
+                if item_id<=0:
+                    raise HTTPException(400,"Не выбран предмет")
+                item=await db.fetchrow("SELECT id,name,item_type FROM market_items WHERE id=$1",item_id)
+                if not item:
+                    raise HTTPException(404,"Предмет каталога не найден")
+                inserted=await db.fetchval("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id",target_id,item_id)
+                details={"action":"grant","item_id":item_id,"item_type":item["item_type"]}
+                await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'inventory_manage',$2,$3::jsonb)",admin_id,target_id,json.dumps(details))
+                return {"success":True,"message":"Предмет «"+str(item["name"])+"» выдан." if inserted else "Этот предмет уже есть в инвентаре."}
             if action=="clear":
                 count=await db.fetchval("SELECT COUNT(*) FROM player_inventory WHERE telegram_id=$1",target_id)
                 await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1",target_id)
