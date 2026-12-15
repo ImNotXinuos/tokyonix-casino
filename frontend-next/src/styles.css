@@ -3325,7 +3325,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 /* GLOBAL BUTTON GLASS: every interactive button gets the same frosted surface.
    Case tiles keep their individual artwork/glass treatment; backdrop-dismiss layers stay invisible. */
-:is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card){
+:is(#root,body) :is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card){
   background-color:rgba(18,21,34,.58)!important;
   background-image:linear-gradient(145deg,
     color-mix(in srgb,var(--theme-accent,#a58aff) 13%,rgba(255,255,255,.075)),
@@ -3335,27 +3335,27 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   backdrop-filter:blur(16px) saturate(1.24) brightness(1.04)!important;
   box-shadow:inset 0 1px rgba(255,255,255,.105),0 7px 20px rgba(0,0,0,.19)!important;
 }
-:is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card):is(:hover,:focus-visible){
+:is(#root,body) :is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card):is(:hover,:focus-visible){
   background-color:rgba(28,31,48,.68)!important;
   background-image:linear-gradient(145deg,
     color-mix(in srgb,var(--theme-accent,#a58aff) 23%,rgba(255,255,255,.1)),
     rgba(12,16,27,.36))!important;
   border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 54%,rgba(235,240,255,.24))!important;
 }
-:is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card):is(.active,[aria-pressed="true"],[aria-current="page"]){
+:is(#root,body) :is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card):is(.active,[aria-pressed="true"],[aria-current="page"]){
   background-color:color-mix(in srgb,var(--theme-accent,#a58aff) 24%,rgba(15,18,30,.7))!important;
   border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 62%,rgba(235,240,255,.24))!important;
 }
-:is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card):disabled{
+:is(#root,body) :is(.app-shell,.promo-modal-backdrop,.public-profile-backdrop,.case-detail-backdrop,.case-opening-stage) button:not(.profile-menu-backdrop):not(.case-card):disabled{
   opacity:.56;
 }
-:is(.app-shell.theme-winter,.promo-modal-backdrop.theme-winter,.public-profile-backdrop.theme-winter,.case-detail-backdrop.theme-winter,.case-opening-stage.theme-winter) button:not(.profile-menu-backdrop):not(.case-card){
+:is(#root,body) :is(.app-shell.theme-winter,.promo-modal-backdrop.theme-winter,.public-profile-backdrop.theme-winter,.case-detail-backdrop.theme-winter,.case-opening-stage.theme-winter) button:not(.profile-menu-backdrop):not(.case-card){
   background-color:rgba(10,27,43,.62)!important;
   background-image:linear-gradient(145deg,rgba(139,213,255,.14),rgba(6,19,32,.34))!important;
   border-color:rgba(139,213,255,.3)!important;
   box-shadow:inset 0 1px rgba(220,244,255,.12),0 7px 20px rgba(0,0,0,.22)!important;
 }
-:is(.app-shell.theme-winter,.promo-modal-backdrop.theme-winter,.public-profile-backdrop.theme-winter,.case-detail-backdrop.theme-winter,.case-opening-stage.theme-winter) button:not(.profile-menu-backdrop):not(.case-card):is(:hover,:focus-visible,.active,[aria-pressed="true"],[aria-current="page"]){
+:is(#root,body) :is(.app-shell.theme-winter,.promo-modal-backdrop.theme-winter,.public-profile-backdrop.theme-winter,.case-detail-backdrop.theme-winter,.case-opening-stage.theme-winter) button:not(.profile-menu-backdrop):not(.case-card):is(:hover,:focus-visible,.active,[aria-pressed="true"],[aria-current="page"]){
   background-color:rgba(25,65,91,.68)!important;
   background-image:linear-gradient(145deg,rgba(139,213,255,.24),rgba(8,25,42,.4))!important;
   border-color:rgba(139,213,255,.62)!important;
