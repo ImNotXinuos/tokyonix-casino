@@ -121,6 +121,7 @@ export default function App() {
   const caseReelTrackRef=useRef<HTMLDivElement|null>(null);
   const [caseBusy,setCaseBusy]=useState(false);
   const [caseRolling,setCaseRolling]=useState(false);
+  const [caseClosing,setCaseClosing]=useState(false);
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [caseReveal,setCaseReveal]=useState(false);
@@ -847,6 +848,13 @@ export default function App() {
   const player = profile?.player;
   const playerGold = Number(String(player?.gold||0).replace(/^G/i,''))||0;
   const selectedCaseInfo = caseList.find(item=>item.id===selectedCase);
+  const closeSelectedCase=()=>{
+    if(caseBusy||caseClosing)return;
+    setCaseClosing(true);
+    window.setTimeout(()=>{
+      selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);setCaseClosing(false);
+    },320);
+  };
   useEffect(()=>{setPrefixSelection(null);setPrefixMessage('');},[player?.id]);
   useEffect(()=>{
     if(screen!=='Профиль'||!profileJumpTarget||!player)return;
@@ -1249,8 +1257,8 @@ export default function App() {
             </button>)}
           </div>
 
-          {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme} onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
-            <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
+          {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme+(caseClosing?' is-closing':'')} onClick={closeSelectedCase}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
+            <button className="case-back-button" onClick={closeSelectedCase}>← ВСЕ КЕЙСЫ</button>
             <div className={'case-static-roulette case-preview-roulette'+(caseRolling?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
               <div className="case-preview-reel" aria-hidden="true">
                 <div className="case-reel-window case-preview-reel-window"><div className={'case-reel-track case-preview-reel-track'+(caseRolling&&caseResult?.pending?' is-opening':'')} ref={caseReelTrackRef}>
