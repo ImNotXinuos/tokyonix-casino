@@ -1440,7 +1440,7 @@ async def automatic_prefixes_for_player(db, telegram_id):
         ), drop_totals AS (
             SELECT telegram_id,MAX(value) AS value FROM drops GROUP BY telegram_id
         ), stats AS (
-            SELECT p.telegram_id,p.player_id,substring(p.gold from 2)::numeric AS balance,
+            SELECT p.telegram_id,p.player_id,p.level,substring(p.gold from 2)::numeric AS balance,
                 COALESCE(cc.value,0) AS cases,
                 COALESCE(ic.total,0) AS collection,
                 COALESCE(ic.nameless,0) AS nameless,
@@ -1462,7 +1462,8 @@ async def automatic_prefixes_for_player(db, telegram_id):
             (SELECT telegram_id FROM stats WHERE sales>0 ORDER BY sales DESC,player_id ASC LIMIT 1) AS trader_id,
             (SELECT telegram_id FROM stats WHERE nameless>0 ORDER BY nameless DESC,player_id ASC LIMIT 1) AS nameless_id,
             (SELECT telegram_id FROM stats WHERE cases>0 ORDER BY cases DESC,player_id ASC LIMIT 1) AS veteran_id,
-            (SELECT telegram_id FROM stats WHERE upgrades>0 ORDER BY upgrades DESC,player_id ASC LIMIT 1) AS upgrader_id
+            (SELECT telegram_id FROM stats WHERE upgrades>0 ORDER BY upgrades DESC,player_id ASC LIMIT 1) AS upgrader_id,
+            (SELECT level FROM stats WHERE telegram_id=$2) AS player_level
         FROM stats WHERE telegram_id=$2""",case_ids,telegram_id)
     if not rows:
         return []
@@ -1480,8 +1481,8 @@ async def automatic_prefixes_for_player(db, telegram_id):
         value=rows[field]
         if value is not None and int(value)==int(telegram_id):
             prefixes.append(label)
-    level=await db.fetchval("SELECT level FROM players WHERE telegram_id=$1",telegram_id)
-    if int(level or 1)>=MAX_PLAYER_LEVEL:
+    level=int(rows["player_level"] or 1)
+    if level>=MAX_PLAYER_LEVEL:
         prefixes.append("Вершитель TOKYONIX")
     return prefixes
 
