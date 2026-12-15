@@ -124,3 +124,17 @@ Implementation in TOKYONIX:
 - The case catalogue is now grouped by TOKYONIX's existing four categories (Стартовый, Премиум, Элитный, Тематические).
 - A category heading reuses the first existing case image already present in that group. No image URL or case-to-image assignment is changed; no new artwork is imported.
 - Filtering still uses the original category/search/price/balance logic and the same case selection/opening handlers.
+
+## Cross-category case samples
+Additional live routes inspected:
+- `/cases/elements-coral` — "Коралловый риф", 5,000 GOLD.
+- `/cases/memes-fish` — "Рыба моей мечты", 149 GOLD.
+- `/cases/orbital-skyfall` — Orbital Station category sample.
+- `/cases/treasury-vermilion` — Treasury category sample.
+- `/cases/streets-nest` — Night City category sample.
+The Coral Reef and Fish pages both expose a featured item strip, the same six quantity options, quick-open control, and a 35-item pool. The contents are ordered from higher to lower item value, and each row shows an individual percentage chance.
+
+## Navigation and page architecture notes
+- The original site keeps the primary product navigation compact: Cases and Upgrade are the two functional sections relevant to TOKYONIX. Contracts is deliberately excluded.
+- TOKYONIX needs additional first-class routes for Market, Inventory, Players, Chat, Profile and Settings. These remain accessible through a separate project navigation row rather than being hidden only in the profile dropdown.
+- The full rebuild must preserve the TOKYONIX-specific pages and account flows; only the shared layout language and page composition are being reconstructed.
