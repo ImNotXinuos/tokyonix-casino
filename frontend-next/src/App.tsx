@@ -3,7 +3,6 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
-import { gsap } from 'gsap';
 const MotionStage = lazy(() => import('./MotionStage'));
 import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
@@ -487,7 +486,9 @@ export default function App() {
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
     setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseReveal(false);
-    // Show a real preview reel immediately; the server decides the reward in parallel.
+    try{
+      const {gsap}=await import('gsap');
+      // Show a real preview reel immediately; the server decides the reward in parallel.
     const preview=[...caseContents];
     for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
     setCaseReelItems([...preview,...preview,...preview]);
@@ -501,7 +502,6 @@ export default function App() {
       if(loopWidth>0)gsap.to(liveTrack,{x:-loopWidth,duration:2.8,ease:'none',repeat:-1,overwrite:true});
     }
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-    try{
       const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
       void refreshLiveDrops();
       window.setTimeout(()=>void refreshLiveDrops(),900);
