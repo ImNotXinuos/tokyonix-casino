@@ -2130,26 +2130,26 @@ async def admin_app_lock(request: Request):
 
 # knife_weight is stored in basis points: 100 = 1.00%; total knife chance is always below 2%.
 CASE_DEFINITIONS = {
-    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
-    "premium": {"name":"Anubis","legacy_name":"Премиум","art_key":"anubis","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1},"enabled":True},
-    "elite": {"name":"Golden","legacy_name":"Элитный","art_key":"golden","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "abyss": {"name":"Abyss","art_key":"abyss","price":130000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "frost": {"name":"Frost","art_key":"frost","price":5000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "phantom": {"name":"Phantom","art_key":"phantom","price":35000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "blaze": {"name":"Blaze","art_key":"blaze","price":22000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "blood": {"name":"Blood","art_key":"blood","price":28000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "blizzard": {"name":"Blizzard","art_key":"blizzard","price":16000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "relic": {"name":"Relic","art_key":"relic","price":250000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "apex": {"name":"Apex","art_key":"apex","price":400000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "ronin": {"name":"Ronin","art_key":"ronin","price":65000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "pharaoh": {"name":"Pharaoh","art_key":"pharaoh","price":150000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "cosmic": {"name":"Cosmic","art_key":"cosmic","price":300000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "carbon": {"name":"Carbon","art_key":"carbon","price":110000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "shadow": {"name":"Shadow","art_key":"shadow","price":80000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":500,"knife_weight":180,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
+    "premium": {"name":"Anubis","legacy_name":"Премиум","art_key":"anubis","price":5000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "elite": {"name":"Golden","legacy_name":"Элитный","art_key":"golden","price":27000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "abyss": {"name":"Abyss","art_key":"abyss","price":90000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "frost": {"name":"Frost","art_key":"frost","price":3000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "phantom": {"name":"Phantom","art_key":"phantom","price":20000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "blaze": {"name":"Blaze","art_key":"blaze","price":11000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "blood": {"name":"Blood","art_key":"blood","price":15000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "blizzard": {"name":"Blizzard","art_key":"blizzard","price":8000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "relic": {"name":"Relic","art_key":"relic","price":225000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "apex": {"name":"Apex","art_key":"apex","price":300000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "ronin": {"name":"Ronin","art_key":"ronin","price":35000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "pharaoh": {"name":"Pharaoh","art_key":"pharaoh","price":115000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "cosmic": {"name":"Cosmic","art_key":"cosmic","price":250000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "carbon": {"name":"Carbon","art_key":"carbon","price":70000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "shadow": {"name":"Shadow","art_key":"shadow","price":45000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "leviathan": {"name":"Leviathan","art_key":"leviathan","price":900000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "cyber": {"name":"Cyber","art_key":"cyber","price":200000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "reactor": {"name":"Reactor","art_key":"reactor","price":175000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "venom": {"name":"Venom","art_key":"venom","price":95000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "cyber": {"name":"Cyber","art_key":"cyber","price":180000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "reactor": {"name":"Reactor","art_key":"reactor","price":145000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "venom": {"name":"Venom","art_key":"venom","price":55000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
 }
 CASE_DISPLAY_ORDER = ("abyss", "frost", "phantom", "blaze", "starter", "blood", "blizzard", "relic", "apex", "ronin", "pharaoh", "cosmic", "carbon", "premium", "shadow", "leviathan", "cyber", "reactor", "venom", "elite")
 CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
@@ -2164,34 +2164,15 @@ CASE_RARITY_FACTORS = {
 }
 
 
-# High-value catalogue items are exclusive top prizes. They must never leak into
-# another case's regular pool; the 900k Leviathan keeps Gold Skull and three
-# strongest weapon skins, then the remaining prizes descend by case tier.
-CASE_EXCLUSIVE_PRIZES = {
-    "leviathan": [2328, 2711, 2396, 2717],
-    "apex": [2276, 2158, 2256],
-    "cosmic": [2163, 2280, 2350],
-    "relic": [2465, 2587],
-    "cyber": [2583, 2162],
-    "reactor": [2414, 2304],
-    "pharaoh": [2320, 2478],
-    "abyss": [2496, 2287],
-    "carbon": [2399, 2237],
-    "venom": [2284, 2421],
-    "shadow": [2151, 2187],
-    "ronin": [2325, 2224],
-    "elite": [2335],
-    "phantom": [2382],
-    "blood": [2282],
-    "blaze": [2712],
-    "blizzard": [2339],
-    "premium": [2365],
-    "frost": [2221],
-    "starter": [2500],
+# Each case has a hard ceiling for every possible item, including its top prize.
+CASE_PRIZE_CAPS = {
+    "starter": 1500, "frost": 5000, "premium": 8000, "blizzard": 12000,
+    "blaze": 17000, "blood": 24000, "phantom": 32000, "elite": 45000,
+    "ronin": 60000, "shadow": 80000, "venom": 100000, "carbon": 130000,
+    "abyss": 170000, "pharaoh": 210000, "reactor": 240000, "cyber": 280000,
+    "relic": 330000, "cosmic": 380000, "apex": 433944, "leviathan": 1864773,
 }
-CASE_EXCLUSIVE_PRIZE_IDS = {
-    item_id for item_ids in CASE_EXCLUSIVE_PRIZES.values() for item_id in item_ids
-}
+GOLD_SKULL_ITEM_ID = 2328
 
 
 def case_item_weight(item):
@@ -2260,7 +2241,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             item_price = gold_to_int(row["price_gold"])
         except (TypeError, ValueError):
             continue
-        if item_price < 1000:
+        if item_price <= 0:
             continue
         rarity_name = str(row["rarity"] or "").strip()
         rarity_folded = rarity_name.casefold()
@@ -2278,16 +2259,50 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             continue
         item_type = str(row["item_type"])
         item_id = int(row["id"])
-        candidate = {"id": item_id, "price": item_price, "rarity": rarity}
+        candidate = {"id": item_id, "price": item_price, "rarity": rarity, "item_type": item_type}
         candidates_by_type[item_type].append(candidate)
         # Current market price changes independently. It must not reshuffle a
         # case on every market tick; only catalogue membership/type/rarity matter.
-        pool_signature.append((item_id, item_type, rarity))
+        pool_signature.append((item_id, item_type, rarity, item_price))
     pool_signature.sort()
 
+    # Reserve one best prize per case, plus Gold Skull and the next three
+    # strongest prizes for Leviathan. Every prize stays below its case ceiling.
+    all_candidates = [item for items in candidates_by_type.values() for item in items]
+    exclusive_prizes = {"leviathan": [GOLD_SKULL_ITEM_ID]}
+    reserved_prize_ids = {GOLD_SKULL_ITEM_ID}
+    leviathan_top = sorted(
+        (item for item in all_candidates
+         if item["id"] != GOLD_SKULL_ITEM_ID
+         and item["price"] < int(definitions["leviathan"]["price"])),
+        key=lambda item: (-item["price"], item["id"])
+    )[:3]
+    exclusive_prizes["leviathan"].extend(item["id"] for item in leviathan_top)
+    reserved_prize_ids.update(item["id"] for item in leviathan_top)
+
+    for case_id, case_price in priced_cases.items():
+        if case_id == "leviathan":
+            continue
+        cap = int(CASE_PRIZE_CAPS.get(case_id, case_price * 2))
+        allowed_types = {"weapon_skin", "knife_skin"} if case_id == "starter" else set(CASE_ITEM_TYPES)
+        choices = [
+            item for item in all_candidates
+            if item["id"] not in reserved_prize_ids
+            and item["item_type"] in allowed_types
+            and case_price < item["price"] <= cap
+        ]
+        if not choices:
+            raise RuntimeError(
+                f"No exclusive prize in allowed price range for {case_id}: open={case_price}, cap={cap}"
+            )
+        prize = max(choices, key=lambda item: (item["price"], -item["id"]))
+        exclusive_prizes[case_id] = [prize["id"]]
+        reserved_prize_ids.add(prize["id"])
+
     signature_payload = {
-        "algorithm": "exclusive-prize-ladder-v5",
-        "exclusive_prizes": CASE_EXCLUSIVE_PRIZES,
+        "algorithm": "case-price-caps-exclusive-ladder-v6",
+        "exclusive_prizes": exclusive_prizes,
+        "prize_caps": CASE_PRIZE_CAPS,
         "cases": [
             (case_id, price, [
                 int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
@@ -2299,20 +2314,20 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     }
     signature = json.dumps(signature_payload, separators=(",", ":"), ensure_ascii=False)
     signature_row = await db.fetchrow(
-        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v5'"
+        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v6'"
     )
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
 
-    # The regular mix is selected from available priced catalogue items.
-    required_counts = {
+    # Nebula is intentionally weapon-and-knife-only to respect its 1,500 GOLD cap.
+    standard_required_counts = {
         "knife_skin": {"Arcane": 8},
         "glove_skin": {"Arcane": 5},
         "sticker": {"Rare": 1, "Epic": 1},
         "charm": {"Arcane": 1},
     }
     log.info(
-        "Balanced case selector candidates (price >= 1000 GOLD): %s",
+        "Case selector candidates (positive-price catalogue): %s",
         {kind: len(candidates_by_type[kind]) for kind in CASE_ITEM_TYPES}
     )
 
@@ -2327,16 +2342,20 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         case_assignments = []
         failure = None
 
-        case_min_price = max(1000, min(10000, int(case_price * 0.02)))
-
-        case_max_price = min(900000, max(25000, case_price * 10))
+        case_min_price = max(100, min(10000, int(case_price * 0.02)))
+        case_max_price = int(CASE_PRIZE_CAPS.get(case_id, case_price * 2))
+        required_counts = (
+            {"knife_skin": {"Arcane": 8}}
+            if case_id == "starter"
+            else standard_required_counts
+        )
 
         def pick(item_type, rarity, *, min_price=case_min_price, max_price=case_max_price, weight=100):
             choices = [
                 item for item in candidates_by_type[item_type]
                 if item["id"] not in selected
                 and item["rarity"] == rarity
-                and item["id"] not in CASE_EXCLUSIVE_PRIZE_IDS
+                and item["id"] not in reserved_prize_ids
                 and item["price"] >= min_price
                 and (max_price is None or item["price"] <= max_price)
             ]
@@ -2355,7 +2374,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                 "sticker": {"Rare": 0.6, "Epic": 1.4, "Legendary": 2.5, "Arcane": 5.0},
                 "charm": {"Nameless": 18.0, "Arcane": 4.0},
             }
-            target_price = max(1000, int(case_price * target_multipliers.get(item_type, {}).get(rarity, 1.0)))
+            target_price = max(100, int(case_price * target_multipliers.get(item_type, {}).get(rarity, 1.0)))
             choices.sort(key=lambda item: (
                 global_usage.get(item["id"], 0),
                 abs(math.log(max(1, item["price"]) / target_price)),
@@ -2368,11 +2387,11 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
 
         # No forced 10k–20k Legendary filler. The price floor rises with the
         # case price; the exclusive prize list is kept out of this regular pool.
-        remaining_weapon_counts = {
-            "Epic": 3,
-            "Legendary": 8,
-            "Arcane": 8,
-        }
+        remaining_weapon_counts = (
+            {"Rare": 8, "Epic": 3, "Legendary": 8, "Arcane": 8}
+            if case_id == "starter"
+            else {"Epic": 3, "Legendary": 8, "Arcane": 8}
+        )
         if not failure:
             for rarity, count in remaining_weapon_counts.items():
                 for _ in range(count):
@@ -2423,7 +2442,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     # Add the exclusive prize ladder only after the regular 35-item pool is
     # built. Prize IDs are reserved globally, so no other case can contain them.
     for case_id in successful_case_ids:
-        for item_id in CASE_EXCLUSIVE_PRIZES.get(case_id, []):
+        for item_id in exclusive_prizes.get(case_id, []):
             assignment_rows.append((case_id, item_id, "exclusive_top_prize", 1))
 
     async with db.transaction():
@@ -2441,7 +2460,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_balanced_assignment_signature_v5',$1)
+               VALUES('case_item_balanced_assignment_signature_v6',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
