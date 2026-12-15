@@ -2654,7 +2654,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell .topbar-primary-links .topbar-upgrade-link{
   min-height:40px!important;padding:0 15px!important;border:1px solid var(--ui-border)!important;
   border-radius:13px!important;background:var(--ui-panel-soft)!important;color:var(--ui-text)!important;
-  font:850 11px/1 inherit!important;letter-spacing:.04em!important;box-shadow:none!important;
+  font-family:inherit!important;font-size:11px!important;font-weight:850!important;line-height:1!important;letter-spacing:.04em!important;box-shadow:none!important;
   transform:none!important;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease!important;
 }
 .app-shell .topbar-primary-links .topbar-cases-link:hover,
