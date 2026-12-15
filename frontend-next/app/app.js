@@ -291,6 +291,7 @@
       if(page==="chat") return await renderChat();
       if(page==="profile") return await renderProfile();
       if(page==="activity") return await renderActivity();
+      if(page==="tasks") return await renderTasks();
       if(page==="settings") return renderSettings();
       if(page==="admin") return await renderAdmin();
     } catch(error) {
@@ -389,6 +390,23 @@
     pageRoot().innerHTML=pageFrame("Активность","История действий и изменений баланса аккаунта.",'<div class="page-segment">'+["all","purchases","spending","credits","wins","losses","trades","auction"].map(x=>'<button data-activity="'+x+'" class="'+(workspaceState.activityType===x?"active":"")+'">'+({all:"Всё",purchases:"Покупки",spending:"Расходы",credits:"Начисления",wins:"Победы",losses:"Поражения",trades:"Обмены",auction:"Аукцион"}[x])+'</button>').join("")+'</div><div class="page-panel"><table class="page-table"><thead><tr><th>СОБЫТИЕ</th><th>СУММА</th><th>ДАТА</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+safe(x.description)+'</td><td style="color:'+(Number(x.amount)>=0?'var(--lime)':'#e7a08a')+'">'+(Number(x.amount)>0?"+":"")+fmt(x.amount)+' G</td><td>'+new Date(x.created_at).toLocaleString("ru-RU")+'</td></tr>').join("")+'</tbody></table>'+(items.length?"":emptyPage("История пока пуста."))+'</div>');
     pageRoot().querySelectorAll("[data-activity]").forEach(b=>b.onclick=()=>{workspaceState.activityType=b.dataset.activity;renderActivity()});
   }
+
+  let taskScope="daily";
+  async function renderTasks(){
+    const d=await api("/api/progress");
+    const groups={daily:d.daily_tasks||[],weekly:d.weekly_tasks||[],permanent:d.permanent_tasks||[]};
+    const labels={daily:"Ежедневные",weekly:"Еженедельные",permanent:"Постоянные"};
+    const items=groups[taskScope]||[];
+    const cards=items.map(t=>{
+      const pct=Math.min(100,Math.round(Number(t.progress||0)*100/Math.max(1,Number(t.target||1))));
+      const reward=[Number(t.reward_gold||0)?fmt(t.reward_gold)+" GOLD":"",Number(t.reward_xp||0)?fmt(t.reward_xp)+" XP":"",t.special_reward||""].filter(Boolean).join(" · ")||"Без дополнительной награды";
+      return '<article class="page-card"><div class="page-card-body"><div class="page-row" style="justify-content:space-between"><span class="page-chip">'+(t.claimed?"Получено":t.completed?"Выполнено":"В процессе")+'</span><span class="page-muted">'+fmt(t.progress)+' / '+fmt(t.target)+'</span></div><h3 class="page-card-title" style="margin-top:12px">'+safe(t.title)+'</h3><div class="page-muted">'+safe(t.description)+'</div><div class="page-progress"><i style="width:'+pct+'%"></i></div><div class="page-muted" style="margin-top:10px">Награда: '+safe(reward)+'</div>'+(t.completed&&!t.claimed?'<button class="page-button primary" data-claim-task="'+safe(t.id)+'" style="width:100%;margin-top:12px">Забрать награду</button>':'')+'</div></article>';
+    }).join("");
+    pageRoot().innerHTML=pageFrame("Задания","Выполняй ежедневные, еженедельные и постоянные цели, получай GOLD и XP.",'<div class="page-segment">'+["daily","weekly","permanent"].map(x=>'<button data-task-scope="'+x+'" class="'+(taskScope===x?"active":"")+'">'+labels[x]+'</button>').join("")+'</div><div class="page-muted" style="margin:0 0 14px">'+(taskScope==="daily"?"Сброс каждый день по UTC.":taskScope==="weekly"?"Сброс каждую неделю по UTC.":"Прогресс сохраняется постоянно.")+'</div><div class="page-grid">'+(cards||emptyPage("В этой категории пока нет заданий."))+'</div>');
+    pageRoot().querySelectorAll("[data-task-scope]").forEach(b=>b.onclick=()=>{taskScope=b.dataset.taskScope;renderTasks()});
+    pageRoot().querySelectorAll("[data-claim-task]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const result=await api("/api/progress/claim",{id:b.dataset.claimTask});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}toast(result.message||"Награда получена");await renderTasks()}catch(e){b.disabled=false;toast(e.message)}});
+  }
+
   function renderSettings(){
     const reduce=localStorage.getItem("tokyonix-reduce-motion")==="true";
     pageRoot().innerHTML=pageFrame("Настройки","Параметры отображения интерфейса на этом устройстве.",'<div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div>');
