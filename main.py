@@ -859,7 +859,7 @@ def validate_telegram_init_data(init_data: str, bot_token: str):
         return None
 
 
-async def authenticated_user(request: Request, allow_deleted: bool = False, allow_restricted: bool = False):
+async def authenticated_user(request: Request, allow_deleted: bool = False, allow_restricted: bool = False, allow_app_locked: bool = False):
     try:
         body = await request.json()
     except Exception:
@@ -879,8 +879,8 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
         if not session:
             raise HTTPException(401, "Сессия приложения истекла. Войди через Telegram заново.")
         telegram_id = int(session["telegram_id"])
-    if pool and str(telegram_id) != OWNER_TELEGRAM_ID:
-        app_locked = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'")
+    if pool and not allow_app_locked and str(telegram_id) != OWNER_TELEGRAM_ID:
+        app_locked = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'')
         if str(app_locked or "false").lower() == "true":
             raise HTTPException(503, "APP_LOCKED: TOKYONIX PROJECT временно закрыт администрацией. Попробуй зайти позже.")
     is_privileged = str(telegram_id) in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}
@@ -1150,15 +1150,9 @@ async def health():
 
 @app.post("/api/app-status")
 async def app_status(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(400, "Некорректный запрос")
-    user = validate_telegram_init_data(body.get("initData", ""), BOT_TOKEN)
-    if not user:
-        raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
+    _, telegram_id = await authenticated_user(request, allow_app_locked=True)
     locked = False
-    if pool and str(int(user["id"])) != OWNER_TELEGRAM_ID:
+    if pool and str(telegram_id) != OWNER_TELEGRAM_ID:
         value = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'")
         locked = str(value or "false").lower() == "true"
     return {"locked": locked}
