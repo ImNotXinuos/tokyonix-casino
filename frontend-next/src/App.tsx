@@ -975,37 +975,37 @@ export default function App() {
       {loadState === 'ready' && <>
 
         {screen === 'Апгрейд' && <>
-          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>АПГРЕЙД СКИНОВ</h1><p>Выбери свой предмет, затем цель выше по редкости. Колесо покажет запуск, а шанс и результат определяет сервер.</p></div><div className="upgrade-page-balance"><small>ТВОЙ ИНВЕНТАРЬ</small><b>{inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).length}</b><span>ДОСТУПНЫХ СКИНОВ</span></div></div>
-          <section className={'upgrade-wheel-panel'+(upgradeBusy?' is-spinning':'')}>
-            <div className="upgrade-wheel-stage"><div className="upgrade-wheel-aura"></div><div className="upgrade-wheel-pointer"></div><div className="upgrade-wheel-rotor"><div className="upgrade-wheel-ticks"></div><div className="upgrade-wheel-inner"><b>T</b><small>TOKYONIX</small></div></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-a"></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-b"></div></div>
-            <div className="upgrade-wheel-caption"><b>{upgradeBusy?'АПГРЕЙД В ПРОЦЕССЕ':upgradeSource?'ВЫБЕРИ ЦЕЛЬ':'АРЕНА ГОТОВА'}</b><span>{upgradeBusy?'Колесо определяет момент результата':upgradeSource?'Выбери карточку скина, который хочешь получить':'Колесо вращается · стрелка фиксирует сектор'}</span></div>
-          </section>
-          <section className="upgrade-select-section">
-            <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ВЫБЕРИ СВОЙ СКИН</b><span>Предметы из твоего инвентаря</span></div><em>{inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).length} КАРТОЧЕК</em></div>
-            <div className="upgrade-skin-grid">
-              {inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).map(item=><button type="button" key={item.id} className={'upgrade-skin-card source-card'+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
-                <span className="upgrade-skin-rarity">{item.rarity||'SKIN'}</span><div className="upgrade-skin-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{item.skin_name||item.name}</b><small>{item.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{String(upgradeSource?.id)===String(item.id)?'ВЫБРАНО':'ВЫБРАТЬ'}</i>
-              </button>)}
-              {!inventoryItems.some(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')))&&<div className="empty-card">В инвентаре пока нет скинов для апгрейда. Сначала получи оружие или нож из кейса.</div>}
-            </div>
-          </section>
-          {upgradeSource && <>
-            <div className="upgrade-flow-selected"><div className="upgrade-flow-line"></div><span>ИСХОДНЫЙ ПРЕДМЕТ</span><b>{upgradeSource.skin_name||upgradeSource.name}</b><small>{upgradeSource.rarity||'Скин'} · готов к апгрейду</small></div>
+          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>АПГРЕЙД СКИНОВ</h1><p>Инвентарь слева · арена по центру · доступные цели справа. Шанс и исход всегда рассчитывает сервер.</p></div></div>
+          <div className="upgrade-arena-layout">
+            <section className="upgrade-select-section upgrade-inventory-column">
+              <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ТВОЙ ИНВЕНТАРЬ</b><span>Выбери скин для апгрейда</span></div></div>
+              <div className="upgrade-skin-grid">
+                {inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).map(item=><button type="button" key={item.id} className={'upgrade-skin-card source-card'+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
+                  <span className="upgrade-skin-rarity">{item.rarity||'SKIN'}</span><div className="upgrade-skin-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{item.skin_name||item.name}</b><small>{item.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{String(upgradeSource?.id)===String(item.id)?'ВЫБРАНО':'ВЫБРАТЬ'}</i>
+                </button>)}
+                {!inventoryItems.some(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')))&&<div className="empty-card">В инвентаре пока нет скинов для апгрейда.</div>}
+              </div>
+            </section>
+            <section className={'upgrade-wheel-panel'+(upgradeBusy?' is-spinning':'')}>
+              <div className="upgrade-wheel-stage"><div className="upgrade-wheel-aura"></div><div className="upgrade-wheel-pointer"></div><div className="upgrade-wheel-rotor"><div className="upgrade-wheel-ticks"></div><div className="upgrade-wheel-inner"><b>T</b><small>TOKYONIX</small></div></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-a"></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-b"></div></div>
+              <div className="upgrade-wheel-caption"><b>{upgradeBusy?'АПГРЕЙД В ПРОЦЕССЕ':upgradeSource?'АРЕНА ГОТОВА':'ВЫБЕРИ ИСХОДНЫЙ СКИН'}</b><span>{upgradeBusy?'Стрелка вращается и указывает сектор':upgradeSource?(upgradeSource.skin_name||upgradeSource.name)+' → '+(upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.name||'выбери цель'):'Колесо неподвижно · вращается только стрелка'}</span></div>
+              {upgradeSource&&<div className="upgrade-arena-selected"><b>{upgradeSource.skin_name||upgradeSource.name}</b><small>{upgradeSource.rarity||'SKIN'} · ИСХОДНЫЙ ПРЕДМЕТ</small></div>}
+            </section>
             <section className="upgrade-select-section upgrade-target-section">
-              <div className="upgrade-select-heading"><div><small>ШАГ 02</small><b>ВЫБЕРИ ЦЕЛЕВОЙ СКИН</b><span>Доступные предметы выше по редкости</span></div><em>{upgradeTargets.length} ЦЕЛЕЙ</em></div>
-              {upgradeMessage&&!upgradeTargets.length&&<p className="upgrade-inline-message">{upgradeMessage}</p>}
+              <div className="upgrade-select-heading"><div><small>ШАГ 02</small><b>ДОСТУПНЫЕ ЦЕЛИ</b><span>Предметы выше по редкости</span></div></div>
+              {!upgradeSource&&<div className="upgrade-target-placeholder">Сначала выбери свой скин слева</div>}
+              {upgradeSource&&upgradeMessage&&!upgradeTargets.length&&<p className="upgrade-inline-message">{upgradeMessage}</p>}
               <div className="upgrade-skin-grid">
                 {upgradeTargets.map(target=><button type="button" key={target.id} className={'upgrade-skin-card target-card'+(upgradeTargetId===String(target.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>setUpgradeTargetId(String(target.id))}>
                   <span className="upgrade-skin-rarity">{target.rarity||'SKIN'}</span><div className="upgrade-skin-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{target.name}</b><small>{target.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{target.chance_percent}% ШАНСА</i>
                 </button>)}
               </div>
-              {upgradeTargets.length>0&&<div className="upgrade-launch-panel">
-                <div className="upgrade-launch-chance"><small>ВЕРОЯТНОСТЬ УСПЕХА</small><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent??0}%</b></div>
-                <div className="upgrade-launch-copy"><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.name||'ЦЕЛЬ НЕ ВЫБРАНА'}</b><span>При неудаче исходный предмет будет потерян. Шанс рассчитан сервером.</span></div>
-                <button type="button" className="upgrade-launch-button" disabled={!upgradeTargetId||upgradeBusy} onClick={()=>void runUpgrade()}>{upgradeBusy?'КОЛЕСО ВРАЩАЕТСЯ…':'ЗАПУСТИТЬ АПГРЕЙД ↗'}</button>
+              {upgradeSource&&upgradeTargets.length>0&&<div className="upgrade-launch-panel">
+                <div className="upgrade-launch-chance"><small>ШАНС</small><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent??0}%</b></div>
+                <button type="button" className="upgrade-launch-button" disabled={!upgradeTargetId||upgradeBusy} onClick={()=>void runUpgrade()}>{upgradeBusy?'АПГРЕЙД…':'ЗАПУСТИТЬ ↗'}</button>
               </div>}
             </section>
-          </>}
+          </div>
           {upgradeMessage&&(upgradeMessage.startsWith('УСПЕХ')||upgradeMessage.startsWith('НЕУДАЧА'))&&<div className={'upgrade-result-banner '+(upgradeMessage.startsWith('УСПЕХ')?'success':'fail')}>{upgradeMessage}</div>}
         </>}
         {screen === 'Игроки' && <>
@@ -1225,11 +1225,10 @@ export default function App() {
 
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme} onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
-            <div className="case-detail-heading"><div><small>КЕЙС · {selectedCaseInfo?.name||'TOKYONIX'}</small><h2>{selectedCaseInfo?.name||'Выбранный кейс'}</h2><span>{caseContents.length} ПРЕДМЕТОВ · {formatGold(selectedCaseInfo?.price_gold||0)} GOLD</span></div></div>
-            <div className="case-static-roulette case-preview-roulette" style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
+            <div className={'case-static-roulette case-preview-roulette'+(caseRolling?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
               <div className="case-preview-reel" aria-hidden="true">
-                <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track">
-                  {[...caseContents,...caseContents].map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
+                <div className="case-reel-window case-preview-reel-window"><div className={'case-reel-track case-preview-reel-track'+(caseRolling&&caseResult?.pending?' is-opening':'')} ref={caseReelTrackRef}>
+                  {(caseReelItems.length?caseReelItems:[...caseContents,...caseContents]).map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
                     {item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}
                     <b>{item.name}</b><small>{item.rarity}</small>
                   </div>)}
@@ -1244,22 +1243,8 @@ export default function App() {
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
             </div>
             <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)?'НЕ ХВАТАЕТ GOLD':'ОТКРЫТЬ ЗА '+formatGold(selectedCaseInfo?.price_gold||0)+' GOLD'}</button>
-            {(caseRolling||caseReveal)&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Открытие кейса">
-              <div className="case-opening-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
-              <div className="case-opening-head">
-                <span className="case-opening-emblem">✦</span>
-                <small>{caseReveal?'НАГРАДА ПОЛУЧЕНА':'TOKYONIX · CASE OPENING'}</small>
-                <b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'ОТКРЫТИЕ КЕЙСА'}</b>
-              </div>
-              {!caseReveal&&caseResult&&<div className="case-reel-shell">
-                <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
-                  {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
-                    {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}
-                    <b>{item.name}</b><small>{item.rarity}</small>
-                  </div>)}
-                </div><i className="case-reel-pointer"></i><div className="case-reel-center-glow"></div></div>
-              </div>}
-              {caseResult&&caseReveal&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
+            {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
+              {caseResult&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
                 <div className="case-win-aura"></div>
                 <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
                 {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}
