@@ -3343,3 +3343,66 @@ body[data-season="spring"] .season-effects::after{
   animation:none!important;
   transform:none!important;
 }
+
+
+/* TOKYONIX matte-glass navigation and panels (all seasons). */
+.bottom-nav{
+  background:linear-gradient(145deg,rgba(27,31,46,.70),rgba(10,14,25,.66))!important;
+  border:1px solid rgba(224,228,246,.2)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.22)!important;
+  backdrop-filter:blur(22px) saturate(1.22)!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.13)!important;
+}
+.bottom-nav .nav-item{
+  border:1px solid transparent!important;
+  border-radius:13px!important;
+  background:rgba(255,255,255,.025)!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+.bottom-nav .nav-item:active{transform:scale(.96)}
+.bottom-nav .nav-item.active{
+  background:linear-gradient(145deg,rgba(165,138,255,.22),rgba(110,91,170,.12))!important;
+  border-color:rgba(190,174,255,.28)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 4px 16px rgba(110,91,190,.12)!important;
+}
+.bottom-nav .nav-item.active svg{filter:drop-shadow(0 0 5px currentColor)}
+body[data-season="winter"] .bottom-nav{
+  background:linear-gradient(145deg,rgba(22,51,73,.76),rgba(7,18,31,.72))!important;
+  border-color:rgba(139,213,255,.3)!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.4),inset 0 1px rgba(220,244,255,.14)!important;
+}
+body[data-season="winter"] .bottom-nav .nav-item.active{
+  background:linear-gradient(145deg,rgba(95,174,224,.26),rgba(40,91,139,.16))!important;
+  border-color:rgba(139,213,255,.38)!important;
+}
+/* Matte-glass treatment for the rest of the legacy app's actual card surfaces. */
+.app-shell main :is(
+  .balance-card,.section,.setting-card,.market-hero,.game-card,.slot-panel,
+  .game-panel,.profile-identity,.profile-economy,.stats-grid>div,.history-row,
+  .updates-intro,.update-release,.admin-stat,.admin-editor,.admin-lock-panel,
+  .market-item,.inventory-item,.inventory-card,.chat-messages,.chat-message,
+  .task-card,.admin-moderation-tools,.admin-game-list
+){
+  background-color:rgba(18,21,34,.58)!important;
+  border-color:rgba(220,225,245,.16)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(1.16)!important;
+  backdrop-filter:blur(15px) saturate(1.16)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 10px 28px rgba(0,0,0,.2)!important;
+}
+body[data-season="winter"] .app-shell main :is(
+  .balance-card,.section,.setting-card,.market-hero,.game-card,.slot-panel,
+  .game-panel,.profile-identity,.profile-economy,.stats-grid>div,.history-row,
+  .updates-intro,.update-release,.admin-stat,.admin-editor,.admin-lock-panel,
+  .market-item,.inventory-item,.inventory-card,.chat-messages,.chat-message,
+  .task-card,.admin-moderation-tools,.admin-game-list
+){
+  background-color:rgba(10,27,43,.62)!important;
+  border-color:rgba(139,213,255,.24)!important;
+}
+.app-shell main{
+  filter:blur(var(--scroll-blur,0px));
+  translate:0 var(--scroll-trail,0px);
+  will-change:filter,translate;
+}
+html.reduce-motion .app-shell main{filter:none!important;translate:none!important;will-change:auto}
+@media(prefers-reduced-motion:reduce){.app-shell main{filter:none!important;translate:none!important;will-change:auto}}
