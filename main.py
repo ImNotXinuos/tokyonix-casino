@@ -3238,9 +3238,9 @@ async def player_market_api(request: Request):
             WHERE l.status='active' AND l.seller_id=$1 ORDER BY l.created_at DESC""", tid)
     def listing_json(r, mine=False):
         return {"id":int(r["id"]),"item_id":int(r["item_id"]),"name":r["name"],"rarity":r["rarity"],
-            "type":r["item_type"] if "item_type" in r else "player_listing","image_url":r["image_url"],
-            "price_gold":str(gold_to_int(r["price_gold"])),"seller_id":int(r["seller_player_id"]) if "seller_player_id" in r else int(tid),
-            "seller_name":r["seller_name"] if "seller_name" in r else "Ты","created_at":r["created_at"].isoformat()}
+            "type":"player_listing" if mine else r["item_type"],"image_url":r["image_url"],
+            "price_gold":str(gold_to_int(r["price_gold"])),"seller_id":int(tid) if mine else int(r["seller_player_id"]),
+            "seller_name":"Ты" if mine else (r["seller_name"] or "Игрок"),"created_at":r["created_at"].isoformat()}
     return {"listings":[listing_json(r) for r in rows],"own_listings":[listing_json(r,True) for r in own]}
 
 
