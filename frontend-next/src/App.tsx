@@ -498,7 +498,7 @@ export default function App() {
       gsap.killTweensOf(liveTrack);
       const loopWidth=liveTrack.scrollWidth/3;
       gsap.set(liveTrack,{x:0,force3D:true});
-      if(loopWidth>0)gsap.to(liveTrack,{x:-loopWidth,duration:1.15,ease:'none',repeat:-1,overwrite:true});
+      if(loopWidth>0)gsap.to(liveTrack,{x:-loopWidth,duration:2.8,ease:'none',repeat:-1,overwrite:true});
     }
     const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
     try{
@@ -507,8 +507,8 @@ export default function App() {
       window.setTimeout(()=>void refreshLiveDrops(),900);
       const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
       for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
-      const stopIndex=Math.max(24,Math.min(48,pool.length*2));
-      const reel=[...Array.from({length:stopIndex},(_,index)=>pool[index%Math.max(1,pool.length)]),result.item,...pool.slice(0,12)];
+      const stopIndex=45;
+      const reel=[...Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:result.item),result.item];
       setCaseReelItems(reel);setCaseResult({...result,request_id:requestId});
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -522,7 +522,7 @@ export default function App() {
           const cardRect=winningCard.getBoundingClientRect();
           const windowRect=reelWindow.getBoundingClientRect();
           const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
-          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:5.2,ease:'power3.out',overwrite:true,onComplete:resolve}));
+          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?1.1:7.5,ease:'power3.out',overwrite:true,onComplete:resolve}));
         }
       }
       setCaseRolling(false);setCaseReveal(true);
@@ -1267,7 +1267,7 @@ export default function App() {
             <button className="case-back-button" onClick={closeSelectedCase}>← ВСЕ КЕЙСЫ</button>
             <div className={'case-static-roulette case-preview-roulette'+(caseRolling?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
               <div className="case-preview-reel" aria-hidden="true">
-                <div className="case-reel-window case-preview-reel-window"><div className={'case-reel-track case-preview-reel-track'+(caseRolling&&caseResult?.pending?' is-opening':'')} ref={caseReelTrackRef}>
+                <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track" ref={caseReelTrackRef}>
                   {(caseReelItems.length?caseReelItems:[...caseContents,...caseContents]).map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
                     {item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}
                     <b>{item.name}</b><small>{item.rarity}</small>
