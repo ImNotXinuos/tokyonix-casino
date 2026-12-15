@@ -27,7 +27,7 @@ from pathlib import Path
 import asyncpg
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
@@ -870,7 +870,7 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
     if user:
         telegram_id = int(user["id"])
     else:
-        access_token = str(body.get("accessToken") or "").strip()
+        access_token = str(body.get("accessToken") or request.cookies.get("tokyonix_session") or "").strip()
         if not access_token or len(access_token) > 512:
             raise HTTPException(401, "Не удалось подтвердить Telegram-профиль")
         token_hash = hashlib.sha256(access_token.encode()).hexdigest()
@@ -1485,6 +1485,9 @@ async def telegram_oidc_exchange(request: Request):
     ticket = str(body.get("ticket") or "").strip()
     if not ticket or len(ticket) > 256:
         raise HTTPException(400, "Некорректный билет авторизации")
+    platform = str(body.get("platform") or "native").strip().lower()
+    if platform not in {"web", "native"}:
+        raise HTTPException(400, "Некорректная платформа входа")
     ticket_hash = hashlib.sha256(ticket.encode()).hexdigest()
     async with pool.acquire() as db:
         async with db.transaction():
@@ -1497,10 +1500,17 @@ async def telegram_oidc_exchange(request: Request):
             session_token = secrets.token_urlsafe(48)
             await db.execute(
                 """INSERT INTO app_auth_sessions(token_hash,telegram_id,expires_at)
-                   VALUES($1,$2,NOW()+INTERVAL '12 hours')""",
+                   VALUES($1,$2,NOW()+INTERVAL '30 days')""",
                 hashlib.sha256(session_token.encode()).hexdigest(), int(row["telegram_id"])
             )
-    return {"accessToken": session_token, "expiresIn": 43200}
+    if platform == "web":
+        response = JSONResponse({"authenticated": True, "expiresIn": 2592000})
+        response.set_cookie(
+            key="tokyonix_session", value=session_token, max_age=2592000,
+            httponly=True, secure=True, samesite="lax", path="/"
+        )
+        return response
+    return {"accessToken": session_token, "expiresIn": 2592000}
 
 
 @app.post("/api/login")
