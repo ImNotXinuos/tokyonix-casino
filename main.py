@@ -25,6 +25,7 @@ from pathlib import Path
 
 import asyncpg
 from fastapi import FastAPI, Request, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
@@ -1110,6 +1111,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="TOKYONIX PROJECT", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["capacitor://localhost", "https://localhost", "http://localhost"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.middleware("http")
