@@ -53,7 +53,7 @@ jobs:
                   </intent-filter>
           """
           if "com.tokyonix.project" not in source:
-              source = source.replace(marker, intent + "\\n            " + marker, 1)
+              source = source.replace(marker, intent + "\n            " + marker, 1)
               manifest.write_text(source)
           PY
 
