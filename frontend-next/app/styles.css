@@ -101,3 +101,12 @@
 @media(max-width:380px){.page-grid{grid-template-columns:1fr}.page-item-art{height:160px}}
 
 html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+.app-lock-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 35%,rgba(216,243,106,.075),transparent 42%),#090b10}
+.app-lock-screen[hidden]{display:none}
+.app-lock-card{width:min(440px,100%);padding:36px 28px;border:1px solid rgba(216,243,106,.17);border-radius:22px;background:linear-gradient(155deg,#151b24,#0e1219);box-shadow:0 24px 90px rgba(0,0,0,.5);text-align:left}
+.app-lock-mark{width:54px;height:54px;display:grid;place-items:center;margin-bottom:28px;border-radius:16px;background:var(--lime);color:#11170b;font:900 26px Manrope;box-shadow:0 8px 30px rgba(216,243,106,.15)}
+.app-lock-card h1{margin:12px 0 10px;font:800 clamp(28px,6vw,36px)/1.1 Manrope;letter-spacing:-1.3px;color:var(--text)}
+.app-lock-card p{margin:0;color:#8e98a5;font:500 13px/1.7 "DM Sans"}
+.app-lock-status{display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:8px 11px;border:1px solid var(--line);border-radius:30px;color:#aab39b;font:700 9px "DM Sans";letter-spacing:1px;text-transform:uppercase}
+.app-lock-status i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px rgba(216,243,106,.5)}
