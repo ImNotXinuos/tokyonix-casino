@@ -6,7 +6,7 @@
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const prefixText = (value) => String(value||"").replace(/^\\[|\\]$/g,"");
+  const prefixText = (value) => String(value||"").replace(/^\[|\]$/g,"");
   const imagePath = (url) => {
     const value = String(url || "");
     return value.startsWith("/skins/") ? value : "/skins/" + value.replace(/^\/+/, "");
