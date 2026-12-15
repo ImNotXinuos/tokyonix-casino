@@ -1,3 +1,27 @@
+import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
+
+let nativeAccessToken = '';
+export function getNativeAccessToken(): string { return nativeAccessToken; }
+export function setNativeAccessToken(token: string): void { nativeAccessToken = token; }
+
+export async function startNativeTelegramLogin(): Promise<void> {
+  const response = await fetch('/api/auth/telegram/start', { credentials: 'same-origin' });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.authorization_url) throw new Error(payload.detail || 'Не удалось начать вход через Telegram.');
+  await Browser.open({ url: payload.authorization_url });
+}
+
+export async function redeemNativeTelegramTicket(ticket: string): Promise<void> {
+  const response = await fetch('/api/auth/telegram/exchange', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticket }), credentials: 'same-origin'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.accessToken) throw new Error(payload.detail || 'Не удалось завершить вход через Telegram.');
+  setNativeAccessToken(payload.accessToken);
+}
+
 export interface TelegramWebApp {
   initData?: string;
   ready?: () => void;
@@ -11,14 +35,14 @@ export function getTelegramInitData(): string {
   const app = window.Telegram?.WebApp;
   app?.ready?.();
   app?.expand?.();
-  return app?.initData || '';
+  return app?.initData || (Capacitor.isNativePlatform() ? nativeAccessToken : '');
 }
 
 export async function postApi<T>(path: string, initData: string, extra: Record<string, unknown> = {}): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData, ...extra }),
+    body: JSON.stringify({ initData, ...(nativeAccessToken ? { accessToken: nativeAccessToken } : {}), ...extra }),
     credentials: 'same-origin'
   });
   const payload = await response.json().catch(() => ({}));
