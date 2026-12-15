@@ -16,6 +16,7 @@ import ipaddress
 import socket
 import time
 import threading
+from io import BytesIO
 import urllib.request
 import urllib.error
 import jwt
@@ -25,6 +26,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import asyncpg
+import qrcode
+from telethon import TelegramClient
+from telethon.sessions import StringSession
+from telethon.errors import SessionPasswordNeededError
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -45,6 +50,8 @@ ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 OWNER_TELEGRAM_ID = os.getenv("OWNER_TELEGRAM_ID", os.getenv("ADMIN_TELEGRAM_ID", "9050682855")).strip()
 TELEGRAM_LOGIN_CLIENT_ID = os.getenv("TELEGRAM_LOGIN_CLIENT_ID", "").strip()
 TELEGRAM_LOGIN_CLIENT_SECRET = os.getenv("TELEGRAM_LOGIN_CLIENT_SECRET", "").strip()
+TELEGRAM_API_ID = os.getenv("TELEGRAM_API_ID", "").strip()
+TELEGRAM_API_HASH = os.getenv("TELEGRAM_API_HASH", "").strip()
 TELEGRAM_LOGIN_REDIRECT_URI = os.getenv("TELEGRAM_LOGIN_REDIRECT_URI", "https://tokyonix-casino.onrender.com/api/auth/telegram/callback").strip()
 ANDROID_APP_URL_SCHEME = os.getenv("ANDROID_APP_URL_SCHEME", "com.tokyonix.project").strip()
 TELEGRAM_OIDC_ISSUER = "https://oauth.telegram.org"
@@ -56,6 +63,7 @@ MAX_BET = 1_000_000_000
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
 pool = None
+_TELEGRAM_QR_FLOWS = {}
 
 
 def gold_to_int(value):
@@ -1334,6 +1342,191 @@ async def radio_track_info(request: Request):
     if not re.fullmatch(r"[0-9a-f-]{36}", station_uuid):
         raise HTTPException(400, "Некорректный идентификатор радиостанции")
     return await asyncio.to_thread(_get_radio_track_info, station_uuid)
+
+
+
+def _telegram_qr_image_data(url: str) -> str:
+    image = qrcode.make(url, box_size=8, border=3)
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+
+
+async def _finish_telegram_qr_login(flow: dict, user) -> None:
+    telegram_id = int(user.id)
+    if telegram_id <= 0:
+        raise ValueError("Invalid Telegram account ID")
+    username = getattr(user, "username", None)
+    first_name = getattr(user, "first_name", None) or "Игрок"
+    await pool.execute(
+        """INSERT INTO players(telegram_id,username,first_name)
+           VALUES($1,$2,$3)
+           ON CONFLICT(telegram_id) DO UPDATE SET
+             username=COALESCE(EXCLUDED.username,players.username),
+             first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
+             last_seen=NOW()
+           WHERE players.is_deleted=FALSE""",
+        telegram_id, username, first_name
+    )
+    ticket = secrets.token_urlsafe(32)
+    await pool.execute(
+        """INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
+           VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",
+        hashlib.sha256(ticket.encode()).hexdigest(), telegram_id, username, first_name
+    )
+    flow["ticket"] = ticket
+    flow["status"] = "authorized"
+
+
+async def _telegram_qr_wait(login_id: str) -> None:
+    flow = _TELEGRAM_QR_FLOWS.get(login_id)
+    if not flow:
+        return
+    try:
+        expires = flow["qr"].expires
+        now = datetime.now(expires.tzinfo) if expires.tzinfo else datetime.now()
+        user = await flow["qr"].wait(timeout=max(1, (expires - now).total_seconds()))
+        await _finish_telegram_qr_login(flow, user)
+    except SessionPasswordNeededError:
+        flow["status"] = "password_required"
+    except asyncio.TimeoutError:
+        flow["status"] = "expired"
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        log.exception("Telegram QR login failed")
+        flow["status"] = "error"
+    finally:
+        if flow.get("status") in {"authorized", "error"}:
+            client = flow.get("client")
+            if client:
+                try:
+                    await client.disconnect()
+                except Exception:
+                    pass
+                flow["client"] = None
+
+
+async def _prune_telegram_qr_flows() -> None:
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=10)
+    for login_id, flow in list(_TELEGRAM_QR_FLOWS.items()):
+        created = flow.get("created_at")
+        if created and created < cutoff:
+            task = flow.get("task")
+            if task and not task.done():
+                task.cancel()
+            client = flow.get("client")
+            if client:
+                try:
+                    await client.disconnect()
+                except Exception:
+                    pass
+            _TELEGRAM_QR_FLOWS.pop(login_id, None)
+
+
+@app.post("/api/auth/telegram/qr/start")
+async def telegram_qr_start():
+    if not (TELEGRAM_API_ID and TELEGRAM_API_HASH):
+        raise HTTPException(503, "Вход по QR-коду не настроен на сервере")
+    await _prune_telegram_qr_flows()
+    if len(_TELEGRAM_QR_FLOWS) >= 80:
+        raise HTTPException(429, "Сейчас слишком много попыток входа. Попробуй позже.")
+    client = None
+    try:
+        client = TelegramClient(StringSession(), int(TELEGRAM_API_ID), TELEGRAM_API_HASH)
+        await client.connect()
+        if await client.is_user_authorized():
+            await client.disconnect()
+            raise HTTPException(409, "Сессия входа уже использована. Начни заново.")
+        qr = await client.qr_login()
+        login_id = secrets.token_urlsafe(24)
+        flow = {
+            "client": client, "qr": qr, "status": "pending", "ticket": None,
+            "created_at": datetime.now(timezone.utc), "task": None,
+        }
+        _TELEGRAM_QR_FLOWS[login_id] = flow
+        flow["task"] = asyncio.create_task(_telegram_qr_wait(login_id))
+        return {
+            "login_id": login_id,
+            "qr_data_url": _telegram_qr_image_data(qr.url),
+            "expires_at": qr.expires.isoformat(),
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        if client:
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
+        log.exception("Could not initialize Telegram QR login")
+        raise HTTPException(503, "Не удалось создать QR-код Telegram. Попробуй ещё раз.")
+
+
+@app.get("/api/auth/telegram/qr/{login_id}")
+async def telegram_qr_status(login_id: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,128}", login_id):
+        raise HTTPException(404, "Сессия входа не найдена")
+    flow = _TELEGRAM_QR_FLOWS.get(login_id)
+    if not flow:
+        raise HTTPException(404, "Сессия входа истекла. Создай новый QR-код.")
+    result = {"status": flow["status"]}
+    if flow["status"] == "authorized" and flow.get("ticket"):
+        result["ticket"] = flow["ticket"]
+    return result
+
+
+@app.post("/api/auth/telegram/qr/{login_id}/refresh")
+async def telegram_qr_refresh(login_id: str):
+    flow = _TELEGRAM_QR_FLOWS.get(login_id)
+    if not flow or not flow.get("client"):
+        raise HTTPException(404, "Сессия входа истекла. Создай новый QR-код.")
+    if flow["status"] not in {"pending", "expired"}:
+        raise HTTPException(409, "Этот QR-код уже обработан. Создай новую сессию входа.")
+    task = flow.get("task")
+    if task and not task.done():
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    try:
+        await flow["qr"].recreate()
+        flow["status"] = "pending"
+        flow["ticket"] = None
+        flow["created_at"] = datetime.now(timezone.utc)
+        flow["task"] = asyncio.create_task(_telegram_qr_wait(login_id))
+        return {
+            "qr_data_url": _telegram_qr_image_data(flow["qr"].url),
+            "expires_at": flow["qr"].expires.isoformat(),
+        }
+    except Exception:
+        log.exception("Could not refresh Telegram QR login")
+        raise HTTPException(503, "Не удалось обновить QR-код. Создай новую сессию входа.")
+
+
+@app.post("/api/auth/telegram/qr/{login_id}/password")
+async def telegram_qr_password(login_id: str, request: Request):
+    flow = _TELEGRAM_QR_FLOWS.get(login_id)
+    if not flow or flow.get("status") != "password_required" or not flow.get("client"):
+        raise HTTPException(409, "Сейчас пароль двухэтапной проверки не требуется.")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Некорректный запрос")
+    password = str(body.get("password") or "")
+    if not password or len(password) > 512:
+        raise HTTPException(400, "Введи пароль двухэтапной проверки Telegram.")
+    try:
+        await flow["client"].sign_in(password=password)
+        user = await flow["client"].get_me()
+        await _finish_telegram_qr_login(flow, user)
+        await flow["client"].disconnect()
+        flow["client"] = None
+        return {"status": "authorized", "ticket": flow["ticket"]}
+    except Exception:
+        # Never log or persist the user's Telegram 2FA password.
+        raise HTTPException(400, "Пароль не подошёл. Проверь его и попробуй ещё раз.")
 
 
 @app.get("/api/auth/telegram/start")

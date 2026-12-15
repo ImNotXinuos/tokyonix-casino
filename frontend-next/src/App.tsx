@@ -4,13 +4,14 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
 const MotionStage = lazy(() => import('./MotionStage'));
-import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
+import { getTelegramInitData, postApi, startNativeTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 import CaseCatalog from './CaseCatalog';
 import CaseDetailModal from './CaseDetailModal';
 import MarketCatalog from './MarketCatalog';
 import InventoryCatalog from './InventoryCatalog';
 import ProfileScreen from './ProfileScreen';
+import TelegramLoginPanel from './TelegramLoginPanel';
 import UpgradeScreen from './UpgradeScreen';
 import ProjectNavigation from './ProjectNavigation';
 
@@ -1112,7 +1113,7 @@ export default function App() {
     <section key={`${loadState}-${screen}`} className="screen-content">
       {loadState === 'loading' && <div className="app-loading-skeleton" aria-hidden="true"><span className="skeleton-heading"/><span className="skeleton-subheading"/><div className="skeleton-case-grid"><i/><i/><i/><i/></div></div>}
       {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
-      {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p>{!Capacitor.isNativePlatform() && !window.Telegram?.WebApp?.initData && <button className="primary-action" onClick={() => void startWebTelegramLogin().catch(err => { setError(err instanceof Error ? err.message : 'Не удалось начать вход.'); })}>Войти через Telegram</button>}<button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
+      {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p>{!Capacitor.isNativePlatform() && !window.Telegram?.WebApp?.initData && <TelegramLoginPanel onAuthenticated={() => void loadAccount()} />}<button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
       {loadState === 'ready' && <>
 
