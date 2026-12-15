@@ -9,6 +9,8 @@ import {
   completeTelegramWidgetLogin,
   openTelegramLoginPopup,
   redeemNativeTelegramTicket,
+  startTelegramPhoneLogin,
+  getTelegramPhoneLoginStatus,
 } from './api';
 
 type LoginState = 'idle' | 'starting' | 'pending' | 'password_required' | 'expired' | 'error' | 'authorized';
@@ -23,6 +25,9 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
   const [widgetClientId, setWidgetClientId] = useState(0);
   const [widgetNonce, setWidgetNonce] = useState('');
   const [widgetReady, setWidgetReady] = useState(false);
+  const [phoneLoginId, setPhoneLoginId] = useState('');
+  const [phoneLoginUrl, setPhoneLoginUrl] = useState('');
+  const [phoneLoginStatus, setPhoneLoginStatus] = useState('');
   const onAuthenticatedRef = useRef(onAuthenticated);
   onAuthenticatedRef.current = onAuthenticated;
 
@@ -153,6 +158,38 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
     }
   };
 
+  useEffect(() => {
+    if(!phoneLoginId)return;
+    let active=true;let timer:number|undefined;
+    const poll=async()=>{
+      try{
+        const result=await getTelegramPhoneLoginStatus(phoneLoginId);
+        if(!active)return;
+        if(result.status==='authorized'&&result.ticket){
+          setPhoneLoginStatus('Вход подтверждён. Завершаем авторизацию…');
+          await redeemNativeTelegramTicket(result.ticket);
+          if(active)onAuthenticatedRef.current();
+          return;
+        }
+        if(result.status==='rejected'){setPhoneLoginStatus('Запрос отклонён в Telegram. Создай новую попытку.');return;}
+        if(result.status==='expired'){setPhoneLoginStatus('Срок действия ссылки истёк. Создай новую попытку.');return;}
+        timer=window.setTimeout(poll,1400);
+      }catch(error){if(active)setPhoneLoginStatus(error instanceof Error?error.message:'Не удалось проверить вход.');}
+    };
+    void poll();
+    return()=>{active=false;if(timer!==undefined)window.clearTimeout(timer);};
+  },[phoneLoginId]);
+
+  const startPhoneLogin=async()=>{
+    setBusy(true);setMessage('');setPhoneLoginStatus('Создаём защищённый запрос…');setPhoneLoginId('');setPhoneLoginUrl('');
+    try{
+      const result=await startTelegramPhoneLogin();
+      setPhoneLoginId(result.login_id);setPhoneLoginUrl(result.bot_url);
+      setPhoneLoginStatus('Ссылка готова. Отправь её себе в «Избранное» Telegram на телефоне и открой там.');
+    }catch(error){setPhoneLoginStatus(error instanceof Error?error.message:'Не удалось создать вход через телефон.');}
+    finally{setBusy(false);}
+  };
+
   const loginWithoutQr = () => {
     if (!widgetReady || !widgetClientId || !widgetNonce) {
       setMessage('Вход через Telegram ещё загружается. Попробуй через несколько секунд.');
@@ -194,9 +231,19 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
           {state === 'starting' ? 'Создаём QR-код…' : 'Войти по QR-коду'}
         </button>
         <button className="small-action" type="button" disabled={busy || !widgetReady} onClick={loginWithoutQr}>
-          {!widgetReady ? 'Подключаем Telegram…' : 'Войти без QR-кода'}
+          {!widgetReady ? 'Подключаем Telegram…' : 'Войти через Telegram Login'}
+        </button>
+        <button className="small-action" type="button" disabled={busy} onClick={() => void startPhoneLogin()}>
+          Войти с подтверждением на телефоне
         </button>
       </div>
+      {phoneLoginUrl && <div className="telegram-qr-card">
+        <p>1. Скопируй ссылку и отправь её себе в «Избранное» Telegram.</p>
+        <input aria-label="Ссылка подтверждения входа" readOnly value={phoneLoginUrl} onFocus={event=>event.currentTarget.select()} />
+        <button className="primary-action" type="button" onClick={()=>{void navigator.clipboard?.writeText(phoneLoginUrl).then(()=>setPhoneLoginStatus('Ссылка скопирована. Отправь её себе в Telegram на телефоне.'));}}>Скопировать ссылку</button>
+        <p>2. Открой ссылку на телефоне и нажми «Подтвердить вход на ПК» в боте.</p>
+      </div>}
+      {phoneLoginStatus && <p className="telegram-login-message" role="status">{phoneLoginStatus}</p>}
       {qr && (state === 'pending' || state === 'password_required' || state === 'expired') && (
         <div className="telegram-qr-card">
           <img className="telegram-qr-image" src={qr} alt="QR-код для входа в Telegram" />
