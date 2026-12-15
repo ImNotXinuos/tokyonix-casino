@@ -201,3 +201,9 @@ body,button,input,select,textarea{font-family:"Manrope",sans-serif}
   .inventory-card-actions{inset:auto 0 0;position:relative;padding:0 10px 10px;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1;pointer-events:auto}
   .inventory-card-actions .page-button{width:100%;min-height:36px;padding:9px 10px;font-size:10px;opacity:1;transform:none}
 }
+
+.profile-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.page-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.profile-large-avatar{width:58px;height:58px;overflow:hidden;border-radius:16px;flex:0 0 58px}
+.auto-prefix{border-color:rgba(216,243,106,.28);color:var(--lime);background:rgba(216,243,106,.06)}
+.page-divider{height:1px;background:var(--line);margin:18px 0}
