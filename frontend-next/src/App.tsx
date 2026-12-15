@@ -4,7 +4,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
 const MotionStage = lazy(() => import('./MotionStage'));
-import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
+import { getTelegramInitData, postApi, startNativeTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 import CaseCatalog from './CaseCatalog';
 import CaseDetailModal from './CaseDetailModal';
