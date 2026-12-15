@@ -36,7 +36,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
@@ -463,6 +463,13 @@ async def init_db():
             ticket_hash TEXT PRIMARY KEY, telegram_id BIGINT NOT NULL, username TEXT,
             first_name TEXT NOT NULL DEFAULT '', expires_at TIMESTAMPTZ NOT NULL
         )""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS telegram_phone_login_requests (
+            token_hash TEXT PRIMARY KEY, browser_hash TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+            telegram_id BIGINT, username TEXT, first_name TEXT NOT NULL DEFAULT '',
+            ticket_issued BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), expires_at TIMESTAMPTZ NOT NULL
+        )""")
+        await db.execute("CREATE INDEX IF NOT EXISTS telegram_phone_login_expiry_idx ON telegram_phone_login_requests(expires_at)")
         await db.execute("""CREATE TABLE IF NOT EXISTS app_auth_sessions (
             token_hash TEXT PRIMARY KEY, telegram_id BIGINT NOT NULL,
             expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -1072,11 +1079,64 @@ async def next_engine_handler(message: Message):
 
 @dp.message(CommandStart())
 async def start_handler(message: Message):
+    parts = (message.text or "").split(maxsplit=1)
+    payload = parts[1].strip() if len(parts) > 1 else ""
+    if payload.startswith("pc_"):
+        token = payload[3:]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", token):
+            await message.answer("Ссылка входа некорректна. Создай новую попытку на компьютере.")
+            return
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        pending = await pool.fetchrow("SELECT status,expires_at>NOW() AS valid FROM telegram_phone_login_requests WHERE token_hash=$1",token_hash)
+        if not pending or not pending["valid"] or pending["status"] != "pending":
+            await message.answer("Ссылка входа истекла или уже использована. Создай новую попытку на компьютере.")
+            return
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Подтвердить вход на ПК",callback_data="pcapprove:"+token)],
+            [InlineKeyboardButton(text="❌ Отклонить",callback_data="pcdeny:"+token)]
+        ])
+        await message.answer("🔐 <b>Подтверждение входа в TOKYONIX</b>\\n\\nКто-то запросил вход в твой аккаунт с компьютера. Если это ты — подтверди запрос. Если нет — отклони его. Ссылка действует 5 минут.",reply_markup=keyboard)
+        return
     if not WEBAPP_URL:
         await message.answer("🎰 <b>TOKYONIX PROJECT</b>\n\nMini App пока настраивается. Владелец должен добавить WEBAPP_URL в переменные окружения.")
         return
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🎰 Открыть TOKYONIX", web_app=WebAppInfo(url=WEBAPP_URL))]])
     await message.answer("🎰 <b>Добро пожаловать в TOKYONIX PROJECT!</b>\n\nТвоя игровая площадка уже ждёт тебя. Нажми кнопку ниже, чтобы открыть казино.", reply_markup=keyboard)
+
+
+@dp.callback_query(lambda query: bool(query.data) and query.data.startswith(("pcapprove:", "pcdeny:")))
+async def phone_login_decision(callback: CallbackQuery):
+    action, _, token = (callback.data or "").partition(":")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}",token):
+        await callback.answer("Некорректный запрос.",show_alert=True)
+        return
+    token_hash=hashlib.sha256(token.encode()).hexdigest()
+    if action=="pcdeny":
+        result=await pool.execute("UPDATE telegram_phone_login_requests SET status='rejected' WHERE token_hash=$1 AND status='pending' AND expires_at>NOW()",token_hash)
+        if result.endswith(" 0"): await callback.answer("Запрос уже истёк или обработан.",show_alert=True)
+        else:
+            await callback.answer("Вход отклонён.")
+            if callback.message: await callback.message.edit_text("❌ Запрос на вход в TOKYONIX отклонён.")
+        return
+    user=callback.from_user
+    telegram_id,username,first_name=int(user.id),user.username,user.first_name or "Игрок"
+    async with pool.acquire() as db:
+        async with db.transaction():
+            pending=await db.fetchrow("SELECT token_hash FROM telegram_phone_login_requests WHERE token_hash=$1 AND status='pending' AND expires_at>NOW() FOR UPDATE",token_hash)
+            if not pending:
+                await callback.answer("Запрос уже истёк или обработан.",show_alert=True)
+                return
+            player=await db.fetchrow("""INSERT INTO players(telegram_id,username,first_name) VALUES($1,$2,$3)
+                ON CONFLICT(telegram_id) DO UPDATE SET username=COALESCE(EXCLUDED.username,players.username),
+                first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
+                last_seen=NOW() WHERE players.is_deleted=FALSE RETURNING telegram_id""",telegram_id,username,first_name)
+            if not player:
+                await db.execute("UPDATE telegram_phone_login_requests SET status='rejected' WHERE token_hash=$1",token_hash)
+                await callback.answer("Этот аккаунт TOKYONIX недоступен.",show_alert=True)
+                return
+            await db.execute("UPDATE telegram_phone_login_requests SET status='approved',telegram_id=$2,username=$3,first_name=$4 WHERE token_hash=$1",token_hash,telegram_id,username,first_name)
+    await callback.answer("Вход подтверждён.")
+    if callback.message: await callback.message.edit_text("✅ Вход в TOKYONIX подтверждён. Вернись на компьютер — авторизация завершится автоматически.")
 
 
 @asynccontextmanager
@@ -1530,6 +1590,43 @@ async def telegram_qr_password(login_id: str, request: Request):
     except Exception:
         # Never log or persist the user's Telegram 2FA password.
         raise HTTPException(400, "Пароль не подошёл. Проверь его и попробуй ещё раз.")
+
+
+@app.post("/api/auth/telegram/phone/start")
+async def telegram_phone_login_start(request: Request):
+    if not bot: raise HTTPException(503,"Telegram-бот временно недоступен")
+    browser_key=request.cookies.get("tokyonix_pc_browser") or secrets.token_urlsafe(32)
+    login_token=secrets.token_urlsafe(24)
+    await pool.execute("""INSERT INTO telegram_phone_login_requests(token_hash,browser_hash,expires_at)
+        VALUES($1,$2,NOW()+INTERVAL '5 minutes')""",hashlib.sha256(login_token.encode()).hexdigest(),hashlib.sha256(browser_key.encode()).hexdigest())
+    try: me=await bot.get_me()
+    except Exception:
+        log.exception("Could not resolve Telegram bot username for phone login")
+        raise HTTPException(503,"Не удалось подготовить подтверждение через Telegram")
+    if not me.username: raise HTTPException(503,"У Telegram-бота не задан username")
+    response=JSONResponse({"login_id":login_token,"bot_url":f"https://t.me/{me.username}?start=pc_{login_token}","expires_in":300})
+    response.set_cookie(key="tokyonix_pc_browser",value=browser_key,max_age=600,httponly=True,secure=True,samesite="lax",path="/")
+    return response
+
+
+@app.get("/api/auth/telegram/phone/{login_id}")
+async def telegram_phone_login_status(login_id: str,request: Request):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}",login_id): raise HTTPException(404,"Запрос входа не найден")
+    browser_key=request.cookies.get("tokyonix_pc_browser") or ""
+    if not browser_key: raise HTTPException(401,"Сессия браузера потеряна. Начни вход заново.")
+    async with pool.acquire() as db:
+        async with db.transaction():
+            row=await db.fetchrow("""SELECT status,telegram_id,username,first_name,ticket_issued
+                FROM telegram_phone_login_requests WHERE token_hash=$1 AND browser_hash=$2 AND expires_at>NOW() FOR UPDATE""",
+                hashlib.sha256(login_id.encode()).hexdigest(),hashlib.sha256(browser_key.encode()).hexdigest())
+            if not row: return {"status":"expired"}
+            if row["status"]=="approved" and not row["ticket_issued"]:
+                ticket=secrets.token_urlsafe(32)
+                await db.execute("""INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
+                    VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",hashlib.sha256(ticket.encode()).hexdigest(),int(row["telegram_id"]),row["username"],row["first_name"])
+                await db.execute("UPDATE telegram_phone_login_requests SET ticket_issued=TRUE,status='consumed' WHERE token_hash=$1",hashlib.sha256(login_id.encode()).hexdigest())
+                return {"status":"authorized","ticket":ticket}
+            return {"status":row["status"]}
 
 
 @app.post("/api/auth/telegram/widget/start")
