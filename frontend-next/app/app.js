@@ -303,7 +303,7 @@
     const data=await api("/api/market");
     workspaceState.market=data.items||[];
     const items=workspaceState.market;
-    const cards=items.length?'<div class="page-grid">'+items.map(item=>itemCard(item,"buy-market","Купить")).join("")+'</div>':emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
+    const cards=items.length?'<div class="page-grid">'+items.map(item=>itemCard(item,"buy-market","Купить")).join(""):emptyPage(data.enabled===false?"Рынок временно закрыт.":"В магазине пока нет доступных предметов.");
     pageRoot().innerHTML=pageFrame("Рынок","Выбирай предметы из каталога TOKYONIX. Покупка и списание GOLD подтверждаются сервером.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="market-search" placeholder="Поиск по названию или редкости"><select class="page-select" id="market-sort"><option value="new">Сначала новые</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option></select></div></div><div class="page-grid" id="market-grid">'+cards+'</div>');
     $("market-search").oninput=filterMarket; $("market-sort").onchange=filterMarket;
     pageRoot().querySelectorAll('[data-action="buy-market"]').forEach(b=>b.onclick=()=>buyMarketItem(Number(b.dataset.id)));
@@ -325,14 +325,14 @@
   async function renderInventory() {
     const data=await api("/api/inventory"); workspaceState.inventory=data.items||[];
     const items=workspaceState.inventory;
-    const cards=items.length?'<div class="page-grid" id="inventory-grid">'+items.map(x=>itemCard({...x,price_gold:0},null)).join("")+'</div>':emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин.");
+    const cards=items.length?'<div class="page-grid" id="inventory-grid">'+items.map(x=>itemCard(x,null)).join("")+'</div>':emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин.");
     pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов TOKYONIX.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="inventory-search" placeholder="Найти предмет"><select class="page-select" id="inventory-filter"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option><option value="glove_skin">Перчатки</option><option value="charm">Брелоки</option><option value="sticker">Стикеры</option></select><span class="page-chip">'+items.length+' предметов</span></div></div>'+cards);
     $("inventory-search").oninput=filterInventory;$("inventory-filter").onchange=filterInventory;
   }
   function filterInventory(){
     const q=$("inventory-search").value.trim().toLowerCase(),type=$("inventory-filter").value;
     const items=workspaceState.inventory.filter(x=>(type==="all"||x.type===type)&&(x.name+" "+x.rarity+" "+x.game_model+" "+x.skin_name).toLowerCase().includes(q));
-    $("inventory-grid").outerHTML=items.length?'<div class="page-grid" id="inventory-grid">'+items.map(x=>itemCard({...x,price_gold:0},null)).join("")+'</div>':'<div class="page-empty" id="inventory-grid">Предметы не найдены.</div>';
+    $("inventory-grid").outerHTML=items.length?'<div class="page-grid" id="inventory-grid">'+items.map(x=>itemCard(x,null)).join("")+'</div>':'<div class="page-empty" id="inventory-grid">Предметы не найдены.</div>';
   }
   async function renderUpgrade(){
     const data=await api("/api/inventory");workspaceState.inventory=(data.items||[]).filter(x=>["weapon_skin","knife_skin"].includes(x.type));
