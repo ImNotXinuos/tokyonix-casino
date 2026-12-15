@@ -244,3 +244,51 @@ body,button,input,select,textarea{font-family:"Manrope",sans-serif}
 #player-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
 #player-prefix{font:800 8px Manrope,sans-serif;color:var(--lime);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
 @media(max-width:480px){#player-name,#player-prefix{max-width:105px}}
+
+/* TOKYONIX three-circle identity and polished app motion */
+.brand-mark{position:relative;transform:none;border-radius:12px;gap:0}
+.brand-mark i,.splash-mark i{display:block;width:9px;height:9px;border:1.6px solid var(--lime);border-radius:50%;background:rgba(216,243,106,.12);transform:none;box-shadow:0 0 12px rgba(216,243,106,.2)}
+.brand-mark i:nth-child(1),.splash-mark i:nth-child(1){height:9px}
+.brand-mark i:nth-child(2),.splash-mark i:nth-child(2){height:9px}
+.brand-mark i:nth-child(3),.splash-mark i:nth-child(3){height:9px}
+.brand-mark{gap:2px}
+.app-splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,rgba(216,243,106,.10),transparent 38%),#090b10;transition:opacity .55s ease,visibility .55s ease}
+.app-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.splash-mark{width:76px;height:76px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(216,243,106,.28);border-radius:24px;background:linear-gradient(145deg,rgba(216,243,106,.11),rgba(216,243,106,.015));box-shadow:0 0 65px rgba(216,243,106,.13);animation:splash-breathe 1.8s ease-in-out infinite}
+.splash-mark i{width:15px;height:15px}
+.splash-word{margin-top:22px;font:800 24px Manrope,sans-serif;letter-spacing:4px}
+.splash-word span{color:var(--lime)}
+.splash-caption{margin-top:5px;color:#77808e;font-size:9px;letter-spacing:4px}
+.splash-loader{width:110px;height:2px;margin-top:30px;background:rgba(255,255,255,.1);overflow:hidden;border-radius:9px}
+.splash-loader i{display:block;width:42%;height:100%;background:var(--lime);box-shadow:0 0 12px var(--lime);animation:splash-load 1.15s ease-in-out infinite}
+@keyframes splash-load{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes splash-breathe{0%,100%{transform:scale(.96);box-shadow:0 0 35px rgba(216,243,106,.09)}50%{transform:scale(1.04);box-shadow:0 0 70px rgba(216,243,106,.2)}}
+@keyframes workspace-enter{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes shell-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.shell{animation:shell-enter .65s cubic-bezier(.2,.7,.2,1) both}
+.workspace.page-enter{animation:workspace-enter .34s cubic-bezier(.2,.7,.2,1) both}
+.case-card{animation:shell-enter .42s ease both}
+.listing-price-backdrop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(12px)}
+.listing-price-dialog{position:relative;width:min(100%,440px);padding:24px;border:1px solid rgba(216,243,106,.18);border-radius:22px;background:#11151d;box-shadow:0 25px 90px rgba(0,0,0,.55);display:grid;gap:14px}
+.listing-price-dialog h2{margin:0 0 4px}
+.listing-price-dialog .close-button{position:absolute;right:12px;top:10px}
+.listing-price-dialog .page-row{align-items:center}
+.listing-price-dialog .page-item-art{width:76px;height:76px;flex:0 0 76px}
+.leaderboard-types{display:flex;flex-wrap:wrap;gap:8px}
+.leaderboard-types .page-button{max-width:100%;white-space:normal;text-align:left}
+.favorite-case-name{display:inline-flex;flex:0 1 auto;width:auto;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.favorite-case-icon{flex:0 0 48px}
+@media(prefers-reduced-motion:reduce){.app-splash,.shell,.workspace.page-enter,.case-card,.splash-mark,.splash-loader i{animation:none!important;transition:none!important}}
+.reduce-motion .app-splash,.reduce-motion .shell,.reduce-motion .workspace.page-enter,.reduce-motion .case-card,.reduce-motion .splash-mark,.reduce-motion .splash-loader i{animation:none!important;transition:none!important}
+
+.promo-reward-thumb{width:38px;height:38px;object-fit:contain;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.inventory-card-actions{display:flex!important;opacity:1!important;visibility:visible!important}
+.inventory-card-actions .page-button{min-height:42px}
+.listing-price-dialog .page-input{width:100%;min-width:0}
+@media(max-width:640px){
+  .inventory-card-actions{display:flex!important;opacity:1!important;visibility:visible!important}
+  .inventory-card-actions .page-button{width:100%;min-height:44px}
+  .leaderboard-types .page-button{font-size:11px;padding:9px 10px}
+  .listing-price-dialog{padding:20px}
+  .welcome-stats{justify-content:flex-start}
+}

@@ -620,10 +620,13 @@ async def init_db():
         await db.execute("DROP TRIGGER IF EXISTS players_gold_record_sync ON players")
         await db.execute("CREATE TRIGGER players_gold_record_sync AFTER INSERT OR UPDATE OF gold ON players FOR EACH ROW EXECUTE FUNCTION tokyonix_sync_gold_record()")
         await db.execute("""CREATE TABLE IF NOT EXISTS promo_codes (
-            id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, reward_gold TEXT NOT NULL,
+            id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, reward_gold TEXT NOT NULL DEFAULT '0',
+            reward_item_id BIGINT REFERENCES market_items(id) ON DELETE SET NULL,
             max_uses INTEGER NOT NULL DEFAULT 0, used_count INTEGER NOT NULL DEFAULT 0,
             enabled BOOLEAN NOT NULL DEFAULT TRUE, expires_at TIMESTAMPTZ,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("ALTER TABLE promo_codes ADD COLUMN IF NOT EXISTS reward_item_id BIGINT REFERENCES market_items(id) ON DELETE SET NULL")
+        await db.execute("ALTER TABLE promo_codes ALTER COLUMN reward_gold SET DEFAULT '0'")
         await db.execute("""CREATE TABLE IF NOT EXISTS promo_code_claims (
             code_id BIGINT NOT NULL REFERENCES promo_codes(id), telegram_id BIGINT NOT NULL,
             claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(code_id,telegram_id))""")
@@ -1751,17 +1754,28 @@ async def progress_status(request: Request):
         ("permanent","level"):int(player["level"]),
     }
     definitions={
-        "d_case_1":("daily","Первый кейс","Открой один кейс сегодня","cases",1,50,0,""),
-        "d_case_3":("daily","Три открытия","Открой три кейса сегодня","cases",3,120,0,""),
-        "d_upgrade_1":("daily","Первая попытка","Сделай одну попытку апгрейда сегодня","upgrades",1,100,0,""),
-        "w_case_10":("weekly","Коллекционер недели","Открой 10 кейсов за неделю","cases",10,600,0,""),
-        "w_upgrade_5":("weekly","Неделя улучшений","Сделай 5 попыток апгрейда за неделю","upgrades",5,700,0,""),
-        "w_upgrade_success_3":("weekly","Точный расчёт","Успешно улучши 3 предмета за неделю","upgrade_success",3,1000,0,""),
+        "d_case_1":("daily","Первый кейс","Открой один кейс сегодня","cases",1,0,25,""),
+        "d_case_3":("daily","Три открытия","Открой три кейса сегодня","cases",3,0,60,""),
+        "d_case_5":("daily","Пять попыток","Открой пять кейсов сегодня","cases",5,0,100,""),
+        "d_upgrade_1":("daily","Первая попытка","Сделай одну попытку апгрейда сегодня","upgrades",1,0,40,""),
+        "d_upgrade_3":("daily","Три улучшения","Сделай три попытки апгрейда сегодня","upgrades",3,0,90,""),
+        "d_upgrade_success_1":("daily","Точный апгрейд","Успешно улучши один предмет сегодня","upgrade_success",1,0,120,""),
+        "w_case_10":("weekly","Коллекционер недели","Открой 10 кейсов за неделю","cases",10,0,150,""),
+        "w_case_25":("weekly","Большая серия","Открой 25 кейсов за неделю","cases",25,0,500,""),
+        "w_upgrade_5":("weekly","Неделя улучшений","Сделай 5 попыток апгрейда за неделю","upgrades",5,0,180,""),
+        "w_upgrade_15":("weekly","Марафон апгрейдов","Сделай 15 попыток апгрейда за неделю","upgrades",15,0,450,""),
+        "w_upgrade_success_3":("weekly","Точный расчёт","Успешно улучши 3 предмета за неделю","upgrade_success",3,0,300,""),
+        "w_upgrade_success_10":("weekly","Неделя побед","Успешно улучши 10 предметов за неделю","upgrade_success",10,0,750,""),
         "p_case_100":("permanent","Сотня открытий","Открой 100 кейсов","cases",100,0,200,""),
+        "p_case_500":("permanent","Пятьсот открытий","Открой 500 кейсов","cases",500,0,1200,""),
         "p_upgrade_25":("permanent","Путь улучшений","Сделай 25 попыток апгрейда","upgrades",25,0,250,""),
-        "p_upgrade_success_10":("permanent","Мастер апгрейда","Успешно улучши 10 предметов","upgrade_success",10,1500,500,""),
+        "p_upgrade_100":("permanent","Путь мастера","Сделай 100 попыток апгрейда","upgrades",100,0,1000,""),
+        "p_upgrade_success_10":("permanent","Мастер апгрейда","Успешно улучши 10 предметов","upgrade_success",10,0,500,""),
+        "p_upgrade_success_50":("permanent","Легенда апгрейда","Успешно улучши 50 предметов","upgrade_success",50,0,1800,""),
         "p_level_5":("permanent","Первые ступени","Достигни 5 уровня","level",5,0,100,""),
-        "p_level_25":("permanent","Ветеран TOKYONIX","Достигни 25 уровня","level",25,3000,750,""),
+        "p_level_25":("permanent","Ветеран TOKYONIX","Достигни 25 уровня","level",25,0,750,""),
+        "p_level_100":("permanent","Опытный коллекционер","Достигни 100 уровня","level",100,0,2000,""),
+        "p_level_250":("permanent","Вершина проекта","Достигни 250 уровня","level",250,0,5000,""),
     }
     groups={"daily_tasks":[],"weekly_tasks":[],"permanent_tasks":[]}
     scope_dates={"daily":str(player["today"]),"weekly":str(player["week_start"]),"permanent":"2000-01-01"}
@@ -1782,12 +1796,17 @@ async def claim_progress_reward(request: Request):
     body,telegram_id=await authenticated_user(request)
     reward_key=str(body.get("id",""))
     definitions={
-        "d_case_1":("daily","cases",1,50,0,""),"d_case_3":("daily","cases",3,120,0,""),
-        "d_upgrade_1":("daily","upgrades",1,100,0,""),"w_case_10":("weekly","cases",10,600,0,""),
-        "w_upgrade_5":("weekly","upgrades",5,700,0,""),"w_upgrade_success_3":("weekly","upgrade_success",3,1000,0,""),
-        "p_case_100":("permanent","cases",100,0,200,""),"p_upgrade_25":("permanent","upgrades",25,0,250,""),
-        "p_upgrade_success_10":("permanent","upgrade_success",10,1500,500,""),
-        "p_level_5":("permanent","level",5,0,100,""),"p_level_25":("permanent","level",25,3000,750,""),
+        "d_case_1":("daily","cases",1,0,25,""),"d_case_3":("daily","cases",3,0,60,""),
+        "d_case_5":("daily","cases",5,0,100,""),"d_upgrade_1":("daily","upgrades",1,0,40,""),
+        "d_upgrade_3":("daily","upgrades",3,0,90,""),"d_upgrade_success_1":("daily","upgrade_success",1,0,120,""),
+        "w_case_10":("weekly","cases",10,0,150,""),"w_case_25":("weekly","cases",25,0,500,""),
+        "w_upgrade_5":("weekly","upgrades",5,0,180,""),"w_upgrade_15":("weekly","upgrades",15,0,450,""),
+        "w_upgrade_success_3":("weekly","upgrade_success",3,0,300,""),"w_upgrade_success_10":("weekly","upgrade_success",10,0,750,""),
+        "p_case_100":("permanent","cases",100,0,200,""),"p_case_500":("permanent","cases",500,0,1200,""),
+        "p_upgrade_25":("permanent","upgrades",25,0,250,""),"p_upgrade_100":("permanent","upgrades",100,0,1000,""),
+        "p_upgrade_success_10":("permanent","upgrade_success",10,0,500,""),"p_upgrade_success_50":("permanent","upgrade_success",50,0,1800,""),
+        "p_level_5":("permanent","level",5,0,100,""),"p_level_25":("permanent","level",25,0,750,""),
+        "p_level_100":("permanent","level",100,0,2000,""),"p_level_250":("permanent","level",250,0,5000,""),
     }
     if reward_key not in definitions: raise HTTPException(400,"Неизвестная награда")
     scope,metric,target,reward_gold,reward_xp,special_reward=definitions[reward_key]
@@ -2272,6 +2291,55 @@ GOLD_SKULL_ITEM_ID = 2328
 def case_item_weight(item):
     rarity_key = str(item["rarity"] or "").casefold()
     return max(1, int(item["drop_weight"] or 1)) * CASE_RARITY_FACTORS.get(rarity_key, 100)
+
+
+async def max_case_drop_chance_percent(db, item_id):
+    """Return the highest real server-side drop probability for this item across assigned cases."""
+    definitions = await load_case_definitions(db)
+    rows = await db.fetch("""SELECT a.case_id,m.id,m.rarity,m.item_type,
+            COALESCE(a.assignment_weight,m.drop_weight,1) AS drop_weight
+        FROM case_item_assignments a JOIN market_items m ON m.id=a.item_id
+        WHERE a.case_id=ANY($1::text[]) AND m.enabled=TRUE""", list(definitions.keys()))
+    by_case = {}
+    for row in rows:
+        by_case.setdefault(str(row["case_id"]), []).append(row)
+    rarity_aliases = {
+        "rare":{"rare","uncommon","common","редкий","необычный","обычный"},
+        "epic":{"epic","эпический","эпическая","эпическое"},
+        "legendary":{"legendary","легендарный","легендарная","легендарное"},
+        "arcane":{"arcane","тайный","тайная","тайное"},
+        "nameless":{"nameless","безымянный","безымянная","безымянное"},
+    }
+    maximum = 0.0
+    found = False
+    for case_id, contents in by_case.items():
+        definition = definitions.get(case_id) or {}
+        knives = [r for r in contents if r["item_type"] == "knife_skin"]
+        knife_total = sum(case_item_weight(r) for r in knives)
+        knife_weight = max(0, int(definition.get("knife_weight", 0) or 0))
+        odds = definition.get("odds") or {}
+        pools = {}
+        for rarity, weight in odds.items():
+            aliases = rarity_aliases.get(str(rarity).casefold(), {str(rarity).casefold()})
+            pool = [r for r in contents if r["item_type"] != "knife_skin" and str(r["rarity"] or "").casefold() in aliases]
+            if pool:
+                pools[str(rarity)] = (int(weight), pool)
+        available_weight = sum(weight for weight, _ in pools.values())
+        for row in contents:
+            if int(row["id"]) != int(item_id):
+                continue
+            found = True
+            if row["item_type"] == "knife_skin":
+                chance = (knife_weight / 10000) * 100 * case_item_weight(row) / knife_total if knife_total else 100.0
+            else:
+                chance = 100.0
+                for weight, pool in pools.values():
+                    if row in pool:
+                        pool_total = sum(case_item_weight(x) for x in pool)
+                        chance = (sum(int(v) for v in odds.values()) / 10000) * (weight / available_weight) * 100 * case_item_weight(row) / pool_total if available_weight and pool_total else 100.0
+                        break
+            maximum = max(maximum, chance)
+    return maximum if found else 100.0
 
 
 async def load_case_definitions(db):
@@ -3045,8 +3113,9 @@ async def skin_upgrade(request: Request):
             await db.execute("""INSERT INTO account_events(telegram_id,event,details)
                 VALUES($1,$2,$3::jsonb)""", telegram_id, "skin_upgrade_success" if success else "skin_upgrade_failed",
                 json.dumps({"source_id":source_id,"target_id":target_id,"chance_percent":round(chance/100,2)}, ensure_ascii=False))
-            progress = await apply_xp_progress(db,telegram_id,player,gold_to_int(player["gold"]),5) if success else None
-            return {"success": success, "xp_gained":5 if success else 0,
+            eligible_xp = bool(success and await max_case_drop_chance_percent(db, source_id) < 10.0)
+            progress = await apply_xp_progress(db,telegram_id,player,gold_to_int(player["gold"]),5) if eligible_xp else None
+            return {"success": success, "xp_gained":5 if eligible_xp else 0,
                 "xp":progress["xp"] if progress else int(player["xp"]),
                 "level":progress["level"] if progress else int(player["level"]),
                 "balance":"G"+str(progress["balance"] if progress else gold_to_int(player["gold"])),
@@ -3785,12 +3854,23 @@ async def redeem_promo(request: Request):
             already=await db.fetchval("SELECT EXISTS(SELECT 1 FROM promo_code_claims WHERE code_id=$1 AND telegram_id=$2)",promo["id"],telegram_id)
             if already: raise HTTPException(409,"Ты уже активировал этот промокод")
             player=await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
-            amount=gold_to_int(promo["reward_gold"]); balance=gold_to_int(player["gold"])+amount
+            amount=gold_to_int(promo["reward_gold"])
+            reward_item_id=int(promo["reward_item_id"]) if promo["reward_item_id"] else None
+            if reward_item_id:
+                already_owned=await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)",telegram_id,reward_item_id)
+                if already_owned: raise HTTPException(409,"Этот скин уже есть в твоём инвентаре")
+                reward_item=await db.fetchrow("""SELECT id,name,image_url,rarity FROM market_items
+                    WHERE id=$1 AND enabled=TRUE""",reward_item_id)
+                if not reward_item: raise HTTPException(409,"Скин из награды больше недоступен")
+                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2)",telegram_id,reward_item_id)
+            balance=gold_to_int(player["gold"])+amount
             await db.execute("INSERT INTO promo_code_claims(code_id,telegram_id) VALUES($1,$2)",promo["id"],telegram_id)
             await db.execute("UPDATE promo_codes SET used_count=used_count+1 WHERE id=$1",promo["id"])
-            await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
-            await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'promo',$2,$3,$4,$5)",telegram_id,str(amount),"G"+str(balance),"Промокод: "+code,"promo:"+str(promo["id"])+":"+str(telegram_id))
-    return {"success":True,"amount":amount,"balance":str(balance),"message":"Промокод активирован!"}
+            if amount:
+                await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2","G"+str(balance),telegram_id)
+                await db.execute("INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id) VALUES($1,'promo',$2,$3,$4,$5)",telegram_id,str(amount),"G"+str(balance),"Промокод: "+code,"promo:"+str(promo["id"])+":"+str(telegram_id))
+    return {"success":True,"amount":amount,"balance":str(balance),"item":{"id":reward_item_id,"name":reward_item["name"],"image_url":reward_item["image_url"],"rarity":reward_item["rarity"]} if reward_item_id else None,
+        "message":"Промокод активирован: "+(reward_item["name"] if reward_item_id else str(amount)+" GOLD")}
 
 
 @app.post("/api/admin/promos")
@@ -3801,17 +3881,38 @@ async def admin_promos(request: Request):
         if action=="save":
             promo_id=int(body.get("id",0) or 0)
             code=str(body.get("code","")).strip().upper()[:40]
-            try: reward=int(body.get("reward_gold",0)); limit=int(body.get("max_uses",0))
-            except (TypeError,ValueError): raise HTTPException(400,"Награда и лимит должны быть числами")
-            if not code or not code.replace("_","").isalnum() or reward<=0 or limit<0: raise HTTPException(400,"Проверь код, награду и лимит")
+            reward_type=str(body.get("reward_type","gold")).strip().lower()
+            try:
+                limit=int(body.get("max_uses",0))
+                reward=int(body.get("reward_gold",0) or 0)
+                reward_item_id=int(body.get("reward_item_id",0) or 0)
+            except (TypeError,ValueError):
+                raise HTTPException(400,"Награда и лимит должны быть числами")
+            if not code or not code.replace("_","").isalnum() or limit<0:
+                raise HTTPException(400,"Проверь код и лимит")
+            if reward_type=="gold":
+                if reward<=0: raise HTTPException(400,"Укажи награду GOLD больше нуля")
+                reward_item_id=None
+            elif reward_type=="skin":
+                if reward_item_id<=0: raise HTTPException(400,"Выбери скин для промокода")
+                item=await db.fetchrow("""SELECT id FROM market_items WHERE id=$1 AND enabled=TRUE
+                    AND item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')""",reward_item_id)
+                if not item: raise HTTPException(404,"Скин для награды не найден или отключён")
+                reward=0
+            else:
+                raise HTTPException(400,"Неизвестный тип награды")
             expires_raw=str(body.get("expires_at","")).strip()
             expires=datetime.fromisoformat(expires_raw.replace("Z","+00:00")) if expires_raw else None
             if expires and expires.tzinfo is None: expires=expires.replace(tzinfo=timezone.utc)
             if promo_id:
-                await db.execute("UPDATE promo_codes SET code=$1,reward_gold=$2,max_uses=$3,expires_at=$4,enabled=$5 WHERE id=$6",code,str(reward),limit,expires,bool(body.get("enabled",True)),promo_id)
+                await db.execute("""UPDATE promo_codes SET code=$1,reward_gold=$2,reward_item_id=$3,
+                    max_uses=$4,expires_at=$5,enabled=$6 WHERE id=$7""",
+                    code,str(reward),reward_item_id,limit,expires,bool(body.get("enabled",True)),promo_id)
             else:
-                await db.execute("INSERT INTO promo_codes(code,reward_gold,max_uses,expires_at) VALUES($1,$2,$3,$4)",code,str(reward),limit,expires)
-            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'promo_save',$2::jsonb)",admin_id,json.dumps({"code":code,"reward":reward,"max_uses":limit}))
+                await db.execute("""INSERT INTO promo_codes(code,reward_gold,reward_item_id,max_uses,expires_at)
+                    VALUES($1,$2,$3,$4,$5)""",code,str(reward),reward_item_id,limit,expires)
+            await db.execute("INSERT INTO admin_actions(admin_id,action,details) VALUES($1,'promo_save',$2::jsonb)",
+                admin_id,json.dumps({"code":code,"reward_gold":reward,"reward_item_id":reward_item_id,"max_uses":limit}))
         elif action=="toggle":
             promo_id=int(body.get("id",0))
             await db.execute("UPDATE promo_codes SET enabled=NOT enabled WHERE id=$1",promo_id)
@@ -3821,8 +3922,14 @@ async def admin_promos(request: Request):
             await db.execute("DELETE FROM promo_code_claims WHERE code_id=$1",promo_id)
             await db.execute("DELETE FROM promo_codes WHERE id=$1",promo_id)
             await db.execute("INSERT INTO admin_actions(admin_id,action,target_id) VALUES($1,'promo_delete',$2)",admin_id,promo_id)
-        rows=await db.fetch("SELECT id,code,reward_gold,max_uses,used_count,enabled,expires_at FROM promo_codes ORDER BY id DESC")
-    return {"promos":[{"id":r["id"],"code":r["code"],"reward_gold":str(gold_to_int(r["reward_gold"])),"max_uses":r["max_uses"],"used_count":r["used_count"],"enabled":r["enabled"],"expires_at":r["expires_at"].isoformat() if r["expires_at"] else None} for r in rows]}
+        rows=await db.fetch("""SELECT p.id,p.code,p.reward_gold,p.reward_item_id,p.max_uses,p.used_count,p.enabled,p.expires_at,
+                m.name AS reward_item_name,m.image_url AS reward_item_image,m.rarity AS reward_item_rarity
+            FROM promo_codes p LEFT JOIN market_items m ON m.id=p.reward_item_id ORDER BY p.id DESC""")
+    return {"promos":[{"id":r["id"],"code":r["code"],"reward_gold":str(gold_to_int(r["reward_gold"])),
+        "reward_item_id":int(r["reward_item_id"]) if r["reward_item_id"] else None,
+        "reward_item_name":r["reward_item_name"],"reward_item_image":r["reward_item_image"],
+        "reward_item_rarity":r["reward_item_rarity"],"max_uses":r["max_uses"],"used_count":r["used_count"],
+        "enabled":r["enabled"],"expires_at":r["expires_at"].isoformat() if r["expires_at"] else None} for r in rows]}
 
 
 @app.post("/api/daily-showcase")
