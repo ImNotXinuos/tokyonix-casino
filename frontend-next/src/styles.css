@@ -3355,3 +3355,17 @@ footer{color:#777d84!important}
 .kd-upgrade-wheel .upgrade-wheel-orbit-a{inset:2%}
 .kd-upgrade-wheel .upgrade-wheel-orbit-b{inset:-4%}
 @media(max-width:620px){.kd-upgrade-wheel .upgrade-wheel-inner{inset:calc(50% - 25px)}}
+
+/* KnifeDrop-inspired navigation — replaces the legacy two-strip project navigation. */
+.kd-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,1080px);margin:0 auto 28px;padding:12px;border:1px solid rgba(255,255,255,.075);border-radius:18px;background:linear-gradient(180deg,rgba(24,27,29,.96),rgba(15,17,19,.96));box-shadow:0 16px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035)}
+.kd-navigation-group{min-width:0;padding:2px 5px}
+.kd-navigation-label{display:block;margin:0 0 8px 8px;color:#777e83;font-size:8px;font-weight:800;letter-spacing:.16em}
+.kd-navigation-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.kd-navigation-item{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:42px;padding:8px 9px;border:1px solid transparent;border-radius:11px;background:transparent;color:#9da2a5;font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.kd-navigation-item:hover{background:rgba(255,255,255,.045);color:#eee}
+.kd-navigation-item.is-active{border-color:rgba(216,154,67,.28);background:linear-gradient(135deg,rgba(216,154,67,.17),rgba(216,154,67,.055));color:#f2c47d;box-shadow:inset 0 1px rgba(255,255,255,.055)}
+.kd-navigation-icon{display:grid;place-items:center;width:17px;flex:0 0 17px;color:#aab0b2;font-size:14px}
+.kd-navigation-item.is-active .kd-navigation-icon{color:#e5ad5d}
+.kd-navigation-indicator{position:absolute;bottom:-1px;left:calc(50% - 9px);width:18px;height:2px;border-radius:2px;background:#d89a43;box-shadow:0 0 9px rgba(216,154,67,.6)}
+@media(max-width:620px){.kd-navigation{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px;margin-bottom:20px}.kd-navigation-group:last-child{grid-column:1/-1}.kd-navigation-group:last-child .kd-navigation-items{grid-template-columns:repeat(2,minmax(0,1fr))}.kd-navigation-label{font-size:7px;margin-bottom:6px}.kd-navigation-item{min-height:39px;font-size:10px;padding:7px 5px;gap:5px}}
+@media(max-width:360px){.kd-navigation-item{font-size:9px}.kd-navigation-icon{width:14px;flex-basis:14px}}
