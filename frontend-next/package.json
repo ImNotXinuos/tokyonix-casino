@@ -2,8 +2,8 @@
   "name": "tokyonix-server-assets",
   "version": "1.0.0",
   "private": true,
-  "description": "Server-side skin catalog assets; legacy web UI removed.",
+  "description": "TOKYONIX Telegram Mini App case interface and local skin assets.",
   "scripts": {
-    "build": "node -e \"console.log('Legacy frontend disabled; server assets preserved.')\""
+    "build": "node --check app/app.js && node -e \"const fs=require('fs');for(const f of ['app/index.html','app/styles.css','app/app.js']){if(!fs.existsSync(f))throw new Error('Missing '+f)}console.log('TOKYONIX case interface assets verified.')\""
   }
 }
