@@ -1339,8 +1339,8 @@ export default function App() {
                   </div>)}
                 </div><i className="case-reel-pointer"/><div className="case-reel-center-glow"/></div>
               </div>
-              <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b><span className="case-preview-price">{formatGold(selectedCaseInfo?.price_gold||0)} <GoldIcon/></span></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
-              {playerGold<Number(selectedCaseInfo?.price_gold||0)&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
+              <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b><span className="case-preview-price">{formatGold(caseUnitPrice)} <GoldIcon/></span></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
+              {playerGold<caseUnitPrice&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
             </div>
             <div className="case-drops-heading"><b>ЧТО ВНУТРИ КЕЙСА</b><small>{visibleCaseContents.length} / {caseContents.length} ПРЕДМЕТОВ</small></div>
             <div className="case-contents-tools"><input value={caseItemSearch} onChange={e=>setCaseItemSearch(e.target.value)} placeholder="Найти предмет в кейсе…" aria-label="Поиск предметов в кейсе"/><select value={caseItemSort} onChange={e=>setCaseItemSort(e.target.value as typeof caseItemSort)} aria-label="Сортировка предметов кейса"><option value="price">По стоимости</option><option value="chance">По вероятности</option><option value="name">По названию</option></select></div>
