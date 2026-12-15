@@ -459,7 +459,7 @@
     const sourceId=workspaceState.upgradeSource.id,targetId=workspaceState.upgradeTarget.id;
     button.disabled=true;button.textContent="Апгрейд выполняется…";
     hideUpgradeOutcome();
-    let acceleration=null,cruise=null,deceleration=null;
+    let acceleration=null,cruise=null,waitingSpin=null,deceleration=null;
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     try{
       // Three distinct phases: smooth acceleration, one-second constant speed,
@@ -492,22 +492,35 @@
       // Keep the fast, constant angular velocity for the complete one-second phase,
       // regardless of whether the server has already returned the outcome.
       if(cruise)await cruise.finished;
+      // Never leave the pointer frozen while the server is resolving the
+      // authoritative result. Keep it spinning at full speed until it arrives.
+      if(needle){
+        if(cruise){cruise.cancel();cruise=null;}
+        needle.style.transform="rotate("+phaseTwoEnd+"deg)";
+        void needle.offsetWidth;
+        waitingSpin=needle.animate(
+          [{transform:"rotate("+phaseTwoEnd+"deg)"},
+           {transform:"rotate("+(phaseTwoEnd+1440)+"deg)"}],
+          {duration:1000,easing:"linear",iterations:Infinity}
+        );
+      }
       const result=await resultPromise;
       if(needle){
-        cruise.cancel();cruise=null;
-        needle.style.transform="rotate("+phaseTwoEnd+"deg)";
+        const waitingElapsed=waitingSpin?Math.max(0,Number(waitingSpin.currentTime)||0):0;
+        const slowdownStart=phaseTwoEnd+1440*(waitingElapsed/1000);
+        if(waitingSpin){waitingSpin.cancel();waitingSpin=null;}
+        needle.style.transform="rotate("+slowdownStart+"deg)";
         void needle.offsetWidth;
         const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
         const greenAngle=chance*3.6;
         const landing=result.success
           ? Math.random()*Math.max(1,greenAngle)
           : greenAngle+Math.random()*Math.max(1,360-greenAngle);
-        const normalized=((landing-(phaseTwoEnd%360))+360)%360;
-        // Four additional turns plus the landing offset give the pointer
-        // enough distance to decelerate visibly without snapping at the end.
-        const finalAngle=phaseTwoEnd+1440+normalized;
+        const normalized=((landing-(slowdownStart%360))+360)%360;
+        // Keep the slowdown continuous from the exact angle reached while waiting.
+        const finalAngle=slowdownStart+1440+normalized;
         deceleration=needle.animate(
-          [{transform:"rotate("+phaseTwoEnd+"deg)"},
+          [{transform:"rotate("+slowdownStart+"deg)"},
            {transform:"rotate("+finalAngle+"deg)"}],
           {duration:decelerationMs,easing:"cubic-bezier(.12,.72,.22,1)",fill:"forwards"}
         );
@@ -527,7 +540,7 @@
         if(targetInInventory)resultCenter.setAttribute("data-result-item",targetInInventory.name);
       }
     }catch(error){
-      [acceleration,cruise,deceleration].forEach(animation=>{if(animation)animation.cancel();});
+      [acceleration,cruise,waitingSpin,deceleration].forEach(animation=>{if(animation)animation.cancel();});
       toast(error.message);
       button.disabled=false;button.textContent="Запустить апгрейд";
     }
