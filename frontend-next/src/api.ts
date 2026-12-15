@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 
 const API_BASE_URL = Capacitor.isNativePlatform() ? 'https://tokyonix-casino.onrender.com' : '';
-const apiUrl = (path: string) => /^https?:\\/\\//i.test(path) ? path : API_BASE_URL + path;
+const apiUrl = (path: string) => (path.startsWith('http://') || path.startsWith('https://')) ? path : API_BASE_URL + path;
 
 let nativeAccessToken = '';
 export function getNativeAccessToken(): string { return nativeAccessToken; }
