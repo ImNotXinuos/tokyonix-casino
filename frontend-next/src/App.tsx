@@ -106,6 +106,11 @@ export default function App() {
   const [marketItems, setMarketItems] = useState<Record<string, any>[]>(() => readCacheSync('market', []));
   const [marketEnabled, setMarketEnabled] = useState(true);
   const [caseList,setCaseList]=useState<Record<string,any>[]>([]);
+  const [caseSearch,setCaseSearch]=useState('');
+  const [caseCategory,setCaseCategory]=useState('all');
+  const [caseMinPrice,setCaseMinPrice]=useState('');
+  const [caseMaxPrice,setCaseMaxPrice]=useState('');
+  const [caseAffordableOnly,setCaseAffordableOnly]=useState(false);
   const [liveDrops,setLiveDrops]=useState<Record<string,any>[]>([]);
   const [caseContents,setCaseContents]=useState<Record<string,any>[]>([]);
   const [caseReelItems,setCaseReelItems]=useState<Record<string,any>[]>([]);
@@ -913,6 +918,17 @@ export default function App() {
     setProfileJumpTarget('profile-balance');
     setScreen('Профиль');
   };
+  const caseCategories = useMemo(()=>[...new Set(caseList.map(item=>String(item.category||item.group||item.category_name||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'ru')),[caseList]);
+  const filteredCaseList = useMemo(()=>caseList.filter(item=>{
+    const name=String(item.name||'').toLocaleLowerCase('ru');
+    const category=String(item.category||item.group||item.category_name||'').trim();
+    const price=Number(item.price_gold||0);
+    return (!caseSearch.trim()||name.includes(caseSearch.trim().toLocaleLowerCase('ru')))
+      && (caseCategory==='all'||category===caseCategory)
+      && (caseMinPrice===''||price>=Number(caseMinPrice))
+      && (caseMaxPrice===''||price<=Number(caseMaxPrice))
+      && (!caseAffordableOnly||price<=playerGold);
+  }),[caseList,caseSearch,caseCategory,caseMinPrice,caseMaxPrice,caseAffordableOnly,playerGold]);
   const marketCategories = useMemo(()=>[...new Set(marketItems.filter(item=>['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||''))).map(item=>String(item.type||'other')))].sort(),[marketItems]);
   const filteredMarketItems = useMemo(()=>marketItems.filter(item => {
     if(!['weapon_skin','knife_skin','glove_skin','charm','sticker'].includes(String(item.type||'')))return false;
@@ -1227,15 +1243,23 @@ export default function App() {
             <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
             <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
           </div>
-          <div className="section-title"><span>Выбери кейс</span><small>{caseList.length} КЕЙСОВ</small></div>
+          <div className="case-catalog-filters">
+            <input className="case-catalog-search" value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Поиск кейса…" aria-label="Поиск кейса"/>
+            <select value={caseCategory} onChange={e=>setCaseCategory(e.target.value)} aria-label="Категория кейса"><option value="all">Все категории</option>{caseCategories.map(category=><option key={category} value={category}>{category}</option>)}</select>
+            <div className="case-catalog-price"><input type="number" min="0" value={caseMinPrice} onChange={e=>setCaseMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={caseMaxPrice} onChange={e=>setCaseMaxPrice(e.target.value)} placeholder="До"/></div>
+            <label className="case-affordable-filter"><input type="checkbox" checked={caseAffordableOnly} onChange={e=>setCaseAffordableOnly(e.target.checked)}/> Хватает баланса</label>
+            <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
+          </div>
+          <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
           <div className="case-grid">
-            {caseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
               <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
               <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
             </button>)}
+            {!filteredCaseList.length&&<div className="empty-card case-filter-empty">По этим фильтрам кейсы не найдены.</div>}
           </div>
 
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme+(caseClosing?' is-closing':'')} onClick={closeSelectedCase}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
