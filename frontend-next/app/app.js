@@ -145,7 +145,7 @@
       // exact item before it starts moving, so its pointer can never indicate a fake prize.
       const result = await api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
       if (!result.item) throw new Error("Сервер не вернул выигранный предмет");
-      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
+      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
       await animateRoulette(result.item);
       closeDetails();
       showResult(result);
