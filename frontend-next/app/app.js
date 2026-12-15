@@ -465,15 +465,15 @@
       // Three distinct phases: smooth acceleration, one-second constant speed,
       // then a controlled 3.5-second slowdown into the server-determined sector.
       const accelerationMs=1800,cruiseMs=1000,decelerationMs=3500;
-      const phaseOneEnd=720;       // reach two full turns during acceleration
-      const phaseTwoEnd=2160;      // hold at two turns per second for one second
+      const phaseOneEnd=1296;      // accelerate to exactly 1440 degrees/second
+      const phaseTwoEnd=2736;      // maintain the same 1440 degrees/second cruise speed
       let resultPromise=api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
       if(needle){
         needle.style.transition="none";
         needle.style.transform="rotate(0deg)";
         void needle.offsetWidth;
         acceleration=needle.animate(
-          [{transform:"rotate(0deg)",offset:0,easing:"cubic-bezier(.45,0,.85,.54)"},
+          [{transform:"rotate(0deg)",offset:0,easing:"cubic-bezier(.4,0,.5,0)"},
            {transform:"rotate("+phaseOneEnd+"deg)",offset:1}],
           {duration:accelerationMs,fill:"forwards"}
         );
