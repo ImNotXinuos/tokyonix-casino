@@ -2908,3 +2908,92 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   .case-preview-reel-track.is-opening{animation:none!important}
   .upgrade-arena-layout .upgrade-wheel-panel.is-spinning .upgrade-wheel-pointer{animation:none!important}
 }
+
+
+/* TOKYONIX follow-up: the collection accent belongs to the 20-case hero plaque, not the Cases tab. */
+.app-shell.theme-default .case-hero{
+  --case-collection-accent:#f0c34f;
+  border-color:#d8b45a66!important;
+  background:radial-gradient(ellipse at 82% 50%,#f0c34f18,transparent 46%),linear-gradient(115deg,#211d15,#11151b 72%,#1d1a13)!important;
+}
+.app-shell.theme-winter .case-hero{
+  --case-collection-accent:#8bdcff;
+  border-color:#8bdcff66!important;
+  background:radial-gradient(ellipse at 82% 50%,#8bdcff1c,transparent 46%),linear-gradient(115deg,#14212d,#101720 72%,#132432)!important;
+}
+.app-shell .case-hero-copy small,
+.app-shell .case-hero-copy b{
+  color:var(--case-collection-accent)!important;
+  text-shadow:0 0 12px color-mix(in srgb,var(--case-collection-accent) 24%,transparent)!important;
+}
+/* Prices are deliberately neutral; rarity/case colors stay on the card artwork and frame. */
+.app-shell .case-card strong{
+  color:#e4e9f0!important;
+  text-shadow:none!important;
+}
+.app-shell .global-live-drop-copy>strong{
+  color:#e4e9f0!important;
+  text-shadow:none!important;
+}
+.app-shell .global-live-drop-art{
+  background:radial-gradient(circle at 50% 38%,#ffffff12,#080d16 78%)!important;
+  box-shadow:none!important;
+}
+.app-shell .global-live-drop-art .live-drop-item-art{
+  filter:none!important;
+  opacity:1!important;
+  mix-blend-mode:normal!important;
+}
+/* Keep the rarity outline around each LIVE DROP card, without tinting/dimming the skin itself. */
+.app-shell .global-live-drop-card{cursor:pointer}
+.app-shell .global-live-drop-card:focus-visible{
+  outline:2px solid var(--drop-rarity-color,#a58aff)!important;
+  outline-offset:3px;
+}
+/* The roulette track is a real continuous reel. GSAP controls its motion; CSS must not replace it with a short two-frame drift. */
+.case-preview-reel-track.is-opening{animation:none!important;transform:translate3d(0,0,0)}
+.case-preview-roulette.is-opening .case-preview-reel{
+  filter:blur(0)!important;
+  opacity:1!important;
+  transform:scale(1)!important;
+  transition:filter .55s ease,opacity .55s ease,transform .55s ease!important;
+}
+.case-preview-roulette.is-opening .case-preview-overlay{
+  opacity:0!important;
+  filter:blur(16px)!important;
+  transform:scale(1.08)!important;
+  transition:opacity .55s ease,filter .55s ease,transform .55s ease!important;
+}
+.case-preview-reel-track{will-change:transform!important}
+.case-preview-reel-window{overflow:hidden!important}
+/* Inventory is a first-class screen beside Upgrade Arena. */
+.app-shell .topbar-primary-links .topbar-inventory-link{
+  display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;
+  border:1px solid #ffffff24;border-radius:11px;background:linear-gradient(145deg,#222832,#11161e);
+  color:#dce3ec;font-size:11px;font-weight:850;letter-spacing:.035em;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.app-shell .topbar-primary-links .topbar-inventory-link:hover,
+.app-shell .topbar-primary-links .topbar-inventory-link.active{
+  border-color:#aebdce;background:linear-gradient(145deg,#303945,#171d26);transform:translateY(-1px);
+  box-shadow:inset 0 1px #ffffff12,0 5px 16px #0004!important;
+}
+/* The Cases tab itself stays a normal navigation control; only the 20-case hero plaque is themed. */
+.app-shell .topbar-primary-links .topbar-cases-link,
+.app-shell .topbar-primary-links .topbar-cases-link.active,
+.app-shell .topbar-primary-links .topbar-cases-link:hover{
+  border-color:#ffffff24!important;color:#dce3ec!important;
+  background:linear-gradient(145deg,#222832,#11161e)!important;
+  box-shadow:inset 0 1px #ffffff0c,0 4px 12px #0003!important;
+}
+/* One fixed ambient scene remains behind every screen instead of being re-created per section. */
+.app-shell .motion-stage{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  pointer-events:none!important;z-index:0!important;
+}
+.app-shell>.topbar,
+.app-shell>.global-live-drops,
+.app-shell>.screen-content,
+.app-shell>.radio-dock{
+  position:relative;z-index:1;
+}
