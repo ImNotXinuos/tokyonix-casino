@@ -1409,7 +1409,7 @@ async def telegram_oidc_callback(request: Request):
         claims = jwt.decode(
             id_token, signing_key.key, algorithms=["RS256"],
             audience=TELEGRAM_LOGIN_CLIENT_ID, issuer=TELEGRAM_OIDC_ISSUER,
-            options={"require": ["exp", "iat", "iss", "aud", "sub", "nonce"]}
+            options={"require": ["exp", "iat", "iss", "aud", "sub", "id", "nonce"]}
         )
         if not hmac.compare_digest(str(claims.get("nonce", "")), str(saved["nonce"])):
             raise ValueError("OIDC nonce mismatch")
