@@ -23,7 +23,7 @@ export default function ProfileScreen(props:Props){
    <div className="kd-profile-avatar">{player.avatar?<img src={player.avatar} alt="" loading="lazy" decoding="async"/>:'✦'}</div>
    <div className="kd-profile-identity"><b>{player.first_name||player.username||'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix||(player.vip?'VIP':'Игрок')}</span></div>
    <div className="kd-profile-level">LVL <b>{player.level}</b></div>
-   <div className="kd-profile-balance" id="kd-profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
+   <div className="kd-profile-balance" id="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
    <div className="kd-profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip?'VIP активен':'VIP не активен'}</span></div>
    {player.prefix_description&&<p className="kd-profile-description">{player.prefix_description}</p>}
    <div className="kd-prefix-wardrobe">
