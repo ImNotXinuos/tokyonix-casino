@@ -556,6 +556,8 @@
         await wait(accelerationMs+cruiseMs+decelerationMs);
       }
       await renderUpgrade();
+      if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1);if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}}
+      if(result.success)toast("Успешный апгрейд: +5 XP");
       const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
       outcome.textContent=result.success?"УСПЕХ":"НЕУДАЧА";
       requestAnimationFrame(()=>resultCenter.classList.add("has-outcome",result.success?"success":"fail"));
@@ -603,7 +605,7 @@
   }
   async function renderChat(){
     const d=await api("/api/chat"),messages=d.messages||[];
-    pageRoot().innerHTML=pageFrame("Общий чат","Сообщения сообщества TOKYONIX.",'<div class="page-panel"><div class="page-message-list" id="chat-messages">'+messages.map(m=>'<article class="page-message"><div class="page-message-meta"><strong>'+safe(m.name)+' '+safe(prefixText(m.prefix))+'</strong><span>'+new Date(m.created_at).toLocaleString("ru-RU")+'</span></div><div class="page-message-text">'+safe(m.message)+'</div></article>').join("")+'</div></div><div class="page-panel"><textarea class="page-textarea" id="chat-input" maxlength="400" placeholder="Напиши сообщение..."></textarea><div class="page-row" style="justify-content:space-between;margin-top:10px"><span class="page-muted">'+(d.muted_until?'Ограничение до '+new Date(d.muted_until).toLocaleString("ru-RU"):'До 400 символов')+'</span><button class="page-button primary" id="chat-send" '+(d.muted_until?'disabled':'')+'>Отправить</button></div></div>');
+    pageRoot().innerHTML=pageFrame("Общий чат","Сообщения сообщества TOKYONIX.",'<div class="page-panel"><div class="page-message-list" id="chat-messages">'+messages.map(m=>'<article class="page-message"><div class="page-message-meta"><strong>'+safe(m.name)+' <span class="'+(m.prefix==="Разработчик"?"developer-label":"")+'">'+safe(prefixText(m.prefix))+'</span></strong><span>'+new Date(m.created_at).toLocaleString("ru-RU")+'</span></div><div class="page-message-text">'+safe(m.message)+'</div></article>').join("")+'</div></div><div class="page-panel"><textarea class="page-textarea" id="chat-input" maxlength="400" placeholder="Напиши сообщение..."></textarea><div class="page-row" style="justify-content:space-between;margin-top:10px"><span class="page-muted">'+(d.muted_until?'Ограничение до '+new Date(d.muted_until).toLocaleString("ru-RU"):'До 400 символов')+'</span><button class="page-button primary" id="chat-send" '+(d.muted_until?'disabled':'')+'>Отправить</button></div></div>');
     $("chat-send").onclick=async()=>{const message=$("chat-input").value.trim();if(!message)return;const button=$("chat-send");button.disabled=true;button.textContent="Отправляем…";try{await api("/api/chat",{action:"send",message});toast("Сообщение отправлено");try{await renderChat()}catch(refreshError){toast("Сообщение отправлено, но список пока не обновился")}}catch(e){toast(e.message);button.disabled=false;button.textContent="Отправить"}};
   }
 
