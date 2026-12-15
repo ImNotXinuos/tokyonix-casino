@@ -964,6 +964,10 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 /* Lightweight artwork slot for future 2D item cutouts. */
 .profile-inventory-art{display:flex;align-items:center;justify-content:center;width:100%;height:104px;margin-bottom:8px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#6551a52a,transparent 70%)}
 .profile-inventory-art img{display:block;width:100%;height:100%;object-fit:contain}
+.profile-inventory-art{border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 28%,rgba(255,255,255,.1));background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--item-rarity,#8bd5ff) 18%,transparent),transparent 72%),linear-gradient(145deg,rgba(255,255,255,.035),rgba(0,0,0,.12))}
+.profile-inventory-art>span{display:grid;place-items:center;width:100%;height:100%;color:var(--item-rarity,#8bd5ff);font-size:30px;text-shadow:0 0 22px color-mix(in srgb,var(--item-rarity,#8bd5ff) 45%,transparent)}
+.profile-inventory-rarity{display:block;margin:-3px 0 -4px;color:var(--item-rarity,#8bd5ff);font-size:8px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+
 @media(max-width:480px){.profile-inventory-art{height:92px}}
 
 
