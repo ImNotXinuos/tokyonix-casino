@@ -558,6 +558,13 @@ async def init_db():
             telegram_id BIGINT PRIMARY KEY, muted_by BIGINT NOT NULL, reason TEXT NOT NULL DEFAULT '',
             muted_until TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS player_market_listings (
+            id BIGSERIAL PRIMARY KEY, seller_id BIGINT NOT NULL REFERENCES players(telegram_id),
+            item_id BIGINT NOT NULL REFERENCES market_items(id), price_gold TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            sold_at TIMESTAMPTZ)""")
+        await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS player_market_one_active_item ON player_market_listings(item_id) WHERE status='active'")
+        await db.execute("CREATE INDEX IF NOT EXISTS player_market_active_idx ON player_market_listings(status,created_at DESC)")
         await db.execute("CREATE INDEX IF NOT EXISTS auction_active_idx ON auction_listings(status,ends_at)")
         await db.execute("CREATE INDEX IF NOT EXISTS global_chat_recent_idx ON global_chat_messages(id DESC)")
         await db.execute("ALTER TABLE market_items ADD COLUMN IF NOT EXISTS effect_value TEXT NOT NULL DEFAULT ''")
@@ -3129,6 +3136,112 @@ async def inventory_sell(request: Request):
 
     return {"success": True, "balance": "G" + str(new_balance), "sold": str(price),
             "message": "Предмет продан за " + format(price, ",").replace(",", " ") + " GOLD"}
+
+
+@app.post("/api/player-market")
+async def player_market_api(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, tid = await authenticated_user(request)
+    action = str(body.get("action", "list")).lower()
+    async with pool.acquire() as db:
+        if action == "create":
+            try:
+                item_id = int(body.get("item_id", 0))
+                price = int(str(body.get("price_gold", "")).strip())
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Укажи целую цену в GOLD")
+            if item_id <= 0 or price < 1 or price > 1_000_000_000_000_000:
+                raise HTTPException(400, "Цена должна быть от 1 до 1 000 000 000 000 000 GOLD")
+            async with db.transaction():
+                item = await db.fetchrow("""SELECT m.id,m.name,m.item_type,m.effect_value
+                    FROM player_inventory i JOIN market_items m ON m.id=i.item_id
+                    WHERE i.telegram_id=$1 AND i.item_id=$2 FOR UPDATE OF i,m""", tid, item_id)
+                if not item:
+                    raise HTTPException(404, "Предмет не найден в твоём инвентаре")
+                if item["name"] in {"Префикс · Разработчик", "Префикс · Администратор"} or item["effect_value"] in {"[DEVELOPER]", "[ADMIN]"}:
+                    raise HTTPException(403, "Служебный префикс нельзя выставить на рынок")
+                locked = await db.fetchval("""SELECT
+                    EXISTS(SELECT 1 FROM player_market_listings WHERE item_id=$1 AND status='active')
+                    OR EXISTS(SELECT 1 FROM auction_listings WHERE item_id=$1 AND status='active')
+                    OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (offered_item_id=$1 OR requested_item_id=$1))""", item_id)
+                if locked:
+                    raise HTTPException(409, "Предмет уже участвует в другой сделке")
+                removed = await db.fetchrow("DELETE FROM player_inventory WHERE telegram_id=$1 AND item_id=$2 RETURNING item_id", tid, item_id)
+                if not removed:
+                    raise HTTPException(409, "Предмет уже перемещён")
+                await db.execute("DELETE FROM player_equipped_case_items WHERE telegram_id=$1 AND item_id=$2", tid, item_id)
+                if item["item_type"] == "prefix":
+                    await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1 AND profile_prefix_item_id=$2", tid, item_id)
+                elif item["item_type"] == "decoration":
+                    await db.execute("UPDATE players SET profile_decoration_item_id=NULL WHERE telegram_id=$1 AND profile_decoration_item_id=$2", tid, item_id)
+                await db.execute("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3)", tid, str(price))
+        elif action == "buy":
+            try:
+                listing_id = int(body.get("listing_id", 0))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Некорректное объявление")
+            async with db.transaction():
+                listing = await db.fetchrow("""SELECT l.*,m.name FROM player_market_listings l
+                    JOIN market_items m ON m.id=l.item_id
+                    WHERE l.id=$1 AND l.status='active' FOR UPDATE OF l""", listing_id)
+                if not listing:
+                    raise HTTPException(404, "Объявление уже недоступно")
+                if int(listing["seller_id"]) == int(tid):
+                    raise HTTPException(400, "Нельзя купить собственный предмет")
+                if await db.fetchval("SELECT EXISTS(SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2)", tid, listing["item_id"]):
+                    raise HTTPException(409, "Этот предмет уже есть у тебя")
+                participants = await db.fetch("SELECT telegram_id,gold FROM players WHERE telegram_id=ANY($1::bigint[]) ORDER BY telegram_id FOR UPDATE",
+                    sorted([int(tid), int(listing["seller_id"])]))
+                people = {int(p["telegram_id"]): p for p in participants}
+                buyer, seller = people.get(int(tid)), people.get(int(listing["seller_id"]))
+                if not buyer or not seller:
+                    raise HTTPException(404, "Профиль покупателя или продавца не найден")
+                price = gold_to_int(listing["price_gold"])
+                buyer_balance = gold_to_int(buyer["gold"])
+                if buyer_balance < price:
+                    raise HTTPException(400, "Недостаточно GOLD")
+                seller_balance = gold_to_int(seller["gold"]) + price
+                await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G"+str(buyer_balance-price), tid)
+                await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G"+str(seller_balance), listing["seller_id"])
+                moved = await db.fetchrow("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id", tid, listing["item_id"])
+                if not moved:
+                    raise HTTPException(409, "Не удалось передать предмет покупателю")
+                await db.execute("UPDATE player_market_listings SET status='sold',sold_at=NOW() WHERE id=$1 AND status='active'", listing_id)
+                await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                    VALUES($1,'market',$2,$3,$4,$5)""", tid, str(-price), "G"+str(buyer_balance-price),
+                    "Покупка у игрока: "+str(listing["name"]), "player-market:buyer:"+str(listing_id))
+                await db.execute("""INSERT INTO transactions(telegram_id,kind,amount,balance_after,description,reference_id)
+                    VALUES($1,'market',$2,$3,$4,$5)""", listing["seller_id"], str(price), "G"+str(seller_balance),
+                    "Продажа игроку: "+str(listing["name"]), "player-market:seller:"+str(listing_id))
+            return {"success": True, "balance": "G"+str(buyer_balance-price), "message": "Предмет куплен у игрока"}
+        elif action == "cancel":
+            try:
+                listing_id = int(body.get("listing_id", 0))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Некорректное объявление")
+            async with db.transaction():
+                listing = await db.fetchrow("SELECT * FROM player_market_listings WHERE id=$1 AND seller_id=$2 AND status='active' FOR UPDATE", listing_id, tid)
+                if not listing:
+                    raise HTTPException(404, "Активное объявление не найдено")
+                await db.execute("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING", tid, listing["item_id"])
+                await db.execute("UPDATE player_market_listings SET status='cancelled' WHERE id=$1", listing_id)
+        elif action != "list":
+            raise HTTPException(400, "Неизвестное действие")
+        rows = await db.fetch("""SELECT l.id,l.item_id,l.seller_id,l.price_gold,l.created_at,
+                m.name,m.rarity,m.item_type,m.image_url,p.player_id AS seller_player_id,p.first_name AS seller_name
+            FROM player_market_listings l JOIN market_items m ON m.id=l.item_id
+            JOIN players p ON p.telegram_id=l.seller_id
+            WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 100""")
+        own = await db.fetch("""SELECT l.id,l.item_id,l.price_gold,l.created_at,m.name,m.rarity,m.image_url
+            FROM player_market_listings l JOIN market_items m ON m.id=l.item_id
+            WHERE l.status='active' AND l.seller_id=$1 ORDER BY l.created_at DESC""", tid)
+    def listing_json(r, mine=False):
+        return {"id":int(r["id"]),"item_id":int(r["item_id"]),"name":r["name"],"rarity":r["rarity"],
+            "type":r["item_type"] if "item_type" in r else "player_listing","image_url":r["image_url"],
+            "price_gold":str(gold_to_int(r["price_gold"])),"seller_id":int(r["seller_player_id"]) if "seller_player_id" in r else int(tid),
+            "seller_name":r["seller_name"] if "seller_name" in r else "Ты","created_at":r["created_at"].isoformat()}
+    return {"listings":[listing_json(r) for r in rows],"own_listings":[listing_json(r,True) for r in own]}
 
 
 @app.post("/api/inventory/equip")
