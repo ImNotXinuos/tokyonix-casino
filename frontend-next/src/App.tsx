@@ -31,7 +31,7 @@ type Screen = typeof screens[number] | 'Игры' | 'Игроки' | 'Чат' | 
 type AdminSection = 'home' | 'promos' | 'players' | 'cases' | 'market';
 type AdminCaseTab = 'availability' | 'odds';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
-type ThemeKey = 'default' | 'winter' | 'spring' | 'summer' | 'autumn';
+type ThemeKey = 'default' | 'winter';
 type GameKey = 'slots' | 'roulette' | 'dice' | 'coin' | 'blackjack' | 'crash';
 
 const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
@@ -62,7 +62,7 @@ export default function App() {
   const [blur, setBlur] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-blur') !== '0'; } catch { return true; } });
   const [particles, setParticles] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-particles') !== '0'; } catch { return true; } });
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => { try { return localStorage.getItem('tokyonix-next-sounds') !== '0'; } catch { return true; } });
-  const [theme, setTheme] = useState<ThemeKey>(() => { try { const saved=localStorage.getItem('tokyonix-next-theme'); return saved==='winter'||saved==='spring'||saved==='summer'||saved==='autumn'?saved:'default'; } catch { return 'default'; } });
+  const [theme, setTheme] = useState<ThemeKey>(() => { try { const saved=localStorage.getItem('tokyonix-next-theme'); return saved==='winter'?'winter':'default'; } catch { return 'default'; } });
   const [radioGenre,setRadioGenre]=useState<'hardcore'|'jumpstyle-hardstyle'|'phonk'>('hardcore');
   const [radioQuery,setRadioQuery]=useState('');
   const [radioStations,setRadioStations]=useState<Record<string,any>[]>([]);
@@ -1110,10 +1110,10 @@ export default function App() {
         {screen === 'Настройки' && <>
           <div className="settings-tabs"><button className={settingsTab==='general'?'active':''} onClick={()=>setSettingsTab('general')}>Внешний вид</button><button className={settingsTab==='audio'?'active':''} onClick={()=>setSettingsTab('audio')}>Звуки и музыка</button><button className={settingsTab==='account'?'active':''} onClick={()=>setSettingsTab('account')}>Аккаунт</button></div>
           {settingsTab==='general' && <>
-          <p className="lead">Выбери сезонное оформление. Тема меняет акценты, панели, кнопки и фоновые эффекты приложения.</p>
+          <p className="lead">Выбери обычное или зимнее оформление.</p>
           <div className="section-title"><span>Сезон оформления</span><small>MANUAL THEME</small></div>
           <div className="theme-grid">
-            {([['default','Обычная','Фирменная фиолетовая палитра TOKYONIX','◈'],['winter','Зима','Ледяные голубые акценты и снег','❄'],['spring','Весна','Зелёные оттенки и листья','❀'],['summer','Лето','Тёплые солнечные и морские оттенки','☀'],['autumn','Осень','Медные, янтарные и терракотовые оттенки','🍂']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
+            {([['default','Обычная','Классическое оформление TOKYONIX','◈'],['winter','Зима','Зимняя атмосфера и снег','❄']] as const).map(([id,label,desc,icon])=><button key={id} className={theme===id?'theme-choice selected':'theme-choice'} onClick={()=>setTheme(id)}><span>{icon}</span><b>{label}</b><small>{desc}</small></button>)}
           </div>
           <div className="section-title"><span>Анимации и эффекты</span><small>VISUAL SETTINGS</small></div>
           <div className="setting-row"><div><b>Motion Blur</b><small>Направленный след при прокрутке экрана</small></div><button className={blur?'setting-toggle on':'setting-toggle'} onClick={()=>setBlur(v=>!v)}>{blur?'Вкл':'Выкл'}</button></div>
