@@ -503,29 +503,54 @@ export default function App() {
     }finally{setCaseSellBusy(false);}
   };
   const openCase=async()=>{
-    const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
+    const initData=getTelegramInitData();
+    if(!initData||caseBusy||!caseContents.length)return;
     const quantity=Math.max(1,Math.min(10,Number(caseQuantity)||1));
     const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const skipAnimation=caseFastOpen||reduceMotion;
     const totalPrice=caseUnitPrice*quantity;
     if(playerGold<totalPrice){setCaseError('Недостаточно GOLD для выбранного количества открытий.');return;}
-    setCaseBusy(true);setCaseProgress(0);setCaseRolling(!skipAnimation);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
-    let reelAnimation:Animation|null=null;
+
+    setCaseBusy(true);
+    setCaseProgress(0);
+    setCaseRolling(!skipAnimation);
+    setCaseError('');
+    setCaseReveal(false);
+    setCaseBatchResults([]);
+    setCaseResult(null);
+
+    let pendingAnimation:Animation|null=null;
+    let finalAnimation:Animation|null=null;
     try{
-      const preview=[...caseContents];
-      for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
-      setCaseReelItems([...preview,...preview,...preview]);
+      const shuffle=(items:Record<string,any>[])=>{
+        const copy=[...items];
+        for(let index=copy.length-1;index>0;index--){
+          const swap=Math.floor(Math.random()*(index+1));
+          [copy[index],copy[swap]]=[copy[swap],copy[index]];
+        }
+        return copy;
+      };
+
+      // Keep the reel populated with the actual contents of this case while the
+      // authoritative opening request is in flight.
+      const preview=shuffle(caseContents);
+      setCaseReelItems([...preview,...preview,...preview,...preview]);
       setCaseResult({pending:true});
-      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+
       const liveTrack=caseReelTrackRef.current;
-      if(!skipAnimation&&liveTrack){
-        const loopStart=liveTrack.children[0] as HTMLElement|undefined;
-        const nextLoop=liveTrack.children[preview.length] as HTMLElement|undefined;
-        const loopWidth=loopStart&&nextLoop?nextLoop.offsetLeft-loopStart.offsetLeft:0;
-        if(loopWidth>0&&typeof liveTrack.animate==='function'){
-          reelAnimation=liveTrack.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-loopWidth)+'px,0,0)'}],{duration:2600,easing:'linear',iterations:Infinity});
+      if(!skipAnimation&&liveTrack&&liveTrack.children.length>preview.length){
+        const first=liveTrack.children[0] as HTMLElement;
+        const nextGroup=liveTrack.children[preview.length] as HTMLElement;
+        const groupWidth=nextGroup.offsetLeft-first.offsetLeft;
+        if(groupWidth>0&&typeof liveTrack.animate==='function'){
+          pendingAnimation=liveTrack.animate(
+            [{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-groupWidth)+'px,0,0)'}],
+            {duration:1900,easing:'linear',iterations:Infinity}
+          );
         }
       }
+
       const results:Record<string,any>[]=[];
       let failure:unknown=null;
       for(let index=0;index<quantity;index++){
@@ -543,44 +568,61 @@ export default function App() {
         }catch(error){failure=error;break;}
       }
       if(!results.length)throw failure||new Error('Не удалось открыть кейс.');
+
       const last=results[results.length-1];
-      setCaseBatchResults(results);setCaseResult(last);
-      if(reelAnimation){reelAnimation.cancel();reelAnimation=null;}
-      if(!skipAnimation){
-        const pool=caseContents.filter(item=>Number(item.id)!==Number(last.item?.id));
-        for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
-        const stopIndex=45;
-        const reel=[...Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:last.item),last.item];
+      setCaseBatchResults(results);
+      setCaseResult(last);
+      pendingAnimation?.cancel();
+      pendingAnimation=null;
+
+      if(!skipAnimation&&last.item){
+        const pool=shuffle(caseContents);
+        const stopIndex=48;
+        const reel=Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:last.item);
+        reel.push(last.item);
         setCaseReelItems(reel);
-        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
         const track=caseReelTrackRef.current;
-        if(track&&track.children.length>stopIndex){
-          const winningCard=track.children[stopIndex] as HTMLElement;
-          const reelWindow=track.parentElement;
-          if(winningCard&&reelWindow&&typeof track.animate==='function'){
-            const cardRect=winningCard.getBoundingClientRect();
-            const windowRect=reelWindow.getBoundingClientRect();
-            const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
-            const duration=5200;
-            const animation=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+targetX+'px,0,0)'}],{duration,easing:'cubic-bezier(.08,.72,.12,1)',fill:'forwards'});
-            await animation.finished.catch(()=>undefined);
-          }
+        const winningCard=track?.children[stopIndex] as HTMLElement|undefined;
+        const reelWindow=track?.parentElement;
+        if(track&&winningCard&&reelWindow&&typeof track.animate==='function'){
+          const cardRect=winningCard.getBoundingClientRect();
+          const windowRect=reelWindow.getBoundingClientRect();
+          const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
+          finalAnimation=track.animate(
+            [{transform:'translate3d(0,0,0)'},{transform:'translate3d('+targetX+'px,0,0)'}],
+            {duration:5600,easing:'cubic-bezier(.08,.72,.12,1)',fill:'forwards'}
+          );
+          await finalAnimation.finished.catch(()=>undefined);
+        }else{
+          setCaseReelItems([last.item]);
         }
       }else{
         setCaseReelItems(last.item?[last.item]:[]);
       }
-      setCaseRolling(false);setCaseReveal(true);
+
+      setCaseRolling(false);
+      setCaseReveal(true);
       const balance=String(last.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
-      void refreshLiveDrops();void refreshCases();void refreshCollection();
+      void refreshLiveDrops();
+      void refreshCases();
+      void refreshCollection();
       if(failure)setCaseError('Открыто '+results.length+' из '+quantity+'. Остальные открытия остановлены: '+(failure instanceof Error?failure.message:'ошибка сервера'));
-      else if(quantity>1)void refreshLiveDrops();
     }catch(err){
-      reelAnimation?.cancel();
+      pendingAnimation?.cancel();
+      finalAnimation?.cancel();
       setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');
-      setCaseRolling(false);setCaseResult(null);setCaseReelItems([]);
-    }finally{reelAnimation?.cancel();setCaseBusy(false);setCaseRolling(false);setCaseProgress(0);}
+      setCaseRolling(false);
+      setCaseResult(null);
+      setCaseReelItems([]);
+    }finally{
+      pendingAnimation?.cancel();
+      setCaseBusy(false);
+      setCaseRolling(false);
+      setCaseProgress(0);
+    }
   };
   const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>

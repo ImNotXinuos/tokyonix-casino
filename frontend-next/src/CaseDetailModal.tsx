@@ -64,7 +64,7 @@ export default function CaseDetailModal(props: Props) {
         <button className="kd-case-modal-back" onClick={closeSelectedCase}>← ВСЕ КЕЙСЫ</button>
         <div className={'case-static-roulette case-preview-roulette kd-case-stage'+((caseBusy||caseRolling||caseReveal)?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as React.CSSProperties}>
           <div className="case-preview-reel" aria-hidden="true">
-            <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track" ref={caseReelTrackRef}>
+            <div className="case-reel-window case-preview-reel-window"><div className={"case-reel-track case-preview-reel-track"+(caseBusy&&!caseFastOpen&&!caseReveal?" is-pending":"")} ref={caseReelTrackRef}>
               {(caseReelItems.length?caseReelItems:[...caseContents,...caseContents]).map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
                 {item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}
                 <b>{item.name}</b><small>{item.rarity}</small>

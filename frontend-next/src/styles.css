@@ -3096,3 +3096,166 @@ footer{color:#777d84!important}
 .kd-profile-menu-wrap{position:relative}
 @media(max-width:760px){.kd-topbar{grid-template-columns:1fr auto auto;gap:9px;margin-bottom:14px}.kd-topbar-links{grid-column:1/-1;grid-row:2;justify-self:start}.kd-online-counter{display:none}.kd-topbar-balance{justify-self:end}}
 @media(max-width:390px){.kd-brand-mark{width:36px;height:36px;border-radius:11px}.kd-brand b{font-size:11px}.kd-brand small{font-size:7px}.kd-topbar-action{min-height:32px;padding:0 10px}}
+
+
+/* Case roulette: explicit horizontal reel geometry and independent fade layers. */
+.kd-case-modal .kd-case-stage{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  min-height:208px!important;
+  height:208px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-reel{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:hidden!important;
+  filter:blur(3px)!important;
+  opacity:.64!important;
+  transform:scale(1.035)!important;
+  pointer-events:none!important;
+  transition:filter .62s cubic-bezier(.2,.8,.2,1),opacity .62s ease,transform .62s cubic-bezier(.2,.8,.2,1)!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-reel-window{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  border:0!important;
+  border-radius:0!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-reel-track{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  width:max-content!important;
+  min-width:max-content!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:100%!important;
+  margin:0!important;
+  padding:0 14px!important;
+  box-sizing:border-box!important;
+  transform:translate3d(0,0,0);
+  will-change:transform!important;
+  backface-visibility:hidden!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-reel-track>.case-reel-item{
+  position:relative!important;
+  display:flex!important;
+  flex:0 0 112px!important;
+  flex-shrink:0!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:112px!important;
+  min-width:112px!important;
+  max-width:112px!important;
+  height:150px!important;
+  min-height:150px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-reel-track>.case-reel-item img,
+.kd-case-modal .kd-case-stage .case-preview-reel-track>.case-reel-item>span,
+.kd-case-modal .kd-case-stage .case-preview-reel-track>.case-reel-item>b,
+.kd-case-modal .kd-case-stage .case-preview-reel-track>.case-reel-item>small{
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+}
+.kd-case-modal .kd-case-stage .case-reel-pointer{
+  position:absolute!important;
+  z-index:5!important;
+  top:0!important;
+  bottom:0!important;
+  left:50%!important;
+  width:2px!important;
+  height:100%!important;
+  transform:translateX(-50%)!important;
+  pointer-events:none!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-overlay{
+  position:absolute!important;
+  z-index:3!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:blur(0)!important;
+  transform:scale(1)!important;
+  transition:opacity .62s ease,filter .62s ease,transform .62s cubic-bezier(.2,.8,.2,1),visibility .62s ease!important;
+  pointer-events:none!important;
+}
+.kd-case-modal .kd-case-stage .case-preview-overlay>div,
+.kd-case-modal .kd-case-stage .case-preview-overlay>img{
+  transition:opacity .62s ease,filter .62s ease,transform .62s cubic-bezier(.2,.8,.2,1)!important;
+}
+.kd-case-modal .kd-case-stage.is-opening{
+  min-height:208px!important;
+  height:208px!important;
+}
+.kd-case-modal .kd-case-stage.is-opening:before{
+  opacity:0!important;
+  filter:blur(8px)!important;
+  transition:opacity .62s ease,filter .62s ease!important;
+}
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel{
+  filter:blur(0)!important;
+  opacity:1!important;
+  transform:scale(1)!important;
+}
+.kd-case-modal .kd-case-stage.is-opening .case-preview-overlay{
+  opacity:0!important;
+  visibility:hidden!important;
+  filter:blur(14px)!important;
+  transform:scale(1.08)!important;
+}
+.kd-case-modal .kd-case-stage.is-opening .case-preview-overlay>div,
+.kd-case-modal .kd-case-stage.is-opening .case-preview-overlay>img{
+  opacity:0!important;
+  filter:blur(14px)!important;
+  transform:scale(1.06)!important;
+}
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel-track>.case-reel-item,
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel-track>.case-reel-item img,
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel-track>.case-reel-item>span,
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel-track>.case-reel-item>b,
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel-track>.case-reel-item>small{
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  transition:none!important;
+}
+.kd-case-modal .kd-case-stage.is-opening .case-reel-center-glow{opacity:.9!important}
+.kd-case-modal .kd-case-stage.is-opening .case-preview-reel-track.is-pending{
+  animation:none!important;
+}
+@media(max-width:520px){
+  .kd-case-modal .kd-case-stage,.kd-case-modal .kd-case-stage.is-opening{
+    min-height:190px!important;height:190px!important;
+  }
+  .kd-case-modal .kd-case-stage .case-preview-reel-track>.case-reel-item{
+    flex-basis:104px!important;width:104px!important;min-width:104px!important;max-width:104px!important;height:142px!important;
+  }
+}
