@@ -2848,21 +2848,9 @@ async def skin_upgrade(request: Request):
                 AND m.item_type IN ('weapon_skin','knife_skin')""", telegram_id, source_id)
             if not source:
                 raise HTTPException(404, "Этот скин не найден в твоём инвентаре")
-            targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url
+            targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url,m.price_gold
                 FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
                 AND m.image_url<>'' AND m.id<>$1
-                AND (CASE WHEN lower(m.rarity) IN ('nameless','мифический') THEN 30
-                          WHEN lower(m.rarity) IN ('arcane','тайный') THEN 12
-                          WHEN lower(m.rarity) IN ('legendary','легендарный') THEN 5
-                          WHEN lower(m.rarity) IN ('epic','эпический') THEN 2
-                          WHEN lower(m.rarity) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
-                    * CASE WHEN m.item_type='knife_skin' THEN 1.5 ELSE 1 END >
-                    (CASE WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('nameless','мифический') THEN 30
-                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('arcane','тайный') THEN 12
-                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('legendary','легендарный') THEN 5
-                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('epic','эпический') THEN 2
-                          WHEN lower((SELECT rarity FROM market_items WHERE id=$1)) IN ('rare','редкий') THEN 1 ELSE 0.75 END)
-                    * CASE WHEN (SELECT item_type FROM market_items WHERE id=$1)='knife_skin' THEN 1.5 ELSE 1 END
                 AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
                 AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
                 AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
@@ -2870,10 +2858,9 @@ async def skin_upgrade(request: Request):
             result = []
             for target in targets:
                 chance = chance_for(source, target)
-                if chance < 1000:
-                    continue
                 result.append({"id": int(target["id"]), "name": target["name"], "rarity": target["rarity"],
-                    "type": target["item_type"], "image_url": target["image_url"], "chance_percent": round(chance / 100, 2)})
+                    "type": target["item_type"], "image_url": target["image_url"], "price_gold": str(gold_to_int(target["price_gold"])),
+                    "chance_percent": round(chance / 100, 2)})
             result.sort(key=lambda item: (-item["chance_percent"], item["name"]))
             return {"source": {"id": int(source["id"]), "name": source["name"], "rarity": source["rarity"]}, "targets": result}
         if action != "attempt":
@@ -2898,8 +2885,6 @@ async def skin_upgrade(request: Request):
                 FOR UPDATE""", target_id)
             if not target:
                 raise HTTPException(404, "Целевой скин больше недоступен")
-            if item_value(target) <= item_value(source):
-                raise HTTPException(400, "Целевой скин должен быть ценнее исходного")
             owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
             if owned:
                 raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
@@ -3029,7 +3014,7 @@ async def inventory_list(request: Request):
         raise HTTPException(503, "Bot is not configured")
     _, telegram_id=await authenticated_user(request)
     async with pool.acquire() as db:
-        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,m.game_model,m.skin_name,
+        rows=await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.item_type,m.effect_value,m.image_url,m.price_gold,m.auctionable,m.tradable,m.game_model,m.skin_name,
             (m.auctionable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
              AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))) AS auction_available,
             (m.tradable AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
@@ -3051,7 +3036,7 @@ async def inventory_list(request: Request):
         elif kind in {"avatar","frame","nickname_font"}: equipped=bool(r["effect_value"] and current==r["effect_value"])
         else: equipped=bool(r["case_equipped"])
         items.append({"id":r["id"],"name":r["name"],"description":r["description"],"rarity":r["rarity"],"game_model":r["game_model"],"skin_name":r["skin_name"],
-            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"auction_available":bool(r["auction_available"]),"trade_available":bool(r["trade_available"]),"equipped":equipped,
+            "type":kind,"effect_value":r["effect_value"],"image_url":r["image_url"],"price_gold":str(gold_to_int(r["price_gold"])),"auctionable":bool(r["auctionable"]),"tradable":bool(r["tradable"]),"auction_available":bool(r["auction_available"]),"trade_available":bool(r["trade_available"]),"equipped":equipped,
             "acquired_at":r["acquired_at"].isoformat()})
     return {"items":items,"active":active}
 

@@ -386,8 +386,8 @@
     const data=await api("/api/inventory");
     workspaceState.inventory=(data.items||[]).filter(x=>["weapon_skin","knife_skin"].includes(x.type));
     workspaceState.upgradeSource=null;workspaceState.upgradeTarget=null;workspaceState.upgradeTargets=[];
-    const sourceCards=workspaceState.inventory.map(x=>'<button class="upgrade-item" data-source="'+x.id+'"><span class="upgrade-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></span><span class="upgrade-item-copy"><strong>'+safe(x.name)+'</strong><small>'+safe(x.rarity||"Предмет")+'</small></span><span class="upgrade-item-value">'+fmt(x.price||x.value||0)+' G</span></button>').join("");
-    pageRoot().innerHTML=pageFrame("Апгрейд","Выбери предмет из своей коллекции и цель, которую хочешь получить.",'<div class="upgrade-layout"><section class="upgrade-column"><div class="upgrade-column-head"><h2>Мой инвентарь</h2><span>'+workspaceState.inventory.length+' ПРЕДМЕТОВ</span></div><div class="upgrade-item-list" id="upgrade-sources">'+(sourceCards||'<div class="upgrade-empty">В инвентаре пока нет оружейных скинов или ножей.</div>')+'</div></section><section class="upgrade-center"><div class="upgrade-center-kicker">UPGRADE CHANCE</div><div class="upgrade-wheel-stage"><div class="upgrade-wheel" id="upgrade-wheel" style="--chance-angle:0deg"><div class="upgrade-wheel-face"></div><div class="upgrade-wheel-needle" id="upgrade-wheel-needle"></div><div class="upgrade-wheel-hub">T</div></div></div><div class="upgrade-wheel-chance" id="upgrade-chance">—%</div><div class="upgrade-wheel-caption">ШАНС УСПЕШНОГО АПГРЕЙДА</div><div class="upgrade-selection-summary" id="upgrade-selection-summary">Сначала выбери предмет слева, затем цель справа.</div><button class="page-button primary upgrade-run" id="upgrade-run" disabled>Запустить апгрейд</button><div id="upgrade-result" style="width:100%"></div></section><section class="upgrade-column"><div class="upgrade-column-head"><h2>Предметы для апгрейда</h2><span id="upgrade-target-count">ЦЕЛИ</span></div><div class="upgrade-target-list" id="upgrade-targets"><div class="upgrade-empty">Выбери исходный предмет, чтобы загрузить доступные цели.</div></div></section></div>');
+    const sourceCards=workspaceState.inventory.map(x=>'<button class="upgrade-item" data-source="'+x.id+'"><span class="upgrade-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></span><span class="upgrade-item-copy"><strong>'+safe(x.name)+'</strong><small>'+safe(x.rarity||"Предмет")+'</small></span><span class="upgrade-item-value">'+fmt(x.price_gold??x.price??x.value??0)+' G</span></button>').join("");
+    pageRoot().innerHTML=pageFrame("Апгрейд","Выбери скин из инвентаря и любую доступную цель из каталога.",'<div class="upgrade-layout"><section class="upgrade-column"><div class="upgrade-column-head"><h2>Мой инвентарь</h2><span>'+workspaceState.inventory.length+' ПРЕДМЕТОВ</span></div><div class="upgrade-item-list upgrade-card-grid" id="upgrade-sources">'+(sourceCards||'<div class="upgrade-empty">В инвентаре пока нет оружейных скинов или ножей.</div>')+'</div></section><section class="upgrade-center" id="upgrade-center"><div class="upgrade-center-kicker">UPGRADE CHANCE</div><div class="upgrade-wheel-stage"><div class="upgrade-wheel" id="upgrade-wheel" style="--chance-angle:0deg"><div class="upgrade-wheel-face"></div><div class="upgrade-wheel-needle" id="upgrade-wheel-needle"></div><div class="upgrade-wheel-hub">T</div></div><div class="upgrade-wheel-outcome" id="upgrade-wheel-outcome" aria-live="polite"></div></div><div class="upgrade-wheel-chance" id="upgrade-chance">—%</div><div class="upgrade-wheel-caption">ШАНС УСПЕШНОГО АПГРЕЙДА</div><div class="upgrade-selection-summary" id="upgrade-selection-summary">Сначала выбери предмет слева, затем цель справа.</div><button class="page-button primary upgrade-run" id="upgrade-run" disabled>Запустить апгрейд</button></section><section class="upgrade-column"><div class="upgrade-column-head"><h2>Предметы для апгрейда</h2><span id="upgrade-target-count">ЦЕЛИ</span></div><div class="upgrade-target-list" id="upgrade-targets"><div class="upgrade-empty">Выбери исходный предмет, чтобы загрузить доступные цели.</div></div></section></div>');
     pageRoot().querySelectorAll("[data-source]").forEach(b=>b.onclick=()=>selectUpgradeSource(Number(b.dataset.source)));
     $("upgrade-run").onclick=runUpgrade;
   }
@@ -406,40 +406,61 @@
   async function selectUpgradeSource(id){
     const source=workspaceState.inventory.find(x=>Number(x.id)===id);if(!source)return;
     workspaceState.upgradeSource=source;workspaceState.upgradeTarget=null;workspaceState.upgradeTargets=[];
+    $("upgrade-center").classList.remove("has-outcome","success","fail");
+    $("upgrade-wheel-outcome").textContent="";
     updateUpgradeWheel();
-    $("upgrade-targets").innerHTML='<div class="upgrade-empty">Загружаем подходящие предметы…</div>';
+    $("upgrade-targets").innerHTML='<div class="upgrade-empty">Загружаем каталог целей…</div>';
     try{
       const data=await api("/api/upgrade",{action:"options",source_id:id});
       if(!workspaceState.upgradeSource||Number(workspaceState.upgradeSource.id)!==id)return;
       workspaceState.upgradeTargets=data.targets||[];
       $("upgrade-target-count").textContent=workspaceState.upgradeTargets.length+" ЦЕЛЕЙ";
-      $("upgrade-targets").innerHTML=workspaceState.upgradeTargets.length?workspaceState.upgradeTargets.map(x=>'<button class="upgrade-target" data-target="'+x.id+'"><span class="upgrade-target-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></span><strong>'+safe(x.name)+'</strong><small>'+safe(x.rarity||"Предмет")+' · '+fmt(x.chance_percent)+'%</small></button>').join(""):'<div class="upgrade-empty">Для этого предмета нет доступных целей.</div>';
-      $("upgrade-targets").querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{workspaceState.upgradeTarget=workspaceState.upgradeTargets.find(x=>Number(x.id)===Number(b.dataset.target));updateUpgradeWheel()});
+      $("upgrade-targets").innerHTML=workspaceState.upgradeTargets.length?workspaceState.upgradeTargets.map(x=>'<button class="upgrade-target" data-target="'+x.id+'"><span class="upgrade-target-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></span><strong>'+safe(x.name)+'</strong><small>'+safe(x.rarity||"Предмет")+' · '+fmt(x.price_gold??0)+' G</small><em>'+fmt(x.chance_percent)+'% шанс</em></button>').join(""):'<div class="upgrade-empty">Для этого предмета нет доступных целей.</div>';
+      $("upgrade-targets").querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{workspaceState.upgradeTarget=workspaceState.upgradeTargets.find(x=>Number(x.id)===Number(b.dataset.target));$("upgrade-center").classList.remove("has-outcome","success","fail");$("upgrade-wheel-outcome").textContent="";updateUpgradeWheel()});
       updateUpgradeWheel();
     }catch(error){$("upgrade-targets").innerHTML='<div class="upgrade-empty">'+safe(error.message)+'</div>';toast(error.message)}
   }
   async function runUpgrade(){
     if(!workspaceState.upgradeSource||!workspaceState.upgradeTarget)return;
-    const button=$("upgrade-run"),needle=$("upgrade-wheel-needle");
-    button.disabled=true;button.textContent="Результат определяется…";
+    const button=$("upgrade-run"),needle=$("upgrade-wheel-needle"),center=$("upgrade-center");
+    const sourceId=workspaceState.upgradeSource.id,targetId=workspaceState.upgradeTarget.id;
+    button.disabled=true;button.textContent="Апгрейд выполняется…";
+    center.classList.remove("has-outcome","success","fail");
+    $("upgrade-wheel-outcome").textContent="";
+    let spinning=null;
+    if(needle){
+      spinning=needle.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:850,iterations:Infinity,easing:"linear"});
+    }
     try{
-      const result=await api("/api/upgrade",{action:"attempt",source_id:workspaceState.upgradeSource.id,target_id:workspaceState.upgradeTarget.id});
+      const result=await api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
       const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
       const greenAngle=chance*3.6;
       const landing=result.success?Math.random()*Math.max(1,greenAngle):greenAngle+Math.random()*Math.max(1,360-greenAngle);
       if(needle){
-        needle.style.transition="none";needle.style.transform="rotate(0deg)";
+        const matrix=new DOMMatrixReadOnly(getComputedStyle(needle).transform);
+        const currentAngle=Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+        if(spinning)spinning.cancel();
+        needle.style.transition="none";
+        needle.style.transform="rotate("+currentAngle+"deg)";
         void needle.offsetWidth;
-        needle.style.transition="";
-        requestAnimationFrame(()=>{needle.style.transform="rotate("+(1440+landing)+"deg)"});
+        needle.style.transition="transform 1.65s cubic-bezier(.12,.78,.12,1)";
+        requestAnimationFrame(()=>{needle.style.transform="rotate("+(currentAngle+1440+landing)+"deg)"});
+        await new Promise(resolve=>setTimeout(resolve,1720));
       }
-      await new Promise(resolve=>setTimeout(resolve,3700));
-      const outcome=result.success?"УСПЕХ · ПРЕДМЕТ ПОЛУЧЕН":"НЕУДАЧА · ПРЕДМЕТ ПОТЕРЯН";
-      const itemName=result.success?result.item?.name:result.source?.name;
-      const resultHtml='<div class="upgrade-outcome '+(result.success?"":"fail")+'">'+outcome+(itemName?'<br>'+safe(itemName):"")+'<small>Фактический шанс попытки: '+fmt(result.chance_percent)+'%. Результат подтверждён сервером.</small></div>';
       await renderUpgrade();
-      $("upgrade-result").innerHTML=resultHtml;
-    }catch(error){toast(error.message);button.disabled=false;button.textContent="Запустить апгрейд"}
+      const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
+      outcome.textContent=result.success?"УСПЕХ":"НЕУДАЧА";
+      resultCenter.classList.add("has-outcome",result.success?"success":"fail");
+      const freshInventory=workspaceState.inventory;
+      if(result.success&&result.item){
+        const targetInInventory=freshInventory.find(x=>Number(x.id)===Number(result.item.id));
+        if(targetInInventory) resultCenter.setAttribute("data-result-item",targetInInventory.name);
+      }
+    }catch(error){
+      if(spinning)spinning.cancel();
+      toast(error.message);
+      button.disabled=false;button.textContent="Запустить апгрейд";
+    }
   }
   async function renderPlayers(){
     const data=await api("/api/leaderboard",{record_type:workspaceState.leaderboardType});
