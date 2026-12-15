@@ -102,7 +102,6 @@
     const pattern = Array.from({length:49}, randomCell);
     const cells = pattern.concat(pattern.map(item => ({...item})));
     track.style.transition = "none";
-    track.innerHTML = cells.map(() => "").join("");
     track.innerHTML = cells.map(item => rouletteCard(item,false)).join("");
     track.style.transform = "translateX(0px)";
     void track.offsetWidth;
