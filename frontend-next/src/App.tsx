@@ -10,6 +10,7 @@ import CaseCatalog from './CaseCatalog';
 import CaseDetailModal from './CaseDetailModal';
 import MarketCatalog from './MarketCatalog';
 import InventoryCatalog from './InventoryCatalog';
+import ProfileScreen from './ProfileScreen';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
@@ -1297,42 +1298,21 @@ export default function App() {
           </>}
         </>}
 
-        {screen === 'Профиль' && (player ? <>
-          <p className="lead">Твой профиль участника TOKYONIX PROJECT: уровень, опыт и персональные достижения.</p>
-          <div className="profile-card">
-            <div className="profile-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : '✦'}</div>
-            <div className="profile-identity"><b>{player.first_name || player.username || 'Игрок'}</b><small>ID игрока: {player.id}</small><span>{player.prefix || (player.vip ? 'VIP' : 'Игрок')}</span></div>
-            <div className="profile-level">LVL <b>{player.level}</b></div>
-            <div className="profile-balance" id="profile-balance"><small>БАЛАНС</small><strong>{formatGold(player.gold)} <GoldIcon/></strong></div>
-            <div className="profile-meta"><span>Опыт: {formatGold(player.xp)}</span><span>{player.vip ? 'VIP активен' : 'VIP не активен'}</span></div>
-            {player.prefix_description && <p className="profile-description">{player.prefix_description}</p>}
-            <div className="prefix-wardrobe">
-              <div className="prefix-wardrobe-heading"><div><b>Мои префиксы</b><small>Открывай их за прогресс и выбирай оформление рядом с ником</small></div><span>{new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])]).size} ОТКРЫТО</span></div>
-              <div className="prefix-wardrobe-grid">
-                {Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).length ? Array.from(new Set([...(player.unlocked_titles||[]),...(player.task_titles||[])])).map(prefix=>{const selected=(prefixSelection??player.task_titles??[]).includes(prefix);return <label className={selected?'prefix-wardrobe-item equipped':'prefix-wardrobe-item'} key={prefix}>
-                  <input type="checkbox" checked={selected} onChange={e=>{const current=[...(prefixSelection??player.task_titles??[])];if(e.target.checked){if(current.length>=3){setPrefixMessage('Можно выбрать не более трёх префиксов.');return;}if(!current.includes(prefix))current.push(prefix);}else{const index=current.indexOf(prefix);if(index>=0)current.splice(index,1);}setPrefixSelection(current);setPrefixMessage('');}}/>
-                  <div className="prefix-wardrobe-preview"><span>{prefix}</span></div>
-                  <b>{prefix}</b>
-                  <small>{selected?'Выбран для отображения':'Нажми, чтобы выбрать'}</small>
-                </label>;}) : <div className="prefix-wardrobe-empty">Пока нет открытых префиксов. Выполняй задания и повышай прогресс участника.</div>}
-              </div>
-              <button type="button" className="prefix-save" disabled={prefixBusy} onClick={async()=>{setPrefixBusy(true);setPrefixMessage('');try{const requested=prefixSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:requested});const saved=Array.isArray(result.titles)?result.titles:requested;setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:saved,prefix:saved.join(' · '),prefix_description:saved.length?'Префиксы участника':(prev.player.vip?'VIP':'')}}):prev);setPrefixSelection(saved);setPrefixMessage('Префиксы сохранены');}catch(err){setPrefixMessage(err instanceof Error?err.message:'Не удалось сохранить префиксы');}finally{setPrefixBusy(false);}}}>{prefixBusy?'СОХРАНЯЕМ…':'СОХРАНИТЬ ПРЕФИКСЫ'}</button>
-              {prefixMessage&&<small className="prefix-message">{prefixMessage}</small>}
-            </div>
-          {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
-          </div>
-          <nav className="profile-quick-links" aria-label="Быстрые разделы профиля">
-            <button type="button" onClick={()=>setScreen('Инвентарь')}><span>▧</span><b>Инвентарь</b><small>Мои предметы</small></button>
-            <button type="button" onClick={()=>{setScreen('Настройки');setSettingsTab('account');setAccountSection('transactions');}}><span>↗</span><b>Операции</b><small>История GOLD</small></button>
-            <button type="button" onClick={()=>setScreen('Настройки')}><span>⚙</span><b>Настройки</b><small>Параметры аккаунта</small></button>
-          </nav>
-          <div className="section-title"><span>Прогресс участника</span><small>PROJECT PROFILE</small></div>
-          <div className="profile-progress-grid">
-            <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
-            <div><span className="profile-progress-icon">⌁</span><small>ОПЫТ</small><b>{formatGold(player.xp||0)}</b><em>Очки прогресса</em></div>
-          </div>
-        </> : <div className="state-card"><b>Загружаем профиль</b><p>Получаем баланс и данные аккаунта с сервера.</p><button className="primary-action" onClick={()=>void refreshProfile()}>Обновить профиль</button></div>)}
-
+                {screen === 'Профиль' && <ProfileScreen
+          player={player}
+          prefixSelection={prefixSelection}
+          onTogglePrefix={(prefix,checked)=>{const current=[...(prefixSelection??player?.task_titles??[])];if(checked){if(current.length>=3){setPrefixMessage('Можно выбрать не более трёх префиксов.');return;}if(!current.includes(prefix))current.push(prefix);}else{const index=current.indexOf(prefix);if(index>=0)current.splice(index,1);}setPrefixSelection(current);setPrefixMessage('');}}
+          prefixBusy={prefixBusy}
+          prefixMessage={prefixMessage}
+          onSavePrefixes={async()=>{if(!player)return;setPrefixBusy(true);setPrefixMessage('');try{const requested=prefixSelection??player.task_titles??[];const result=await postApi<{titles:string[]}>('/api/profile/titles',getTelegramInitData(),{titles:requested});const saved=Array.isArray(result.titles)?result.titles:requested;setProfile(prev=>prev?({...prev,player:{...prev.player,task_titles:saved,prefix:saved.join(' · '),prefix_description:saved.length?'Префиксы участника':(prev.player.vip?'VIP':'')}}):prev);setPrefixSelection(saved);setPrefixMessage('Префиксы сохранены');}catch(err){setPrefixMessage(err instanceof Error?err.message:'Не удалось сохранить префиксы');}finally{setPrefixBusy(false);}}}
+          isOwner={isOwner}
+          onOpenAdmin={()=>{setAdminSection('home');setScreen('Админка');}}
+          onOpenInventory={()=>setScreen('Инвентарь')}
+          onOpenTransactions={()=>{setScreen('Настройки');setSettingsTab('account');setAccountSection('transactions');}}
+          onOpenSettings={()=>setScreen('Настройки')}
+          formatGold={formatGold}
+          refreshProfile={refreshProfile}
+        />}
 
         {screen === 'Кейсы' && <>
           <CaseCatalog
