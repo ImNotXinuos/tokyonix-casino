@@ -1,0 +1,55 @@
+name: TOKYONIX Android APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "frontend-next/**"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-next/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies
+        working-directory: frontend-next
+        run: npm install
+
+      - name: Build local Android web bundle
+        working-directory: frontend-next
+        run: npm run build:capacitor
+
+      - name: Generate Android project
+        working-directory: frontend-next
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        working-directory: frontend-next
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: frontend-next
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tokyonix-android-debug
+          path: frontend-next/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
