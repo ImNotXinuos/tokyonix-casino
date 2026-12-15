@@ -1397,7 +1397,7 @@ async def _telegram_qr_wait(login_id: str) -> None:
         log.exception("Telegram QR login failed")
         flow["status"] = "error"
     finally:
-        if flow.get("status") != "password_required":
+        if flow.get("status") in {"authorized", "error"}:
             client = flow.get("client")
             if client:
                 try:
