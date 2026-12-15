@@ -120,6 +120,9 @@ export default function App() {
   const [caseClosing,setCaseClosing]=useState(false);
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
+  const [caseBatchResults,setCaseBatchResults]=useState<Record<string,any>[]>([]);
+  const [caseQuantity,setCaseQuantity]=useState(1);
+  const [caseFastOpen,setCaseFastOpen]=useState(false);
   const [caseReveal,setCaseReveal]=useState(false);
   const [caseSellBusy,setCaseSellBusy]=useState(false);
   const [caseClaimBusy,setCaseClaimBusy]=useState(false);
@@ -493,58 +496,70 @@ export default function App() {
   };
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
-    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseReveal(false);
-    let gsapApi: typeof import('gsap').gsap | null = null;
+    const quantity=Math.max(1,Math.min(10,Number(caseQuantity)||1));
+    const totalPrice=Number(selectedCaseInfo?.price_gold||0)*quantity;
+    if(playerGold<totalPrice){setCaseError('Недостаточно GOLD для выбранного количества открытий.');return;}
+    setCaseBusy(true);setCaseRolling(!caseFastOpen);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
+    let reelAnimation:Animation|null=null;
     try{
-      try{gsapApi=(await import('gsap')).gsap;}catch{gsapApi=null;}
-      const gsap=gsapApi;
-      // Show a real preview reel immediately; the server decides the reward in parallel.
-    const preview=[...caseContents];
-    for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
-    setCaseReelItems([...preview,...preview,...preview]);
-    setCaseResult({pending:true});
-    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-    const liveTrack=caseReelTrackRef.current;
-    if(liveTrack&&gsap){
-      gsap.killTweensOf(liveTrack);
-      const loopWidth=liveTrack.scrollWidth/3;
-      gsap.set(liveTrack,{x:0,force3D:true});
-      if(loopWidth>0)gsap.to(liveTrack,{x:-loopWidth,duration:2.8,ease:'none',repeat:-1,overwrite:true});
-    }
-    const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-      const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
-      void refreshLiveDrops();
-      window.setTimeout(()=>void refreshLiveDrops(),900);
-      const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
-      for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
-      const stopIndex=45;
-      const reel=[...Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:result.item),result.item];
-      setCaseReelItems(reel);setCaseResult({...result,request_id:requestId});
+      const preview=[...caseContents];
+      for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
+      setCaseReelItems([...preview,...preview,...preview]);
+      setCaseResult({pending:true});
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-      const track=caseReelTrackRef.current;
-      if(track&&gsap&&track.children.length>stopIndex){
-        const winningCard=track.children[stopIndex] as HTMLElement;
-        const reelWindow=track.parentElement;
-        if(winningCard&&reelWindow){
-          gsap.killTweensOf(track);
-          gsap.set(track,{x:0,force3D:true});
-          const cardRect=winningCard.getBoundingClientRect();
-          const windowRect=reelWindow.getBoundingClientRect();
-          const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
-          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?1.1:7.5,ease:'power3.out',overwrite:true,onComplete:resolve}));
+      const liveTrack=caseReelTrackRef.current;
+      if(!caseFastOpen&&liveTrack){
+        const loopWidth=liveTrack.scrollWidth/3;
+        if(loopWidth>0&&typeof liveTrack.animate==='function'){
+          reelAnimation=liveTrack.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-loopWidth)+'px,0,0)'}],{duration:2600,easing:'linear',iterations:Infinity});
+        }
+      }
+      const results:Record<string,any>[]=[];
+      let failure:unknown=null;
+      for(let index=0;index<quantity;index++){
+        const requestId='case-'+Date.now().toString(36)+'-'+index+'-'+Math.random().toString(36).slice(2,10);
+        try{
+          const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+          results.push({...result,request_id:requestId});
+        }catch(error){failure=error;break;}
+      }
+      if(!results.length)throw failure||new Error('Не удалось открыть кейс.');
+      const last=results[results.length-1];
+      setCaseBatchResults(results);setCaseResult(last);
+      if(reelAnimation){reelAnimation.cancel();reelAnimation=null;}
+      if(!caseFastOpen){
+        const pool=caseContents.filter(item=>Number(item.id)!==Number(last.item?.id));
+        for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
+        const stopIndex=45;
+        const reel=[...Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:last.item),last.item];
+        setCaseReelItems(reel);
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+        const track=caseReelTrackRef.current;
+        if(track&&track.children.length>stopIndex){
+          const winningCard=track.children[stopIndex] as HTMLElement;
+          const reelWindow=track.parentElement;
+          if(winningCard&&reelWindow&&typeof track.animate==='function'){
+            const cardRect=winningCard.getBoundingClientRect();
+            const windowRect=reelWindow.getBoundingClientRect();
+            const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
+            const duration=window.matchMedia('(prefers-reduced-motion: reduce)').matches?350:5200;
+            const animation=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+targetX+'px,0,0)'}],{duration,easing:'cubic-bezier(.08,.72,.12,1)',fill:'forwards'});
+            await animation.finished.catch(()=>undefined);
+          }
         }
       }
       setCaseRolling(false);setCaseReveal(true);
-      const balance=String(result.balance||'').replace(/^G/,'');
+      const balance=String(last.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
-      void refreshCases();
-      void refreshCollection();
+      void refreshLiveDrops();void refreshCases();void refreshCollection();
+      if(failure)setCaseError('Открыто '+results.length+' из '+quantity+'. Остальные открытия остановлены: '+(failure instanceof Error?failure.message:'ошибка сервера'));
+      else if(quantity>1)void refreshLiveDrops();
     }catch(err){
-      if(caseReelTrackRef.current)gsapApi?.killTweensOf(caseReelTrackRef.current);
+      reelAnimation?.cancel();
       setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');
       setCaseRolling(false);setCaseResult(null);setCaseReelItems([]);
-    }finally{setCaseBusy(false);}
+    }finally{reelAnimation?.cancel();setCaseBusy(false);setCaseRolling(false);}
   };
   const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
@@ -1323,17 +1338,20 @@ export default function App() {
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
               {!!caseContents.length&&!visibleCaseContents.length&&<div className="empty-card">Предметы по этому запросу не найдены.</div>}
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)?'НЕ ХВАТАЕТ GOLD':'ОТКРЫТЬ ЗА '+formatGold(selectedCaseInfo?.price_gold||0)+' GOLD'}</button>
+            <div className="case-opening-controls">
+              <div className="case-quantity-control" role="group" aria-label="Количество кейсов">{[1,2,3,4,5,10].map(count=><button type="button" key={count} className={caseQuantity===count?'active':''} aria-pressed={caseQuantity===count} disabled={caseBusy} onClick={()=>setCaseQuantity(count)}>{count}×</button>)}</div>
+              <label className="case-fast-toggle"><input type="checkbox" checked={caseFastOpen} disabled={caseBusy} onChange={event=>setCaseFastOpen(event.target.checked)}/><span>Быстрое открытие</span></label>
+              <small>Итого: {formatGold(Number(selectedCaseInfo?.price_gold||0)*caseQuantity)} GOLD</small>
+            </div>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(Number(selectedCaseInfo?.price_gold||0)*caseQuantity)+' GOLD'}</button>
             {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
               {caseResult&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
                 <div className="case-win-aura"></div>
-                <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
-                {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}
-                <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
-                {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
+                <small>{caseBatchResults.length>1?'РЕЗУЛЬТАТЫ · '+caseBatchResults.length+' ОТКРЫТИЙ':caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
+                {caseBatchResults.length>1?<div className="case-batch-results">{caseBatchResults.map((result,index)=><article className={'case-batch-result rarity-'+String(result.item?.rarity||'').toLowerCase()} key={result.request_id||index}>{result.item?.image_url?<img src={result.item.image_url} alt="" decoding="async"/>:<span>✦</span>}<b>{result.item?.name}</b><small>{result.item?.rarity}{result.duplicate?' · ПОВТОР':''}</small></article>)}</div>:<>{caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}<b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>{caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}</>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);const finish=()=>{setCaseResult(null);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof button.animate!=='function'){finish();return;}const animation=button.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(.92) translateY(2px)'},{transform:'scale(1) translateY(0)'}],{duration:320,easing:'ease-in-out'});animation.onfinish=finish;animation.oncancel=finish;}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
-                  <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
+                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);const finish=()=>{setCaseResult(null);setCaseBatchResults([]);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof button.animate!=='function'){finish();return;}const animation=button.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(.92) translateY(2px)'},{transform:'scale(1) translateY(0)'}],{duration:320,easing:'ease-in-out'});animation.onfinish=finish;animation.oncancel=finish;}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseBatchResults.length>1?'ЗАБРАТЬ ВСЁ':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  {caseBatchResults.length===1&&<button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>}
                 </div>
               </div>}</div>,document.body)}
             {caseError&&<p className="case-error">{caseError}</p>}
