@@ -78,9 +78,9 @@
     document.body.style.overflow = "hidden";
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
-  function rouletteCard(item, winner = false) {
+  function rouletteCard(item) {
     const color = item.rarity_color || rarityColors[item.rarity] || "#8d9aa8";
-    return '<div class="roulette-item'+(winner?' winner':'')+'" style="border-bottom:2px solid '+safe(color)+'"><img loading="eager" src="'+safe(imagePath(item.image_url))+'" alt=""><span>'+safe(item.name || item.skin_name || "ITEM")+'</span></div>';
+    return '<div class="roulette-item" style="border-bottom:2px solid '+safe(color)+'"><img loading="eager" src="'+safe(imagePath(item.image_url))+'" alt=""><span>'+safe(item.name || item.skin_name || "ITEM")+'</span></div>';
   }
   function renderIdleRoulette(caseItem) {
     const track = $("roulette-track");
@@ -113,7 +113,7 @@
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
     const waitingAnimation = track.animate(
       [{transform:"translateX(0px)"},{transform:"translateX(-" + loopDistance + "px)"}],
-      {duration:850,easing:"linear",iterations:Infinity}
+      {duration:850,easing:"linear",iterations:6,fill:"forwards"}
     );
 
     let result;
@@ -140,7 +140,7 @@
 
     // Replace only the future winning tile; all surrounding tiles keep their
     // positions, so there is no visual reset or second spin.
-    track.children[winnerIndex].outerHTML = rouletteCard(result.item,true);
+    track.children[winnerIndex].outerHTML = rouletteCard(result.item);
     const target = track.children[winnerIndex];
     const viewport = track.parentElement;
     const landingRatio = 0.12 + Math.random() * 0.76;
