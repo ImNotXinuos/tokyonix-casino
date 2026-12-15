@@ -1413,30 +1413,77 @@ async def claim_daily_reward(request: Request):
 
 async def automatic_prefixes_for_player(db, telegram_id):
     case_ids=list((await load_case_definitions(db)).keys())
-    richest_row=await db.fetchrow("""SELECT telegram_id,substring(gold from 2)::numeric AS balance FROM players
-        WHERE is_deleted=FALSE ORDER BY balance DESC,player_id ASC LIMIT 1""")
-    richest_id=richest_row["telegram_id"] if richest_row and int(richest_row["balance"] or 0)>0 else None
-    luckiest_id=await db.fetchval("""WITH all_drops AS (
+    rows=await db.fetchrow("""WITH case_counts AS (
+            SELECT telegram_id,COUNT(*)::bigint AS value FROM case_openings
+            WHERE case_id=ANY($1::text[]) GROUP BY telegram_id
+        ), inventory_counts AS (
+            SELECT i.telegram_id,COUNT(*)::bigint AS total,
+                COUNT(*) FILTER(WHERE m.rarity='Nameless')::bigint AS nameless
+            FROM player_inventory i JOIN market_items m ON m.id=i.item_id GROUP BY i.telegram_id
+        ), market_sales AS (
+            SELECT telegram_id,COALESCE(SUM(amount::numeric),0) AS value
+            FROM transactions WHERE kind='market' AND description LIKE 'Продажа игроку:%'
+                AND amount ~ '^[0-9]+$' GROUP BY telegram_id
+        ), upgrade_counts AS (
+            SELECT telegram_id,COUNT(*)::bigint AS value FROM account_events
+            WHERE event='skin_upgrade_success' GROUP BY telegram_id
+        ), drops AS (
             SELECT co.telegram_id,
-                CASE WHEN co.result_json #>> '{item,price_gold}' ~ '^[0-9]+$'
+                CASE WHEN COALESCE(co.result_json #>> '{item,price_gold}','') ~ '^[0-9]+$'
                      THEN (co.result_json #>> '{item,price_gold}')::numeric ELSE 0 END AS value
             FROM case_openings co WHERE co.case_id=ANY($1::text[])
             UNION ALL
             SELECT e.telegram_id,m.price_gold::numeric AS value
-            FROM account_events e
-            JOIN market_items m ON m.id=CASE WHEN e.details->>'target_id' ~ '^[0-9]+$'
-                THEN (e.details->>'target_id')::bigint ELSE NULL END
+            FROM account_events e JOIN market_items m
+              ON m.id=CASE WHEN e.details->>'target_id' ~ '^[0-9]+$' THEN (e.details->>'target_id')::bigint ELSE NULL END
             WHERE e.event='skin_upgrade_success'
+        ), drop_totals AS (
+            SELECT telegram_id,MAX(value) AS value FROM drops GROUP BY telegram_id
+        ), stats AS (
+            SELECT p.telegram_id,p.player_id,substring(p.gold from 2)::numeric AS balance,
+                COALESCE(cc.value,0) AS cases,
+                COALESCE(ic.total,0) AS collection,
+                COALESCE(ic.nameless,0) AS nameless,
+                COALESCE(ms.value,0) AS sales,
+                COALESCE(uc.value,0) AS upgrades,
+                COALESCE(dt.value,0) AS best_drop
+            FROM players p
+            LEFT JOIN case_counts cc ON cc.telegram_id=p.telegram_id
+            LEFT JOIN inventory_counts ic ON ic.telegram_id=p.telegram_id
+            LEFT JOIN market_sales ms ON ms.telegram_id=p.telegram_id
+            LEFT JOIN upgrade_counts uc ON uc.telegram_id=p.telegram_id
+            LEFT JOIN drop_totals dt ON dt.telegram_id=p.telegram_id
+            WHERE p.is_deleted=FALSE
         )
-        SELECT d.telegram_id FROM all_drops d
-        JOIN players p ON p.telegram_id=d.telegram_id AND p.is_deleted=FALSE
-        GROUP BY d.telegram_id ORDER BY MAX(d.value) DESC,d.telegram_id ASC LIMIT 1""",case_ids)
-    result=[]
-    if richest_id is not None and int(richest_id)==int(telegram_id):
-        result.append("Самый богатый")
-    if luckiest_id is not None and int(luckiest_id)==int(telegram_id):
-        result.append("Самый везучий")
-    return result
+        SELECT
+            (SELECT telegram_id FROM stats WHERE balance>0 ORDER BY balance DESC,player_id ASC LIMIT 1) AS richest_id,
+            (SELECT telegram_id FROM stats WHERE best_drop>0 ORDER BY best_drop DESC,player_id ASC LIMIT 1) AS luckiest_id,
+            (SELECT telegram_id FROM stats WHERE collection>0 ORDER BY collection DESC,player_id ASC LIMIT 1) AS collector_id,
+            (SELECT telegram_id FROM stats WHERE sales>0 ORDER BY sales DESC,player_id ASC LIMIT 1) AS trader_id,
+            (SELECT telegram_id FROM stats WHERE nameless>0 ORDER BY nameless DESC,player_id ASC LIMIT 1) AS nameless_id,
+            (SELECT telegram_id FROM stats WHERE cases>0 ORDER BY cases DESC,player_id ASC LIMIT 1) AS veteran_id,
+            (SELECT telegram_id FROM stats WHERE upgrades>0 ORDER BY upgrades DESC,player_id ASC LIMIT 1) AS upgrader_id
+        FROM stats WHERE telegram_id=$2""",case_ids,telegram_id)
+    if not rows:
+        return []
+    prefixes=[]
+    labels=[
+        ("richest_id","Самый богатый"),
+        ("luckiest_id","Самый везучий"),
+        ("collector_id","Коллекционер"),
+        ("trader_id","Торговец"),
+        ("nameless_id","Охотник за Nameless"),
+        ("veteran_id","Ветеран кейсов"),
+        ("upgrader_id","Мастер апгрейда"),
+    ]
+    for field,label in labels:
+        value=rows[field]
+        if value is not None and int(value)==int(telegram_id):
+            prefixes.append(label)
+    level=await db.fetchval("SELECT level FROM players WHERE telegram_id=$1",telegram_id)
+    if int(level or 1)>=MAX_PLAYER_LEVEL:
+        prefixes.append("Вершитель TOKYONIX")
+    return prefixes
 
 
 async def case_profile_statistics(db, telegram_id: int):
@@ -1446,28 +1493,33 @@ async def case_profile_statistics(db, telegram_id: int):
         return {"cases_opened":0,"gold_spent":"0","items_received":0,"best_drop":None,"favorite_case":None}
     totals = await db.fetchrow("""SELECT COUNT(*) AS cases_opened,
             COALESCE(SUM(paid_gold),0) AS gold_spent,
-            COUNT(item_id) AS items_received
-        FROM case_openings
-        WHERE telegram_id=$1 AND case_id=ANY($2::text[])""", telegram_id, case_ids)
-    best = await db.fetchrow("""SELECT case_id,
-            result_json->'item'->>'name' AS item_name,
-            CASE WHEN COALESCE(result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
-                 THEN (result_json->'item'->>'price_gold')::numeric ELSE 0 END AS price_gold
-        FROM case_openings
-        WHERE telegram_id=$1 AND case_id=ANY($2::text[]) AND item_id IS NOT NULL
-        ORDER BY price_gold DESC,id DESC LIMIT 1""", telegram_id, case_ids)
+            COUNT(*) AS items_received
+        FROM case_openings WHERE telegram_id=$1 AND case_id=ANY($2::text[])""", telegram_id, case_ids)
+    best = await db.fetchrow("""SELECT co.case_id,
+            co.result_json->'item'->>'name' AS item_name,
+            co.result_json->'item'->>'image_url' AS image_url,
+            co.result_json->'item'->>'rarity' AS rarity,
+            CASE WHEN COALESCE(co.result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
+                 THEN (co.result_json->'item'->>'price_gold')::numeric ELSE 0 END AS price_gold
+        FROM case_openings co
+        WHERE co.telegram_id=$1 AND co.case_id=ANY($2::text[])
+        ORDER BY price_gold DESC,co.id DESC LIMIT 1""", telegram_id, case_ids)
     favorite = await db.fetchrow("""SELECT case_id,COUNT(*) AS opens
-        FROM case_openings
-        WHERE telegram_id=$1 AND case_id=ANY($2::text[])
+        FROM case_openings WHERE telegram_id=$1 AND case_id=ANY($2::text[])
         GROUP BY case_id ORDER BY COUNT(*) DESC,case_id ASC LIMIT 1""", telegram_id, case_ids)
     best_drop = None
     if best:
+        definition=definitions.get(str(best["case_id"])) or {}
         best_drop = {"name":best["item_name"] or "Предмет","price_gold":str(int(best["price_gold"])),
-            "case_id":best["case_id"],"case_name":(definitions.get(str(best["case_id"])) or {}).get("name",str(best["case_id"]))}
+            "image_url":best["image_url"] or "","rarity":best["rarity"] or "",
+            "case_id":best["case_id"],"case_name":definition.get("name",str(best["case_id"])),
+            "case_art_key":definition.get("art_key",best["case_id"])}
     favorite_case = None
     if favorite:
+        definition=definitions.get(str(favorite["case_id"])) or {}
         favorite_case = {"case_id":favorite["case_id"],
-            "name":(definitions.get(str(favorite["case_id"])) or {}).get("name",str(favorite["case_id"])),
+            "name":definition.get("name",str(favorite["case_id"])),
+            "art_key":definition.get("art_key",favorite["case_id"]),
             "opens":int(favorite["opens"])}
     return {"cases_opened":int(totals["cases_opened"]),
         "gold_spent":str(int(totals["gold_spent"])),
