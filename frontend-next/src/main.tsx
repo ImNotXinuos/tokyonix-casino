@@ -1,7 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles.css';
+
+function BootReady() {
+  useEffect(() => {
+    // Hide the native HTML boot screen only after React has committed a real render.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const panel = document.getElementById('boot-status');
+        if (panel) panel.style.display = 'none';
+      });
+    });
+  }, []);
+  return null;
+}
 
 class StartupErrorBoundary extends React.Component<{children:React.ReactNode},{error:string}> {
   state = { error: '' };
@@ -29,10 +42,10 @@ if (!rootElement) {
   (window as any).__tokyonixBootError?.('На странице отсутствует элемент #root');
 } else {
   ReactDOM.createRoot(rootElement).render(
-    <React.StrictMode><StartupErrorBoundary><App /></StartupErrorBoundary></React.StrictMode>
+    <React.StrictMode>
+      <StartupErrorBoundary>
+        <><App /><BootReady /></>
+      </StartupErrorBoundary>
+    </React.StrictMode>
   );
-  requestAnimationFrame(() => {
-    const panel = document.getElementById('boot-status');
-    if (panel) panel.style.display = 'none';
-  });
 }
