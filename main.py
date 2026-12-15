@@ -24,7 +24,7 @@ from pathlib import Path
 import asyncpg
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
@@ -1112,16 +1112,19 @@ app.add_middleware(
 )
 
 
-app.mount("/skins", StaticFiles(directory=str(Path(__file__).resolve().parent / "frontend-next" / "public" / "skins")), name="skins")
+PUBLIC_ROOT = Path(__file__).resolve().parent / "frontend-next" / "public"
+APP_ROOT = Path(__file__).resolve().parent / "frontend-next" / "app"
+app.mount("/skins", StaticFiles(directory=str(PUBLIC_ROOT / "skins")), name="skins")
+app.mount("/case-art", StaticFiles(directory=str(PUBLIC_ROOT / "cases")), name="case-art")
+app.mount("/app-assets", StaticFiles(directory=str(APP_ROOT)), name="app-assets")
 
 
-@app.get("/")
-async def server_status():
-    return {
-        "status": "server_only",
-        "app": "TOKYONIX PROJECT",
-        "message": "Пользовательский интерфейс находится в разработке.",
-    }
+@app.get("/", response_class=HTMLResponse)
+async def home():
+    index_file = APP_ROOT / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(503, "TOKYONIX interface is not built")
+    return HTMLResponse(index_file.read_text(encoding="utf-8"))
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
