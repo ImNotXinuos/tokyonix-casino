@@ -115,7 +115,7 @@
       });
     });
     const reveal = winner => {
-      if (!winner) return;
+      if (!winner || !target) return;
       target.outerHTML = rouletteCard(winner, true);
       $("roulette-status").textContent = "ПРЕДМЕТ НАЙДЕН";
     };
@@ -135,7 +135,7 @@
     try {
       const request = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
       const [result] = await Promise.all([request, rouletteRun.animation]);
-      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
+      if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
       rouletteRun.reveal(result.item || {});
       closeDetails();
       showResult(result);
