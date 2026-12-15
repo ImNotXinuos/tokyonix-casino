@@ -5,7 +5,7 @@ import { Browser } from '@capacitor/browser';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import MotionStage from './MotionStage';
-import { getTelegramInitData, postApi, startNativeTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
+import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
@@ -179,14 +179,31 @@ export default function App() {
 
   const loadAccount = useCallback(async () => {
     setError('');
-    const initData = getTelegramInitData();
+    let initData = getTelegramInitData();
+    if (!Capacitor.isNativePlatform() && !initData) {
+      const params = new URLSearchParams(window.location.search);
+      const ticket = params.get('auth_ticket');
+      if (ticket) {
+        try {
+          await redeemNativeTelegramTicket(ticket);
+          params.delete('auth_ticket');
+          const query = params.toString();
+          window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+          initData = getTelegramInitData();
+        } catch (err) {
+          setLoadState('error');
+          setError(err instanceof Error ? err.message : 'Не удалось завершить вход через Telegram.');
+          return;
+        }
+      }
+    }
     if (!initData && Capacitor.isNativePlatform()) {
       try { await startNativeTelegramLogin(); return; }
       catch (err) { setLoadState('error'); setError(err instanceof Error ? err.message : 'Не удалось открыть Telegram для входа.'); return; }
     }
     if (!initData) {
       setLoadState('error');
-      setError('Не удалось получить данные Telegram. Открой TOKYONIX NEXT через кнопку бота в Telegram.');
+      setError('Для входа на сайт авторизуйся через Telegram.');
       return;
     }
     try {
@@ -971,7 +988,7 @@ export default function App() {
     <section key={`${loadState}-${screen}`} className="screen-content">
       {loadState === 'loading' && <div className="app-loading-skeleton" aria-hidden="true"><span className="skeleton-heading"/><span className="skeleton-subheading"/><div className="skeleton-case-grid"><i/><i/><i/><i/></div></div>}
       {loadState === 'locked' && <div className="state-card locked-state"><div className="intro-emblem"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /><span className="intro-ring intro-ring-one"/><span className="intro-ring intro-ring-two"/></div><b>Приложение временно закрыто</b><p>Владелец TOKYONIX PROJECT включил режим блокировки. Попробуй зайти позже.</p></div>}
-      {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p><button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
+      {loadState === 'error' && <div className="state-card"><b>Не удалось открыть аккаунт</b><p>{error}</p>{!Capacitor.isNativePlatform() && !getTelegramInitData() && <button className="primary-action" onClick={() => void startWebTelegramLogin().catch(err => { setError(err instanceof Error ? err.message : 'Не удалось начать вход.'); })}>Войти через Telegram</button>}<button className="primary-action" onClick={() => void loadAccount()}>Повторить подключение</button></div>}
 
       {loadState === 'ready' && <>
 
