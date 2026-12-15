@@ -3818,3 +3818,48 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   border-color:rgba(139,213,255,.4)!important;
   background-image:linear-gradient(145deg,rgba(139,213,255,.18),rgba(7,18,31,.76))!important;
 }
+
+/* Case drop catalog: frosted-glass cards with independent rarity accents. */
+.case-item{
+  border:1px solid color-mix(in srgb,var(--rarity-color,#8bd5ff) 38%,transparent);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(31,43,59,.58),rgba(12,19,31,.64))!important;
+  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 26px rgba(0,0,0,.18),0 0 18px color-mix(in srgb,var(--rarity-color,#8bd5ff) 12%,transparent);
+  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.case-item:before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity-color,#8bd5ff) 18%,transparent),transparent 68%);
+}
+.case-item:after{
+  width:38%;
+  height:3px;
+  background:var(--rarity-color,#8bd5ff);
+  box-shadow:0 0 16px var(--rarity-color,#8bd5ff),0 0 28px color-mix(in srgb,var(--rarity-color,#8bd5ff) 55%,transparent);
+}
+.case-item-placeholder{
+  border-color:color-mix(in srgb,var(--rarity-color,#8bd5ff) 40%,transparent);
+  border-radius:15px;
+  background:color-mix(in srgb,var(--rarity-color,#8bd5ff) 12%,rgba(9,17,29,.55));
+  color:var(--rarity-color,#8bd5ff);
+}
+.case-item>b{color:#f2f5ff;text-shadow:0 1px 8px rgba(0,0,0,.42)}
+.case-item>small{color:color-mix(in srgb,var(--rarity-color,#b9c9dd) 72%,#dce7f5)}
+.case-item:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--rarity-color,#8bd5ff) 72%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 32px rgba(0,0,0,.24),0 0 24px color-mix(in srgb,var(--rarity-color,#8bd5ff) 22%,transparent);
+}
+.theme-winter .case-item{
+  background:linear-gradient(145deg,rgba(32,64,91,.58),rgba(10,25,42,.68))!important;
+  border-color:color-mix(in srgb,var(--rarity-color,#8bd5ff) 42%,rgba(139,213,255,.18));
+  box-shadow:inset 0 1px 0 rgba(224,246,255,.12),0 10px 26px rgba(0,0,0,.2),0 0 18px color-mix(in srgb,var(--rarity-color,#8bd5ff) 14%,transparent);
+}
+@media(prefers-reduced-motion:reduce){.case-item{transition:none}}
