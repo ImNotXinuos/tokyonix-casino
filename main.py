@@ -2130,7 +2130,7 @@ async def admin_app_lock(request: Request):
 
 # knife_weight is stored in basis points: 100 = 1.00%; total knife chance is always below 2%.
 CASE_DEFINITIONS = {
-    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":500,"knife_weight":180,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
+    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":500,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "premium": {"name":"Anubis","legacy_name":"Премиум","art_key":"anubis","price":5000,"knife_weight":120,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "elite": {"name":"Golden","legacy_name":"Элитный","art_key":"golden","price":27000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "abyss": {"name":"Abyss","art_key":"abyss","price":90000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
