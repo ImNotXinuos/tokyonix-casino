@@ -1661,42 +1661,84 @@ async def transaction_history(request: Request):
 
 @app.post("/api/leaderboard")
 async def leaderboard(request: Request):
-    body, telegram_id = await authenticated_user(request)
-    record_type=str(body.get("record_type","gold"))
-    columns={"gold":"r.gold_balance","level":"p.level"}
-    if record_type not in columns: raise HTTPException(400,"Неизвестный тип рекорда")
-    column=columns[record_type]
+    body,telegram_id=await authenticated_user(request)
+    record_type=str(body.get("record_type","cases"))
+    allowed={"gold","level","cases","best_daily","best_all","collection","market_sales","nameless","upgrades"}
+    if record_type not in allowed:
+        raise HTTPException(400,"Неизвестный тип рейтинга")
     async with pool.acquire() as db:
-        await db.execute("""WITH game_totals AS (
-            SELECT telegram_id,COUNT(*) AS games,COUNT(*) FILTER (WHERE net::numeric>0) AS wins,
-                COALESCE(MAX(net::numeric),0) AS biggest_win
-            FROM (SELECT telegram_id,net FROM slot_games UNION ALL SELECT telegram_id,net FROM casino_games) g
-            GROUP BY telegram_id
-        )
-        INSERT INTO player_records(telegram_id,gold_balance,games_played,wins,biggest_win,updated_at)
-        SELECT p.telegram_id,substring(p.gold from 2)::numeric,COALESCE(g.games,0),COALESCE(g.wins,0),COALESCE(g.biggest_win,0),NOW()
-        FROM players p LEFT JOIN game_totals g ON g.telegram_id=p.telegram_id WHERE p.is_deleted=FALSE
-        ON CONFLICT(telegram_id) DO UPDATE SET gold_balance=EXCLUDED.gold_balance,games_played=EXCLUDED.games_played,
-            wins=EXCLUDED.wins,biggest_win=EXCLUDED.biggest_win,updated_at=NOW()""")
-        rows=await db.fetch(f"""SELECT p.player_id,p.username,p.first_name,p.level,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,r.gold_balance,r.biggest_win,r.wins,r.games_played,
-            CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE((SELECT string_agg(et.title,' · ' ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),COALESCE(mi.effect_value,'')) END AS prefix_value,
-            CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
-            FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
-            LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
-            LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-            WHERE p.is_deleted=FALSE ORDER BY {column} DESC,p.xp DESC LIMIT 10""",OWNER_TELEGRAM_ID)
-        if record_type == "level":
-            place=await db.fetchval("""SELECT COUNT(*)+1 FROM players p WHERE p.is_deleted=FALSE
-                AND (p.level>(SELECT level FROM players WHERE telegram_id=$1)
-                  OR (p.level=(SELECT level FROM players WHERE telegram_id=$1) AND p.xp>(SELECT xp FROM players WHERE telegram_id=$1)))""",telegram_id)
-        else:
-            place=await db.fetchval("""SELECT COUNT(*)+1 FROM player_records r JOIN players p ON p.telegram_id=r.telegram_id
-                WHERE p.is_deleted=FALSE AND r.gold_balance>(SELECT gold_balance FROM player_records WHERE telegram_id=$1)""",telegram_id)
-    labels={"gold":"GOLD на балансе","level":"Топ по уровню"}
-    return {"record_type":record_type,"record_label":labels[record_type],"players":[
-        {"id":r["player_id"],"username":r["username"],"first_name":r["first_name"],"level":r["level"],
-         "prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "",
-         "gold":str(int(r["gold_balance"])),"value":str(int(r["gold_balance"]) if record_type=="gold" else int(r["level"]))} for r in rows],"place":int(place)}
+        definitions=await load_case_definitions(db)
+        case_ids=list(definitions.keys())
+        if record_type in {"best_daily","best_all"}:
+            rows=await db.fetch("""SELECT DISTINCT ON (co.telegram_id)
+                p.player_id,p.telegram_id,p.username,p.first_name,p.level,
+                co.case_id,co.created_at,co.result_json->'item'->>'name' AS item_name,
+                co.result_json->'item'->>'image_url' AS image_url,
+                co.result_json->'item'->>'rarity' AS rarity,
+                CASE WHEN COALESCE(co.result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
+                     THEN (co.result_json->'item'->>'price_gold')::numeric ELSE 0 END AS value
+                FROM case_openings co JOIN players p ON p.telegram_id=co.telegram_id
+                WHERE p.is_deleted=FALSE AND co.case_id=ANY($1::text[])
+                  AND ($2::boolean=FALSE OR co.created_at >= (NOW() AT TIME ZONE 'UTC')::date)
+                ORDER BY co.telegram_id,value DESC,co.created_at DESC""",case_ids,record_type=="best_daily")
+            rows=sorted(rows,key=lambda r:(int(r["value"] or 0),int(r["player_id"])),reverse=True)[:10]
+            result=[]
+            for r in rows:
+                prefixes=await automatic_prefixes_for_player(db,int(r["telegram_id"]))
+                definition=definitions.get(str(r["case_id"])) or {}
+                result.append({"id":int(r["player_id"]),"username":r["username"],
+                    "first_name":r["first_name"] or "Игрок","level":int(r["level"]),
+                    "prefix":" · ".join(prefixes),"value":str(int(r["value"] or 0)),
+                    "item":{"name":r["item_name"] or "Предмет","image_url":r["image_url"] or "",
+                        "rarity":r["rarity"] or "","price_gold":str(int(r["value"] or 0)),
+                        "case_id":r["case_id"],"case_name":definition.get("name",str(r["case_id"])),
+                        "case_art_key":definition.get("art_key",r["case_id"])}})
+            own_id=await db.fetchval("SELECT player_id FROM players WHERE telegram_id=$1",telegram_id)
+            own_place=next((idx+1 for idx,r in enumerate(result) if r["id"]==int(own_id or 0)),0)
+            label="Лучший дроп за день" if record_type=="best_daily" else "Лучший дроп за всё время"
+            return {"record_type":record_type,"record_label":label,"players":result,"place":own_place}
+        rows=await db.fetch("""WITH case_counts AS (
+                SELECT telegram_id,COUNT(*)::bigint AS value FROM case_openings
+                WHERE case_id=ANY($1::text[]) GROUP BY telegram_id
+            ), inventory_counts AS (
+                SELECT telegram_id,COUNT(*)::bigint AS value FROM player_inventory GROUP BY telegram_id
+            ), nameless_counts AS (
+                SELECT i.telegram_id,COUNT(*)::bigint AS value FROM player_inventory i
+                JOIN market_items m ON m.id=i.item_id WHERE m.rarity='Nameless' GROUP BY i.telegram_id
+            ), sales AS (
+                SELECT telegram_id,SUM(amount::numeric) AS value FROM transactions
+                WHERE kind='market' AND description LIKE 'Продажа игроку:%' AND amount ~ '^[0-9]+$'
+                GROUP BY telegram_id
+            ), upgrades AS (
+                SELECT telegram_id,COUNT(*)::bigint AS value FROM account_events
+                WHERE event='skin_upgrade_success' GROUP BY telegram_id
+            )
+            SELECT p.player_id,p.telegram_id,p.username,p.first_name,p.level,
+                substring(p.gold from 2)::numeric AS gold_value,
+                COALESCE(cc.value,0) AS case_value,COALESCE(ic.value,0) AS collection_value,
+                COALESCE(ms.value,0) AS sales_value,COALESCE(nm.value,0) AS nameless_value,
+                COALESCE(uc.value,0) AS upgrades_value
+            FROM players p LEFT JOIN case_counts cc ON cc.telegram_id=p.telegram_id
+            LEFT JOIN inventory_counts ic ON ic.telegram_id=p.telegram_id
+            LEFT JOIN sales ms ON ms.telegram_id=p.telegram_id
+            LEFT JOIN nameless_counts nm ON nm.telegram_id=p.telegram_id
+            LEFT JOIN upgrades uc ON uc.telegram_id=p.telegram_id
+            WHERE p.is_deleted=FALSE""",case_ids)
+        metric_field={"gold":"gold_value","level":"level","cases":"case_value","collection":"collection_value",
+            "market_sales":"sales_value","nameless":"nameless_value","upgrades":"upgrades_value"}[record_type]
+        rows=sorted(rows,key=lambda r:(int(r[metric_field] or 0),int(r["player_id"])),reverse=True)[:10]
+        result=[]
+        for r in rows:
+            prefixes=await automatic_prefixes_for_player(db,int(r["telegram_id"]))
+            result.append({"id":int(r["player_id"]),"username":r["username"],
+                "first_name":r["first_name"] or "Игрок","level":int(r["level"]),
+                "prefix":" · ".join(prefixes),"value":str(int(r[metric_field] or 0))})
+        own_id=await db.fetchval("SELECT player_id FROM players WHERE telegram_id=$1",telegram_id)
+        own_place=next((idx+1 for idx,r in enumerate(result) if r["id"]==int(own_id or 0)),0)
+    labels={"gold":"GOLD на балансе","level":"Уровень","cases":"Кейсов открыто",
+        "collection":"Предметов в коллекции","market_sales":"Продано за GOLD",
+        "nameless":"Nameless в коллекции","upgrades":"Успешных апгрейдов"}
+    return {"record_type":record_type,"record_label":labels[record_type],"players":result,"place":own_place}
 
 
 @app.post("/api/progress")
