@@ -488,7 +488,7 @@ export default function App() {
     setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseReveal(false);
     let gsapApi: typeof import('gsap').gsap | null = null;
     try{
-      gsapApi=(await import('gsap')).gsap;
+      try{gsapApi=(await import('gsap')).gsap;}catch{gsapApi=null;}
       const gsap=gsapApi;
       // Show a real preview reel immediately; the server decides the reward in parallel.
     const preview=[...caseContents];
@@ -497,7 +497,7 @@ export default function App() {
     setCaseResult({pending:true});
     await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
     const liveTrack=caseReelTrackRef.current;
-    if(liveTrack){
+    if(liveTrack&&gsap){
       gsap.killTweensOf(liveTrack);
       const loopWidth=liveTrack.scrollWidth/3;
       gsap.set(liveTrack,{x:0,force3D:true});
@@ -515,7 +515,7 @@ export default function App() {
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
       const track=caseReelTrackRef.current;
-      if(track&&track.children.length>stopIndex){
+      if(track&&gsap&&track.children.length>stopIndex){
         const winningCard=track.children[stopIndex] as HTMLElement;
         const reelWindow=track.parentElement;
         if(winningCard&&reelWindow){
