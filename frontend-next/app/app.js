@@ -92,10 +92,12 @@
       if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) throw new Error("Сервер не подготовил предмет для рулетки");
       state.preparedDrop = prepared;
       button.disabled = false;
+      button.onclick = openSelectedCase;
       button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
     } catch (error) {
       if (state.selected?.id === item.id && !$("case-modal").hidden) {
         button.disabled = false;
+        button.onclick = () => prepareSelectedCase(item);
         button.textContent = "Повторить подготовку";
         toast(error.message);
       }
@@ -174,8 +176,12 @@
       const prepared = state.preparedDrop;
       const spinPromise = startRoulette(prepared.item);
       const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId });
-      const [result] = await Promise.all([resultPromise, spinPromise]);
+      const [resultState, spinState] = await Promise.allSettled([resultPromise, spinPromise]);
+      if (spinState.status === "rejected") throw spinState.reason;
+      if (resultState.status === "rejected") throw resultState.reason;
+      const result = resultState.value;
       if (!result.item) throw new Error("Сервер не вернул результат открытия");
+      if (Number(result.item.id) !== Number(prepared.item.id)) throw new Error("Несовпадение результата открытия. Обратись к администратору.");
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\\d]/g,""));
       closeDetails();
       showResult(result);
@@ -189,7 +195,7 @@
       if (state.selected) prepareSelectedCase(state.selected);
     } finally {
       state.opening = false; document.body.classList.remove("rolling");
-      if (!$("case-modal").hidden) { button.disabled = false; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
+      if (!$("case-modal").hidden && state.preparedDrop) { button.disabled = false; button.onclick = openSelectedCase; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
     }
   }
   function showResult(result) {
