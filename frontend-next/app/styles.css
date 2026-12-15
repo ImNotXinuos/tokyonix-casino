@@ -173,3 +173,26 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{an
 /* Consistent modern sans-serif typography */
 body,button,input,select,textarea{font-family:"Manrope",sans-serif}
 .project-link{font-family:"Manrope",sans-serif;font-weight:750;letter-spacing:.1px}
+
+
+/* TOKYONIX inventory: sell action appears on hover on desktop and stays visible on touch screens. */
+.inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.inventory-card{position:relative;transition:border-color .18s,transform .18s,box-shadow .18s}
+.inventory-card:hover{border-color:rgba(216,243,106,.32);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.inventory-card .page-card-body{padding:14px 14px 54px}
+.inventory-card-meta{justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.inventory-card-meta .page-chip{white-space:nowrap}
+.inventory-card .page-card-actions{position:absolute;left:14px;right:14px;bottom:12px;margin:0;opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .18s,transform .18s}
+.inventory-card:hover .page-card-actions,.inventory-card:focus-within .page-card-actions{opacity:1;transform:translateY(0);pointer-events:auto}
+.inventory-card .page-card-actions .page-button{width:100%;min-height:38px}
+@media(max-width:900px){.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+  .inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .inventory-card .page-item-art{height:clamp(100px,32vw,145px);padding:9px}
+  .inventory-card .page-card-body{padding:10px 10px 50px}
+  .inventory-card .page-card-title{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+  .inventory-card-meta{align-items:flex-start;flex-direction:column;gap:6px;margin-top:9px}
+  .inventory-card-meta .page-price{font-size:11px}
+  .inventory-card .page-card-actions{left:10px;right:10px;bottom:9px;opacity:1;transform:none;pointer-events:auto}
+  .inventory-card .page-card-actions .page-button{min-height:36px;padding:9px 10px;font-size:10px}
+}
