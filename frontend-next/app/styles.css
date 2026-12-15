@@ -133,7 +133,7 @@ html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{an
 .upgrade-wheel-stage{position:relative}
 .upgrade-wheel{transition:filter 1.35s cubic-bezier(.16,1,.3,1),opacity 1.35s cubic-bezier(.16,1,.3,1);will-change:filter,opacity}
 .upgrade-center.has-outcome .upgrade-wheel{filter:blur(7px);opacity:.42}
-.upgrade-wheel-outcome{position:absolute;z-index:8;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transform:scale(.88);filter:blur(8px);font:900 clamp(22px,5vw,34px)/1 Manrope,sans-serif;letter-spacing:1px;text-shadow:0 5px 25px rgba(0,0,0,.8);transition:opacity 1.35s cubic-bezier(.16,1,.3,1),transform 1.35s cubic-bezier(.16,1,.3,1),filter 1.35s cubic-bezier(.16,1,.3,1);will-change:opacity,transform,filter
+.upgrade-wheel-outcome{position:absolute;z-index:8;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transform:scale(.88);filter:blur(8px);font:900 clamp(22px,5vw,34px)/1 Manrope,sans-serif;letter-spacing:1px;text-shadow:0 5px 25px rgba(0,0,0,.8);transition:opacity 1.35s cubic-bezier(.16,1,.3,1),transform 1.35s cubic-bezier(.16,1,.3,1),filter 1.35s cubic-bezier(.16,1,.3,1);will-change:opacity,transform,filter}
 .upgrade-center.has-outcome .upgrade-wheel-outcome{opacity:1;transform:scale(1);filter:blur(0)}
 .upgrade-center.success .upgrade-wheel-outcome{color:var(--lime);text-shadow:0 0 25px rgba(216,243,106,.5),0 5px 25px rgba(0,0,0,.8)}
 .upgrade-center.fail .upgrade-wheel-outcome{color:#ff626b;text-shadow:0 0 25px rgba(255,70,80,.38),0 5px 25px rgba(0,0,0,.8)}
