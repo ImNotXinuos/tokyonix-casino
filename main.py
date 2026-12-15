@@ -1414,6 +1414,16 @@ async def telegram_oidc_callback(request: Request):
         raise HTTPException(401, "Не удалось проверить вход через Telegram. Попробуй ещё раз.")
     username = claims.get("preferred_username") or claims.get("username")
     first_name = claims.get("name") or claims.get("given_name") or "Игрок"
+    await pool.execute(
+        """INSERT INTO players(telegram_id,username,first_name)
+           VALUES($1,$2,$3)
+           ON CONFLICT(telegram_id) DO UPDATE SET
+             username=COALESCE(EXCLUDED.username,players.username),
+             first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
+             last_seen=NOW()
+           WHERE players.is_deleted=FALSE""",
+        telegram_id, username, first_name
+    )
     ticket = secrets.token_urlsafe(32)
     await pool.execute(
         """INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
