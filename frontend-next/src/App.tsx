@@ -55,7 +55,6 @@ export default function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileJumpTarget, setProfileJumpTarget] = useState<'profile-balance'|null>(null);
   const [promoModalOpen,setPromoModalOpen]=useState(false);
-  const [liveDropDetailsId,setLiveDropDetailsId]=useState<string|null>(null);
   const [adminSection, setAdminSection] = useState<AdminSection>('home');
   const [adminCaseTab, setAdminCaseTab] = useState<AdminCaseTab>('availability');
   const [settingsTab, setSettingsTab] = useState<'general'|'audio'|'account'>('general');
