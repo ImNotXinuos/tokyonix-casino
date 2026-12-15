@@ -2834,18 +2834,6 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 }
 .case-preview-reel-track{will-change:transform!important}
 .case-preview-reel-window{overflow:hidden!important}
-/* Inventory is a first-class screen beside Upgrade Arena. */
-.app-shell .topbar-primary-links .topbar-inventory-link{
-  display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;
-  border:1px solid #ffffff24;border-radius:11px;background:linear-gradient(145deg,#222832,#11161e);
-  color:#dce3ec;font-size:11px;font-weight:850;letter-spacing:.035em;
-  transition:background .2s,border-color .2s,transform .2s;
-}
-.app-shell .topbar-primary-links .topbar-inventory-link:hover,
-.app-shell .topbar-primary-links .topbar-inventory-link.active{
-  border-color:#aebdce;background:linear-gradient(145deg,#303945,#171d26);transform:translateY(-1px);
-  box-shadow:inset 0 1px #ffffff12,0 5px 16px #0004!important;
-}
 /* The Cases tab itself stays a normal navigation control; only the 20-case hero plaque is themed. */
 .app-shell .topbar-primary-links .topbar-cases-link,
 .app-shell .topbar-primary-links .topbar-cases-link.active,
@@ -2884,21 +2872,21 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 
 /* Theme-aware topbar shortcuts and case-collection plaque. */
-.app-shell .topbar-primary-links :is(.topbar-cases-link,.topbar-upgrade-link,.topbar-inventory-link){
+.app-shell .topbar-primary-links :is(.topbar-cases-link,.topbar-upgrade-link){
   border:1px solid var(--theme-border)!important;
   color:var(--theme-accent)!important;
   background:linear-gradient(145deg,var(--theme-accent-soft),rgba(17,19,30,.94))!important;
   box-shadow:inset 0 1px #ffffff0c!important;
   transition:border-color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease!important;
 }
-.app-shell .topbar-primary-links :is(.topbar-cases-link,.topbar-upgrade-link,.topbar-inventory-link):is(:hover,:focus-visible,.active){
+.app-shell .topbar-primary-links :is(.topbar-cases-link,.topbar-upgrade-link):is(:hover,:focus-visible,.active){
   border-color:var(--theme-accent)!important;
   color:#f5f2ff!important;
   background:linear-gradient(145deg,color-mix(in srgb,var(--theme-accent) 24%,#202230),rgba(17,19,30,.97))!important;
   box-shadow:inset 0 1px #ffffff12,0 4px 14px color-mix(in srgb,var(--theme-accent) 13%,transparent)!important;
   transform:translateY(-1px);
 }
-.app-shell.theme-winter .topbar-primary-links :is(.topbar-cases-link,.topbar-upgrade-link,.topbar-inventory-link):is(:hover,:focus-visible,.active){
+.app-shell.theme-winter .topbar-primary-links :is(.topbar-cases-link,.topbar-upgrade-link):is(:hover,:focus-visible,.active){
   color:#effaff!important;
 }
 
