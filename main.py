@@ -2146,7 +2146,7 @@ CASE_DEFINITIONS = {
     "cosmic": {"name":"Cosmic","art_key":"cosmic","price":300000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "carbon": {"name":"Carbon","art_key":"carbon","price":110000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "shadow": {"name":"Shadow","art_key":"shadow","price":80000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "leviathan": {"name":"Leviathan","art_key":"leviathan","price":500000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "leviathan": {"name":"Leviathan","art_key":"leviathan","price":900000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "cyber": {"name":"Cyber","art_key":"cyber","price":200000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "reactor": {"name":"Reactor","art_key":"reactor","price":175000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "venom": {"name":"Venom","art_key":"venom","price":95000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
@@ -2161,6 +2161,36 @@ CASE_RARITY_FACTORS = {
     "эпический": 500, "легендарный": 200, "тайный": 50,
     "тайная": 50, "тайное": 50, "безымянный": 5,
     "безымянная": 5, "безымянное": 5,
+}
+
+
+# High-value catalogue items are exclusive top prizes. They must never leak into
+# another case's regular pool; the 900k Leviathan keeps Gold Skull and three
+# strongest weapon skins, then the remaining prizes descend by case tier.
+CASE_EXCLUSIVE_PRIZES = {
+    "leviathan": [2328, 2711, 2396, 2717],
+    "apex": [2276, 2158, 2256],
+    "cosmic": [2163, 2280, 2350],
+    "relic": [2465, 2587],
+    "cyber": [2583, 2162],
+    "reactor": [2414, 2304],
+    "pharaoh": [2320, 2478],
+    "abyss": [2496, 2287],
+    "carbon": [2399, 2237],
+    "venom": [2284, 2421],
+    "shadow": [2151, 2187],
+    "ronin": [2325, 2224],
+    "elite": [2335],
+    "phantom": [2382],
+    "blood": [2282],
+    "blaze": [2712],
+    "blizzard": [2339],
+    "premium": [2365],
+    "frost": [2221],
+    "starter": [2500],
+}
+CASE_EXCLUSIVE_PRIZE_IDS = {
+    item_id for item_ids in CASE_EXCLUSIVE_PRIZES.values() for item_id in item_ids
 }
 
 
@@ -2192,14 +2222,18 @@ async def load_case_definitions(db):
 
 
 async def sync_case_item_assignments_by_price(db, definitions, force=False):
-    """Build balanced 35-item pools without tying skin values to the case price.
+    """Build 35-item regular pools plus exclusive high-value prizes.
 
-    Each active case receives 23 weapons, 5 knives, 4 gloves, 2 stickers and
-    1 charm. Two Legendary weapon skins in the 10k–20k GOLD band are weighted
-    3x. Item prices and rarity metadata are read-only here.
+    Regular pools use price bands tied to each case. Exclusive top-prize IDs
+    are assigned to exactly one case and are never reused in regular pools.
+    Catalogue prices, rarity metadata, player inventory and balances are read-only.
     """
     priced_cases = {}
-    for case_id in CASE_DISPLAY_ORDER:
+    for case_id in sorted(
+        CASE_DISPLAY_ORDER,
+        key=lambda key: int((definitions.get(key) or {}).get("price", 0) or 0),
+        reverse=True,
+    ):
         definition = definitions.get(case_id) or {}
         price = int(definition.get("price", 0) or 0)
         if price > 0:
@@ -2252,7 +2286,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     pool_signature.sort()
 
     signature_payload = {
-        "algorithm": "balanced-35-v2-price-tier",
+        "algorithm": "exclusive-prize-ladder-v5",
+        "exclusive_prizes": CASE_EXCLUSIVE_PRIZES,
         "cases": [
             (case_id, price, [
                 int((definitions[case_id].get("odds") or CASE_DEFINITIONS["starter"]["odds"]).get(rarity, 0) or 0)
@@ -2264,26 +2299,17 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     }
     signature = json.dumps(signature_payload, separators=(",", ":"), ensure_ascii=False)
     signature_row = await db.fetchrow(
-        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v4'"
+        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v5'"
     )
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
 
-    # Weapon rarity mix keeps all five configured rarity pools represented.
-    # Common/Uncommon are intentionally not used as substitutes for Rare:
-    # the 52% Rare roll must always have genuine Rare items in its pool.
-    weapon_rarity_counts = {
-        "Rare": 6,
-        "Epic": 6,
-        "Legendary": 5,
-        "Arcane": 4,
-        "Nameless": 2,
-    }
+    # The regular mix is selected from available priced catalogue items.
     required_counts = {
-        "knife_skin": {"Arcane": 5},
-        "glove_skin": {"Arcane": 4},
+        "knife_skin": {"Arcane": 8},
+        "glove_skin": {"Arcane": 5},
         "sticker": {"Rare": 1, "Epic": 1},
-        "charm": {"Nameless": 1},
+        "charm": {"Arcane": 1},
     }
     log.info(
         "Balanced case selector candidates (price >= 1000 GOLD): %s",
@@ -2301,11 +2327,16 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         case_assignments = []
         failure = None
 
-        def pick(item_type, rarity, *, min_price=1000, max_price=None, weight=100):
+        case_min_price = max(1000, min(10000, int(case_price * 0.02)))
+
+        case_max_price = min(900000, max(25000, case_price * 10))
+
+        def pick(item_type, rarity, *, min_price=case_min_price, max_price=case_max_price, weight=100):
             choices = [
                 item for item in candidates_by_type[item_type]
                 if item["id"] not in selected
                 and item["rarity"] == rarity
+                and item["id"] not in CASE_EXCLUSIVE_PRIZE_IDS
                 and item["price"] >= min_price
                 and (max_price is None or item["price"] <= max_price)
             ]
@@ -2335,37 +2366,12 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             case_assignments.append((case_id, chosen["id"], "price_match", weight))
             return True
 
-        # The two deliberately more frequent weapon skins are Legendary and
-        # cost 10k–20k GOLD. They are selected separately from the other 21.
-        cheap_legendary = [
-            item for item in candidates_by_type["weapon_skin"]
-            if item["id"] not in selected
-            and item["rarity"] == "Legendary"
-            and 10000 <= item["price"] <= 20000
-        ]
-        cheap_legendary.sort(key=lambda item: (
-            global_usage.get(item["id"], 0),
-            item["price"],
-            item["id"]
-        ))
-        if len(cheap_legendary) < 2:
-            failure = (
-                f"need 2 Legendary weapon skins priced 10k–20k GOLD; "
-                f"found {len(cheap_legendary)}"
-            )
-        else:
-            for item in cheap_legendary[:2]:
-                selected.add(item["id"])
-                case_assignments.append((case_id, item["id"], "price_match", 300))
-
-        # 21 remaining weapons: six Rare, six Epic, three Legendary,
-        # four Arcane and two Nameless.
+        # No forced 10k–20k Legendary filler. The price floor rises with the
+        # case price; the exclusive prize list is kept out of this regular pool.
         remaining_weapon_counts = {
-            "Rare": 6,
-            "Epic": 6,
-            "Legendary": 3,
-            "Arcane": 4,
-            "Nameless": 2,
+            "Epic": 3,
+            "Legendary": 8,
+            "Arcane": 8,
         }
         if not failure:
             for rarity, count in remaining_weapon_counts.items():
@@ -2386,12 +2392,6 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
                     if failure:
                         break
                 if failure:
-                    break
-
-        if not failure:
-            for _ in range(5):
-                if not pick("knife_skin", "Arcane"):
-                    failure = "not enough priced Arcane knives"
                     break
 
         if failure:
@@ -2420,6 +2420,12 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             case_id, min(prices), max(prices), counts
         )
 
+    # Add the exclusive prize ladder only after the regular 35-item pool is
+    # built. Prize IDs are reserved globally, so no other case can contain them.
+    for case_id in successful_case_ids:
+        for item_id in CASE_EXCLUSIVE_PRIZES.get(case_id, []):
+            assignment_rows.append((case_id, item_id, "exclusive_top_prize", 1))
+
     async with db.transaction():
         if successful_case_ids:
             await db.execute(
@@ -2435,7 +2441,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_balanced_assignment_signature_v4',$1)
+               VALUES('case_item_balanced_assignment_signature_v5',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
