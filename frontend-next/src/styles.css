@@ -3231,3 +3231,50 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   border-color:rgba(139,213,255,.28)!important;
   box-shadow:inset 0 1px rgba(220,244,255,.12),0 9px 22px rgba(0,0,0,.24)!important;
 }
+
+
+/* Full TOKYONIX frosted-glass pass: real surfaces used by every Next screen.
+   Keep artwork crisp; only the panel backdrop is softened. */
+.app-shell .screen-content :is(
+  .balance-card,.profile-card,.profile-progress-grid>div,.market-filter-panel,
+  .market-item,.game-panel,.game-picker .game-choice,.game-picker,
+  .task-card,.daily-reward-card,.notice,.leader-row,.chat-panel,.chat-message,
+  .setting-row,.settings-tabs,.account-tabs,.activity-filters,.transaction-row,
+  .release-row,.release-detail-card,.admin-overview,.admin-section-card,
+  .admin-control-card,.admin-player-list,.admin-promo-list,.admin-edit-card,
+  .theme-grid button,.radio-player,.radio-station,.radio-station-list,
+  .upgrade-select-section,.upgrade-launch-panel,.upgrade-wheel-caption,
+  .upgrade-arena-selected,.economy-list-row,.economy-form,.empty-card,
+  .section-title
+){
+  background-color:rgba(18,21,34,.58)!important;
+  border:1px solid rgba(220,225,245,.16)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(1.16)!important;
+  backdrop-filter:blur(15px) saturate(1.16)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.09),0 10px 28px rgba(0,0,0,.2)!important;
+}
+.app-shell.theme-winter .screen-content :is(
+  .balance-card,.profile-card,.profile-progress-grid>div,.market-filter-panel,
+  .market-item,.game-panel,.game-picker .game-choice,.game-picker,
+  .task-card,.daily-reward-card,.notice,.leader-row,.chat-panel,.chat-message,
+  .setting-row,.settings-tabs,.account-tabs,.activity-filters,.transaction-row,
+  .release-row,.release-detail-card,.admin-overview,.admin-section-card,
+  .admin-control-card,.admin-player-list,.admin-promo-list,.admin-edit-card,
+  .theme-grid button,.radio-player,.radio-station,.radio-station-list,
+  .upgrade-select-section,.upgrade-launch-panel,.upgrade-wheel-caption,
+  .upgrade-arena-selected,.economy-list-row,.economy-form,.empty-card,
+  .section-title
+){
+  background-color:rgba(10,27,43,.62)!important;
+  border-color:rgba(139,213,255,.24)!important;
+  box-shadow:inset 0 1px rgba(220,244,255,.1),0 10px 28px rgba(0,0,0,.22)!important;
+}
+/* Directional smear is applied to the live screen by ScrollMotionBlur. */
+.app-shell .screen-content.scroll-blur-enabled{
+  filter:blur(var(--scroll-blur,0px));
+  translate:0 var(--scroll-trail,0px);
+  will-change:filter,translate;
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell .screen-content.scroll-blur-enabled{filter:none!important;translate:none!important;will-change:auto}
+}
