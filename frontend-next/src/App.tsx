@@ -567,6 +567,8 @@ export default function App() {
             await animation.finished.catch(()=>undefined);
           }
         }
+      }else{
+        setCaseReelItems(last.item?[last.item]:[]);
       }
       setCaseRolling(false);setCaseReveal(true);
       const balance=String(last.balance||'').replace(/^G/,'');

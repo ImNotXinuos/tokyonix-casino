@@ -1947,30 +1947,41 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 /* Final visual consistency pass: neutral graphite surfaces, one button language. */
 .app-shell .notice b{color:#d8dee8!important}
-.app-shell .case-glow{background:#aeb9c315!important}/* Case detail preview reuses the real opening reel{
-  display:block!important;min-height:208px!important;padding:0!important;
-  border:1px solid #ffffff20!important;border-radius:18px!important;
+.app-shell .case-glow{background:#aeb9c315!important}/* Case detail preview and active case-opening reel. */
+.kd-case-stage{
+  position:relative!important;display:block!important;min-height:208px!important;padding:0!important;
+  overflow:hidden!important;border:1px solid #ffffff20!important;border-radius:18px!important;
   background:linear-gradient(145deg,#0d121a,#171e29)!important;
 }
-.case-preview-reel{position:absolute;inset:0;overflow:hidden;filter:blur(3px);opacity:.62;transform:scale(1.035);pointer-events:none}
-.case-preview-reel-window{width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,#090e16,#1b2430 50%,#090e16)!important}
-.case-preview-reel-window:before,.case-preview-reel-window:after{opacity:.9}
-.case-preview-reel-track{width:max-content!important;animation:none!important;will-change:transform!important}
-.case-preview-reel-track .case-reel-item{flex-basis:112px;height:128px;background:linear-gradient(145deg,#29313d,#111820)!important;border-color:#ffffff20!important}
-.case-preview-overlay{
+.kd-case-stage .case-preview-reel{position:absolute;inset:0;overflow:hidden;filter:blur(3px);opacity:.62;transform:scale(1.035);pointer-events:none;transition:filter .18s ease,opacity .18s ease,transform .18s ease}
+.kd-case-stage .case-preview-reel-window{width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,#090e16,#1b2430 50%,#090e16)!important}
+.kd-case-stage .case-preview-reel-window:before,.kd-case-stage .case-preview-reel-window:after{opacity:.9}
+.kd-case-stage .case-preview-reel-track{width:max-content!important;animation:none!important;will-change:transform!important}
+.kd-case-stage .case-preview-reel-track .case-reel-item{flex-basis:112px;height:128px;background:linear-gradient(145deg,#29313d,#111820)!important;border-color:#ffffff20!important}
+.kd-case-stage .case-preview-overlay{
   position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;
   padding:18px;background:linear-gradient(90deg,#080d15b8,#10172278 50%,#080d15b8);pointer-events:none;
 }
-.case-preview-overlay>div{display:flex;flex-direction:column;gap:8px;max-width:55%}
-.case-preview-overlay small{color:#c4ceda;font-size:9px;font-weight:850;letter-spacing:.16em}
-.case-preview-overlay b{color:#fff;font:850 clamp(18px,3vw,26px)/1.15 Inter,Manrope,system-ui,sans-serif;letter-spacing:-.025em}
-.case-preview-price{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-top:3px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--case-accent) 48%,rgba(255,255,255,.2));border-radius:8px;background:rgba(8,12,19,.68);color:#f4f6fa;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;box-shadow:0 5px 18px rgba(0,0,0,.2)}
-.case-preview-price svg{width:13px;height:13px}
-@media(max-width:520px){.case-preview-overlay{gap:10px;padding:12px}.case-preview-overlay>div{max-width:62%;gap:6px}.case-preview-price{padding:6px 8px;font-size:11px}}
+.kd-case-stage .case-preview-overlay>div{display:flex;flex-direction:column;gap:8px;max-width:55%}
+.kd-case-stage .case-preview-overlay small{color:#c4ceda;font-size:9px;font-weight:850;letter-spacing:.16em}
+.kd-case-stage .case-preview-overlay b{color:#fff;font:850 clamp(18px,3vw,26px)/1.15 Inter,Manrope,system-ui,sans-serif;letter-spacing:-.025em}
+.kd-case-stage .case-preview-price{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-top:3px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--case-accent) 48%,rgba(255,255,255,.2));border-radius:8px;background:rgba(8,12,19,.68);color:#f4f6fa;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;box-shadow:0 5px 18px rgba(0,0,0,.2)}
+.kd-case-stage .case-preview-price img{width:13px;height:13px}
+.kd-case-stage .case-preview-overlay img{width:clamp(90px,18vw,148px);height:clamp(90px,18vw,148px);object-fit:contain;filter:drop-shadow(0 10px 22px #000b)}
+.kd-case-stage.is-opening{min-height:208px!important}
+.kd-case-stage.is-opening .case-preview-reel{filter:none;opacity:1;transform:none}
+.kd-case-stage.is-opening .case-preview-overlay{display:none}
+.kd-case-stage.is-opening .case-reel-window{height:208px!important}
+.kd-case-stage.is-opening .case-preview-reel-track .case-reel-item{flex-basis:112px;height:150px}
+.kd-case-stage.is-opening .case-reel-pointer{z-index:4}
+.kd-case-stage.is-opening .case-reel-track{will-change:transform;backface-visibility:hidden}
+@media(max-width:520px){
+  .kd-case-stage .case-preview-overlay{gap:10px;padding:12px}
+  .kd-case-stage .case-preview-overlay>div{max-width:62%;gap:6px}
+  .kd-case-stage .case-preview-price{padding:6px 8px;font-size:11px}
+  .kd-case-stage.is-opening .case-preview-reel-track .case-reel-item{flex-basis:104px;height:142px}
+}
 
-.case-preview-overlay img{width:clamp(90px,18vw,148px);height:clamp(90px,18vw,148px);object-fit:contain;filter:drop-shadow(0 10px 22px #000b)}
-
-/* Stable case opening: the reel only moves under one GSAP tween after the server result arrives. */
 .case-opening-stage .case-reel-track.is-pending{animation:none!important;transform:translate3d(0,0,0)!important}
 .case-opening-stage .case-reel-item b{
   color:#f1f4f8!important;font-family:Inter,Manrope,system-ui,sans-serif!important;

@@ -62,7 +62,7 @@ export default function CaseDetailModal(props: Props) {
     {createPortal(<div className={"kd-case-modal-backdrop theme-"+theme+(caseClosing?' is-closing':'')} onClick={closeSelectedCase}>
       <div className="kd-case-modal" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={event=>event.stopPropagation()}>
         <button className="kd-case-modal-back" onClick={closeSelectedCase}>← ВСЕ КЕЙСЫ</button>
-        <div className={'case-static-roulette case-preview-roulette kd-case-stage'+(caseRolling?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as React.CSSProperties}>
+        <div className={'case-static-roulette case-preview-roulette kd-case-stage'+((caseBusy||caseRolling||caseReveal)?' is-opening':'')} style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as React.CSSProperties}>
           <div className="case-preview-reel" aria-hidden="true">
             <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track" ref={caseReelTrackRef}>
               {(caseReelItems.length?caseReelItems:[...caseContents,...caseContents]).map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
