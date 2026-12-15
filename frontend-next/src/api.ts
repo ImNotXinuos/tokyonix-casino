@@ -76,6 +76,20 @@ export async function startWebTelegramLogin(): Promise<void> {
 }
 
 
+export interface TelegramPhoneLoginStartResponse { login_id:string; bot_url:string; expires_in:number; }
+export async function startTelegramPhoneLogin():Promise<TelegramPhoneLoginStartResponse>{
+  const response=await fetch(apiUrl('/api/auth/telegram/phone/start'),{method:'POST',credentials:'same-origin'});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.detail||'Не удалось создать запрос входа через телефон.');
+  return payload as TelegramPhoneLoginStartResponse;
+}
+export async function getTelegramPhoneLoginStatus(loginId:string):Promise<{status:string;ticket?:string}>{
+  const response=await fetch(apiUrl('/api/auth/telegram/phone/'+encodeURIComponent(loginId)),{credentials:'same-origin'});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.detail||'Не удалось проверить подтверждение входа.');
+  return payload;
+}
+
 export interface TelegramQrStartResponse {
   login_id: string;
   qr_data_url: string;
