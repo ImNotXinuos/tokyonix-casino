@@ -3,17 +3,21 @@ import { useEffect } from 'react';
 type Props={enabled:boolean};
 
 /**
- * Subtle directional scroll smear for Telegram Android WebView.
- * Keep the image mostly sharp: motion is communicated primarily by a
- * short directional displacement, with only a tiny amount of blur.
+ * Directional scroll smear for Telegram WebView.
+ * Resolve the active screen dynamically because App remounts .screen-content
+ * when the user changes sections.
  */
 export default function ScrollMotionBlur({enabled}:Props){
   useEffect(()=>{
-    const content=document.querySelector<HTMLElement>('.screen-content');
-    if(!content)return;
+    const getContent=()=>document.querySelector<HTMLElement>('.screen-content');
+    let lastContent:HTMLElement|null=null;
     const reset=()=>{
-      content.style.setProperty('--scroll-blur','0px');
-      content.style.setProperty('--scroll-trail','0px');
+      const current=getContent();
+      for(const element of new Set([lastContent,current])){
+        element?.style.setProperty('--scroll-blur','0px');
+        element?.style.setProperty('--scroll-trail','0px');
+      }
+      lastContent=current;
     };
     if(!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       reset();
@@ -22,20 +26,25 @@ export default function ScrollMotionBlur({enabled}:Props){
 
     let previousY=window.scrollY;
     let previousTime=performance.now();
+    let previousTarget:EventTarget|null=document;
     let velocity=0;
     let raf=0;
     let disposed=false;
 
     const frame=()=>{
       if(disposed)return;
+      const content=getContent();
+      if(content!==lastContent){
+        lastContent?.style.setProperty('--scroll-blur','0px');
+        lastContent?.style.setProperty('--scroll-trail','0px');
+        lastContent=content;
+      }
       velocity*=0.86;
       const speed=Math.abs(velocity);
-      // Avoid the "everything is out of focus" look: blur stays below 1px.
       const blur=Math.min(2.1,speed*0.92);
-      // A short directional offset carries most of the motion impression.
       const trail=-Math.sign(velocity)*Math.min(11,speed*3.2);
-      content.style.setProperty('--scroll-blur',blur.toFixed(2)+'px');
-      content.style.setProperty('--scroll-trail',trail.toFixed(2)+'px');
+      content?.style.setProperty('--scroll-blur',blur.toFixed(2)+'px');
+      content?.style.setProperty('--scroll-trail',trail.toFixed(2)+'px');
       if(speed>0.025)raf=requestAnimationFrame(frame);
       else{
         reset();
@@ -49,6 +58,12 @@ export default function ScrollMotionBlur({enabled}:Props){
         ? (target.scrollingElement?.scrollTop ?? window.scrollY)
         : target instanceof HTMLElement ? target.scrollTop : window.scrollY;
       const now=performance.now();
+      if(target!==previousTarget){
+        previousTarget=target;
+        previousY=y;
+        previousTime=now;
+        return;
+      }
       const elapsed=Math.max(8,now-previousTime);
       const delta=y-previousY;
       previousY=y;
