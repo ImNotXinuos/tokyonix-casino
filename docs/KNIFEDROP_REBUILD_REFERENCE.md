@@ -73,3 +73,21 @@ Observed structure:
 - No Contracts page and no 3D item models.
 - Prioritize responsive mobile layouts and low-cost animation; no scroll motion blur.
 - Production remains untouched until the complete rebuild has been validated.
+
+## Additional case pages sampled
+The same case-detail structure was confirmed on these routes:
+- https://knifedrop.win/cases/elements-coral — "Коралловый риф", 5,000; 35-item pool.
+- https://knifedrop.win/cases/memes-fish — "Рыба моей мечты", 149; 35-item pool.
+- https://knifedrop.win/cases/orbital-skyfall
+- https://knifedrop.win/cases/treasury-vermilion
+- https://knifedrop.win/cases/streets-nest
+- https://knifedrop.win/cases/forge-reaper
+- https://knifedrop.win/cases/budget-pocket
+- https://knifedrop.win/cases/jackpot-scratch
+
+The two fully inspected additional pools confirm that the contents list is not merely decorative: every entry has its own image, display name, price and drop percentage. The featured item row above the open controls is separate from the complete contents list below it.
+
+## Asset inspection notes
+- GTA category artwork is a transparent square WEBP logo rather than a flat background tile.
+- The upgrade arena has a circular dark metal display plate; the transparent default weapon image is layered over it.
+- Reuse the public GOLD icon only if licensing/usage is acceptable; otherwise use a TOKYONIX-owned currency mark with the same visual scale.
