@@ -255,6 +255,7 @@
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
+      $("project-nav").hidden = false;
       if (!window.__tokyonixLockWatch) {
         window.__tokyonixLockWatch = setInterval(async () => {
           try {
