@@ -958,7 +958,7 @@ export default function App() {
           <span className="profile-menu-trigger-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span className={'profile-menu-chevron'+(profileMenuOpen?' open':'')} aria-hidden="true"/>
         </button>
         <button type="button" className={'profile-menu-backdrop'+(profileMenuOpen?' is-open':'')} aria-label="Закрыть меню профиля" onClick={()=>setProfileMenuOpen(false)}/>
-        <div className={'profile-menu-panel'+(profileMenuOpen?' is-open':'')} role="menu" aria-label="Меню аккаунта" aria-hidden={!profileMenuOpen}>
+        <div className={'profile-menu-panel account-dropdown-glass'+(profileMenuOpen?' is-open':'')} role="menu" aria-label="Меню аккаунта" aria-hidden={!profileMenuOpen}>
           <div className="profile-menu-identity"><span className="profile-menu-avatar">{player?.avatar?<img src={player.avatar} alt=""/>:'✦'}</span><span><b>{player?.first_name||player?.username||'Твой профиль'}</b><small>{player?.id?'Игровой ID · '+player.id:'Аккаунт TOKYONIX'}</small></span></div>
           <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} onClick={()=>openProfileMenuDestination('profile')}><span>◉</span>Профиль</button>
           <button type="button" role="menuitem" tabIndex={profileMenuOpen?0:-1} className="profile-menu-balance-item" onClick={()=>openProfileMenuDestination('balance')}><span>＋</span>Пополнить баланс</button>
