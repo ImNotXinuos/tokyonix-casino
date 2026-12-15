@@ -597,6 +597,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
+  useEffect(() => { if (screen === 'Апгрейд' && loadState === 'ready' && appActive) void refreshCollection(); }, [screen, loadState, appActive, refreshCollection]);
   const refreshAdminMarket=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
