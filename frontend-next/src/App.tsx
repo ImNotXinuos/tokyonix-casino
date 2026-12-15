@@ -935,18 +935,16 @@ export default function App() {
       </div>
     </header>
     {promoModalOpen && createPortal(<div className={"promo-modal-backdrop theme-"+theme} role="presentation" onClick={()=>setPromoModalOpen(false)}><section className="promo-modal" role="dialog" aria-modal="true" aria-label="Активация промокода" onClick={e=>e.stopPropagation()}><div className="promo-modal-head"><div><small>TOKYONIX PROJECT</small><b>Промокод</b></div><button type="button" aria-label="Закрыть окно промокода" onClick={()=>setPromoModalOpen(false)}>×</button></div><p>Введи промокод, чтобы получить награду на баланс.</p><div className="promo-modal-form"><input autoComplete="off" value={promoCode} maxLength={40} onChange={e=>setPromoCode(e.target.value.toUpperCase())} placeholder="Введи промокод"/><button type="button" disabled={!promoCode.trim()} onClick={()=>void redeemPromo()}>Активировать</button></div>{promoMessage&&<small className="promo-modal-message">{promoMessage}</small>}</section></div>,document.body)}
-    {loadState==='ready' && <section className="global-live-drops" aria-label="Последние дропы">
-      <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b><small>ПОСЛЕДНИЕ ОТКРЫТИЯ · {liveDrops.length}</small></div>
+    {loadState==='ready' && <section className="global-live-drops" aria-label="LIVE DROP">
+      <div className="global-live-drops-head"><span className="live-drops-indicator"/><b>LIVE DROP</b></div>
       <div className="global-live-drops-track">
         {liveDrops.length ? liveDrops.map((drop,index)=>{
           const dropId=String(drop.id||drop.created_at||index);
-          const caseMode=liveDropDetailsId===dropId;
           const playerName=drop.player_name||'Игрок';
           const rarityColor=String(drop.item?.rarity_color||'#a58aff');
-          return <button type="button" className={'global-live-drop-card'+(caseMode?' case-mode':'')} key={dropId} aria-expanded={caseMode}
-            aria-label={`Дроп ${drop.item?.name||'Предмет'} из кейса ${drop.case_name||drop.case_id||'Неизвестный кейс'}. Игрок ${playerName}. Нажми, чтобы переключить вид.`}
-            style={{'--drop-rarity-color':rarityColor,'--drop-rarity-background':drop.item?.rarity_background||'linear-gradient(145deg,#191a29,#11121d)'} as React.CSSProperties}
-            onClick={()=>setLiveDropDetailsId(current=>current===dropId?null:dropId)}>
+          return <div className="global-live-drop-card" key={dropId}
+            aria-label={`Дроп ${drop.item?.name||'Предмет'}. Игрок ${playerName}, ID ${drop.player_id||0}.`}
+            style={{'--drop-rarity-color':rarityColor,'--drop-rarity-background':drop.item?.rarity_background||'linear-gradient(145deg,#191a29,#11121d)'} as React.CSSProperties}>
             <span className="global-live-drop-art">
               {drop.item?.image_url?<img className="live-drop-item-art" src={drop.item.image_url} alt={drop.item?.name||'Предмет'} loading="lazy" decoding="async"/>:<span className="live-drop-item-placeholder">✦</span>}
               {drop.case_image_url&&<img className="live-drop-case-art" src={drop.case_image_url} alt={drop.case_name||'Кейс'} loading="lazy" decoding="async"/>}
@@ -955,13 +953,10 @@ export default function App() {
             <span className="global-live-drop-copy">
               <span className="live-drop-title"><b className="live-drop-item-name">{drop.item?.name||'Предмет'}</b><b className="live-drop-case-name">{drop.case_name||drop.case_id||'Кейс'}</b></span>
               <strong>{formatGold(drop.item?.price_gold||0)} <GoldIcon/></strong>
-              <span className="live-drop-player">
-                {drop.player_avatar?<img src={drop.player_avatar} alt="" loading="lazy" decoding="async"/>:<i>{String(playerName).trim().charAt(0).toUpperCase()}</i>}
-                <span className="live-drop-player-names"><b>{playerName}</b>{drop.player_username&&<small>@{drop.player_username}</small>}</span>
-              </span>
+              <span className="live-drop-player"><span className="live-drop-player-names"><b>{playerName}</b><small>ID {drop.player_id||0}</small></span></span>
             </span>
-            <span className="live-drop-case-hint">НАЖМИ · КЕЙС</span>
-          </button>
+            <span className="live-drop-case-hint">КЕЙС</span>
+          </div>
         }) : <div className="global-live-drops-empty">Ожидаем первые подтверждённые открытия кейсов…</div>}
       </div>
     </section>}
