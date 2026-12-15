@@ -681,15 +681,20 @@
     const d=await api("/api/admin/logs");
     root.innerHTML='<div class="page-panel"><h2>Последние действия</h2><div class="page-grid">'+(d.logs||[]).map(x=>'<article class="page-card"><div class="page-card-body"><strong>'+safe(x.action_label)+'</strong><div class="page-muted">'+new Date(x.created_at).toLocaleString("ru-RU")+'</div><div class="page-muted">Администратор: '+safe(x.admin_name||String(x.admin_id))+(x.target_id?' · Игрок: '+safe(x.target_name||String(x.target_id)):'')+'</div><pre class="page-muted" style="white-space:pre-wrap">'+safe(JSON.stringify(x.details||{},null,2))+'</pre></div></article>').join("")||emptyPage("Журнал пуст.")+'</div></div>';
   }
-  async function searchAdminPlayers(){
-    const box=$("admin-player-results");box.textContent="Ищем игроков...";
+  async function searchAdminPlayers(append=false){
+    const box=$("admin-player-results");
+    const query=$("admin-player-search").value.trim();
+    if(!append){workspaceState.adminOffset=0;workspaceState.adminPlayers=[];box.textContent="Загружаем игроков..."}
     try{
-      const query=$("admin-player-search").value.trim();
-      const d=await api("/api/admin/players",{query});
-      workspaceState.adminPlayers=d.players||[];
+      const d=await api("/api/admin/players",{query,offset:workspaceState.adminOffset||0});
+      workspaceState.adminPlayers=append?[...(workspaceState.adminPlayers||[]),...(d.players||[])]:d.players||[];
       box.innerHTML=workspaceState.adminPlayers.map(p=>'<button class="page-row" data-admin-target="'+safe(p.id)+'" style="width:100%;justify-content:space-between;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:left;cursor:pointer"><span><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><br><span class="page-muted">#'+fmt(p.player_id)+' · '+(p.is_admin?"Администратор":"Игрок")+' · предупреждения '+fmt(p.warning_count)+'</span></span><span class="page-chip">'+(p.banned?"БАН":"АКТИВЕН")+'　›</span></button>').join("")||"Ничего не найдено.";
+      if(d.has_more){box.innerHTML+='<button class="page-button" id="admin-players-more" style="width:100%;margin-top:12px">Показать ещё игроков</button>';$("admin-players-more").onclick=()=>{workspaceState.adminOffset=d.next_offset;searchAdminPlayers(true)}}
       box.querySelectorAll("[data-admin-target]").forEach(b=>b.onclick=()=>loadAdminPlayer(Number(b.dataset.adminTarget)));
-      if(query&&/^\\d+$/.test(query)){const exact=workspaceState.adminPlayers.find(p=>String(p.player_id)===query||String(p.id)===query);if(exact){box.innerHTML='<div class="page-muted">Найден игрок #'+fmt(exact.player_id)+'. Загружаем его профиль…</div>';await loadAdminPlayer(Number(exact.id));}}
+      if(!append&&query&&/^\d+$/.test(query)){
+        const exact=workspaceState.adminPlayers.find(p=>String(p.player_id)===query||String(p.id)===query);
+        if(exact){box.insertAdjacentHTML("afterbegin",'<div class="page-muted">Найден игрок #'+fmt(exact.player_id)+'. Его профиль открыт ниже.</div>');await loadAdminPlayer(Number(exact.id))}
+      }
     }catch(e){box.textContent=e.message}
   }
   async function loadAdminPlayer(targetId){
