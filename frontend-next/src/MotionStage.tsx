@@ -1,13 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Application, Container, Graphics } from 'pixi.js';
 
-type Theme='default'|'winter'|'spring'|'summer'|'autumn';
+type Theme='default'|'winter';
 const PALETTES:Record<Theme,number[]> = {
   default:[0x8065ff,0x31c8b7,0xb36cff,0x5c82ff],
   winter:[0x79cfff,0xc8f4ff,0x6d9fff,0xe5fbff],
-  spring:[0x70d69a,0xb6ed9c,0x43b879,0xe0f6b3],
-  summer:[0xffd06f,0x42c8bf,0xf18a57,0xffe6a3],
-  autumn:[0xe6a05d,0xc86b42,0xf0bd72,0x9b4935],
 };
 type MovingParticle={node:Container;phase:number;baseX:number;baseY:number;amplitudeX:number;amplitudeY:number};
 
@@ -24,15 +21,6 @@ function createMotif(theme:Theme,color:number,size:number){
       }
     }
     g.circle(0,0,size*.12).fill({color,alpha:.9});
-  }else if(theme==='spring'){
-    g.ellipse(0,0,size*.48,size).fill({color,alpha:.76});
-    g.moveTo(0,-size*.72).lineTo(0,size*.72).stroke({color:0xffffff,alpha:.5,width:1});
-  }else if(theme==='autumn'){
-    g.moveTo(0,-size).quadraticCurveTo(size*1.05,-size*.15,0,size).quadraticCurveTo(-size*.8,size*.25,0,-size).closePath().fill({color,alpha:.76});
-    g.moveTo(0,-size*.7).lineTo(0,size*.75).stroke({color:0xffe0b0,alpha:.55,width:1});
-  }else if(theme==='summer'){
-    for(let ray=0;ray<8;ray++){const a=ray*Math.PI/4;g.moveTo(Math.cos(a)*size*.38,Math.sin(a)*size*.38).lineTo(Math.cos(a)*size,Math.sin(a)*size).stroke({color,alpha:.75,width:1.5,cap:'round'});}
-    g.circle(0,0,size*.34).fill({color,alpha:.82});
   }else{
     g.moveTo(0,-size).lineTo(size*.72,0).lineTo(0,size).lineTo(-size*.72,0).closePath().fill({color,alpha:.68});
     g.circle(0,0,size*.22).fill({color:0xffffff,alpha:.7});
