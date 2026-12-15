@@ -255,6 +255,20 @@
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
+      if (!window.__tokyonixLockWatch) {
+        window.__tokyonixLockWatch = setInterval(async () => {
+          try {
+            const status = await api("/api/app-status");
+            if (status.locked) {
+              $("app-lock-screen").hidden = false;
+              $("auth-screen").hidden = true;
+              $("cases-view").hidden = true;
+              pageRoot().hidden = true;
+            }
+          } catch (_) {}
+        }, 15000);
+      }
+
       try { await api("/api/admin/check"); document.querySelector('[data-page="admin"]').hidden = false; } catch (_) {}
       const response = await api("/api/cases", { engine:"next" });
       state.cases = response.cases || []; state.recent = response.recent || [];
@@ -342,7 +356,7 @@
   async function renderInventory() {
     const data=await api("/api/inventory"); workspaceState.inventory=data.items||[];
     const items=workspaceState.inventory;
-    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов TOKYONIX.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="inventory-search" placeholder="Найти предмет"><select class="page-select" id="inventory-filter"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option><option value="glove_skin">Перчатки</option><option value="charm">Брелоки</option><option value="sticker">Стикеры</option><option value="avatar">Аватары</option><option value="frame">Рамки</option><option value="prefix">Префиксы</option><option value="decoration">Украшения</option><option value="nickname_color">Цвета ника</option><option value="nickname_font">Шрифты ника</option></select><span class="page-chip" id="inventory-count">'+items.length+' предметов</span></div></div><div class="page-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин."))+'</div>');
+    pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов TOKYONIX.",'<div class="page-panel"><div class="page-form-row"><input class="page-search" id="inventory-search" placeholder="Найти предмет"><select class="page-select" id="inventory-filter"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option><option value="glove_skin">Перчатки</option><option value="charm">Брелоки</option><option value="sticker">Стикеры</option><option value="avatar">Аватары</option><option value="frame">Рамки</option><option value="prefix">Префиксы</option><option value="decoration">Украшения</option><option value="nickname_color">Цвета ника</option><option value="nickname_font">Шрифты ника</option><option value="nickname_effect">Эффекты ника</option></select><span class="page-chip" id="inventory-count">'+items.length+' предметов</span></div></div><div class="page-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("Инвентарь пока пуст. Открой кейс или загляни в магазин."))+'</div>');
     $("inventory-search").oninput=filterInventory;$("inventory-filter").onchange=filterInventory;
     bindInventoryActions();
   }
