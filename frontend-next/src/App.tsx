@@ -1021,7 +1021,8 @@ export default function App() {
       {loadState === 'ready' && <>
 
         {screen === 'Инвентарь' && <>
-          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · COLLECTION</small><h1>ИНВЕНТАРЬ</h1><p>Все полученные и купленные предметы находятся здесь. Выбирай, экипируй и управляй своей коллекцией.</p></div></div>
+          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · COLLECTION</small><h1>Инвентарь</h1><p>Твоя коллекция предметов TOKYONIX. Управляй экипировкой и следи за своими находками.</p></div><div className="marketplace-page-count"><b>{inventoryItems.length}</b><span>ПРЕДМЕТОВ</span></div></div>
+          <div className="section-title collection-section-title"><span>Моя коллекция</span><small>ЛИЧНЫЕ ПРЕДМЕТЫ</small></div>
           {marketError && <p className="game-error">{marketError}</p>}
           <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className={'profile-inventory-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>{item.image_url ? <div className="profile-inventory-art"><img src={item.image_url} alt="" loading="lazy" decoding="async"/></div> : null}<b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button></div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
           <button type="button" className="small-action" disabled={marketBusy} onClick={()=>void refreshCollection()}>ОБНОВИТЬ ИНВЕНТАРЬ</button>
@@ -1313,7 +1314,7 @@ export default function App() {
           </div></div>,document.body) : null}
         </>}
         {screen === 'Рынок' && <>
-          <p className="lead">{marketEnabled?'Покупай предметы за GOLD и собирай собственный стиль.':'Рынок временно закрыт владельцем проекта.'}</p>
+          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · ITEM MARKET</small><h1>Рынок</h1><p>{marketEnabled?'Выбирай предметы, изучай цены и пополняй свою коллекцию за GOLD.':'Рынок временно закрыт владельцем проекта.'}</p></div><div className="marketplace-page-count"><b>{filteredMarketItems.length}</b><span>ТОВАРОВ</span></div></div>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
 
