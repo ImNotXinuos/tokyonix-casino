@@ -405,8 +405,9 @@
     $("upgrade-run").disabled=true;
     try{
       const result=await api("/api/upgrade",{action:"attempt",source_id:workspaceState.upgradeSource.id,target_id:workspaceState.upgradeTarget.id});
-      $("upgrade-result").innerHTML='<div class="page-result">'+(result.success?'УСПЕХ — предмет получен: ':'НЕУДАЧА — исходный предмет потерян: ')+safe(result.success?result.item?.name:result.source?.name)+'<div class="page-muted">Шанс попытки: '+fmt(result.chance_percent)+'%</div></div>';
+      const resultHtml='<div class="page-result">'+(result.success?'УСПЕХ — предмет получен: ':'НЕУДАЧА — исходный предмет потерян: ')+safe(result.success?result.item?.name:result.source?.name)+'<div class="page-muted">Шанс попытки: '+fmt(result.chance_percent)+'%</div></div>';
       await renderUpgrade();
+      $("upgrade-result").innerHTML=resultHtml;
     }catch(error){toast(error.message);$("upgrade-run").disabled=false}
   }
   async function renderPlayers(){
