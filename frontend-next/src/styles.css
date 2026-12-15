@@ -1570,12 +1570,12 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   --ui-accent:#d89a43;
   --ui-accent-strong:#c9852d;
   --ui-accent-soft:rgba(216,154,67,.14);
-  --ui-panel:rgba(19,21,34,.96);
+  --ui-panel:rgba(17,19,22,.96);
   --ui-panel-soft:rgba(255,255,255,.045);
-  --ui-text:#f2efff;
-  --ui-muted:#a6a2b9;
+  --ui-text:#f2f2ef;
+  --ui-muted:#a5a7ad;
   --ui-border:rgba(216,154,67,.26);
-  --ui-track:#29253d;
+  --ui-track:#303438;
 }
 .app-shell.theme-winter{
   --ui-accent:#9bdfff;
@@ -1801,8 +1801,8 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 /* Portal-rendered promo dialog receives its own theme tokens (it lives under body). */
 .promo-modal-backdrop{
   --ui-accent:#d89a43;--ui-accent-strong:#c9852d;--ui-accent-soft:rgba(216,154,67,.14);
-  --ui-panel:rgba(19,21,34,.97);--ui-panel-soft:rgba(255,255,255,.045);
-  --ui-text:#f2efff;--ui-muted:#a6a2b9;--ui-border:rgba(216,154,67,.26);
+  --ui-panel:rgba(17,19,22,.97);--ui-panel-soft:rgba(255,255,255,.045);
+  --ui-text:#f2f2ef;--ui-muted:#a5a7ad;--ui-border:rgba(216,154,67,.26);
 }
 .promo-modal-backdrop.theme-winter{
   --ui-accent:#9bdfff;--ui-accent-strong:#438fc5;--ui-accent-soft:rgba(139,213,255,.16);
