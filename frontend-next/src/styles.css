@@ -18,7 +18,7 @@
 .account-subline{display:block;margin-top:8px;color:#a5a7ad;font-size:11px}.state-card,.empty-card{margin:28px 0;padding:24px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#1b1d30ed,#141619ed);color:#e9e6ff}.state-card>b{display:block;font-size:18px}.state-card p{color:#a5a7ad;font-size:13px;line-height:1.7}.loader-orb{display:grid;place-items:center;width:52px;height:52px;margin-bottom:17px;border-radius:18px;background:linear-gradient(145deg,#d89a43,#80511f);box-shadow:0 0 34px #9b75ff55;font-size:23px;animation:next-pulse 1.5s ease-in-out infinite}.locked-state{border-color:#d79b5a55}.primary-action{margin-top:8px;padding:12px 17px;border:0;border-radius:12px;background:linear-gradient(120deg,#c9852d,#80511f);font-weight:700}.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.quick-card{display:flex;min-height:112px;flex-direction:column;align-items:flex-start;gap:7px;padding:14px 12px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1e21ed,#141619eb);text-align:left}.quick-card>span{color:#e7b45f;font-size:21px}.quick-card b{font-size:12px}.quick-card small{color:#92969c;font-size:10px;line-height:1.4}.profile-card{display:grid;grid-template-columns:58px 1fr auto;gap:14px;align-items:center;margin:24px 0;padding:19px;border:1px solid #d89a4342;border-radius:22px;background:linear-gradient(115deg,#24272aef,#151a2bea 65%,#142b35e8);box-shadow:0 22px 65px #0005}.profile-avatar{display:grid;place-items:center;width:58px;height:58px;overflow:hidden;border:1px solid #f0c77d70;border-radius:19px;background:linear-gradient(145deg,#d89a43,#80511f);font-size:25px}.profile-avatar img{width:100%;height:100%;object-fit:cover}.profile-identity{display:flex;min-width:0;flex-direction:column;gap:5px}.profile-identity b{overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}.profile-identity small,.profile-identity span{color:#a5a7ad;font-size:10px}.profile-identity span{color:#e8b15c}.profile-level{color:#a5a7ad;font-size:9px;text-align:right}.profile-level b{display:block;color:#fff;font-size:25px}.profile-balance{grid-column:1/-1;padding-top:13px;border-top:1px solid #ffffff1c}.profile-balance small,.stats-grid small{display:block;color:#a5a7ad;font-size:9px;letter-spacing:.1em}.profile-balance strong{display:block;margin-top:6px;font-size:25px}.profile-balance em{color:#e0ad61;font-size:11px;font-style:normal}.profile-meta{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;color:#a5a7ad;font-size:10px}.profile-description{grid-column:1/-1;margin:0;color:#c5bddf;font-size:11px}.title-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.title-chips span{padding:6px 9px;border:1px solid #d89a4344;border-radius:9px;background:#c9852d18;color:#f0c77d;font-size:10px}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats-grid>div{min-width:0;padding:14px;border:1px solid #ffffff19;border-radius:15px;background:#191c20d9}.stats-grid b{display:block;overflow:hidden;margin-top:7px;font-size:17px;text-overflow:ellipsis;white-space:nowrap}.transaction-list{display:flex;flex-direction:column;gap:8px}.transaction-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #ffffff19;border-radius:14px;background:#191c20d9}.transaction-row>div{display:flex;min-width:0;flex-direction:column;gap:5px}.transaction-row b{overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.transaction-row small{color:#92969c;font-size:9px}.transaction-row strong{flex-shrink:0;font-size:12px}.transaction-row .positive{color:#65dfb0}.transaction-row .negative{color:#ff8797}.empty-card{margin:0;color:#92969c;font-size:12px}@keyframes next-pulse{50%{transform:scale(.94);opacity:.75}}@media(max-width:420px){.quick-grid{gap:7px}.quick-card{padding:12px 9px}.quick-card small{font-size:9px}.profile-card{padding:15px;gap:11px}}
 
 /* NEXT live casino games */
-.game-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}.game-choice{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;align-items:center;gap:3px 10px;min-height:76px;padding:12px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1e21ed,#141619eb);text-align:left}.game-choice>span{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#c9852d18;font-size:20px}.game-choice b{font-size:12px}.game-choice small{color:#92969c;font-size:10px}.game-choice.active{border-color:#d89a438a;background:linear-gradient(145deg,#292d30ed,#171a2beb);box-shadow:inset 0 0 24px #d18b3515}.game-panel{margin:18px 0;padding:19px;border:1px solid #d89a433c;border-radius:21px;background:linear-gradient(145deg,#1b1d30ed,#141619ed);box-shadow:0 18px 45px #0004}.game-label{display:block;margin:15px 0 8px;color:#a5a7ad;font-size:10px;letter-spacing:.1em}.game-input{width:100%;min-height:47px;padding:0 14px;border:1px solid #ffffff24;border-radius:12px;outline:none;background:#101215;color:#f5f4ff;font:inherit;font-size:16px}.game-input:focus{border-color:#d89a43aa}.choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.choice{flex:1;min-width:76px;min-height:40px;padding:8px 11px;border:1px solid #ffffff20;border-radius:11px;background:#1b1e21;color:#a5a7ad;font-size:11px}.choice.active{border-color:#d89a43aa;background:#c9852d33;color:#fff}.game-hint{color:#a5a7ad;font-size:11px;line-height:1.6}.game-play{width:100%;min-height:48px;margin-top:18px;cursor:pointer}.game-play:disabled{opacity:.55}.game-error{color:#ff8797;font-size:11px;line-height:1.5}.game-result{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:17px;padding:17px 12px;border:1px solid #ffffff20;border-radius:16px;background:#0d101c}.game-result>small{color:#e2a24b;font-size:9px;letter-spacing:.15em}.game-result>b{font-size:13px}.game-result>strong{font-size:20px}.game-result>span{color:#a5a7ad;font-size:11px}.slot-symbols{display:flex;gap:9px}.slot-symbols span{display:grid;place-items:center;width:56px;height:60px;border:1px solid #d89a4355;border-radius:13px;background:linear-gradient(145deg,#24272a,#141725);font-size:28px}.result-label{font-size:20px;font-weight:800;text-align:center}.number-choice{margin-top:12px}@media(max-width:380px){.game-picker{gap:7px}.game-choice{padding:10px;grid-template-columns:30px 1fr}.game-choice>span{width:30px;height:30px}}.market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}.market-item{display:flex;min-width:0;flex-direction:column;overflow:hidden;border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 28%,rgba(255,255,255,.08));border-radius:16px;background:linear-gradient(155deg,rgba(29,29,43,.96),rgba(15,16,25,.98));box-shadow:0 10px 28px rgba(0,0,0,.17);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.market-item:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 55%,rgba(255,255,255,.16));box-shadow:0 14px 34px rgba(0,0,0,.25)}.market-item-art{display:grid;place-items:center;height:118px;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#b07a3028,#101321 75%);color:#e7b45f;font-size:32px}.market-item-art img{width:100%;height:100%;object-fit:contain}.market-item-info{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:6px;padding:12px}.market-item-info small{color:#e2a24b;font-size:9px;text-transform:uppercase;letter-spacing:.1em}.market-item-info b{font-size:12px;line-height:1.35}.market-item-info p{display:-webkit-box;overflow:hidden;min-height:30px;margin:0;color:#92969c;font-size:10px;line-height:1.5;-webkit-line-clamp:2;-webkit-box-orient:vertical}.market-item-info strong{margin-top:auto;color:#f0c77d;font-size:11px}.market-action{min-height:39px;margin:0 10px 10px;border:1px solid #d89a4365;border-radius:10px;background:#c9852d33;color:#f5f1ff;font-size:11px;font-weight:700}.market-action:disabled{opacity:.55}.market-action.owned{border-color:#ffffff20;background:#ffffff0b;color:#a5a7ad}.market-loading{margin:8px 0;color:#a5a7ad;font-size:11px}@media(max-width:370px){.market-grid{gap:7px}.market-item-art{height:96px}.market-item-info{padding:10px}.market-action{margin:0 8px 8px}}.daily-reward-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 15px;padding:17px;border:1px solid #d89a434a;border-radius:18px;background:linear-gradient(115deg,#24272aef,#151a2bea 65%,#142b35e8)}.daily-reward-card>div{display:flex;min-width:0;flex-direction:column;gap:6px}.daily-reward-card small{color:#b8b2d1;font-size:9px;letter-spacing:.13em}.daily-reward-card b{font-size:18px}.daily-reward-card span{color:#a5a7ad;font-size:10px}.daily-reward-card button,.task-card-foot button{flex-shrink:0;min-height:36px;padding:0 12px;border:1px solid #d89a4365;border-radius:10px;background:#c9852d33;color:#f5f1ff;font-size:10px;font-weight:700}.daily-reward-card button:disabled,.task-card-foot button:disabled{opacity:.55}.task-success{padding:11px 13px;border:1px solid #55d9a544;border-radius:12px;background:#1a493b55;color:#8ce8c2;font-size:11px;line-height:1.5}.task-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:20px 0 13px;padding:5px;border:1px solid #ffffff1b;border-radius:14px;background:#10121fcf}.task-tabs button{min-height:39px;padding:6px 3px;border:0;border-radius:9px;background:transparent;color:#a5a7ad;font-size:10px}.task-tabs button.active{background:linear-gradient(120deg,#c9852d,#80511f);color:#fff}.task-list{display:flex;flex-direction:column;gap:9px}.task-card{padding:14px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1e21ed,#141619eb)}.task-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.task-card-head>div{display:flex;min-width:0;flex-direction:column;gap:5px}.task-card-head b{font-size:12px}.task-card-head small{color:#92969c;font-size:10px;line-height:1.4}.task-card-head>span{flex-shrink:0;color:#edc47e;font-size:10px;font-variant-numeric:tabular-nums}.task-progress{height:6px;margin:12px 0 10px;overflow:hidden;border-radius:8px;background:#ffffff13}.task-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c9852d,#b6a2ff);box-shadow:0 0 12px #9b75ff55}.task-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}.task-card-foot small{color:#a5a7ad;font-size:9px;line-height:1.5}.task-card-foot button{min-width:83px;min-height:32px}.task-card-foot button:disabled{border-color:#ffffff16;background:#ffffff08;color:#a5a7ad}@media(max-width:390px){.task-card{padding:12px}.task-card-foot small{font-size:8px}}
+.game-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}.game-choice{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;align-items:center;gap:3px 10px;min-height:76px;padding:12px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1e21ed,#141619eb);text-align:left}.game-choice>span{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#c9852d18;font-size:20px}.game-choice b{font-size:12px}.game-choice small{color:#92969c;font-size:10px}.game-choice.active{border-color:#d89a438a;background:linear-gradient(145deg,#292d30ed,#171a2beb);box-shadow:inset 0 0 24px #d18b3515}.game-panel{margin:18px 0;padding:19px;border:1px solid #d89a433c;border-radius:21px;background:linear-gradient(145deg,#1b1d30ed,#141619ed);box-shadow:0 18px 45px #0004}.game-label{display:block;margin:15px 0 8px;color:#a5a7ad;font-size:10px;letter-spacing:.1em}.game-input{width:100%;min-height:47px;padding:0 14px;border:1px solid #ffffff24;border-radius:12px;outline:none;background:#101215;color:#f5f4ff;font:inherit;font-size:16px}.game-input:focus{border-color:#d89a43aa}.choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.choice{flex:1;min-width:76px;min-height:40px;padding:8px 11px;border:1px solid #ffffff20;border-radius:11px;background:#1b1e21;color:#a5a7ad;font-size:11px}.choice.active{border-color:#d89a43aa;background:#c9852d33;color:#fff}.game-hint{color:#a5a7ad;font-size:11px;line-height:1.6}.game-play{width:100%;min-height:48px;margin-top:18px;cursor:pointer}.game-play:disabled{opacity:.55}.game-error{color:#ff8797;font-size:11px;line-height:1.5}.game-result{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:17px;padding:17px 12px;border:1px solid #ffffff20;border-radius:16px;background:#0d101c}.game-result>small{color:#e2a24b;font-size:9px;letter-spacing:.15em}.game-result>b{font-size:13px}.game-result>strong{font-size:20px}.game-result>span{color:#a5a7ad;font-size:11px}.slot-symbols{display:flex;gap:9px}.slot-symbols span{display:grid;place-items:center;width:56px;height:60px;border:1px solid #d89a4355;border-radius:13px;background:linear-gradient(145deg,#24272a,#141725);font-size:28px}.result-label{font-size:20px;font-weight:800;text-align:center}.number-choice{margin-top:12px}@media(max-width:380px){.game-picker{gap:7px}.game-choice{padding:10px;grid-template-columns:30px 1fr}.game-choice>span{width:30px;height:30px}}.market-action{min-height:39px;margin:0 10px 10px;border:1px solid #d89a4365;border-radius:10px;background:#c9852d33;color:#f5f1ff;font-size:11px;font-weight:700}.market-action:disabled{opacity:.55}.market-action.owned{border-color:#ffffff20;background:#ffffff0b;color:#a5a7ad}.market-loading{margin:8px 0;color:#a5a7ad;font-size:11px}@media(max-width:370px){.market-action{margin:0 8px 8px}}.daily-reward-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 15px;padding:17px;border:1px solid #d89a434a;border-radius:18px;background:linear-gradient(115deg,#24272aef,#151a2bea 65%,#142b35e8)}.daily-reward-card>div{display:flex;min-width:0;flex-direction:column;gap:6px}.daily-reward-card small{color:#b8b2d1;font-size:9px;letter-spacing:.13em}.daily-reward-card b{font-size:18px}.daily-reward-card span{color:#a5a7ad;font-size:10px}.daily-reward-card button,.task-card-foot button{flex-shrink:0;min-height:36px;padding:0 12px;border:1px solid #d89a4365;border-radius:10px;background:#c9852d33;color:#f5f1ff;font-size:10px;font-weight:700}.daily-reward-card button:disabled,.task-card-foot button:disabled{opacity:.55}.task-success{padding:11px 13px;border:1px solid #55d9a544;border-radius:12px;background:#1a493b55;color:#8ce8c2;font-size:11px;line-height:1.5}.task-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:20px 0 13px;padding:5px;border:1px solid #ffffff1b;border-radius:14px;background:#10121fcf}.task-tabs button{min-height:39px;padding:6px 3px;border:0;border-radius:9px;background:transparent;color:#a5a7ad;font-size:10px}.task-tabs button.active{background:linear-gradient(120deg,#c9852d,#80511f);color:#fff}.task-list{display:flex;flex-direction:column;gap:9px}.task-card{padding:14px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#1b1e21ed,#141619eb)}.task-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.task-card-head>div{display:flex;min-width:0;flex-direction:column;gap:5px}.task-card-head b{font-size:12px}.task-card-head small{color:#92969c;font-size:10px;line-height:1.4}.task-card-head>span{flex-shrink:0;color:#edc47e;font-size:10px;font-variant-numeric:tabular-nums}.task-progress{height:6px;margin:12px 0 10px;overflow:hidden;border-radius:8px;background:#ffffff13}.task-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c9852d,#b6a2ff);box-shadow:0 0 12px #9b75ff55}.task-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}.task-card-foot small{color:#a5a7ad;font-size:9px;line-height:1.5}.task-card-foot button{min-width:83px;min-height:32px}.task-card-foot button:disabled{border-color:#ffffff16;background:#ffffff08;color:#a5a7ad}@media(max-width:390px){.task-card{padding:12px}.task-card-foot small{font-size:8px}}
 
 /* NEXT community: players and global chat */
 .leader-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:20px 0 13px;padding:5px;border:1px solid #ffffff1b;border-radius:14px;background:#10121fcf}.leader-tabs button{min-height:38px;padding:5px 2px;border:0;border-radius:9px;background:transparent;color:#a5a7ad;font-size:10px}.leader-tabs button.active{background:linear-gradient(120deg,#c9852d,#80511f);color:#fff}.leader-list{display:flex;flex-direction:column;gap:8px}.leader-row{display:flex;align-items:center;gap:11px;width:100%;min-height:66px;padding:12px;border:1px solid #ffffff1b;border-radius:14px;background:linear-gradient(145deg,#1b1e21ed,#141619eb);text-align:left}.leader-place{color:#e2a24b;font-size:12px;font-weight:800}.leader-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}.leader-name b{overflow:hidden;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.leader-name small{overflow:hidden;color:#92969c;font-size:9px;text-overflow:ellipsis;white-space:nowrap}.leader-row>strong{flex-shrink:0;color:#f0c77d;font-size:12px}.public-profile-card{margin:18px 0;padding:17px;border:1px solid #d89a4342;border-radius:19px;background:linear-gradient(145deg,#24272aef,#151a2bea)}.back-link{margin-bottom:16px;padding:7px 0;border:0;background:transparent;color:#e8b15c;font-size:11px}.public-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}.public-profile-stats span{display:flex;justify-content:space-between;padding:10px;border:1px solid #ffffff16;border-radius:10px;color:#a5a7ad;font-size:10px}.public-profile-stats b{color:#fff}.chat-panel{overflow:hidden;border:1px solid #ffffff1b;border-radius:18px;background:#10121fcf}.chat-messages{display:flex;max-height:55vh;min-height:180px;flex-direction:column;gap:9px;overflow-y:auto;padding:12px;overscroll-behavior:contain}.chat-message{padding:11px;border:1px solid #ffffff16;border-radius:13px;background:#202327}.chat-message-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.chat-message-head b{font-size:11px}.chat-message-head span{color:#e8b15c;font-size:9px}.chat-message-head small{margin-left:auto;color:#77748d;font-size:8px}.chat-message p{margin:8px 0;color:#e5e2f5;font-size:12px;line-height:1.55;overflow-wrap:anywhere}.chat-message>button{padding:0;border:0;background:transparent;color:#e2a24b;font-size:9px}.chat-compose{display:flex;align-items:stretch;gap:8px;padding:10px;border-top:1px solid #ffffff18}.chat-compose textarea{flex:1;min-width:0;resize:none;padding:10px;border:1px solid #ffffff20;border-radius:11px;outline:none;background:#101215;color:#f5f4ff;font:inherit;font-size:12px}.chat-compose button{min-width:78px;padding:8px;border:0;border-radius:11px;background:linear-gradient(120deg,#c9852d,#80511f);font-size:10px;font-weight:700}.chat-compose button:disabled{opacity:.5}@media(max-width:390px){.leader-tabs button{font-size:9px}.chat-compose{gap:6px;padding:8px}.chat-compose button{min-width:67px}}
@@ -130,21 +130,11 @@
 .admin-heading .back-link{display:inline-flex;align-items:center;margin:0 0 10px;padding:8px 0}
 @media(max-width:390px){.admin-section-grid{gap:7px}.admin-section-card{min-height:124px;padding:12px}.admin-section-card b{font-size:11px}}
 .theme-winter .admin-section-card{border-color:#8bd5ff35}
-
-
-/* NEXT data engine: compact market discovery and release history */
-.market-filter-panel{display:flex;flex-direction:column;gap:9px;margin:12px 0 15px;padding:14px;border:1px solid rgba(168,145,255,.16);border-radius:16px;background:linear-gradient(145deg,rgba(24,22,37,.92),rgba(14,15,24,.94));box-shadow:0 12px 34px rgba(0,0,0,.16)}
-.market-filter-panel>small{color:#a5a7ad;font-size:9px}
-.market-search,.market-filter-row select,.market-price-range input{box-sizing:border-box;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #ffffff22;border-radius:10px;background:#0d1020;color:#f5f2ff;font:inherit;font-size:10px}
-.market-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.market-filter-row select{width:100%}
-.market-price-range{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
-.market-price-range button{min-height:40px;padding:7px 9px;border:1px solid #d89a4355;border-radius:10px;background:#c9852d22;color:#f0c77d;font-size:9px;font-weight:750}
 .release-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
 .release-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid #ffffff20;border-radius:14px;background:linear-gradient(145deg,#191a2bea,#10121de8)}
 .release-row b{color:#f3efff;font-size:13px;letter-spacing:.03em}
 .release-row time{color:#a5a7ad;font-size:10px}
-@media(max-width:390px){.market-filter-panel{padding:10px}.market-price-range{grid-template-columns:1fr 1fr}.market-price-range button{grid-column:1/-1}}
+@media(max-width:390px){}
 
 
 /* Home release notes */
@@ -416,11 +406,6 @@
   .collection-copy em { font-size: 11px; }
   .collection-detail { width: min(100%, 760px); margin: 24px auto 0; padding: 28px; }
   .collection-detail > img { width: min(100%, 380px); height: 280px; }
-  .market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .market-item-art { height: 176px; }
-  .market-item-info { padding: 16px; gap: 8px; }
-  .market-item-info b { font-size: 14px; }
-  .market-item-info p { font-size: 11px; }
   .market-action { min-height: 44px; margin: 0 14px 14px; font-size: 12px; }
   .admin-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .admin-overview > div { padding: 18px; }
@@ -463,16 +448,14 @@
 
 /* Extra-wide monitors use more columns without making text lines excessively long. */
 @media (min-width: 1440px) {
-  .screen-content, .topbar, footer { max-width: 1360px; }
-  .collection-grid, .market-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .screen-content, .topbar, footer { max-width: 1360px; }.collection-grid{ grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .admin-section-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .quick-grid { gap: 16px; }
 }
 
 /* Keep navigation usable on compact laptops and narrow desktop windows. */
 @media (min-width: 900px) and (max-width: 1100px) {
-  .app-shell { padding-right: 28px; padding-left: 28px; }
-  .collection-grid, .market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-shell { padding-right: 28px; padding-left: 28px; }.collection-grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 
@@ -692,16 +675,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 
 /* Winter theme audit: remove the default violet accents from every interactive surface. */
-.app-shell.theme-winter{--winter-line:#8bd5ff66;--winter-soft:#8bd5ff22;--winter-fill:#16334b;--winter-text:#dff4ff}
-.app-shell.theme-winter .topbar,.app-shell.theme-winter .radio-dock,
-.app-shell.theme-winter .market-filter-panel,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,
-.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,.app-shell.theme-winter .title-manager,
-.app-shell.theme-winter .chat-panel,.app-shell.theme-winter .case-detail,
-.app-shell.theme-winter .state-card,.app-shell.theme-winter .empty-card,.app-shell.theme-winter .promo-redeem-card,
-.app-shell.theme-winter .daily-showcase-card,.app-shell.theme-winter .release-row,.app-shell.theme-winter .home-release-card,
-.app-shell.theme-winter .release-detail-card{border-color:var(--winter-line)!important}.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,
-.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,
-.app-shell.theme-winter .market-filter-panel{background:linear-gradient(145deg,#172d40f2,#0e1b29f2)!important}
+.app-shell.theme-winter{--winter-line:#8bd5ff66;--winter-soft:#8bd5ff22;--winter-fill:#16334b;--winter-text:#dff4ff}.app-shell.theme-winter .topbar,.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs,.app-shell.theme-winter .title-manager,.app-shell.theme-winter .chat-panel,.app-shell.theme-winter .case-detail,.app-shell.theme-winter .state-card,.app-shell.theme-winter .empty-card,.app-shell.theme-winter .promo-redeem-card,.app-shell.theme-winter .daily-showcase-card,.app-shell.theme-winter .release-row,.app-shell.theme-winter .home-release-card,.app-shell.theme-winter .release-detail-card{border-color:var(--winter-line)!important}.app-shell.theme-winter .radio-dock,.app-shell.theme-winter .leader-tabs,.app-shell.theme-winter .community-tabs,.app-shell.theme-winter .settings-tabs,.app-shell.theme-winter .account-tabs{background:linear-gradient(145deg,#172d40f2,#0e1b29f2)!important}
 .app-shell.theme-winter .nav-svg,.app-shell.theme-winter .profile-progress-icon,.app-shell.theme-winter .profile-inventory-art,
 .app-shell.theme-winter .section-title>span,.app-shell.theme-winter .online-counter i{color:#a9ddff!important}.app-shell.theme-winter .leader-tabs button,.app-shell.theme-winter .community-tabs button,
 .app-shell.theme-winter .settings-tabs button,.app-shell.theme-winter .account-tabs button{color:#b7d1e4}.app-shell.theme-winter .leader-tabs button.active,
@@ -811,7 +785,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .inventory-toggle:disabled{opacity:.55}
 .app-shell.theme-winter .profile-inventory-item{border-color:#8bd5ff42!important;background:linear-gradient(145deg,#17344a,#102131)!important}
 .app-shell.theme-winter .inventory-toggle{border-color:#8bd5ff66;background:#438fc533;color:#e5f7ff}
-@media(max-width:1100px){.market-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.profile-inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:720px){.market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}@media(max-width:390px){.market-grid{gap:7px}.market-item-art{height:96px}.market-item-info{padding:10px}.market-action{margin:0 8px 8px}.profile-inventory-item{gap:8px;padding:9px}.profile-inventory-name{font-size:11px}.inventory-toggle{min-width:78px;padding:7px 9px}}/* Case accent palette is keyed by the actual API case IDs{--case-accent:#8bd5ff}
+@media(max-width:1100px){.profile-inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:720px){.profile-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}@media(max-width:390px){.market-action{margin:0 8px 8px}.profile-inventory-item{gap:8px;padding:9px}.profile-inventory-name{font-size:11px}.inventory-toggle{min-width:78px;padding:7px 9px}}/* Case accent palette is keyed by the actual API case IDs{--case-accent:#8bd5ff}
 @keyframes selected-case-breathe{
   0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--case-accent) 42%,transparent),0 0 14px color-mix(in srgb,var(--case-accent) 34%,transparent),inset 0 0 18px color-mix(in srgb,var(--case-accent) 16%,transparent)}
   50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--case-accent) 90%,transparent),0 0 30px color-mix(in srgb,var(--case-accent) 72%,transparent),0 0 52px color-mix(in srgb,var(--case-accent) 35%,transparent),inset 0 0 32px color-mix(in srgb,var(--case-accent) 26%,transparent)}
@@ -868,10 +842,8 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .prefix-wardrobe-item.equipped .prefix-wardrobe-preview{border-color:#b7a3ff99;background:linear-gradient(110deg,#8064d866,#25294a)}
 .prefix-save{width:100%;min-height:42px;margin-top:13px;border:1px solid #d89a4377;border-radius:12px;background:linear-gradient(110deg,#80511f,#80511f);color:#fff;font-size:10px;font-weight:900;letter-spacing:.12em;box-shadow:0 8px 26px #6650bd35}
 .prefix-save:disabled{opacity:.65}
-.prefix-message{display:block;margin-top:10px;color:#e0ad61;font-size:10px}
-
-/* Transparent Fandom cutouts: show the skin itself without a boxed thumbnail. */
-.case-item img,.case-reel-item img,.case-win img,.market-item-art img{object-fit:contain;filter:drop-shadow(0 7px 10px #0009)}
+.prefix-message{display:block;margin-top:10px;color:#e0ad61;font-size:10px}/* Transparent Fandom cutouts: show the skin itself without a boxed thumbnail. */
+.case-item img,.case-reel-item img,.case-win img{object-fit:contain;filter:drop-shadow(0 7px 10px #0009)}
 .case-item{background:radial-gradient(ellipse at 50% 34%,#ffffff0b,transparent 70%),linear-gradient(145deg,#202723,#121815)}
 .case-item img{width:64px;height:64px;max-width:100%;max-height:68px}
 .case-reel-item img{width:62px;height:62px}
@@ -905,7 +877,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 /* Transparent Standoff 2 gold ingot asset. */
 .gold-currency-icon{display:inline-block;width:1.12em;height:1.12em;object-fit:contain;vertical-align:-.22em;margin-left:.12em;filter:drop-shadow(0 1px 2px #0008)}
 .balance-card .gold-currency-icon{width:1.05em;height:1.05em;vertical-align:-.16em}
-.profile-balance .gold-currency-icon{width:1.08em;height:1.08em}.market-item-info>strong .gold-currency-icon{width:1.25em;height:1.25em}
+.profile-balance .gold-currency-icon{width:1.08em;height:1.08em}
 
 
 /* Lightweight artwork slot for future 2D item cutouts. */
@@ -2925,7 +2897,7 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(218,244,255,.1)!important;
 }
 /* Keep collectible artwork surfaces crisp and preserve rarity lighting. */
-.app-shell .screen-content :is(.market-item,.profile-inventory-item,.upgrade-skin-card,.global-live-drop-card){
+.app-shell .screen-content :is(.profile-inventory-item,.upgrade-skin-card,.global-live-drop-card){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
@@ -2934,14 +2906,14 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 
 /* Full TOKYONIX frosted-glass pass: real surfaces used by every Next screen.
    Keep artwork crisp; only the panel backdrop is softened. */
-.app-shell .screen-content :is(.balance-card,.profile-card,.profile-progress-grid>div,.market-filter-panel,.market-item,.game-panel,.game-picker .game-choice,.game-picker,.task-card,.daily-reward-card,.notice,.leader-row,.chat-panel,.chat-message,.setting-row,.settings-tabs,.account-tabs,.activity-filters,.transaction-row,.release-row,.release-detail-card,.admin-overview,.admin-section-card,.admin-control-card,.admin-player-list,.admin-promo-list,.admin-edit-card,.theme-grid button,.radio-player,.radio-station,.radio-station-list,.upgrade-select-section,.upgrade-launch-panel,.upgrade-wheel-caption,.upgrade-arena-selected,.economy-list-row,.economy-form,.empty-card,.section-title){
+.app-shell .screen-content :is(.balance-card,.profile-card,.profile-progress-grid>div,.game-panel,.game-picker .game-choice,.game-picker,.task-card,.daily-reward-card,.notice,.leader-row,.chat-panel,.chat-message,.setting-row,.settings-tabs,.account-tabs,.activity-filters,.transaction-row,.release-row,.release-detail-card,.admin-overview,.admin-section-card,.admin-control-card,.admin-player-list,.admin-promo-list,.admin-edit-card,.theme-grid button,.radio-player,.radio-station,.radio-station-list,.upgrade-select-section,.upgrade-launch-panel,.upgrade-wheel-caption,.upgrade-arena-selected,.economy-list-row,.economy-form,.empty-card,.section-title){
   background-color:rgba(18,21,34,.58)!important;
   border:1px solid rgba(220,225,245,.16)!important;
   -webkit-backdrop-filter:blur(15px) saturate(1.16)!important;
   backdrop-filter:blur(15px) saturate(1.16)!important;
   box-shadow:inset 0 1px rgba(255,255,255,.09),0 10px 28px rgba(0,0,0,.2)!important;
 }
-.app-shell.theme-winter .screen-content :is(.balance-card,.profile-card,.profile-progress-grid>div,.market-filter-panel,.market-item,.game-panel,.game-picker .game-choice,.game-picker,.task-card,.daily-reward-card,.notice,.leader-row,.chat-panel,.chat-message,.setting-row,.settings-tabs,.account-tabs,.activity-filters,.transaction-row,.release-row,.release-detail-card,.admin-overview,.admin-section-card,.admin-control-card,.admin-player-list,.admin-promo-list,.admin-edit-card,.theme-grid button,.radio-player,.radio-station,.radio-station-list,.upgrade-select-section,.upgrade-launch-panel,.upgrade-wheel-caption,.upgrade-arena-selected,.economy-list-row,.economy-form,.empty-card,.section-title){
+.app-shell.theme-winter .screen-content :is(.balance-card,.profile-card,.profile-progress-grid>div,.game-panel,.game-picker .game-choice,.game-picker,.task-card,.daily-reward-card,.notice,.leader-row,.chat-panel,.chat-message,.setting-row,.settings-tabs,.account-tabs,.activity-filters,.transaction-row,.release-row,.release-detail-card,.admin-overview,.admin-section-card,.admin-control-card,.admin-player-list,.admin-promo-list,.admin-edit-card,.theme-grid button,.radio-player,.radio-station,.radio-station-list,.upgrade-select-section,.upgrade-launch-panel,.upgrade-wheel-caption,.upgrade-arena-selected,.economy-list-row,.economy-form,.empty-card,.section-title){
   background-color:rgba(10,27,43,.62)!important;
   border-color:rgba(139,213,255,.24)!important;
   box-shadow:inset 0 1px rgba(220,244,255,.1),0 10px 28px rgba(0,0,0,.22)!important;
@@ -3126,10 +3098,10 @@ body.theme-winter :is(button,[role="button"]):not(.profile-menu-backdrop):is(.ac
 
 /* Round all actual panel/card surfaces consistently without rounding image crops,
    progress bars, reel windows or other intentional clipping elements. */
-.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.market-item,.market-filter-panel,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title){
+.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title){
   border-radius:18px!important;
 }
-.app-shell .screen-content :is(.market-item,.profile-inventory-item,.upgrade-skin-card){
+.app-shell .screen-content :is(.profile-inventory-item,.upgrade-skin-card){
   border-radius:18px!important;
 }
 .app-shell .screen-content :is(.case-item-grid){
@@ -3155,7 +3127,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 
 /* TOKYONIX SURFACE REBUILD — replace opaque legacy gradients with one actual glass material.
    Applied to the rendered card shells (not artwork, thumbnails, progress tracks or media crops). */
-.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.market-item,.market-filter-panel,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
+.app-shell .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
   background-color:rgba(18,21,34,.58)!important;
   background-image:linear-gradient(145deg,rgba(255,255,255,.085),rgba(10,13,22,.34))!important;
   border-color:rgba(220,225,245,.19)!important;
@@ -3164,7 +3136,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   box-shadow:inset 0 1px rgba(255,255,255,.11),0 10px 26px rgba(0,0,0,.22)!important;
   color:#f0f2fa;
 }
-.app-shell.theme-winter .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.market-item,.market-filter-panel,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
+.app-shell.theme-winter .screen-content :is(.balance-card,.lab-card,.state-card,.empty-card,.quick-card,.profile-card,.stats-grid>div,.transaction-row,.game-choice,.game-panel,.game-result,.daily-reward-card,.task-card,.leader-row,.public-profile-card,.public-profile-identity,.chat-panel,.chat-message,.admin-overview>div,.admin-control-card,.admin-section-card,.admin-player,.admin-edit-card,.admin-promo-row,.theme-choice,.radio-station,.radio-player,.setting-row,.release-detail-card,.home-release-card,.profile-progress-grid>div,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-list-row,.economy-form,.case-odds-choice,.profile-inventory-item,.upgrade-skin-card,.section-title,.settings-tabs,.account-tabs,.activity-filters,.leaderboard-card,.inventory-card,.admin-player-list,.admin-promo-list,.notice,.release-row,.radio-station-list){
   background-color:rgba(18,21,34,.58)!important;
   background-image:linear-gradient(145deg,rgba(139,213,255,.14),rgba(8,19,31,.34))!important;
   border-color:rgba(139,213,255,.25)!important;
@@ -3172,22 +3144,22 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
   box-shadow:inset 0 1px rgba(220,244,255,.12),0 10px 26px rgba(0,0,0,.22)!important;
   color:#eff8ff;
-}/* Text hierarchy on glass cards: crisp headings,readable descriptions,.market-item-info b,.task-card-head b,.profile-card b,.balance-card b,.game-panel h2,.game-panel h3,.admin-section-card b,.admin-control-card b,.theme-choice b,.release-detail-card b,.home-release-card b,.upgrade-select-section b,.upgrade-launch-panel b,.economy-list-row b,.leader-row b
+}/* Text hierarchy on glass cards: crisp headings,readable descriptions,.task-card-head b,.profile-card b,.balance-card b,.game-panel h2,.game-panel h3,.admin-section-card b,.admin-control-card b,.theme-choice b,.release-detail-card b,.home-release-card b,.upgrade-select-section b,.upgrade-launch-panel b,.economy-list-row b,.leader-row b
 ){
   color:#f4f5fb!important;
   text-shadow:0 1px 8px rgba(0,0,0,.24);
-}.market-item-info p,.task-card-head small,.task-card-foot small,.setting-row small,.theme-choice small,.profile-description,.profile-meta,.profile-level,.lead,.game-hint,.muted,.release-detail-card p,.home-release-card p,.admin-section-card small,.admin-control-card small,.economy-form small,.radio-station small
+}.task-card-head small,.task-card-foot small,.setting-row small,.theme-choice small,.profile-description,.profile-meta,.profile-level,.lead,.game-hint,.muted,.release-detail-card p,.home-release-card p,.admin-section-card small,.admin-control-card small,.economy-form small,.radio-station small
 ){
   color:#b9c1d2!important;
-}.market-item-info b,.task-card-head b,.profile-card b,.balance-card b,.game-panel h2,.game-panel h3,.admin-section-card b,.admin-control-card b,.theme-choice b,.release-detail-card b,.home-release-card b,.upgrade-select-section b,.upgrade-launch-panel b,.economy-list-row b,.leader-row b
-){color:#f1f8ff!important}.market-item-info p,.task-card-head small,.task-card-foot small,.setting-row small,.theme-choice small,.profile-description,.profile-meta,.profile-level,.lead,.game-hint,.muted,.release-detail-card p,.home-release-card p,.admin-section-card small,.admin-control-card small,.economy-form small,.radio-station small
+}.task-card-head b,.profile-card b,.balance-card b,.game-panel h2,.game-panel h3,.admin-section-card b,.admin-control-card b,.theme-choice b,.release-detail-card b,.home-release-card b,.upgrade-select-section b,.upgrade-launch-panel b,.economy-list-row b,.leader-row b
+){color:#f1f8ff!important}.task-card-head small,.task-card-foot small,.setting-row small,.theme-choice small,.profile-description,.profile-meta,.profile-level,.lead,.game-hint,.muted,.release-detail-card p,.home-release-card p,.admin-section-card small,.admin-control-card small,.economy-form small,.radio-station small
 ){color:#b8d0e2!important}
 @media(max-width:390px){
 }
 
 /* Rarity-tinted glass for skin cards: the same treatment as the reference video,
    but the color comes from the actual item's rarity rather than a single blue wash. */
-.app-shell .screen-content :is(.market-item,.profile-inventory-item,.upgrade-skin-card)[class*="rarity-"]{
+.app-shell .screen-content :is(.profile-inventory-item,.upgrade-skin-card)[class*="rarity-"]{
   --item-rarity:var(--item-rarity,#8bd5ff);
   background-color:rgba(13,20,34,.66)!important;
   background-image:linear-gradient(150deg,
@@ -3200,13 +3172,10 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   box-shadow:inset 0 1px rgba(255,255,255,.15),
     0 0 17px color-mix(in srgb,var(--item-rarity) 19%,transparent),
     0 10px 24px rgba(0,0,0,.25)!important;
-}
-.app-shell .screen-content .market-item-art,
-.app-shell .screen-content .profile-inventory-art,
-.app-shell .screen-content .upgrade-skin-art{
+}.app-shell .screen-content .profile-inventory-art,.app-shell .screen-content .upgrade-skin-art{
   background:radial-gradient(ellipse at 50% 52%,color-mix(in srgb,var(--item-rarity,#8bd5ff) 24%,transparent),transparent 72%)!important;
 }
-.app-shell .screen-content :is(.market-item-info>small,.upgrade-skin-rarity){
+.app-shell .screen-content :is(.upgrade-skin-rarity){
   color:var(--item-rarity,#8bd5ff)!important;
   text-shadow:0 0 10px color-mix(in srgb,var(--item-rarity,#8bd5ff) 42%,transparent);
 }
@@ -3265,7 +3234,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 }
 
 /* Ordinary panels and dialogs match the soft blue glass in the reference without opaque fills. */
-.app-shell .screen-content :is(.market-filter-panel,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-form,.settings-tabs,.account-tabs,.activity-filters,.notice,.admin-section-card,.admin-control-card,.setting-row,.radio-player,.radio-station-list){
+.app-shell .screen-content :is(.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-form,.settings-tabs,.account-tabs,.activity-filters,.notice,.admin-section-card,.admin-control-card,.setting-row,.radio-player,.radio-station-list){
   background-color:rgba(13,21,36,.58)!important;
   background-image:linear-gradient(145deg,rgba(172,225,255,.12),rgba(7,14,27,.42))!important;
   border-color:rgba(150,211,245,.25)!important;
@@ -3273,7 +3242,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   backdrop-filter:blur(18px) saturate(1.28)!important;
   box-shadow:inset 0 1px rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.22)!important;
 }
-.app-shell.theme-winter .screen-content :is(.market-filter-panel,.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-form,.settings-tabs,.account-tabs,.activity-filters,.notice,.admin-section-card,.admin-control-card,.setting-row,.radio-player,.radio-station-list){
+.app-shell.theme-winter .screen-content :is(.upgrade-select-section,.upgrade-launch-panel,.upgrade-arena-selected,.economy-form,.settings-tabs,.account-tabs,.activity-filters,.notice,.admin-section-card,.admin-control-card,.setting-row,.radio-player,.radio-station-list){
   background-image:linear-gradient(145deg,rgba(139,213,255,.18),rgba(7,18,31,.46))!important;
   border-color:rgba(139,213,255,.3)!important;
 }
@@ -3281,7 +3250,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 
 /* TOKYONIX video-reference finish: shared frosted-glass material for the remaining UI surfaces.
    Individual case, skin and Live Drop cards keep their own rarity/accent treatment above. */
-.app-shell .screen-content :is(.profile-card,.stats-grid>div,.transaction-row,.chat-panel,.chat-message,.leader-row,.task-card,.release-row,.release-detail-card,.state-card,.empty-card,.account-management-card,.admin-section-card,.admin-control-card,.admin-edit-card,.admin-promo-row,.economy-list-row,.economy-form,.case-detail,.case-odds span,.promo-redeem-card,.daily-showcase-card,.profile-inventory-launch,.title-manager,.prefix-wardrobe,.market-filter-panel,.upgrade-select-section,.upgrade-target-section,.upgrade-launch-panel,.upgrade-arena-selected,.settings-tabs,.account-tabs,.activity-filters,.leader-tabs,.leader-tabs-two,.community-tabs,.radio-player,.radio-station,.notice,.theme-choice,.setting-row){
+.app-shell .screen-content :is(.profile-card,.stats-grid>div,.transaction-row,.chat-panel,.chat-message,.leader-row,.task-card,.release-row,.release-detail-card,.state-card,.empty-card,.account-management-card,.admin-section-card,.admin-control-card,.admin-edit-card,.admin-promo-row,.economy-list-row,.economy-form,.case-detail,.case-odds span,.promo-redeem-card,.daily-showcase-card,.profile-inventory-launch,.title-manager,.prefix-wardrobe,.upgrade-select-section,.upgrade-target-section,.upgrade-launch-panel,.upgrade-arena-selected,.settings-tabs,.account-tabs,.activity-filters,.leader-tabs,.leader-tabs-two,.community-tabs,.radio-player,.radio-station,.notice,.theme-choice,.setting-row){
   background-color:rgba(12,20,34,.58)!important;
   background-image:linear-gradient(145deg,rgba(190,226,255,.12),rgba(7,14,27,.44))!important;
   border-color:rgba(157,207,239,.25)!important;
@@ -3289,7 +3258,7 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   backdrop-filter:blur(18px) saturate(1.3)!important;
   box-shadow:inset 0 1px rgba(255,255,255,.13),0 10px 24px rgba(0,0,0,.2)!important;
 }
-.app-shell.theme-winter .screen-content :is(.profile-card,.stats-grid>div,.transaction-row,.chat-panel,.chat-message,.leader-row,.task-card,.release-row,.release-detail-card,.state-card,.empty-card,.account-management-card,.admin-section-card,.admin-control-card,.admin-edit-card,.admin-promo-row,.economy-list-row,.economy-form,.case-detail,.case-odds span,.promo-redeem-card,.daily-showcase-card,.profile-inventory-launch,.title-manager,.prefix-wardrobe,.market-filter-panel,.upgrade-select-section,.upgrade-target-section,.upgrade-launch-panel,.upgrade-arena-selected,.settings-tabs,.account-tabs,.activity-filters,.leader-tabs,.leader-tabs-two,.community-tabs,.radio-player,.radio-station,.notice,.theme-choice,.setting-row){
+.app-shell.theme-winter .screen-content :is(.profile-card,.stats-grid>div,.transaction-row,.chat-panel,.chat-message,.leader-row,.task-card,.release-row,.release-detail-card,.state-card,.empty-card,.account-management-card,.admin-section-card,.admin-control-card,.admin-edit-card,.admin-promo-row,.economy-list-row,.economy-form,.case-detail,.case-odds span,.promo-redeem-card,.daily-showcase-card,.profile-inventory-launch,.title-manager,.prefix-wardrobe,.upgrade-select-section,.upgrade-target-section,.upgrade-launch-panel,.upgrade-arena-selected,.settings-tabs,.account-tabs,.activity-filters,.leader-tabs,.leader-tabs-two,.community-tabs,.radio-player,.radio-station,.notice,.theme-choice,.setting-row){
   background-image:linear-gradient(145deg,rgba(139,213,255,.17),rgba(7,18,31,.5))!important;
   border-color:rgba(139,213,255,.32)!important;
 }
@@ -3720,24 +3689,8 @@ body{background:#121216!important;color:#f5f5fa!important}
 @media(max-width:360px){
   .online-counter{font-size:9px}
   .topbar-balance{padding:7px 9px;font-size:11px}
-}
-
-/* Marketplace page hierarchy: compact heading, category rail, then utility filters. */
-
-.market-category-section{display:grid;gap:10px;margin:18px 0 12px;padding:14px 15px;border:1px solid var(--theme-border, #2b2b34);border-radius:12px;background:var(--theme-panel,#19191f)}
-.market-category-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.market-category-heading>div{display:grid;gap:3px}
-.market-category-heading small{color:#777783;font-size:8px;font-weight:850;letter-spacing:1.3px}
-.market-category-heading b{color:#ecebf1;font-size:12px}
-.market-category-heading>span{color:#8f8e9a;font-size:9px;font-weight:800;letter-spacing:.08em}
-.market-category-section .market-category-rail{display:flex;gap:7px;overflow-x:auto;padding:2px 0 3px;scrollbar-width:thin}
-.market-category-section .market-category-rail button{flex:0 0 auto;min-height:34px;padding:0 13px;border:1px solid #30303a;border-radius:8px;background:#121216;color:#9998a4;font-size:10px;font-weight:750;transition:background .16s,border-color .16s,color .16s}
-.market-category-section .market-category-rail button.active{border-color:var(--theme-accent,#c9852d);background:var(--theme-accent-soft,#292333);color:var(--theme-accent,#e3d6ff);box-shadow:inset 0 1px #ffffff10}
-.market-filter-panel{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(150px,.7fr) minmax(260px,1.2fr);align-items:center;gap:9px;padding:12px;margin:0 0 20px;border:1px solid #2b2b34;border-radius:12px;background:#19191f}
-.market-filter-panel>small{grid-column:1/-1;color:#777783;font-size:9px}
-.market-filter-panel .market-price-range{display:flex;gap:6px;min-width:0}
-.market-filter-panel .market-price-range input{min-width:0;width:100%}
-@media(max-width:760px){.market-filter-panel{grid-template-columns:1fr 1fr;padding:9px}.market-filter-panel .market-search{grid-column:1/-1}.market-filter-panel .market-filter-row{grid-column:1/-1}.market-filter-panel .market-price-range{grid-column:1/-1}.market-filter-panel>small{grid-column:1/-1}}
+}/* Marketplace page hierarchy: compact heading,category rail{display:grid;gap:10px;margin:18px 0 12px;padding:14px 15px;border:1px solid var(--theme-border, #2b2b34);border-radius:12px;background:var(--theme-panel,#19191f)}
+@media(max-width:760px){}
 .marketplace-page-heading{
   display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
   margin:4px 0 20px;padding:0 0 18px;border-bottom:1px solid #28282f;
@@ -3798,25 +3751,7 @@ body{background:#121216!important;color:#f5f5fa!important}
   .inventory-filter-panel select{grid-column:1}
   .inventory-filter-panel button{grid-column:2}
 }
-
-
-/* Market categories mirror the case catalog navigation */
-.market-filter-row{grid-template-columns:minmax(180px,260px)}
-.market-category-rail{
-  display:flex;gap:7px;align-items:center;margin:0;padding:0 0 3px;
-  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;
-}
-.market-category-rail::-webkit-scrollbar{display:none}
-.market-category-rail button{
-  flex:0 0 auto;min-height:34px;padding:0 13px;border:1px solid #30303a;border-radius:8px;
-  background:#1b1b22;color:#9c9ba7;font-size:11px;font-weight:650;white-space:nowrap;
-  transition:background .16s,border-color .16s,color .16s;
-}
-.market-category-rail button.active{
-  border-color:#765fa6;background:#2a2435;color:#eee7fa;
-  box-shadow:inset 0 1px #ffffff0a;
-}
-@media(max-width:600px){.market-filter-row{grid-template-columns:1fr}}
+@media(max-width:600px){}
 
 
 /* Case contents discovery controls */
@@ -3912,64 +3847,40 @@ input,select,textarea{accent-color:var(--ui-accent)}
   border-color:rgba(216,154,67,.48)!important;
   background:linear-gradient(145deg,#e1ad60,#9a6425)!important;
   box-shadow:0 8px 24px rgba(216,154,67,.16)!important;
-}
-.brand small,.fps,.card-caption,.section-title small,.eyebrow,
-.marketplace-page-heading small,.market-category-heading small,
-.upgrade-select-heading small,.radio-dock-copy small{
+}.brand small,.fps,.card-caption,.section-title small,.eyebrow,.marketplace-page-heading small,.upgrade-select-heading small,.radio-dock-copy small{
   color:#d5a45c!important;
-}h1 span,.balance-card em,.profile-balance em,.profile-identity span,.market-item-info small,.market-item-info strong,.leader-place,.back-link,.radio-station-action,.scene-kicker{
+}h1 span,.balance-card em,.profile-balance em,.profile-identity span,.leader-place,.back-link,.radio-station-action,.scene-kicker{
   color:#e0ad61!important;
-}
-.lead,.state-card p,.quick-card small,.profile-identity small,
-.profile-meta,.setting-row small,.market-item-info p,.game-hint{
+}.lead,.state-card p,.quick-card small,.profile-identity small,.profile-meta,.setting-row small,.game-hint{
   color:var(--ui-muted)!important;
 }
-:where(.balance-card,.profile-card,.state-card,.empty-card,.lab-card,.quick-card,.game-panel,.game-choice,.market-item,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.market-filter-panel,.inventory-filter-panel,.case-detail,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
+:where(.balance-card,.profile-card,.state-card,.empty-card,.lab-card,.quick-card,.game-panel,.game-choice,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.inventory-filter-panel,.case-detail,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
   border-color:var(--ui-border)!important;
   box-shadow:0 8px 24px rgba(0,0,0,.16);
 }
-:where(.lab-card,.quick-card,.game-panel,.game-choice,.market-item,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.market-filter-panel,.inventory-filter-panel,.case-detail,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
+:where(.lab-card,.quick-card,.game-panel,.game-choice,.task-card,.leader-row,.chat-panel,.chat-message,.admin-section-card,.admin-edit-card,.theme-choice,.radio-player,.radio-station,.inventory-filter-panel,.case-detail,.case-item,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-launch-panel,.marketplace-page-count,.home-release-card,.release-detail-card,.daily-reward-card,.promo-redeem-card,.economy-form,.daily-showcase-card,.release-row,.transaction-row,.stats-grid>div){
   background:linear-gradient(155deg,#1d2023 0%,#141619 100%)!important;
-}
-:where(input:not([type=checkbox]):not([type=radio]),select,textarea,
-.market-search,.market-filter-row select,.market-price-range input,
-.case-contents-tools input,.case-contents-tools select,
-.inventory-filter-panel input,.inventory-filter-panel select){
-  border-color:#363a3e!important;
-  background:#101215!important;
-  color:var(--ui-text)!important;
-  box-shadow:none!important;
 }
 :where(input,select,textarea):focus{
   border-color:var(--ui-accent)!important;
   box-shadow:0 0 0 2px var(--ui-accent-soft)!important;
 }
-:where(.primary-action,.market-action:not(.owned),.case-open-button,
-.upgrade-launch-button,.chat-compose button,.radio-controls button,
-.admin-search button,.case-claim-button,.small-action,.market-price-range button){
-  border:1px solid rgba(232,177,92,.42)!important;
-  background:linear-gradient(180deg,#dfa34e 0%,#bd7b2c 100%)!important;
-  color:#17130d!important;
-  box-shadow:0 5px 16px rgba(185,119,42,.16),inset 0 1px rgba(255,255,255,.24)!important;
-  font-weight:800;
-}
 :where(.primary-action,.market-action,.case-open-button,.upgrade-launch-button,.chat-compose button,.radio-controls button,.admin-search button,.case-claim-button,.small-action):disabled{
   opacity:.48;
   filter:saturate(.55);
 }
-:where(.choice,.leader-tabs button,.community-tabs button,.settings-tabs button,.account-tabs button,.task-tabs button,.radio-genres button,.market-category-rail button,.case-quantity-control button,.radio-show-more,.setting-toggle){
+:where(.choice,.leader-tabs button,.community-tabs button,.settings-tabs button,.account-tabs button,.task-tabs button,.radio-genres button,.case-quantity-control button,.radio-show-more,.setting-toggle){
   border-color:#35393d!important;
   background:#202327!important;
   color:#b8bbc0!important;
 }
-:where(.choice.active,.leader-tabs button.active,.community-tabs button.active,.settings-tabs button.active,.account-tabs button.active,.task-tabs button.active,.radio-genres button.active,.market-category-rail button.active,.case-quantity-control button.active,.setting-toggle.on){
+:where(.choice.active,.leader-tabs button.active,.community-tabs button.active,.settings-tabs button.active,.account-tabs button.active,.task-tabs button.active,.radio-genres button.active,.case-quantity-control button.active,.setting-toggle.on){
   border-color:rgba(216,154,67,.7)!important;
   background:linear-gradient(180deg,rgba(216,154,67,.22),rgba(216,154,67,.1))!important;
   color:#f3c77f!important;
   box-shadow:inset 0 1px rgba(255,255,255,.06)!important;
 }.case-batch-result>.case-batch-value,.case-batch-summary b{color:#e8bc78!important}
 .case-item{background-color:#171a1d!important}
-.market-item-art{background:radial-gradient(ellipse at 50% 20%,rgba(216,154,67,.09),#141619 76%)!important}
 .game-scene,.crash-board,.game-result{
   border-color:#34383c!important;
   background:radial-gradient(ellipse at 50% 0%,rgba(216,154,67,.09),transparent 62%),linear-gradient(145deg,#1a1d20,#101214)!important;
