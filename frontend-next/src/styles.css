@@ -3074,3 +3074,34 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell .global-live-drop-art .live-drop-case-art{
   mix-blend-mode:normal!important;
 }
+
+
+/* Settings/account navigation: active glow and fill always follow the selected theme. */
+.app-shell .settings-tabs button.active,
+.app-shell .account-tabs button.active{
+  border-color:var(--theme-border,rgba(165,138,255,.34))!important;
+  background:linear-gradient(120deg,
+    color-mix(in srgb,var(--theme-accent-strong,#8065d9) 86%,transparent),
+    color-mix(in srgb,var(--theme-accent) 48%,#10121f))!important;
+  color:#fff!important;
+  box-shadow:0 0 14px color-mix(in srgb,var(--theme-accent) 22%,transparent)!important;
+}
+/* Activity category chips use the same palette without an unrelated violet halo. */
+.app-shell .activity-filters button.active{
+  border-color:var(--theme-border,rgba(165,138,255,.34))!important;
+  background:var(--theme-accent-soft,rgba(165,138,255,.16))!important;
+  color:var(--theme-text,#f2efff)!important;
+  box-shadow:none!important;
+}
+.app-shell.theme-winter .settings-tabs button.active,
+.app-shell.theme-winter .account-tabs button.active{
+  background:linear-gradient(120deg,#438fc5,#315b94)!important;
+  border-color:#9bdcff88!important;
+  box-shadow:0 0 14px #65bde833!important;
+}
+.app-shell.theme-winter .activity-filters button.active{
+  background:linear-gradient(120deg,#438fc533,#315b9444)!important;
+  border-color:#8bd5ff88!important;
+  color:#e5f6ff!important;
+  box-shadow:none!important;
+}
