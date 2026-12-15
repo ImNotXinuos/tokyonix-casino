@@ -31,6 +31,7 @@
     state.player = player;
     $("balance").textContent = fmt(player.gold);
     $("player-name").textContent = player.first_name || player.username || "Игрок";
+    if($("player-prefix"))$("player-prefix").textContent="";
     $("avatar").innerHTML = avatarHtml(player.avatar, player.first_name || player.username || "T");
   }
   function artUrl(item) { return "/case-art/" + encodeURIComponent(item.art_key || item.id) + ".webp"; }
@@ -277,6 +278,7 @@
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
+      try{const profile=await api("/api/profile/stats");if($("player-prefix"))$("player-prefix").textContent=profile.player?.prefix||""}catch(_){}
       $("project-nav").hidden = false;
       if (!window.__tokyonixLockWatch) {
         window.__tokyonixLockWatch = setInterval(async () => {
@@ -621,6 +623,7 @@
     const start=100*(level-1)*(level-1),next=100*level*level;
     const progress=level>=500?100:Math.max(0,Math.min(100,(xp-start)/Math.max(1,next-start)*100));
     const developer=p.prefix==="Разработчик";
+    if($("player-prefix"))$("player-prefix").textContent=p.prefix||"";
     const auto=(p.automatic_prefixes||[]).map(x=>'<span class="page-chip auto-prefix">'+safe(x)+'</span>').join("");
     const best=s.best_drop;
     const bestCard=best?'<div class="page-stat"><div class="profile-best-art"><img src="'+safe(imagePath(best.image_url||""))+'" alt="'+safe(best.name)+'"></div><strong>'+fmt(best.price_gold)+'</strong><span>Лучший дроп · GOLD</span><div class="page-muted">'+safe(best.name)+' · '+safe(best.rarity)+'</div></div>':'<div class="page-stat"><strong>—</strong><span>Лучший дроп</span></div>';
