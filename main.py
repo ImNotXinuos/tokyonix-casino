@@ -2858,8 +2858,6 @@ async def skin_upgrade(request: Request):
             result = []
             for target in targets:
                 chance = chance_for(source, target)
-                if chance < 1000:
-                    continue
                 result.append({"id": int(target["id"]), "name": target["name"], "rarity": target["rarity"],
                     "type": target["item_type"], "image_url": target["image_url"], "price_gold": str(gold_to_int(target["price_gold"])),
                     "chance_percent": round(chance / 100, 2)})
