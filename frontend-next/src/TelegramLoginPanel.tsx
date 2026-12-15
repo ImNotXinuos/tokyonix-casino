@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   createTelegramQrLogin,
   getTelegramQrLoginStatus,
@@ -17,6 +17,8 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const onAuthenticatedRef = useRef(onAuthenticated);
+  onAuthenticatedRef.current = onAuthenticated;
 
   const startQr = async () => {
     setBusy(true);
@@ -47,7 +49,7 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
         if (result.status === 'authorized' && result.ticket) {
           setState('authorized');
           await redeemNativeTelegramTicket(result.ticket);
-          if (active) onAuthenticated();
+          if (active) onAuthenticatedRef.current();
           return;
         }
         if (result.status === 'password_required') {
@@ -79,7 +81,7 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
       active = false;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [loginId, state, onAuthenticated]);
+  }, [loginId, state]);
 
   const refreshQr = async () => {
     if (!loginId) return startQr();
@@ -107,7 +109,7 @@ export default function TelegramLoginPanel({ onAuthenticated }: { onAuthenticate
       if (result.ticket) {
         setState('authorized');
         await redeemNativeTelegramTicket(result.ticket);
-        onAuthenticated();
+        onAuthenticatedRef.current();
       } else {
         setState(result.status);
       }
