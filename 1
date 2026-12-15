@@ -46,7 +46,7 @@ CASE_ITEMS = [
 ]
 
 # ==========================================
-# 2. ОФОРМЛЕНИЕ И АНИМАЦИИ (CSS + HTML)
+# 2. ОФОРМЛЕНИЕ И АНИМАЦИИ (CSS + HTML + JS)
 # ==========================================
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -57,14 +57,14 @@ HTML_TEMPLATE = """
     <title>{{ case.title }}</title>
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
-        /* --- ПАЛИТРА ЦВЕТОВ САЙТА (меняй коды цветов здесь) --- */
+        /* --- ПАЛИТРА ЦВЕТОВ САЙТА --- */
         :root {
-            --bg-dark: #090a10;          /* Основной глубокий фон */
-            --bg-glow: #1b1438;          /* Фоновое свечение сверху */
-            --card-bg: rgba(20, 23, 38, 0.75); /* Полупрозрачный блок (стекло) */
-            --accent-1: #ff5500;         /* Основной цвет кнопки (оранжевый) */
-            --accent-2: #ff0055;         /* Второй цвет градиента (малиновый) */
-            --laser-color: #00f0ff;      /* Цвет лазерной линии по центру */
+            --bg-dark: #090a10;
+            --bg-glow: #1b1438;
+            --card-bg: rgba(20, 23, 38, 0.75);
+            --accent-1: #ff5500;
+            --accent-2: #ff0055;
+            --laser-color: #00f0ff;
             --text-main: #ffffff;
             --text-muted: #8b95b5;
         }
@@ -89,7 +89,6 @@ HTML_TEMPLATE = """
             overflow-x: hidden;
         }
 
-        /* Главный контейнер с эффектом матового стекла */
         .main-wrapper {
             width: 100%;
             max-width: 900px;
@@ -104,7 +103,6 @@ HTML_TEMPLATE = """
             position: relative;
         }
 
-        /* Анимация парения кейса */
         @keyframes floatCase {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
             50% { transform: translateY(-10px) rotate(1.5deg); }
@@ -116,7 +114,6 @@ HTML_TEMPLATE = """
             margin-bottom: 10px;
         }
 
-        /* Ореол света за кейсом */
         .case-showcase::before {
             content: '';
             position: absolute;
@@ -159,7 +156,6 @@ HTML_TEMPLATE = """
             margin-bottom: 25px;
         }
 
-        /* --- ОКНО РУЛЕТКИ --- */
         .roulette-frame {
             position: relative;
             width: 100%;
@@ -172,7 +168,6 @@ HTML_TEMPLATE = """
             margin-bottom: 30px;
         }
 
-        /* Затемнение по краям рулетки для глубины */
         .roulette-frame::after {
             content: '';
             position: absolute;
@@ -182,7 +177,6 @@ HTML_TEMPLATE = """
             z-index: 5;
         }
 
-        /* Лазерный указатель по центру */
         .laser-pointer {
             position: absolute;
             top: 0; left: 50%;
@@ -209,7 +203,6 @@ HTML_TEMPLATE = """
             will-change: transform;
         }
 
-        /* Карточка предмета в ленте */
         .item-card {
             min-width: 170px;
             height: 100%;
@@ -240,7 +233,6 @@ HTML_TEMPLATE = """
             text-shadow: 0 2px 4px rgba(0,0,0,0.8);
         }
 
-        /* Анимация победной карточки */
         @keyframes winPulse {
             0% { transform: scale(1); }
             50% { transform: scale(1.12); }
@@ -251,7 +243,6 @@ HTML_TEMPLATE = """
             z-index: 4;
         }
 
-        /* --- КНОПКА ОТКРЫТИЯ С БЛИКОМ --- */
         .btn-open {
             position: relative;
             overflow: hidden;
@@ -270,7 +261,6 @@ HTML_TEMPLATE = """
             transition: transform 0.2s, box-shadow 0.2s;
         }
 
-        /* Бегущий блик по кнопке */
         .btn-open::after {
             content: '';
             position: absolute;
@@ -294,7 +284,6 @@ HTML_TEMPLATE = """
         }
         .btn-open:disabled::after { display: none; }
 
-        /* Плашка результата */
         .result-banner {
             margin-top: 22px;
             min-height: 36px;
@@ -303,7 +292,6 @@ HTML_TEMPLATE = """
             letter-spacing: 0.5px;
         }
 
-        /* --- СЕТКА СОДЕРЖИМОГО КЕЙСА --- */
         .section-title {
             text-align: left;
             font-size: 14px;
@@ -311,31 +299,33 @@ HTML_TEMPLATE = """
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 1.5px;
-margin: 35px 0 15px 0;
-display: flex;
-align-items: center;
-gap: 10px;
-}
-.section-title::after {
-content: '';
-flex: 1;
-height: 1px;
-background: rgba(255, 255, 255, 0.08);
-}
-.contents-grid {
-display: grid;
-grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-gap: 14px;
-}
-.mini-card {
-background: rgba(13, 15, 24, 0.8);
-border-radius: 14px;
-padding: 15px 10px;
-border: 1px solid rgba(255, 255, 255, 0.05);
-display: flex;
-flex-direction: column;
-align-items: center;
-position: relative;
+            margin: 35px 0 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .contents-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+            gap: 14px;
+        }
+
+        .mini-card {
+            background: rgba(13, 15, 24, 0.8);
+            border-radius: 14px;
+            padding: 15px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
 overflow: hidden;
 transition: transform 0.25s ease, border-color 0.25s ease;
 }
@@ -377,10 +367,9 @@ const resultBox = document.getElementById('result');
 function createCard(item) {
 const div = document.createElement('div');
 div.className = 'item-card';
-// Мягкое свечение снизу карточки в цвет редкости
 div.style.background = radial-gradient(circle at 50% 100%, ${item.color}38 0%, transparent 75%);
 div.style.borderBottom = 4px solid ${item.color};
-div.innerHTML = <img src="${item.img}" alt="${item.name}"> <div class="item-name" style="color: #fff">${item.name}</div>;
+div.innerHTML = <img src="${item.img}" alt="${item.name}"><div class="item-name" style="color: #fff">${item.name}</div>;
 return div;
 }
 function fillInitialTrack() {
@@ -403,7 +392,7 @@ const cards = track.children;
 const winCard = cards[winIndex];
 winCard.style.background = radial-gradient(circle at 50% 100%, ${winItem.color}55 0%, transparent 80%);
 winCard.style.borderBottom = 4px solid ${winItem.color};
-winCard.innerHTML = <img src="${winItem.img}" alt="${winItem.name}"> <div class="item-name" style="color: ${winItem.color}">${winItem.name}</div>;
+winCard.innerHTML = <img src="${winItem.img}" alt="${winItem.name}"><div class="item-name" style="color: ${winItem.color}">${winItem.name}</div>;
 const cardWidth = 170;
 const wrapperWidth = document.querySelector('.roulette-frame').offsetWidth;
 const randomOffset = Math.floor(Math.random() * 80) - 40;
@@ -435,28 +424,3 @@ chosen = random.choices(CASE_ITEMS, weights=weights, k=1)[0]
 return jsonify(chosen)
 if name == "main":
 app.run(debug=True)
-
----
-
-### Как быстро поменять цветовую тему
-В коде есть блок `:root` (строки 36–46). Если захочешь перекрасить весь сайт, просто замени значения в этом блоке на любую из готовых палитр ниже:
-
-* **Киберпанк (Фиолетово-неоновый):**
-  * `--bg-glow: #2a0e4a;`
-  * `--accent-1: #9d00ff;`
-  * `--accent-2: #ff007f;`
-  * `--laser-color: #00f0ff;`
-* **Токсичный изумруд (Зелено-кислотный):**
-  * `--bg-glow: #0b3322;`
-  * `--accent-1: #00e676;`
-  * `--accent-2: #00b0ff;`
-  * `--laser-color: #00ff88;`
-* **Золотой премиум (Черно-золотой):**
-  * `--bg-glow: #332609;`
-  * `--accent-1: #ffb300;`
-  * `--accent-2: #ff6f00;`
-  * `--laser-color: #ffd700;`
-
-<FollowUp>
-Если нужно добавить **звук прокрутки рулетки и выпадения**, **выбор из нескольких кейсов на главной странице** или поменять дизайн под конкретный стиль, напиши, что именно добавить.
-</FollowUp>
