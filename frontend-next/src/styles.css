@@ -3684,3 +3684,131 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   .app-shell .screen-content .case-hero-copy{gap:7px!important}
   .app-shell .screen-content .case-hero-copy span{font-size:10px!important;line-height:1.45!important}
 }
+
+
+/* VIDEO REFERENCE PASS — preserve the individual material and rarity tint of each surface.
+   Frosted glass stays translucent; case and item accents remain distinct instead of flattening to one theme color. */
+.app-shell .screen-content .case-card{
+  background-color:rgba(12,20,34,.58)!important;
+  background-image:
+    radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--case-accent,#23bde2) 28%,transparent),transparent 66%),
+    linear-gradient(145deg,rgba(255,255,255,.13),rgba(7,14,26,.42))!important;
+  border:1px solid color-mix(in srgb,var(--case-accent,#23bde2) 52%,rgba(220,245,255,.26))!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.35)!important;
+  backdrop-filter:blur(18px) saturate(1.35)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.18),
+    0 0 22px color-mix(in srgb,var(--case-accent,#23bde2) 26%,transparent),
+    0 12px 26px rgba(0,0,0,.3)!important;
+}
+.app-shell .screen-content .case-card:before{
+  background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--case-accent,#23bde2) 34%,transparent),transparent 72%)!important;
+  opacity:.82!important;
+}
+.app-shell .screen-content .case-card-art{
+  background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--case-accent,#23bde2) 18%,transparent),transparent 74%)!important;
+}
+.app-shell .screen-content .case-card-name,
+.app-shell .screen-content .case-card-count,
+.app-shell .screen-content .case-card strong{position:relative;z-index:1}
+.app-shell .screen-content .case-card-tag{
+  border-color:color-mix(in srgb,var(--case-accent,#23bde2) 48%,transparent)!important;
+  background:color-mix(in srgb,var(--case-accent,#23bde2) 14%,rgba(7,12,23,.72))!important;
+  color:#f4f8ff!important;
+}
+
+/* Rarity-tinted glass for skin cards: the same treatment as the reference video,
+   but the color comes from the actual item's rarity rather than a single blue wash. */
+.app-shell .screen-content :is(.market-item,.profile-inventory-item,.upgrade-skin-card)[class*="rarity-"]{
+  --item-rarity:var(--item-rarity,#8bd5ff);
+  background-color:rgba(13,20,34,.66)!important;
+  background-image:linear-gradient(150deg,
+    color-mix(in srgb,var(--item-rarity) 25%,rgba(255,255,255,.09)),
+    color-mix(in srgb,var(--item-rarity) 7%,rgba(8,14,26,.58)) 62%,
+    rgba(7,12,23,.48))!important;
+  border-color:color-mix(in srgb,var(--item-rarity) 58%,rgba(225,238,255,.2))!important;
+  -webkit-backdrop-filter:blur(17px) saturate(1.32)!important;
+  backdrop-filter:blur(17px) saturate(1.32)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.15),
+    0 0 17px color-mix(in srgb,var(--item-rarity) 19%,transparent),
+    0 10px 24px rgba(0,0,0,.25)!important;
+}
+.app-shell .screen-content .market-item-art,
+.app-shell .screen-content .profile-inventory-art,
+.app-shell .screen-content .upgrade-skin-art{
+  background:radial-gradient(ellipse at 50% 52%,color-mix(in srgb,var(--item-rarity,#8bd5ff) 24%,transparent),transparent 72%)!important;
+}
+.app-shell .screen-content :is(.market-item-info>small,.upgrade-skin-rarity){
+  color:var(--item-rarity,#8bd5ff)!important;
+  text-shadow:0 0 10px color-mix(in srgb,var(--item-rarity,#8bd5ff) 42%,transparent);
+}
+.app-shell .screen-content .profile-inventory-item .inventory-toggle{
+  border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 48%,rgba(255,255,255,.2))!important;
+  background-image:linear-gradient(145deg,color-mix(in srgb,var(--item-rarity,#8bd5ff) 24%,rgba(255,255,255,.1)),rgba(7,13,24,.52))!important;
+}
+
+/* The drop strip uses the exact skin rarity color for the glass card and artwork halo. */
+.app-shell .global-live-drop-card{
+  border-color:color-mix(in srgb,var(--drop-rarity-color,#8bd5ff) 62%,rgba(220,238,255,.24))!important;
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--drop-rarity-color,#8bd5ff) 19%,rgba(18,25,42,.88)),
+    rgba(8,13,25,.86) 78%)!important;
+  -webkit-backdrop-filter:blur(17px) saturate(1.3)!important;
+  backdrop-filter:blur(17px) saturate(1.3)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.14),
+    0 0 18px color-mix(in srgb,var(--drop-rarity-color,#8bd5ff) 22%,transparent),
+    0 9px 22px rgba(0,0,0,.28)!important;
+}
+.app-shell .global-live-drop-card[role="button"]:focus-visible{
+  outline:2px solid var(--drop-rarity-color,#8bd5ff)!important;
+  outline-offset:3px!important;
+}
+
+/* Controls have separate accent families while sharing the translucent glass material. */
+.app-shell :is(.primary-action,.case-open-button){
+  --control-accent:#32c9e8;
+  background-image:linear-gradient(135deg,
+    color-mix(in srgb,var(--control-accent) 32%,rgba(255,255,255,.16)),
+    color-mix(in srgb,var(--control-accent) 14%,rgba(8,18,31,.7)))!important;
+  border-color:color-mix(in srgb,var(--control-accent) 66%,rgba(255,255,255,.24))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.22),
+    0 0 18px color-mix(in srgb,var(--control-accent) 22%,transparent),
+    0 8px 20px rgba(0,0,0,.22)!important;
+}
+.app-shell :is(.market-action,.inventory-toggle,.upgrade-skin-card i){
+  --control-accent:var(--item-rarity,#55c9e8);
+  border-color:color-mix(in srgb,var(--control-accent) 52%,rgba(255,255,255,.2))!important;
+  background-image:linear-gradient(140deg,
+    color-mix(in srgb,var(--control-accent) 24%,rgba(255,255,255,.1)),
+    rgba(7,13,24,.55))!important;
+}
+.app-shell :is(.small-action,.case-back-button,.profile-menu-trigger,.promo-modal-form button){
+  --control-accent:var(--theme-accent,#32c9e8);
+  background-image:linear-gradient(140deg,
+    color-mix(in srgb,var(--control-accent) 22%,rgba(255,255,255,.12)),
+    rgba(7,13,24,.48))!important;
+  border-color:color-mix(in srgb,var(--control-accent) 48%,rgba(225,238,255,.24))!important;
+}
+.app-shell.theme-winter :is(.primary-action,.case-open-button){
+  --control-accent:#8bd5ff;
+}
+.app-shell.theme-default :is(.primary-action,.case-open-button){
+  --control-accent:#35c9e7;
+}
+
+/* Ordinary panels and dialogs match the soft blue glass in the reference without opaque fills. */
+.app-shell .screen-content :is(.market-filter-panel,.upgrade-select-section,.upgrade-launch-panel,
+  .upgrade-arena-selected,.economy-form,.settings-tabs,.account-tabs,.activity-filters,
+  .notice,.admin-section-card,.admin-control-card,.setting-row,.radio-player,.radio-station-list){
+  background-color:rgba(13,21,36,.58)!important;
+  background-image:linear-gradient(145deg,rgba(172,225,255,.12),rgba(7,14,27,.42))!important;
+  border-color:rgba(150,211,245,.25)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.28)!important;
+  backdrop-filter:blur(18px) saturate(1.28)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.22)!important;
+}
+.app-shell.theme-winter .screen-content :is(.market-filter-panel,.upgrade-select-section,.upgrade-launch-panel,
+  .upgrade-arena-selected,.economy-form,.settings-tabs,.account-tabs,.activity-filters,
+  .notice,.admin-section-card,.admin-control-card,.setting-row,.radio-player,.radio-station-list){
+  background-image:linear-gradient(145deg,rgba(139,213,255,.18),rgba(7,18,31,.46))!important;
+  border-color:rgba(139,213,255,.3)!important;
+}
