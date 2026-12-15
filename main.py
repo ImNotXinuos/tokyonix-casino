@@ -576,6 +576,12 @@ async def init_db():
             paid_gold NUMERIC NOT NULL, item_id BIGINT REFERENCES market_items(id),
             result_json JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("CREATE INDEX IF NOT EXISTS case_openings_user_idx ON case_openings(telegram_id,created_at DESC)")
+        await db.execute("""CREATE TABLE IF NOT EXISTS case_open_reservations (
+            reservation_id TEXT PRIMARY KEY, telegram_id BIGINT NOT NULL, case_id TEXT NOT NULL,
+            item_id BIGINT NOT NULL REFERENCES market_items(id) ON DELETE CASCADE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), expires_at TIMESTAMPTZ NOT NULL,
+            consumed_at TIMESTAMPTZ)""")
+        await db.execute("CREATE INDEX IF NOT EXISTS case_open_reservations_user_idx ON case_open_reservations(telegram_id,expires_at)")
         await db.execute("""CREATE TABLE IF NOT EXISTS player_records (
             telegram_id BIGINT PRIMARY KEY, gold_balance NUMERIC NOT NULL DEFAULT 0,
             games_played BIGINT NOT NULL DEFAULT 0, wins BIGINT NOT NULL DEFAULT 0,
@@ -2558,6 +2564,125 @@ async def live_drops(request: Request):
         "player_username":r["player_username"],"player_avatar":r["player_avatar"],
         "created_at":r["created_at"].isoformat()} for r in rows]}
 
+async def choose_case_reward(db, definition, case_id, is_next_engine=True):
+    is_next_engine = bool(is_next_engine)
+    if is_next_engine:
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
+                m.auctionable,m.tradable,m.game_model,m.skin_name,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
+            FROM market_items m
+            JOIN case_item_assignments a ON a.item_id=m.id
+            WHERE m.enabled=TRUE AND a.case_id=$1
+              AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+            ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
+    else:
+        rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
+                m.auctionable,m.tradable,m.game_model,m.skin_name,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
+            FROM market_items m
+            LEFT JOIN case_item_assignments a ON a.item_id=m.id
+            WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=$1
+              AND m.item_type=ANY($2::text[]) AND m.image_url<>''
+            ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
+    knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
+    non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
+    if not rows:
+        raise HTTPException(503,"В кейсе пока нет предметов с изображениями.")
+    if not non_knife_rows and not knife_rows:
+        raise HTTPException(503,"В кейсе пока нет доступных предметов.")
+    if secrets.randbelow(10000) < int(definition["knife_weight"]):
+        reward_pool = knife_rows
+    else:
+        odds = definition["odds"]
+        rarity_roll = secrets.randbelow(sum(int(v) for v in odds.values()))
+        cursor = 0
+        selected_rarity = next(iter(odds))
+        for rarity, weight in odds.items():
+            cursor += int(weight)
+            if rarity_roll < cursor:
+                selected_rarity = rarity
+                break
+        rarity_aliases = {
+            "rare": {
+                "rare", "редкий", "редкая", "редкое",
+                "common", "обычный", "обычная", "обычное",
+                "uncommon", "необычный", "необычная", "необычное",
+            },
+            "epic": {"epic", "эпический", "эпическая", "эпическое"},
+            "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
+            "arcane": {"arcane", "тайный", "тайная", "тайное"},
+            "nameless": {"nameless", "безымянный", "безымянная", "безымянное"},
+        }
+        wanted = rarity_aliases.get(str(selected_rarity).casefold(), {str(selected_rarity).casefold()})
+        reward_pool = [r for r in non_knife_rows if str(r["rarity"]).casefold() in wanted]
+        if not reward_pool:
+            available = {}
+            for row in non_knife_rows:
+                key = next((name for name, aliases in rarity_aliases.items() if str(row["rarity"]).casefold() in aliases), None)
+                if key and key in definition["odds"]:
+                    available.setdefault(key, []).append(row)
+            if not available:
+                raise HTTPException(503,"В пуле кейса не настроены предметы с проверенной редкостью.")
+            selected_pool = {key: int(definition["odds"][key.title()]) for key in available}
+            fallback_roll = secrets.randbelow(sum(selected_pool.values()))
+            fallback_cursor = 0
+            selected_key = next(iter(available))
+            for key, weight in selected_pool.items():
+                fallback_cursor += weight
+                if fallback_roll < fallback_cursor:
+                    selected_key = key
+                    break
+            reward_pool = available[selected_key]
+    # Individual knife weights combine official rarity and the owner's drop_weight.
+    total_weight = sum(case_item_weight(r) for r in reward_pool)
+    item_roll = secrets.randbelow(total_weight)
+    reward = reward_pool[-1]
+    for candidate in reward_pool:
+        item_roll -= case_item_weight(candidate)
+        if item_roll < 0:
+            reward = candidate
+            break
+    return reward
+
+
+@app.post("/api/cases/prepare")
+async def case_prepare(request: Request):
+    if not BOT_TOKEN:
+        raise HTTPException(503, "Bot is not configured")
+    body, telegram_id = await authenticated_user(request)
+    case_id = str(body.get("case_id", ""))
+    async with pool.acquire() as db:
+        async with db.transaction():
+            definitions = await load_case_definitions(db)
+            is_next_engine = str(body.get("engine", "")) == "next"
+            if is_next_engine:
+                await sync_case_item_assignments_by_price(db, definitions)
+            definition = definitions.get(case_id)
+            if not definition or not definition.get("enabled") or int(definition.get("price", 0)) <= 0:
+                raise HTTPException(400, "Этот кейс пока не настроен владельцем.")
+            if int(definition.get("knife_weight", 0)) < 0 or int(definition.get("knife_weight", 0)) >= 200:
+                raise HTTPException(503, "Некорректный шанс выпадения ножей.")
+            if sum(int(v) for v in definition.get("odds", {}).values()) + int(definition.get("knife_weight", 0)) != 10000:
+                raise HTTPException(503, "Шансы кейса ещё не настроены на 100%.")
+            player = await db.fetchrow("SELECT gold,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
+            if not player:
+                raise HTTPException(404, "Профиль не найден")
+            price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
+            if gold_to_int(player["gold"]) < price:
+                raise HTTPException(400, "Недостаточно GOLD для открытия кейса")
+            reward = await choose_case_reward(db, definition, case_id, is_next_engine)
+            reservation_id = secrets.token_urlsafe(32)
+            await db.execute("""INSERT INTO case_open_reservations(reservation_id,telegram_id,case_id,item_id,expires_at)
+                VALUES($1,$2,$3,$4,NOW() + INTERVAL '30 minutes')""", reservation_id, telegram_id, case_id, reward["id"])
+            item = {"id":int(reward["id"]),"name":reward["name"],"skin_name":reward["skin_name"],
+                "game_model":reward["game_model"],"description":reward["description"],"rarity":reward["rarity"],
+                "rarity_id":int(reward["rarity_id"] or 0),"rarity_color":reward["rarity_color"],
+                "rarity_background":reward["rarity_background"],"price_gold":str(gold_to_int(reward["price_gold"])),
+                "source_price_gold":str(gold_to_int(reward["source_price_gold"])),"type":reward["item_type"],
+                "effect_value":reward["effect_value"],"image_url":reward["image_url"],
+                "auctionable":bool(reward["auctionable"]),"tradable":bool(reward["tradable"])}
+            return {"reservationId":reservation_id,"item":item}
+
 @app.post("/api/cases/open")
 async def case_open(request: Request):
     if not BOT_TOKEN:
@@ -2593,83 +2718,22 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
-            is_next_engine = str(body.get("engine", "")) == "next"
-            if is_next_engine:
-                rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
-                        m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
-                        m.auctionable,m.tradable,m.game_model,m.skin_name,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
-                    FROM market_items m
-                    JOIN case_item_assignments a ON a.item_id=m.id
-                    WHERE m.enabled=TRUE AND a.case_id=$1
-                      AND m.item_type=ANY($2::text[]) AND m.image_url<>''
-                    ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
+            reservation_id = str(body.get("reservationId", ""))[:120]
+            if reservation_id:
+                reservation = await db.fetchrow("""SELECT telegram_id,case_id,item_id,expires_at > NOW() AS valid,consumed_at
+                    FROM case_open_reservations WHERE reservation_id=$1 FOR UPDATE""", reservation_id)
+                if not reservation or int(reservation["telegram_id"]) != int(telegram_id) or str(reservation["case_id"]) != case_id:
+                    raise HTTPException(409, "Результат открытия устарел. Закрой и снова открой кейс.")
+                if not reservation["valid"] or reservation["consumed_at"] is not None:
+                    raise HTTPException(409, "Время подготовки результата истекло. Открой кейс заново.")
+                reward = await db.fetchrow("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                    m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,m.game_model,m.skin_name
+                    FROM market_items m WHERE m.id=$1 AND m.enabled=TRUE AND m.image_url<>''""", reservation["item_id"])
+                if not reward:
+                    raise HTTPException(409, "Подготовленный предмет больше недоступен. Открой кейс заново.")
+                await db.execute("UPDATE case_open_reservations SET consumed_at=NOW() WHERE reservation_id=$1", reservation_id)
             else:
-                rows = await db.fetch("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
-                        m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,
-                        m.auctionable,m.tradable,m.game_model,m.skin_name,COALESCE(a.assignment_weight,m.drop_weight) AS drop_weight
-                    FROM market_items m
-                    LEFT JOIN case_item_assignments a ON a.item_id=m.id
-                    WHERE m.enabled=TRUE AND COALESCE(a.case_id,m.case_id)=$1
-                      AND m.item_type=ANY($2::text[]) AND m.image_url<>''
-                    ORDER BY CASE WHEN m.item_type='knife_skin' THEN 1 ELSE 0 END,m.id ASC""",case_id,list(CASE_ITEM_TYPES))
-            knife_rows = [r for r in rows if r["item_type"] == "knife_skin"]
-            non_knife_rows = [r for r in rows if r["item_type"] != "knife_skin"]
-            if not rows:
-                raise HTTPException(503,"В кейсе пока нет предметов с изображениями.")
-            if not non_knife_rows and not knife_rows:
-                raise HTTPException(503,"В кейсе пока нет доступных предметов.")
-            if secrets.randbelow(10000) < int(definition["knife_weight"]):
-                reward_pool = knife_rows
-            else:
-                odds = definition["odds"]
-                rarity_roll = secrets.randbelow(sum(int(v) for v in odds.values()))
-                cursor = 0
-                selected_rarity = next(iter(odds))
-                for rarity, weight in odds.items():
-                    cursor += int(weight)
-                    if rarity_roll < cursor:
-                        selected_rarity = rarity
-                        break
-                rarity_aliases = {
-                    "rare": {
-                        "rare", "редкий", "редкая", "редкое",
-                        "common", "обычный", "обычная", "обычное",
-                        "uncommon", "необычный", "необычная", "необычное",
-                    },
-                    "epic": {"epic", "эпический", "эпическая", "эпическое"},
-                    "legendary": {"legendary", "легендарный", "легендарная", "легендарное"},
-                    "arcane": {"arcane", "тайный", "тайная", "тайное"},
-                    "nameless": {"nameless", "безымянный", "безымянная", "безымянное"},
-                }
-                wanted = rarity_aliases.get(str(selected_rarity).casefold(), {str(selected_rarity).casefold()})
-                reward_pool = [r for r in non_knife_rows if str(r["rarity"]).casefold() in wanted]
-                if not reward_pool:
-                    available = {}
-                    for row in non_knife_rows:
-                        key = next((name for name, aliases in rarity_aliases.items() if str(row["rarity"]).casefold() in aliases), None)
-                        if key and key in definition["odds"]:
-                            available.setdefault(key, []).append(row)
-                    if not available:
-                        raise HTTPException(503,"В пуле кейса не настроены предметы с проверенной редкостью.")
-                    selected_pool = {key: int(definition["odds"][key.title()]) for key in available}
-                    fallback_roll = secrets.randbelow(sum(selected_pool.values()))
-                    fallback_cursor = 0
-                    selected_key = next(iter(available))
-                    for key, weight in selected_pool.items():
-                        fallback_cursor += weight
-                        if fallback_roll < fallback_cursor:
-                            selected_key = key
-                            break
-                    reward_pool = available[selected_key]
-            # Individual knife weights combine official rarity and the owner's drop_weight.
-            total_weight = sum(case_item_weight(r) for r in reward_pool)
-            item_roll = secrets.randbelow(total_weight)
-            reward = reward_pool[-1]
-            for candidate in reward_pool:
-                item_roll -= case_item_weight(candidate)
-                if item_roll < 0:
-                    reward = candidate
-                    break
+                reward = await choose_case_reward(db, definition, case_id, str(body.get("engine", "")) == "next")
             inserted = await db.fetchval("""INSERT INTO player_inventory(telegram_id,item_id)
                 VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id""",telegram_id,reward["id"])
             duplicate = inserted is None
