@@ -2315,7 +2315,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         "Nameless": 2,
     }
     required_counts = {
-        "knife_skin": {"Arcane": 7},
+        "knife_skin": {"Arcane": 8},
         "glove_skin": {"Arcane": 5},
         "sticker": {"Rare": 1, "Epic": 1},
         "charm": {"Arcane": 1},
@@ -2381,7 +2381,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         remaining_weapon_counts = {
             "Epic": 3,
             "Legendary": 8,
-            "Arcane": 9,
+            "Arcane": 8,
         }
         if not failure:
             for rarity, count in remaining_weapon_counts.items():
