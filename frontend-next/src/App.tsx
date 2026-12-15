@@ -918,10 +918,11 @@ export default function App() {
     setProfileJumpTarget('profile-balance');
     setScreen('Профиль');
   };
-  const caseCategories = useMemo(()=>[...new Set(caseList.map(item=>String(item.category||item.group||item.category_name||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'ru')),[caseList]);
+  const caseCategoryFor = (item:Record<string,any>) => item.id==='starter'?'Стартовый':item.id==='premium'?'Премиум':item.id==='elite'?'Элитный':'Тематические';
+  const caseCategories = ['Стартовый','Премиум','Элитный','Тематические'];
   const filteredCaseList = useMemo(()=>caseList.filter(item=>{
     const name=String(item.name||'').toLocaleLowerCase('ru');
-    const category=String(item.category||item.group||item.category_name||'').trim();
+    const category=caseCategoryFor(item);
     const price=Number(item.price_gold||0);
     return (!caseSearch.trim()||name.includes(caseSearch.trim().toLocaleLowerCase('ru')))
       && (caseCategory==='all'||category===caseCategory)
