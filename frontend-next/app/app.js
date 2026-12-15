@@ -77,27 +77,60 @@
     document.body.style.overflow = "hidden";
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
+  function rouletteCard(item, winner = false) {
+    const color = item.rarity_color || rarityColors[item.rarity] || "#8d9aa8";
+    return '<div class="roulette-item'+(winner?' winner':'')+'" style="border-bottom:2px solid '+safe(color)+'"><img loading="eager" src="'+safe(imagePath(item.image_url))+'" alt=""><span>'+safe(item.name || item.skin_name || "ITEM")+'</span></div>';
+  }
+  function animateRoulette(winner) {
+    const track = $("roulette-track");
+    const pool = (state.selected.contents || []).filter(item => item.image_url);
+    if (!pool.length) return Promise.resolve();
+    const cells = Array.from({length:49}, (_,index) => index === 42 ? winner : pool[Math.floor(Math.random()*pool.length)]);
+    track.style.transition = "none";
+    track.innerHTML = cells.map((item,index) => rouletteCard(item,index===42)).join("");
+    track.style.transform = "translateX(0)";
+    const target = track.children[42];
+    const viewport = track.parentElement;
+    const targetCenter = target.offsetLeft + target.offsetWidth / 2;
+    const center = viewport.clientWidth / 2;
+    const distance = Math.max(0,targetCenter-center);
+    void track.offsetWidth;
+    $("roulette-status").textContent = "ОТКРЫТИЕ КЕЙСА...";
+    return new Promise(resolve => {
+      requestAnimationFrame(() => {
+        track.style.transition = "transform 5.8s cubic-bezier(.08,.72,.08,1)";
+        track.style.transform = "translateX(-"+distance+"px)";
+        const finish = () => {
+          track.removeEventListener("transitionend",finish);
+          $("roulette-status").textContent = "ПРЕДМЕТ НАЙДЕН";
+          $("roulette-wrap").classList.remove("spinning");
+          resolve();
+        };
+        track.addEventListener("transitionend",finish,{once:true});
+        setTimeout(finish,6300);
+      });
+    });
+  }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
     if (!initData) { toast("Открой приложение через Telegram"); return; }
     state.opening = true;
     const button = $("open-case"); button.disabled = true; button.textContent = "ОТКРЫВАЕМ...";
     document.body.classList.add("rolling");
-    const modalArt = $("modal-image");
-    const original = modalArt.src;
-    let spinTimer = setInterval(() => {
-      const items = state.selected.contents || [];
-      if (items.length) modalArt.src = imagePath(items[Math.floor(Math.random()*items.length)].image_url);
-    }, 110);
+    const roulette = $("roulette-wrap");
+    const track = $("roulette-track");
+    roulette.classList.add("spinning");
+    $("roulette-status").textContent = "СЕРВЕР ВЫБИРАЕТ ПРЕДМЕТ...";
     try {
       const result = await api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId:crypto.randomUUID() });
-      await new Promise(resolve => setTimeout(resolve, 1900));
-      clearInterval(spinTimer); modalArt.src = original;
       if (result.balance != null) $("balance").textContent = fmt(String(result.balance).replace(/[^\d]/g,""));
+      await animateRoulette(result.item || {});
       closeDetails();
       showResult(result);
     } catch (error) {
-      clearInterval(spinTimer); modalArt.src = original; toast(error.message);
+      roulette.classList.remove("spinning");
+      $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
+      toast(error.message);
       button.disabled = false; button.textContent = "Попробовать ещё раз";
     } finally {
       state.opening = false; document.body.classList.remove("rolling");
