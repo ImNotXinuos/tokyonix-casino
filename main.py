@@ -880,7 +880,7 @@ async def authenticated_user(request: Request, allow_deleted: bool = False, allo
             raise HTTPException(401, "Сессия приложения истекла. Войди через Telegram заново.")
         telegram_id = int(session["telegram_id"])
     if pool and not allow_app_locked and str(telegram_id) != OWNER_TELEGRAM_ID:
-        app_locked = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'')
+        app_locked = await pool.fetchval("SELECT value FROM runtime_settings WHERE key='app_locked'")
         if str(app_locked or "false").lower() == "true":
             raise HTTPException(503, "APP_LOCKED: TOKYONIX PROJECT временно закрыт администрацией. Попробуй зайти позже.")
     is_privileged = str(telegram_id) in {OWNER_TELEGRAM_ID, ADMIN_TELEGRAM_ID}
