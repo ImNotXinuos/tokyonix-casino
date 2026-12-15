@@ -39,7 +39,7 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
       const element=host.current;if(!element)return;
       const instance=new Application();app=instance;
       await instance.init({resizeTo:element,backgroundAlpha:0,antialias:!mobile,autoDensity:true,
-        resolution:Math.min(window.devicePixelRatio||1,mobile?1:1.2),powerPreference:mobile?'low-power':'default',preference:'webgl'});
+        resolution:Math.min(window.devicePixelRatio||1,mobile?1:1.2),...(mobile?{powerPreference:'low-power' as const}:{}),preference:'webgl'});
       if(disposed||!host.current){instance.destroy({removeView:true},{children:true,texture:true});return;}
       element.appendChild(instance.canvas);
       const stage=new Container();instance.stage.addChild(stage);
