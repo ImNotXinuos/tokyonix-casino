@@ -1319,6 +1319,11 @@ export default function App() {
             </div>
           {isOwner && <button className="primary-action admin-open" onClick={()=>{setAdminSection('home');setScreen('Админка')}}>ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>}
           </div>
+          <nav className="profile-quick-links" aria-label="Быстрые разделы профиля">
+            <button type="button" onClick={()=>setScreen('Инвентарь')}><span>▧</span><b>Инвентарь</b><small>Мои предметы</small></button>
+            <button type="button" onClick={()=>{setScreen('Настройки');setSettingsTab('account');setAccountSection('transactions');}}><span>↗</span><b>Операции</b><small>История GOLD</small></button>
+            <button type="button" onClick={()=>setScreen('Настройки')}><span>⚙</span><b>Настройки</b><small>Параметры аккаунта</small></button>
+          </nav>
           <div className="section-title"><span>Прогресс участника</span><small>PROJECT PROFILE</small></div>
           <div className="profile-progress-grid">
             <div><span className="profile-progress-icon">✦</span><small>УРОВЕНЬ</small><b>{formatGold(player.level||1)}</b><em>Текущий ранг</em></div>
