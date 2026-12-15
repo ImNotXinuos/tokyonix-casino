@@ -1255,6 +1255,16 @@ export default function App() {
       </>}
     </section>
 
+    <nav className="bottom-nav" aria-label="Основная навигация">
+      {([
+        ['Кейсы','▣','Кейсы'],
+        ['Рынок','◇','Рынок'],
+        ['Игроки','♙','Игроки'],
+        ['Чат','☷','Чат'],
+        ['Профиль','◉','Профиль'],
+      ] as const).map(([destination,icon,label])=><button type="button" key={destination} className={screen===destination?'active':''} aria-current={screen===destination?'page':undefined} onClick={()=>{setProfileMenuOpen(false);setScreen(destination);}}><span className="nav-icon" aria-hidden="true">{icon}</span><small>{label}</small></button>)}
+    </nav>
+
   </main>;
 }
 
