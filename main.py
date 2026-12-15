@@ -2315,8 +2315,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         "Nameless": 2,
     }
     required_counts = {
-        "knife_skin": {"Arcane": 6},
-        "glove_skin": {"Arcane": 4},
+        "knife_skin": {"Arcane": 7},
+        "glove_skin": {"Arcane": 5},
         "sticker": {"Rare": 1, "Epic": 1},
         "charm": {"Arcane": 1},
     }
@@ -2379,7 +2379,6 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         # derived from its opening price and never receives regular items
         # priced above the case. High-value showcase items are added separately.
         remaining_weapon_counts = {
-            "Rare": 2,
             "Epic": 3,
             "Legendary": 8,
             "Arcane": 9,
