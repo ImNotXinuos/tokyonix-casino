@@ -28,7 +28,7 @@ const releaseHistory = [
     'Обновлены навигация, игровые сцены и история версий.'
   ]}
 ];
-type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка' | 'Апгрейд' | 'Инвентарь';
+type Screen = typeof screens[number] | 'Игроки' | 'Чат' | 'Админка' | 'Апгрейд' | 'Инвентарь' | 'Контракты';
 type AdminSection = 'home' | 'promos' | 'players' | 'cases' | 'market';
 type AdminCaseTab = 'availability' | 'odds';
 type LoadState = 'loading' | 'ready' | 'locked' | 'error';
@@ -132,6 +132,11 @@ export default function App() {
   const [upgradeTargetId,setUpgradeTargetId]=useState('');
   const [upgradeBusy,setUpgradeBusy]=useState(false);
   const [upgradeMessage,setUpgradeMessage]=useState('');
+  const [contractItems,setContractItems]=useState<Record<string,any>[]>([]);
+  const [contractSelected,setContractSelected]=useState<number[]>([]);
+  const [contractBusy,setContractBusy]=useState(false);
+  const [contractMessage,setContractMessage]=useState('');
+  const [contractResult,setContractResult]=useState<Record<string,any>|null>(null);
   const [prefixSelection,setPrefixSelection]=useState<string[]|null>(null);
   const [prefixBusy,setPrefixBusy]=useState(false);
   const [prefixMessage,setPrefixMessage]=useState('');
@@ -649,7 +654,8 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('tokyonix-next-particles', particles ? '1' : '0'); } catch {} }, [particles]);
   useEffect(() => { try { localStorage.setItem('tokyonix-next-sounds', soundEnabled ? '1' : '0'); } catch {} }, [soundEnabled]);
   useEffect(() => { if (screen === 'Рынок' && loadState === 'ready' && appActive) { void refreshMarket(); void refreshEconomy(); } }, [screen, loadState, appActive, refreshMarket, refreshEconomy]);
-  useEffect(() => { if ((screen === 'Апгрейд' || screen === 'Инвентарь') && loadState === 'ready' && appActive) void refreshCollection(); }, [screen, loadState, appActive, refreshCollection]);
+  useEffect(() => { if ((screen === 'Апгрейд' || screen === 'Инвентарь' || screen === 'Контракты') && loadState === 'ready' && appActive) void refreshCollection(); }, [screen, loadState, appActive, refreshCollection]);
+  useEffect(() => { if(screen==='Контракты' && loadState==='ready' && appActive){setContractSelected([]);setContractResult(null);void loadContractItems();} }, [screen,loadState,appActive]);
   const refreshAdminMarket=useCallback(async()=>{
     const initData=getTelegramInitData();if(!initData||!isOwner)return;
     setAdminBusy(true);setAdminError('');
@@ -827,6 +833,8 @@ export default function App() {
       setUpgradeMessage(data.targets?.length?'Выбери предмет, который хочешь получить.':'Нет доступных целей выше по редкости.');
     }catch(err){setUpgradeMessage(err instanceof Error?err.message:'Не удалось загрузить цели апгрейда.');}
   };
+  const loadContractItems = async () => { const initData=getTelegramInitData(); if(!initData)return; try { const data=await postApi<{items:Record<string,any>[]}>('/api/contracts',initData,{action:'options'}); setContractItems(data.items||[]); } catch(err) { setContractMessage(err instanceof Error?err.message:'Не удалось загрузить предметы.'); } };
+  const runContract = async () => { const initData=getTelegramInitData(); if(!initData||contractSelected.length<3||contractBusy)return; setContractBusy(true);setContractResult(null);setContractMessage('КОНТРАКТ СОБИРАЕТСЯ…'); try { const result=await postApi<Record<string,any>>('/api/contracts',initData,{action:'attempt',item_ids:contractSelected}); setContractResult(result.item||null);setContractMessage('КОНТРАКТ ЗАВЕРШЁН · ПОЛУЧЕН НОВЫЙ ПРЕДМЕТ');setContractSelected([]);await refreshCollection();const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);setProfile(fresh);await loadContractItems(); } catch(err) { setContractMessage(err instanceof Error?err.message:'Не удалось выполнить контракт.');await loadContractItems(); } finally { setContractBusy(false); } };
   const runUpgrade = async () => {
     const initData=getTelegramInitData();if(!initData||!upgradeSource||!upgradeTargetId||upgradeBusy)return;
     setUpgradeBusy(true);setUpgradeMessage('КОЛЕСО ЗАПУЩЕНО · УДАЧИ!');
@@ -916,7 +924,7 @@ export default function App() {
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button><button type="button" className={screen==='Инвентарь'?'topbar-inventory-link active':'topbar-inventory-link'} aria-label="Открыть инвентарь" onClick={()=>setScreen('Инвентарь')}><span>Инвентарь</span></button></div>
+      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button><button type="button" className={screen==='Контракты'?'topbar-upgrade-link active':'topbar-upgrade-link'} onClick={()=>setScreen('Контракты')}><span>Контракты</span></button><button type="button" className={screen==='Инвентарь'?'topbar-inventory-link active':'topbar-inventory-link'} aria-label="Открыть инвентарь" onClick={()=>setScreen('Инвентарь')}><span>Инвентарь</span></button></div>
       <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
       <div className="topbar-balance" aria-label="Баланс"><b>{formatGold(String(player?.gold||0).replace(/^G/i,''))}</b><GoldIcon/></div>
       <div className="profile-menu-wrap">
@@ -1015,6 +1023,13 @@ export default function App() {
             </section>
           </div>
           {upgradeMessage&&(upgradeMessage.startsWith('УСПЕХ')||upgradeMessage.startsWith('НЕУДАЧА'))&&<div className={'upgrade-result-banner '+(upgradeMessage.startsWith('УСПЕХ')?'success':'fail')}>{upgradeMessage}</div>}
+        </>}
+        {screen === 'Контракты' && <>
+          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · TRADE-UP</small><h1>КОНТРАКТЫ</h1><p>Выбери от 3 до 10 своих скинов. Они будут обменяны на один случайный предмет из диапазона 0,25×–4× общей стоимости. Результат выбирает сервер.</p></div></div>
+          <div className="contract-toolbar"><b>ВЫБРАНО: {contractSelected.length}/10</b><span>СУММА: {formatGold(contractItems.filter(x=>contractSelected.includes(Number(x.id))).reduce((n,x)=>n+Number(x.price_gold||0),0))} GOLD</span><button type="button" className="small-action" onClick={()=>setContractSelected([])} disabled={!contractSelected.length||contractBusy}>СБРОСИТЬ</button></div>
+          <div className="contract-items-grid">{contractItems.map(item=>{const selected=contractSelected.includes(Number(item.id));return <button type="button" key={item.id} className={'contract-item-card'+(selected?' selected':'')} disabled={contractBusy||(!selected&&contractSelected.length>=10)} onClick={()=>setContractSelected(prev=>selected?prev.filter(id=>id!==Number(item.id)):[...prev,Number(item.id)])}><span className="contract-check">{selected?'✓':'+'}</span>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<b>{item.name}</b><small>{item.rarity||'SKIN'}</small><strong>{formatGold(item.price_gold)} G</strong></button>;})}{!contractItems.length&&<div className="empty-card">Нет доступных скинов. Предметы, выставленные на аукцион или обмен, временно недоступны.</div>}</div>
+          <div className="contract-submit-row"><button type="button" className="upgrade-launch-button" disabled={contractBusy||contractSelected.length<3} onClick={()=>void runContract()}>{contractBusy?'СОЗДАЁМ…':`СОЗДАТЬ КОНТРАКТ · ${contractSelected.length}/3`}</button></div>
+          {contractMessage&&<p className="upgrade-inline-message">{contractMessage}</p>}{contractResult&&<div className="contract-result-card"><small>ТВОЙ РЕЗУЛЬТАТ</small>{contractResult.image_url&&<img src={contractResult.image_url} alt=""/>}<b>{contractResult.name}</b><strong>{formatGold(contractResult.price_gold)} GOLD</strong></div>}
         </>}
         {screen === 'Игроки' && <>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
