@@ -73,7 +73,7 @@
     }).join("") || '<div class="empty-state">Предметы пока не загружены.</div>';
     state.preparedDrop = null;
     $("open-case").disabled = !item.ready || state.opening;
-    $("open-case").textContent = item.ready ? "ПОДГОТОВКА РЕЗУЛЬТАТА..." : "Недоступно";
+    $("open-case").textContent = item.ready ? "Открыть за " + fmt(item.price_gold) + " GOLD ↗" : "Недоступно";
     $("open-case").onclick = openSelectedCase;
     $("case-modal").hidden = false;
     document.body.style.overflow = "hidden";
@@ -82,8 +82,7 @@
   async function prepareSelectedCase(item) {
     state.preparedDrop = null;
     const button = $("open-case");
-    button.disabled = true;
-    button.textContent = "ПОДГОТОВКА РЕЗУЛЬТАТА...";
+    // Prepare the result silently in the background. The player only sees "Открыть".
     const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
     state.preparePromise = task;
     try {
@@ -95,11 +94,10 @@
       button.onclick = openSelectedCase;
       button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
     } catch (error) {
+      state.prepareError = error;
       if (state.selected?.id === item.id && !$("case-modal").hidden) {
         button.disabled = false;
-        button.onclick = () => prepareSelectedCase(item);
-        button.textContent = "Повторить подготовку";
-        toast(error.message);
+        button.onclick = openSelectedCase;
       }
     } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
@@ -163,17 +161,23 @@
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
-    if (!state.preparedDrop) { toast("Дождись подготовки результата"); return; }
+    
     if (!initData) { toast("Открой приложение через Telegram"); return; }
     state.opening = true;
-    const button = $("open-case"); button.disabled = true; button.textContent = "РУЛЕТКА КРУТИТСЯ...";
+    const button = $("open-case"); button.disabled = true;
     document.body.classList.add("rolling");
     const requestId = crypto.randomUUID();
     try {
       // Start the fixed-duration animation immediately on click.
       // The server request runs independently in parallel and cannot start,
       // pause, extend, or restart the visual animation.
-      const prepared = state.preparedDrop;
+      let prepared = state.preparedDrop;
+      if (!prepared) {
+        if (!state.preparePromise) prepareSelectedCase(state.selected);
+        if (state.preparePromise) await state.preparePromise;
+        prepared = state.preparedDrop;
+      }
+      if (!prepared) throw state.prepareError || new Error("Не удалось открыть кейс. Попробуй ещё раз.");
       const spinPromise = startRoulette(prepared.item);
       const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId });
       const [resultState, spinState] = await Promise.allSettled([resultPromise, spinPromise]);
@@ -191,11 +195,11 @@
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
       state.preparedDrop = null;
-      button.disabled = true; button.textContent = "Подготовка нового результата...";
+      button.disabled = false; button.textContent = "Открыть за " + fmt(state.selected?.price_gold) + " GOLD ↗";
       if (state.selected) prepareSelectedCase(state.selected);
     } finally {
       state.opening = false; document.body.classList.remove("rolling");
-      if (!$("case-modal").hidden && state.preparedDrop) { button.disabled = false; button.onclick = openSelectedCase; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
+      if (!$("case-modal").hidden) { button.disabled = false; button.onclick = openSelectedCase; button.textContent = "Открыть за " + fmt(state.selected.price_gold) + " GOLD ↗"; }
     }
   }
   function showResult(result) {
