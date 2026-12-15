@@ -2685,3 +2685,112 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   font-weight:650!important;
   letter-spacing:.015em!important;
 }
+
+
+/* Seasonal palette audit: one shared token set drives the new Upgrade screen and navigation. */
+.app-shell.theme-default{
+  --theme-accent:#b69aff;--theme-accent-strong:#8065d9;--theme-accent-soft:rgba(166,137,255,.16);
+  --theme-border:rgba(174,151,213,.24);--theme-border-soft:rgba(174,151,213,.14);
+  --theme-panel:linear-gradient(145deg,rgba(37,32,49,.94),rgba(17,17,25,.97));
+  --theme-panel-raised:linear-gradient(145deg,rgba(55,43,76,.94),rgba(22,19,32,.98));
+  --theme-ink:#f0eafa;--theme-muted:#a9a2b5;--theme-glow:rgba(151,113,205,.2);
+}
+.app-shell.theme-winter{
+  --theme-accent:#9edfff;--theme-accent-strong:#438fc5;--theme-accent-soft:rgba(91,184,231,.17);
+  --theme-border:rgba(139,213,255,.34);--theme-border-soft:rgba(139,213,255,.2);
+  --theme-panel:linear-gradient(145deg,rgba(23,52,75,.96),rgba(11,24,37,.98));
+  --theme-panel-raised:linear-gradient(145deg,rgba(31,75,105,.96),rgba(13,31,48,.98));
+  --theme-ink:#eff9ff;--theme-muted:#a8c1d3;--theme-glow:rgba(89,185,235,.22);
+}
+.app-shell.theme-spring{
+  --theme-accent:#91e7a5;--theme-accent-strong:#439b69;--theme-accent-soft:rgba(91,194,125,.16);
+  --theme-border:rgba(112,211,148,.32);--theme-border-soft:rgba(112,211,148,.18);
+  --theme-panel:linear-gradient(145deg,rgba(25,58,46,.96),rgba(12,29,24,.98));
+  --theme-panel-raised:linear-gradient(145deg,rgba(35,82,61,.96),rgba(14,39,30,.98));
+  --theme-ink:#effff3;--theme-muted:#a9cbb4;--theme-glow:rgba(76,190,117,.2);
+}
+.app-shell.theme-summer{
+  --theme-accent:#ffd18b;--theme-accent-strong:#d77849;--theme-accent-soft:rgba(230,153,83,.17);
+  --theme-border:rgba(231,174,111,.34);--theme-border-soft:rgba(231,174,111,.19);
+  --theme-panel:linear-gradient(145deg,rgba(34,61,72,.96),rgba(22,34,43,.98) 58%,rgba(49,35,39,.96));
+  --theme-panel-raised:linear-gradient(145deg,rgba(59,83,86,.96),rgba(49,39,43,.98));
+  --theme-ink:#fff5e8;--theme-muted:#d1bda8;--theme-glow:rgba(225,144,76,.2);
+}
+.app-shell.theme-autumn{
+  --theme-accent:#eab07b;--theme-accent-strong:#b96a3b;--theme-accent-soft:rgba(194,111,62,.17);
+  --theme-border:rgba(213,139,89,.34);--theme-border-soft:rgba(213,139,89,.19);
+  --theme-panel:linear-gradient(145deg,rgba(59,36,31,.97),rgba(31,22,24,.98) 58%,rgba(45,28,24,.97));
+  --theme-panel-raised:linear-gradient(145deg,rgba(83,48,35,.97),rgba(42,27,25,.98));
+  --theme-ink:#fff1e5;--theme-muted:#cbb0a0;--theme-glow:rgba(197,105,58,.2);
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.topbar-primary-links .topbar-cases-link,.topbar-upgrade-link){
+  border-color:var(--theme-border)!important;background:var(--theme-panel)!important;color:var(--theme-ink)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.topbar-primary-links .topbar-cases-link:hover,.topbar-upgrade-link:hover,.topbar-primary-links .active,.topbar-upgrade-link.active){
+  border-color:var(--theme-accent)!important;background:var(--theme-panel-raised)!important;box-shadow:0 0 18px var(--theme-glow)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.upgrade-page-intro,.upgrade-wheel-panel,.upgrade-select-section,.upgrade-flow-selected,.upgrade-launch-panel){
+  border-color:var(--theme-border)!important;background:var(--theme-panel)!important;color:var(--theme-ink);
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.upgrade-page-intro h1,.upgrade-wheel-caption b,.upgrade-select-heading>div>b,.upgrade-flow-selected>b,.upgrade-launch-copy b){
+  color:var(--theme-ink)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.upgrade-page-intro small,.upgrade-select-heading small,.upgrade-skin-rarity,.upgrade-wheel-caption span,.upgrade-flow-selected>span,.upgrade-launch-chance small){
+  color:var(--theme-accent)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.upgrade-page-intro p,.upgrade-select-heading>div>span,.upgrade-page-balance small,.upgrade-page-balance span,.upgrade-flow-selected>small,.upgrade-launch-copy span){
+  color:var(--theme-muted)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.upgrade-page-balance,.upgrade-skin-card,.upgrade-wheel-inner){
+  border-color:var(--theme-border)!important;background:var(--theme-panel-raised)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn)
+:is(.upgrade-wheel-rotor,.upgrade-wheel-inner,.upgrade-wheel-pointer){
+  filter:drop-shadow(0 0 10px var(--theme-glow));
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-rotor{
+  border-color:var(--theme-accent)!important;
+  background:conic-gradient(from -8deg,var(--theme-panel-raised),var(--theme-accent),var(--theme-panel),var(--theme-accent-strong),var(--theme-panel),var(--theme-accent),var(--theme-panel-raised))!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-inner{
+  background:var(--theme-panel-raised)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-inner :is(b,small){
+  color:var(--theme-accent)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-pointer{
+  border-bottom-color:var(--theme-accent)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-skin-card{
+  border-color:var(--theme-border-soft)!important;background:var(--theme-panel)!important;color:var(--theme-ink)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-skin-card.selected{
+  border-color:var(--theme-accent)!important;background:var(--theme-panel-raised)!important;
+  box-shadow:0 0 0 1px var(--theme-border),0 0 22px var(--theme-glow)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-skin-card :is(b,small,i){
+  color:var(--theme-ink)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-skin-card>i,
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-launch-chance b{
+  color:var(--theme-accent)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-launch-button{
+  border-color:var(--theme-accent)!important;background:linear-gradient(125deg,var(--theme-accent-strong),color-mix(in srgb,var(--theme-accent-strong) 62%,#111)!important);
+  color:#fff!important;box-shadow:0 7px 18px var(--theme-glow)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-aura{
+  background:radial-gradient(circle,var(--theme-glow),transparent 70%)!important;
+}
+.app-shell:is(.theme-default,.theme-winter,.theme-spring,.theme-summer,.theme-autumn) .upgrade-wheel-orbit{
+  border-color:var(--theme-border)!important;
+}
+.app-shell.theme-winter .promo-modal,.app-shell.theme-winter .promo-modal-backdrop .promo-modal{border-color:var(--theme-border)!important;background:var(--theme-panel)!important}
+.app-shell.theme-spring .promo-modal,.app-shell.theme-summer .promo-modal,.app-shell.theme-autumn .promo-modal{border-color:var(--theme-border)!important;background:var(--theme-panel)!important}
