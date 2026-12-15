@@ -3865,3 +3865,40 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   box-shadow:inset 0 1px 0 rgba(224,246,255,.12),0 10px 26px rgba(0,0,0,.2),0 0 18px color-mix(in srgb,var(--rarity-color,#8bd5ff) 14%,transparent);
 }
 @media(prefers-reduced-motion:reduce){.case-item-grid-all>.case-item{transition:none}}
+
+
+/* Inventory-only frosted glass: no shared item/card selectors. */
+.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item{
+  position:relative;
+  border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 42%,rgba(220,238,255,.2))!important;
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--item-rarity,#8bd5ff) 13%,rgba(25,37,55,.78)),
+    rgba(8,15,27,.76) 78%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.28);
+  backdrop-filter:blur(16px) saturate(1.28);
+  box-shadow:inset 0 1px rgba(255,255,255,.13),
+    0 8px 22px rgba(0,0,0,.2),
+    0 0 15px color-mix(in srgb,var(--item-rarity,#8bd5ff) 13%,transparent);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item .profile-inventory-art{
+  border:1px solid color-mix(in srgb,var(--item-rarity,#8bd5ff) 34%,rgba(255,255,255,.16));
+  border-radius:11px;
+  overflow:hidden;
+}
+.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item .profile-inventory-name{
+  text-shadow:0 1px 8px rgba(0,0,0,.42);
+}
+.app-shell .screen-content .profile-inventory-grid>.profile-inventory-item:focus-within{
+  border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 72%,rgba(255,255,255,.3))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.16),0 0 0 2px color-mix(in srgb,var(--item-rarity,#8bd5ff) 20%,transparent),0 10px 24px rgba(0,0,0,.24);
+}
+.app-shell.theme-winter .screen-content .profile-inventory-grid>.profile-inventory-item{
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--item-rarity,#8bd5ff) 12%,rgba(24,55,78,.82)),
+    rgba(8,24,40,.82) 78%)!important;
+  border-color:color-mix(in srgb,var(--item-rarity,#8bd5ff) 46%,rgba(139,213,255,.22))!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell .screen-content .profile-inventory-grid>.profile-inventory-item{transition:none}
+}
