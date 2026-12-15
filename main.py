@@ -2263,7 +2263,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         candidates_by_type[item_type].append(candidate)
         # Current market price changes independently. It must not reshuffle a
         # case on every market tick; only catalogue membership/type/rarity matter.
-        pool_signature.append((item_id, item_type, rarity))
+        pool_signature.append((item_id, item_type, rarity, item_price))
     pool_signature.sort()
 
     # Reserve one best prize per case, plus Gold Skull and the next three
