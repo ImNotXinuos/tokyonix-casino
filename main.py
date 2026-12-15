@@ -1396,6 +1396,8 @@ async def claim_daily_reward(request: Request):
         "level": progress["level"], "level_rewards": progress["level_rewards"], "message": "Ежедневная награда начислена"}
 
 async def automatic_prefixes_for_player(db, telegram_id):
+    definitions=await load_case_definitions(db)
+    case_ids=list(definitions.keys())
     richest_id=await db.fetchval("""SELECT telegram_id FROM players
         WHERE is_deleted=FALSE ORDER BY substring(gold from 2)::numeric DESC,player_id ASC LIMIT 1""")
     luckiest_id=await db.fetchval("""WITH all_drops AS (
@@ -3974,7 +3976,6 @@ async def global_chat(request: Request):
                 raise HTTPException(403,"Ты не можешь писать в чате. Осталось примерно "+str(remaining)+" мин. Причина: "+(mute["reason"] or "Нарушение правил"))
             message=str(body.get("message","")).strip()
             if not message or len(message)>400: raise HTTPException(400,"Сообщение должно содержать от 1 до 400 символов")
-            last=await db.fetchval("SELECT created_at FROM global_chat_messages WHERE telegram_id=$1 ORDER BY id DESC LIMIT 1",tid)
             await db.execute("INSERT INTO global_chat_messages(telegram_id,message) VALUES($1,$2)",tid,message)
             return {"sent":True}
         rows=await db.fetch("""SELECT c.id,p.player_id,p.first_name,p.username,c.message,c.created_at,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,
@@ -4005,7 +4006,7 @@ async def config():
     return {"name": "TOKYONIX PROJECT", "currency": "GOLD", "stage": "multi-game", "games": ["slots", "roulette", "blackjack", "dice", "coin", "crash"]}
 
                      THEN (co.result_json #>> '{item,price_gold}')::numeric ELSE 0 END AS value
-            FROM case_openings co
+            FROM case_openings co WHERE co.case_id=ANY($1::text[])
             UNION ALL
             SELECT e.telegram_id,m.price_gold::numeric AS value
             FROM account_events e
@@ -6613,7 +6614,7 @@ async def config():
         )
         SELECT d.telegram_id FROM all_drops d
         JOIN players p ON p.telegram_id=d.telegram_id AND p.is_deleted=FALSE
-        GROUP BY d.telegram_id ORDER BY MAX(d.value) DESC,d.telegram_id ASC LIMIT 1""")
+        GROUP BY d.telegram_id ORDER BY MAX(d.value) DESC,d.telegram_id ASC LIMIT 1""",case_ids)
     result=[]
     if richest_id is not None and int(richest_id)==int(telegram_id):
         result.append("Самый богатый")
