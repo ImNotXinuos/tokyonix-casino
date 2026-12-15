@@ -11,6 +11,7 @@ import CaseDetailModal from './CaseDetailModal';
 import MarketCatalog from './MarketCatalog';
 import InventoryCatalog from './InventoryCatalog';
 import ProfileScreen from './ProfileScreen';
+import UpgradeScreen from './UpgradeScreen';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
@@ -1096,52 +1097,27 @@ export default function App() {
           />
         </>}
 
-        {screen === 'Апгрейд' && <>
-          <div className="marketplace-page-heading collection-page-heading upgrade-marketplace-heading"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>Апгрейд скинов</h1><p>Выбери предмет из своей коллекции, затем цель. Шанс и результат рассчитывает сервер.</p></div><div className="marketplace-page-count"><b>{inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).length}</b><span>ТВОИХ СКИНОВ</span></div></div>
-          <div className="upgrade-step-legend"><span><i>01</i> Исходный предмет</span><span><i>02</i> Целевой предмет</span><span><i>03</i> Попытка апгрейда</span></div>
-          <div className="upgrade-arena-layout">
-            <section className="upgrade-select-section upgrade-inventory-column">
-              <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ВЫБЕРИ СВОЙ СКИН</b></div></div>
-              <input className="upgrade-search-input" type="search" value={upgradeSourceSearch} onChange={e=>setUpgradeSourceSearch(e.target.value)} placeholder="Найти свой скин…" aria-label="Поиск своего скина"/>
-              <div className="upgrade-skin-grid">
-                {upgradeInventoryItems.map(item=><button type="button" key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties} className={'upgrade-skin-card source-card rarity-'+String(item.rarity||'').toLowerCase()+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
-                  <span className="upgrade-skin-rarity">{item.rarity||'SKIN'}</span><div className="upgrade-skin-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{item.skin_name||item.name}</b><small>{item.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{String(upgradeSource?.id)===String(item.id)?'ВЫБРАНО':'ВЫБРАТЬ'}</i>
-                </button>)}
-                {upgradeInventoryItems.length===0&&<div className="empty-card">{inventoryItems.some(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')))?'По этому запросу скины не найдены.':'В инвентаре пока нет скинов для апгрейда.'}</div>}
-              </div>
-            </section>
-            <section className={'upgrade-wheel-panel'+(upgradeBusy?' is-spinning':'')}>
-              <div className="upgrade-wheel-stage"><div className="upgrade-wheel-aura"></div><div className="upgrade-wheel-pointer"></div><div className="upgrade-wheel-rotor"><div className="upgrade-wheel-ticks"></div><div className="upgrade-wheel-inner"><b>T</b><small>TOKYONIX</small></div></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-a"></div><div className="upgrade-wheel-orbit upgrade-wheel-orbit-b"></div></div>
-              <div className="upgrade-wheel-caption"><b>{upgradeBusy?'АПГРЕЙД В ПРОЦЕССЕ':upgradeSource?'АРЕНА ГОТОВА':'ВЫБЕРИ ИСХОДНЫЙ СКИН'}</b><span>{upgradeBusy?'Стрелка вращается и указывает сектор':upgradeSource?(upgradeSource.skin_name||upgradeSource.name)+' → '+(upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.name||'выбери цель'):'Колесо неподвижно · вращается только стрелка'}</span></div>
-              {upgradeSource&&<div className="upgrade-arena-selected"><b>{upgradeSource.skin_name||upgradeSource.name}</b><small>{upgradeSource.rarity||'SKIN'} · ИСХОДНЫЙ ПРЕДМЕТ</small></div>}
-              {upgradeSource&&upgradeTargetId&&upgradeTargets.some(target=>String(target.id)===upgradeTargetId)&&(()=>{
-                const target=upgradeTargets.find(item=>String(item.id)===upgradeTargetId)!;
-                return <div className="upgrade-arena-target">
-                  <span className="upgrade-arena-target-label">ЦЕЛЕВОЙ ПРЕДМЕТ</span>
-                  <div className="upgrade-arena-target-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>
-                  <b>{target.name}</b><small>{target.rarity||'SKIN'} · {target.chance_percent}% ШАНСА</small>
-                </div>;
-              })()}
-            </section>
-            <section className="upgrade-select-section upgrade-target-section">
-              <div className="upgrade-select-heading"><div><small>ШАГ 02</small><b>ДОСТУПНЫЕ ЦЕЛИ</b><span>Предметы выше по редкости</span></div></div>
-              {!upgradeSource&&<div className="upgrade-target-placeholder">Сначала выбери свой скин слева</div>}
-              {upgradeSource&&upgradeMessage&&!upgradeTargets.length&&<p className="upgrade-inline-message">{upgradeMessage}</p>}
-              {upgradeSource&&upgradeTargets.length>0&&<div className="upgrade-target-filters"><input className="upgrade-search-input" type="search" value={upgradeTargetSearch} onChange={e=>setUpgradeTargetSearch(e.target.value)} placeholder="Поиск целевого скина…" aria-label="Поиск целевого скина"/><div className="upgrade-filter-row"><select value={upgradeTargetType} onChange={e=>setUpgradeTargetType(e.target.value as typeof upgradeTargetType)} aria-label="Тип целевого скина"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option></select><select value={upgradeChanceFilter} onChange={e=>setUpgradeChanceFilter(e.target.value as typeof upgradeChanceFilter)} aria-label="Фильтр шанса"><option value="all">Любой шанс</option><option value="high">От 50%</option><option value="medium">20–49%</option><option value="low">До 20%</option></select></div><small>Подходящих целей: {upgradeVisibleTargets.length} из {upgradeTargets.length}</small></div>}
-              <div className="upgrade-skin-grid">
-                {upgradeVisibleTargets.map(target=><button type="button" key={target.id} className={'upgrade-skin-card target-card'+(upgradeTargetId===String(target.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>setUpgradeTargetId(String(target.id))}>
-                  <span className="upgrade-skin-rarity">{target.rarity||'SKIN'}</span><div className="upgrade-skin-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{target.name}</b><small>{target.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{target.chance_percent}% ШАНСА</i>
-                </button>)}
-              </div>
-              {upgradeSource&&upgradeTargets.length>0&&upgradeVisibleTargets.length===0&&<div className="upgrade-target-placeholder">По выбранным фильтрам целей нет. Измени поиск или фильтры.</div>}
-              {upgradeSource&&upgradeTargets.length>0&&upgradeVisibleTargets.length>0&&<div className="upgrade-launch-panel">
-                <div className="upgrade-launch-chance"><small>ШАНС</small><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent??0}%</b></div>
-                <button type="button" className="upgrade-launch-button" disabled={!upgradeTargetId||upgradeBusy} onClick={()=>void runUpgrade()}>{upgradeBusy?'АПГРЕЙД…':'ЗАПУСТИТЬ ↗'}</button>
-              </div>}
-            </section>
-          </div>
-          {upgradeMessage&&(upgradeMessage.startsWith('УСПЕХ')||upgradeMessage.startsWith('НЕУДАЧА'))&&<div className={'upgrade-result-banner '+(upgradeMessage.startsWith('УСПЕХ')?'success':'fail')}>{upgradeMessage}</div>}
-        </>}
+                {screen === 'Апгрейд' && <UpgradeScreen
+          inventoryItems={inventoryItems}
+          upgradeInventoryItems={upgradeInventoryItems}
+          upgradeSourceSearch={upgradeSourceSearch}
+          setUpgradeSourceSearch={setUpgradeSourceSearch}
+          upgradeSource={upgradeSource}
+          openUpgrade={openUpgrade}
+          upgradeBusy={upgradeBusy}
+          upgradeMessage={upgradeMessage}
+          upgradeTargets={upgradeTargets}
+          upgradeTargetSearch={upgradeTargetSearch}
+          setUpgradeTargetSearch={setUpgradeTargetSearch}
+          upgradeTargetType={upgradeTargetType}
+          setUpgradeTargetType={setUpgradeTargetType}
+          upgradeChanceFilter={upgradeChanceFilter}
+          setUpgradeChanceFilter={setUpgradeChanceFilter}
+          upgradeVisibleTargets={upgradeVisibleTargets}
+          upgradeTargetId={upgradeTargetId}
+          setUpgradeTargetId={setUpgradeTargetId}
+          runUpgrade={runUpgrade}
+        />}
         {screen === 'Игроки' && <>
           <p className="lead">Таблица лидеров и открытые профили участников TOKYONIX PROJECT.</p>
           <div className="leader-tabs leader-tabs-two">{([['gold','GOLD'],['level','Топ по уровню']] as const).map(([id,label])=><button key={id} className={leaderboardType===id?'active':''} onClick={()=>setLeaderboardType(id)}>{label}</button>)}</div>
