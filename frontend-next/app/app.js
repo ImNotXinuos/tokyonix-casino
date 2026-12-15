@@ -312,6 +312,9 @@
     if(page!=="cases") loadWorkspacePage(page);
   }
   async function loadWorkspacePage(page) {
+    pageRoot().classList.remove("page-enter");
+    void pageRoot().offsetWidth;
+    pageRoot().classList.add("page-enter");
     const root=pageRoot();
     root.innerHTML=emptyPage("Загружаем раздел...");
     try {
@@ -750,4 +753,8 @@
   document.documentElement.classList.toggle("reduce-motion",localStorage.getItem("tokyonix-reduce-motion")==="true");
 
   boot();
+  const splash=$("app-splash");
+  const hideSplash=()=>{if(splash)splash.classList.add("is-hidden");document.body.classList.add("app-ready");};
+  if(document.readyState==="complete")setTimeout(hideSplash,650);
+  else window.addEventListener("load",()=>setTimeout(hideSplash,650),{once:true});
 })();
