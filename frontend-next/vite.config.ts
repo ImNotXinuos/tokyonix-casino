@@ -1,3 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig({plugins:[react()],base:'/static/next-engine/',build:{outDir:'../static/next-engine',emptyOutDir:false,sourcemap:false,target:'es2022'}});
+
+export default defineConfig(({ mode }) => {
+  const isCapacitor = mode === 'capacitor';
+  return {
+    plugins: [react()],
+    base: isCapacitor ? './' : '/static/next-engine/',
+    build: {
+      outDir: isCapacitor ? 'dist' : '../static/next-engine',
+      emptyOutDir: isCapacitor,
+      sourcemap: false,
+      target: 'es2022'
+    }
+  };
+});
