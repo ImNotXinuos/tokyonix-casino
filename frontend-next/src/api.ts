@@ -5,7 +5,6 @@ const API_BASE_URL = Capacitor.isNativePlatform() ? 'https://tokyonix-casino.onr
 const apiUrl = (path: string) => (path.startsWith('http://') || path.startsWith('https://')) ? path : API_BASE_URL + path;
 
 let nativeAccessToken = '';
-try { nativeAccessToken = Capacitor.isNativePlatform() ? '' : (sessionStorage.getItem('tokyonix-web-session') || ''); } catch { /* storage may be unavailable */ }
 export function getNativeAccessToken(): string { return nativeAccessToken; }
 export function setNativeAccessToken(token: string): void { nativeAccessToken = token; }
 
@@ -26,12 +25,14 @@ export async function startNativeTelegramLogin(): Promise<void> {
 export async function redeemNativeTelegramTicket(ticket: string): Promise<void> {
   const response = await fetch(apiUrl('/api/auth/telegram/exchange'), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ticket }), credentials: 'same-origin'
+    body: JSON.stringify({ ticket, platform: Capacitor.isNativePlatform() ? 'native' : 'web' }), credentials: 'same-origin'
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.accessToken) throw new Error(payload.detail || 'Не удалось завершить вход через Telegram.');
-  setNativeAccessToken(payload.accessToken);
-  if (!Capacitor.isNativePlatform()) { try { sessionStorage.setItem('tokyonix-web-session', payload.accessToken); } catch { /* session remains in memory */ } }
+  if (!response.ok) throw new Error(payload.detail || 'Не удалось завершить вход через Telegram.');
+  if (Capacitor.isNativePlatform()) {
+    if (!payload.accessToken) throw new Error('Telegram не вернул токен приложения.');
+    setNativeAccessToken(payload.accessToken);
+  }
 }
 
 export interface TelegramWebApp {
@@ -47,7 +48,7 @@ export function getTelegramInitData(): string {
   const app = window.Telegram?.WebApp;
   app?.ready?.();
   app?.expand?.();
-  return app?.initData || nativeAccessToken;
+  return app?.initData || nativeAccessToken || (Capacitor.isNativePlatform() ? '' : 'cookie-session');
 }
 
 export async function postApi<T>(path: string, initData: string, extra: Record<string, unknown> = {}): Promise<T> {
