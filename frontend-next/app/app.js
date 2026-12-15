@@ -132,7 +132,11 @@
         void track.offsetWidth;
 
         const winner = track.children[winnerIndex];
-        const targetX = viewport.clientWidth / 2 - (winner.offsetLeft + winner.offsetWidth / 2);
+        const currentMatrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+        const winnerRect = winner.getBoundingClientRect();
+        const viewportRect = viewport.getBoundingClientRect();
+        const targetX = currentMatrix.m41
+          + (viewportRect.left + viewport.clientWidth / 2 - (winnerRect.left + winnerRect.width / 2));
         const finalSpin = track.animate(
           [{transform:"translateX(" + (-phase) + "px)"},{transform:"translateX(" + targetX + "px)"}],
           {duration:3900,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
