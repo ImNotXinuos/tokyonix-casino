@@ -1077,7 +1077,7 @@ async def next_engine_handler(message: Message):
     )
 
 
-@dp.message(CommandStart())
+@dp.message(CommandStart(deep_link=True))
 async def start_handler(message: Message):
     parts = (message.text or "").split(maxsplit=1)
     payload = parts[1].strip() if len(parts) > 1 else ""
