@@ -4283,3 +4283,21 @@ body{background:#121216!important;color:#f5f5fa!important}
 }
 .case-contents-tools input:focus,.case-contents-tools select:focus{border-color:#8068b5;box-shadow:0 0 0 2px #8068b522}
 @media(max-width:560px){.case-contents-tools{grid-template-columns:1fr}.case-contents-tools select{min-height:38px}}
+
+
+/* Case opening controls and batch reward presentation */
+.case-opening-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 9px;padding:10px 12px;border:1px solid #ffffff16;border-radius:12px;background:linear-gradient(120deg,#121916,#171b19)}
+.case-quantity-control{display:flex;gap:5px;flex-wrap:wrap}
+.case-quantity-control button{min-width:34px;height:32px;padding:0 9px;border:1px solid #ffffff20;border-radius:8px;background:#ffffff08;color:#c7c9c4;font-size:11px;font-weight:850}
+.case-quantity-control button.active{border-color:#d6b66e;background:linear-gradient(145deg,#d9ba70,#94713a);color:#17130b;box-shadow:0 3px 12px #c59c4933}
+.case-fast-toggle{display:flex;align-items:center;gap:7px;color:#d4c9ad;font-size:10px;font-weight:750;cursor:pointer}
+.case-fast-toggle input{width:15px;height:15px;accent-color:#d3ad60}
+.case-opening-controls>small{width:100%;color:#a99b78;font-size:10px;text-align:right}
+.case-batch-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-height:min(48vh,390px);overflow:auto;padding:3px}
+.case-batch-result{display:flex;min-width:0;flex-direction:column;align-items:center;gap:4px;padding:9px 6px;border:1px solid #ffffff1a;border-radius:11px;background:linear-gradient(160deg,#1b2420,#101512)}
+.case-batch-result img,.case-batch-result>span{width:68px;height:68px;object-fit:contain}
+.case-batch-result>span{display:grid;place-items:center;color:#d9bd7a;font-size:30px}
+.case-batch-result>b{max-width:100%;overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.case-batch-result>small{color:#c6a968;font-size:8px;text-transform:uppercase}
+@media(min-width:520px){.case-batch-results{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){.case-opening-controls{align-items:flex-start}.case-opening-controls>small{text-align:left}.case-quantity-control{width:100%}.case-quantity-control button{flex:1}}
