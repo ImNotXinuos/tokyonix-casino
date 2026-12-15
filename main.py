@@ -10,6 +10,7 @@ import random
 import asyncio
 import sqlite3
 import base64
+import gzip
 import re
 import ipaddress
 import socket
@@ -1386,6 +1387,31 @@ def _exchange_telegram_oidc_code(code: str, verifier: str):
         return json.loads(response.read().decode("utf-8"))
 
 
+def _telegram_oidc_signing_key(id_token: str):
+    """Fetch Telegram OIDC keys while safely handling gzip-compressed JWKS responses."""
+    header = jwt.get_unverified_header(id_token)
+    kid = header.get("kid")
+    if not kid:
+        raise ValueError("Telegram ID token has no signing key ID")
+    req = urllib.request.Request(
+        TELEGRAM_OIDC_JWKS,
+        headers={
+            "Accept": "application/json",
+            "Accept-Encoding": "identity",
+            "User-Agent": "TOKYONIX-Project",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as response:
+        raw = response.read()
+        if response.headers.get("Content-Encoding", "").lower() == "gzip" or raw.startswith(bytes((31, 139))):
+            raw = gzip.decompress(raw)
+    jwks = json.loads(raw.decode("utf-8"))
+    for item in jwks.get("keys", []):
+        if item.get("kid") == kid:
+            return jwt.PyJWK.from_dict(item)
+    raise ValueError("Telegram OIDC signing key was not found")
+
+
 @app.get("/api/auth/telegram/callback")
 async def telegram_oidc_callback(request: Request):
     if not (TELEGRAM_LOGIN_CLIENT_ID and TELEGRAM_LOGIN_CLIENT_SECRET):
@@ -1408,7 +1434,7 @@ async def telegram_oidc_callback(request: Request):
         id_token = token_data.get("id_token")
         if not id_token:
             raise ValueError("Telegram did not return an ID token")
-        signing_key = jwt.PyJWKClient(TELEGRAM_OIDC_JWKS, cache_keys=True).get_signing_key_from_jwt(id_token)
+        signing_key = _telegram_oidc_signing_key(id_token)
         claims = jwt.decode(
             id_token, signing_key.key, algorithms=["RS256"],
             audience=TELEGRAM_LOGIN_CLIENT_ID, issuer=TELEGRAM_OIDC_ISSUER,
