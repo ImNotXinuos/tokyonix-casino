@@ -4,7 +4,6 @@ import {
   getTelegramQrLoginStatus,
   refreshTelegramQrLogin,
   submitTelegramQrPassword,
-  startWebTelegramLogin,
   loadTelegramLoginSdk,
   createTelegramWidgetNonce,
   completeTelegramWidgetLogin,
