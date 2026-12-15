@@ -2837,7 +2837,7 @@ async def case_open(request: Request):
                 raise HTTPException(503,"Некорректный шанс выпадения ножей.")
             if sum(int(v) for v in definition.get("odds",{}).values()) + int(definition.get("knife_weight",0)) != 10000:
                 raise HTTPException(503,"Шансы кейса ещё не настроены на 100%.")
-            player = await db.fetchrow("SELECT gold,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
+            player = await db.fetchrow("SELECT gold,xp,level,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
             if not player:
                 raise HTTPException(404,"Профиль не найден")
             balance = gold_to_int(player["gold"])
