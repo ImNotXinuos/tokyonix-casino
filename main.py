@@ -1532,6 +1532,93 @@ async def telegram_qr_password(login_id: str, request: Request):
         raise HTTPException(400, "Пароль не подошёл. Проверь его и попробуй ещё раз.")
 
 
+@app.post("/api/auth/telegram/widget/start")
+async def telegram_oidc_widget_start():
+    """Create a short-lived, single-use nonce for Telegram's official popup SDK."""
+    if not TELEGRAM_LOGIN_CLIENT_ID:
+        raise HTTPException(503, "Telegram Login не настроен на сервере")
+    try:
+        client_id = int(TELEGRAM_LOGIN_CLIENT_ID)
+    except (TypeError, ValueError):
+        raise HTTPException(503, "Некорректный Client ID Telegram Login")
+    nonce = secrets.token_urlsafe(32)
+    state_hash = hashlib.sha256(("widget:" + nonce).encode()).hexdigest()
+    await pool.execute(
+        """INSERT INTO telegram_oidc_states(state_hash,nonce,code_verifier,expires_at)
+           VALUES($1,$2,'telegram-widget',NOW()+INTERVAL '10 minutes')""",
+        state_hash, nonce
+    )
+    return {"client_id": client_id, "nonce": nonce}
+
+
+@app.post("/api/auth/telegram/widget/complete")
+async def telegram_oidc_widget_complete(request: Request):
+    """Verify the ID token returned by Telegram.Login popup and issue a one-time app ticket."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Некорректный запрос")
+    id_token = str(body.get("id_token") or "")
+    if not id_token or len(id_token) > 16384:
+        raise HTTPException(400, "Telegram не вернул токен авторизации")
+
+    try:
+        header = jwt.get_unverified_header(id_token)
+        algorithm = str(header.get("alg") or "")
+        if algorithm not in {"RS256", "ES256"}:
+            raise ValueError("Unsupported Telegram ID token algorithm")
+        unverified = jwt.decode(
+            id_token, options={"verify_signature": False, "verify_aud": False, "verify_iss": False}
+        )
+        nonce = str(unverified.get("nonce") or "")
+        if not nonce:
+            raise ValueError("Telegram ID token has no nonce")
+        signing_key = _telegram_oidc_signing_key(id_token)
+        claims = jwt.decode(
+            id_token, signing_key.key, algorithms=[algorithm],
+            audience=TELEGRAM_LOGIN_CLIENT_ID, issuer=TELEGRAM_OIDC_ISSUER,
+            options={"require": ["exp", "iat", "iss", "aud", "sub", "id", "nonce"]}
+        )
+        if not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
+            raise ValueError("OIDC nonce mismatch")
+        telegram_id = int(claims["id"])
+        if telegram_id <= 0:
+            raise ValueError("Invalid Telegram account ID")
+        state_hash = hashlib.sha256(("widget:" + nonce).encode()).hexdigest()
+        async with pool.acquire() as db:
+            async with db.transaction():
+                saved = await db.fetchrow(
+                    """DELETE FROM telegram_oidc_states WHERE state_hash=$1 AND nonce=$2 AND expires_at>NOW()
+                       RETURNING nonce""",
+                    state_hash, nonce
+                )
+        if not saved:
+            raise ValueError("Telegram Login nonce expired or already used")
+    except Exception:
+        log.exception("Telegram popup ID token validation failed")
+        raise HTTPException(401, "Не удалось проверить вход через Telegram. Начни вход заново.")
+
+    username = claims.get("preferred_username") or claims.get("username")
+    first_name = claims.get("name") or claims.get("given_name") or "Игрок"
+    await pool.execute(
+        """INSERT INTO players(telegram_id,username,first_name)
+           VALUES($1,$2,$3)
+           ON CONFLICT(telegram_id) DO UPDATE SET
+             username=COALESCE(EXCLUDED.username,players.username),
+             first_name=CASE WHEN players.is_deleted=FALSE THEN EXCLUDED.first_name ELSE players.first_name END,
+             last_seen=NOW()
+           WHERE players.is_deleted=FALSE""",
+        telegram_id, username, first_name
+    )
+    ticket = secrets.token_urlsafe(32)
+    await pool.execute(
+        """INSERT INTO telegram_oidc_tickets(ticket_hash,telegram_id,username,first_name,expires_at)
+           VALUES($1,$2,$3,$4,NOW()+INTERVAL '2 minutes')""",
+        hashlib.sha256(ticket.encode()).hexdigest(), telegram_id, username, first_name
+    )
+    return {"ticket": ticket}
+
+
 @app.get("/api/auth/telegram/start")
 async def telegram_oidc_start(platform: str = "native", redirect: bool = False):
     if not (TELEGRAM_LOGIN_CLIENT_ID and TELEGRAM_LOGIN_CLIENT_SECRET and TELEGRAM_LOGIN_REDIRECT_URI):
