@@ -2259,7 +2259,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             continue
         item_type = str(row["item_type"])
         item_id = int(row["id"])
-        candidate = {"id": item_id, "price": item_price, "rarity": rarity}
+        candidate = {"id": item_id, "price": item_price, "rarity": rarity, "item_type": item_type}
         candidates_by_type[item_type].append(candidate)
         # Current market price changes independently. It must not reshuffle a
         # case on every market tick; only catalogue membership/type/rarity matter.
