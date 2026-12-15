@@ -1433,8 +1433,23 @@ export default function App() {
 
       </>}
     </section>
-
-
+    <footer className="project-footer">
+      <div className="project-footer-brand">
+        <span className="project-footer-logo"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" loading="lazy" decoding="async"/></span>
+        <div><b>TOKYONIX PROJECT</b><small>CASE OPENING · ITEM MARKET · GAMES</small></div>
+      </div>
+      <div className="project-footer-links" aria-label="Разделы проекта">
+        <button type="button" onClick={()=>setScreen('Кейсы')}>Кейсы</button>
+        <button type="button" onClick={()=>setScreen('Апгрейд')}>Апгрейд</button>
+        <button type="button" onClick={()=>setScreen('Рынок')}>Рынок</button>
+        <button type="button" onClick={()=>setScreen('Профиль')}>Профиль</button>
+      </div>
+      <div className="project-footer-note">
+        <span>18+ · Только для совершеннолетних</span>
+        <p>GOLD — внутренняя игровая валюта TOKYONIX. Она не является реальными деньгами и не переводится за пределы проекта.</p>
+        <small>© 2026 TOKYONIX PROJECT</small>
+      </div>
+    </footer>
   </main>;
 }
 
