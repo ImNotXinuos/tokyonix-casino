@@ -2844,17 +2844,36 @@ async def skin_upgrade(request: Request):
                 AND m.item_type IN ('weapon_skin','knife_skin')""", telegram_id, source_id)
             if not source:
                 raise HTTPException(404, "Этот скин не найден в твоём инвентаре")
-            targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url,m.price_gold
+            targets = await db.fetch("""SELECT DISTINCT ON (
+                    m.item_type,
+                    lower(trim(COALESCE(NULLIF(m.game_model,''), m.name))),
+                    lower(trim(COALESCE(NULLIF(m.skin_name,''), m.name)))
+                ) m.id,m.name,m.rarity,m.item_type,m.image_url,m.price_gold
                 FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
                 AND m.image_url<>'' AND m.id<>$1
                 AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
                 AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
                 AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
-                ORDER BY m.id DESC""", source_id, telegram_id)
-            # Every eligible catalog skin is a valid target, regardless of whether
-            # its current price is above or below the source skin's price.
+                ORDER BY
+                    m.item_type,
+                    lower(trim(COALESCE(NULLIF(m.game_model,''), m.name))),
+                    lower(trim(COALESCE(NULLIF(m.skin_name,''), m.name))),
+                    m.id DESC""", source_id, telegram_id)
+            # Only equal or more expensive targets are allowed. DISTINCT ON
+            # collapses duplicate catalog rows for the same model/skin pair.
+            source_price = gold_to_int(source["price_gold"])
             result = []
+            seen_targets = set()
             for target in targets:
+                target_price = gold_to_int(target["price_gold"])
+                if target_price < source_price:
+                    continue
+                identity = (str(target["item_type"]).lower(),
+                            str(target["game_model"] or "").strip().lower() if "game_model" in target else "",
+                            str(target["name"]).strip().lower())
+                if identity in seen_targets:
+                    continue
+                seen_targets.add(identity)
                 chance = chance_for(source, target)
                 result.append({"id": int(target["id"]), "name": target["name"], "rarity": target["rarity"],
                     "type": target["item_type"], "image_url": target["image_url"], "price_gold": str(gold_to_int(target["price_gold"])),
@@ -2883,6 +2902,8 @@ async def skin_upgrade(request: Request):
                 FOR UPDATE""", target_id)
             if not target:
                 raise HTTPException(404, "Целевой скин больше недоступен")
+            if gold_to_int(target["price_gold"]) < gold_to_int(source["price_gold"]):
+                raise HTTPException(400, "Целевой скин должен быть не дешевле исходного")
             owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
             if owned:
                 raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
