@@ -2635,3 +2635,137 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   --theme-ink:#eff9ff;--theme-muted:#a8c1d3;--theme-glow:rgba(89,185,235,.22);
 }
 .app-shell.theme-winter .promo-modal,.app-shell.theme-winter .promo-modal-backdrop .promo-modal{border-color:var(--theme-border)!important;background:var(--theme-panel)!important}
+
+
+/* Final visual consistency pass: neutral graphite surfaces, one button language. */
+.app-shell .notice b{color:#d8dee8!important}
+.app-shell .prefix-wardrobe-item input[type="checkbox"]{accent-color:#c5cfdb!important}
+.app-shell .prefix-wardrobe-preview{border-color:#ffffff20!important;background:linear-gradient(110deg,#343b46,#1a2029)!important}
+.app-shell .prefix-wardrobe-preview span,
+.app-shell .prefix-wardrobe-item>b,
+.app-shell .profile-identity>span{color:#e1e6ee!important}
+.app-shell .prefix-wardrobe-item.equipped{border-color:#aab6c455!important;box-shadow:0 0 16px #aab6c411,inset 0 0 16px #aab6c40a!important}
+.app-shell .prefix-wardrobe{border-color:#ffffff20!important;background:linear-gradient(145deg,#191e26,#10151c)!important}
+.app-shell .prefix-save{border-color:#ffffff24!important;background:linear-gradient(110deg,#39424e,#242c37)!important;color:#f0f3f7!important}
+.app-shell .prefix-message{color:#c6d0dc!important}
+
+/* Upgrade shortcut is intentionally identical to the Cases shortcut. */
+.app-shell .topbar-primary-links .topbar-cases-link,
+.app-shell .topbar-primary-links .topbar-upgrade-link{
+  min-height:40px!important;padding:0 15px!important;border:1px solid var(--ui-border)!important;
+  border-radius:13px!important;background:var(--ui-panel-soft)!important;color:var(--ui-text)!important;
+  font-family:inherit!important;font-size:11px!important;font-weight:850!important;line-height:1!important;letter-spacing:.04em!important;box-shadow:none!important;
+  transform:none!important;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease!important;
+}
+.app-shell .topbar-primary-links .topbar-cases-link:hover,
+.app-shell .topbar-primary-links .topbar-upgrade-link:hover,
+.app-shell .topbar-primary-links .topbar-cases-link.active,
+.app-shell .topbar-primary-links .topbar-upgrade-link.active{
+  transform:translateY(-1px)!important;border-color:var(--ui-accent)!important;
+  background:var(--ui-accent-soft)!important;box-shadow:0 0 20px color-mix(in srgb,var(--ui-accent) 18%,transparent)!important;
+  animation:none!important;
+}
+.app-shell .topbar-upgrade-link i{display:none!important}
+
+/* Cases collection: remove the accidental gold palette and use the same graphite material as the app. */
+.app-shell .case-hero{
+  border-color:#ffffff20!important;
+  background:radial-gradient(ellipse at 82% 50%,#aeb9c30d,transparent 44%),linear-gradient(115deg,#1b2028,#10151c 70%,#1b2028)!important;
+  box-shadow:0 20px 55px #0006,inset 0 1px #ffffff12!important;
+}
+.app-shell .case-hero:before{border-color:#ffffff12!important}
+.app-shell .case-hero-copy small{color:#aeb9c8!important;font-family:Inter,Manrope,system-ui,sans-serif!important;letter-spacing:.16em!important}
+.app-shell .case-hero-copy b{
+  color:#f0f3f7!important;font-family:Inter,Manrope,system-ui,sans-serif!important;
+  font-size:clamp(23px,5vw,32px)!important;font-weight:850!important;letter-spacing:-.035em!important;
+}
+.app-shell .case-hero-copy span{color:#aab3c0!important}
+.app-shell .case-glow{background:#aeb9c315!important}
+.app-shell .case-card{
+  border-color:#ffffff1c!important;
+  background:linear-gradient(155deg,#202630,#11161e 78%)!important;
+  box-shadow:inset 0 1px #ffffff0a,0 8px 22px #0003!important;
+}
+.app-shell .case-card-tag{color:#aeb9c8!important}
+.app-shell .case-card-name{color:#edf1f6!important;font-family:Inter,Manrope,system-ui,sans-serif!important;font-weight:750!important;letter-spacing:-.015em!important}
+.app-shell .case-card-count{color:#9da8b6!important}
+.app-shell .case-card strong{color:#e2e8ef!important}
+.app-shell .case-card-art{background:radial-gradient(ellipse,#ffffff0d,transparent 70%)!important}
+.app-shell .case-card.selected{border-color:#aebdce!important;box-shadow:0 0 0 1px #aebdce40!important}
+.app-shell .case-card.selected:before{border-color:#aebdce!important;box-shadow:0 0 8px #aebdce55,inset 0 0 8px #aebdce20!important}
+.app-shell .case-detail-backdrop.theme-default .case-detail{--case-accent:#aebdce!important}
+.app-shell .case-detail-backdrop.theme-winter .case-detail{--case-accent:#9bdfff!important}
+.app-shell .case-detail-backdrop .case-detail-heading{border-color:#ffffff20!important;background:linear-gradient(110deg,#202630,#111720f2)!important}
+.app-shell .case-detail-backdrop .case-detail-heading small{color:#aebdce!important}
+.app-shell .case-detail-backdrop .case-detail-heading h2{font-family:Inter,Manrope,system-ui,sans-serif!important;font-weight:850!important;letter-spacing:-.025em!important}
+.app-shell .case-detail-backdrop .case-detail-heading>img{display:none!important}
+
+/* Case detail preview reuses the real opening reel, but stays blurred and non-interactive. */
+.case-detail-backdrop .case-preview-roulette{
+  display:block!important;min-height:208px!important;padding:0!important;
+  border:1px solid #ffffff20!important;border-radius:18px!important;
+  background:linear-gradient(145deg,#0d121a,#171e29)!important;
+}
+.case-preview-reel{position:absolute;inset:0;overflow:hidden;filter:blur(3px);opacity:.62;transform:scale(1.035);pointer-events:none}
+.case-preview-reel-window{width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,#090e16,#1b2430 50%,#090e16)!important}
+.case-preview-reel-window:before,.case-preview-reel-window:after{opacity:.9}
+.case-preview-reel-track{width:max-content!important;animation:none!important;transform:none!important;will-change:auto!important}
+.case-preview-reel-track .case-reel-item{flex-basis:112px;height:128px;background:linear-gradient(145deg,#29313d,#111820)!important;border-color:#ffffff20!important}
+.case-preview-overlay{
+  position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;
+  padding:18px;background:linear-gradient(90deg,#080d15b8,#10172278 50%,#080d15b8);pointer-events:none;
+}
+.case-preview-overlay>div{display:flex;flex-direction:column;gap:8px;max-width:55%}
+.case-preview-overlay small{color:#c4ceda;font-size:9px;font-weight:850;letter-spacing:.16em}
+.case-preview-overlay b{color:#fff;font:850 clamp(18px,3vw,26px)/1.15 Inter,Manrope,system-ui,sans-serif;letter-spacing:-.025em}
+.case-preview-overlay img{width:clamp(90px,18vw,148px);height:clamp(90px,18vw,148px);object-fit:contain;filter:drop-shadow(0 10px 22px #000b)}
+.case-detail-backdrop .case-static-roulette .case-insufficient-overlay{z-index:4}
+.case-detail-backdrop.theme-default .case-preview-roulette{--case-accent:#aebdce!important}
+.case-detail-backdrop.theme-winter .case-preview-roulette{--case-accent:#9bdfff!important}
+
+/* Stable case opening: the reel only moves under one GSAP tween after the server result arrives. */
+.case-opening-stage .case-reel-track.is-pending{animation:none!important;transform:translate3d(0,0,0)!important}
+.case-opening-stage .case-reel-item b{
+  color:#f1f4f8!important;font-family:Inter,Manrope,system-ui,sans-serif!important;
+  font-size:10px!important;font-weight:750!important;letter-spacing:-.015em!important;
+}
+.case-opening-stage .case-reel-item small{color:#b7c1ce!important;font-family:Inter,Manrope,system-ui,sans-serif!important}
+.case-opening-stage .case-win>b{font-family:Inter,Manrope,system-ui,sans-serif!important;font-weight:850!important;letter-spacing:-.02em!important}
+.case-opening-stage .case-win-actions button{font-family:Inter,Manrope,system-ui,sans-serif!important;font-weight:850!important;letter-spacing:.025em!important}
+.case-opening-stage .case-win.is-selling .case-sell-button{animation:case-sell-press .48s cubic-bezier(.2,.8,.2,1) both}
+.case-opening-stage .case-win.is-claiming .case-claim-button{animation:case-claim-button .62s ease both}
+@media(max-width:600px){
+  .case-preview-overlay{gap:10px;padding:12px}
+  .case-preview-overlay img{width:96px;height:96px}
+  .case-preview-overlay b{font-size:17px}
+  .case-preview-reel-track .case-reel-item{flex-basis:100px;height:116px}
+}
+
+/* LIVE DROP uses neutral graphite cards and white labels, never seasonal purple. */
+.app-shell .global-live-drops{
+  border-color:#ffffff20!important;
+  background:linear-gradient(115deg,#10151d,#171e28)!important;
+}
+.app-shell .global-live-drops-head{color:#edf1f6!important}
+.app-shell .global-live-drops-head b{color:#edf1f6!important}
+.app-shell .global-live-drop-card{
+  border-color:#ffffff18!important;background:linear-gradient(145deg,#252d38,#141a22)!important;
+}
+.app-shell .global-live-drop-art{background:radial-gradient(circle at 50% 35%,#ffffff15,#ffffff04)!important}
+.app-shell .global-live-drop-copy b{color:#edf1f6!important}
+.app-shell .global-live-drop-copy small{color:#aab4c1!important}
+.app-shell .global-live-drop-copy strong{color:#e0e7ef!important}
+.app-shell .global-live-drop-art span{color:#c2ccd8!important}
+
+
+/* Portal-rendered case details live under document.body, outside .app-shell. */
+.case-detail-backdrop .case-detail-heading{
+  border-color:#ffffff20!important;background:linear-gradient(110deg,#202630,#111720f2)!important;
+}
+.case-detail-backdrop .case-detail-heading small{color:#aebdce!important}
+.case-detail-backdrop .case-detail-heading h2{
+  color:#f1f4f8!important;font-family:Inter,Manrope,system-ui,sans-serif!important;
+  font-weight:850!important;letter-spacing:-.025em!important;
+}
+.case-detail-backdrop.theme-default .case-preview-roulette{--case-accent:#aebdce!important}
+.case-detail-backdrop.theme-winter .case-preview-roulette{--case-accent:#9bdfff!important}

@@ -125,6 +125,7 @@ export default function App() {
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
   const [caseReveal,setCaseReveal]=useState(false);
   const [caseSellBusy,setCaseSellBusy]=useState(false);
+  const [caseClaimBusy,setCaseClaimBusy]=useState(false);
   const [selectedCase,setSelectedCase]=useState('');
   const selectedCaseRef=useRef('');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
@@ -435,7 +436,6 @@ export default function App() {
     const initData=getTelegramInitData(),reward=caseResult,item=reward?.item;
     if(!initData||!item?.id||!reward?.request_id||reward.duplicate||caseSellBusy)return;
     setCaseSellBusy(true);setCaseError('');
-    setCaseResult(null);setCaseReveal(false);
     try{
       const sold=await postApi<Record<string,any>>('/api/cases/sell',initData,{item_id:item.id,request_id:reward.request_id});
       const balance=String(sold.balance||'').replace(/^G/,'');
@@ -473,10 +473,10 @@ export default function App() {
         if(winningCard&&reelWindow){
           const cardRect=winningCard.getBoundingClientRect();
           const windowRect=reelWindow.getBoundingClientRect();
-          const currentX=Number(gsap.getProperty(track,'x'))||0;
-          const targetX=currentX+(windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2));
-          gsap.set(track,{x:currentX});
-          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:5.2,ease:'expo.out',overwrite:true,onComplete:resolve}));
+              const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
+          gsap.killTweensOf(track);
+          gsap.set(track,{x:0,force3D:true});
+          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0.9:5.2,ease:'power3.out',overwrite:true,onComplete:resolve}));
         }
       }
       setCaseRolling(false);setCaseReveal(true);
@@ -915,7 +915,7 @@ export default function App() {
     <MotionStage enabled={particles && appActive} theme={theme} />
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX PROJECT" /></span><div><b>TOKYONIX</b><small>PROJECT · NEXT ENGINE</small></div></div>
-      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span><i aria-hidden="true">✦</i></button></div>
+      <div className="topbar-primary-links"><button type="button" className={screen==='Кейсы'?'topbar-cases-link active':'topbar-cases-link'} aria-label="Открыть кейсы" onClick={()=>setScreen('Кейсы')}><span>Кейсы</span><i aria-hidden="true">↗</i></button><button type="button" className={screen==='Апгрейд'?'topbar-upgrade-link active':'topbar-upgrade-link'} aria-label="Открыть апгрейд" onClick={()=>{setScreen('Апгрейд');setUpgradeMessage('Выбери скин из инвентаря, чтобы начать.');}}><span>Апгрейд</span></button></div>
       <div className="online-counter"><i />{onlinePlayers===null?'':`${onlinePlayers} ${onlinePlayers===1?'игрок онлайн':onlinePlayers>=2&&onlinePlayers<=4?'игрока онлайн':'игроков онлайн'}`}</div>
       <div className="topbar-balance" aria-label="Баланс"><b>{formatGold(String(player?.gold||0).replace(/^G/i,''))}</b><GoldIcon/></div>
       <div className="profile-menu-wrap">
@@ -1225,13 +1225,17 @@ export default function App() {
 
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme} onClick={()=>{if(!caseBusy){selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={()=>{if(caseBusy)return;selectedCaseRef.current='';setSelectedCase('');setCaseContents([]);setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>← ВСЕ КЕЙСЫ</button>
-            <div className="case-detail-heading"><div><small>КЕЙС TOKYONIX</small><h2>{selectedCaseInfo?.name||'Выбранный кейс'}</h2><span>{caseContents.length} ПРЕДМЕТОВ · {formatGold(selectedCaseInfo?.price_gold||0)} GOLD</span></div><img src={selectedCaseInfo?.image_url||''} alt={selectedCaseInfo?.name||''}/></div>
-            <div className="case-static-roulette" style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
-              <div className="case-static-roulette-shade"/>
-              <div className="case-static-roulette-label">СОДЕРЖИМОЕ КЕЙСА</div>
-              <div className="case-static-track">
-                {caseContents.slice(0,7).map((item,index)=><div className={'case-static-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-'+index}>{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div>)}
+            <div className="case-detail-heading"><div><small>КЕЙС · {selectedCaseInfo?.name||'TOKYONIX'}</small><h2>{selectedCaseInfo?.name||'Выбранный кейс'}</h2><span>{caseContents.length} ПРЕДМЕТОВ · {formatGold(selectedCaseInfo?.price_gold||0)} GOLD</span></div></div>
+            <div className="case-static-roulette case-preview-roulette" style={{'--case-texture':'url("'+(selectedCaseInfo?.image_url||'')+'")','--case-accent':caseAccent(selectedCase)} as any}>
+              <div className="case-preview-reel" aria-hidden="true">
+                <div className="case-reel-window case-preview-reel-window"><div className="case-reel-track case-preview-reel-track">
+                  {[...caseContents,...caseContents].map((item,index)=><div className={'case-reel-item rarity-'+String(item.rarity||'').toLowerCase()} key={String(item.id)+'-preview-'+index}>
+                    {item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}
+                    <b>{item.name}</b><small>{item.rarity}</small>
+                  </div>)}
+                </div><i className="case-reel-pointer"/><div className="case-reel-center-glow"/></div>
               </div>
+              <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
               {playerGold<Number(selectedCaseInfo?.price_gold||0)&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
             </div>
             <div className="case-drops-heading"><b>ДРОП КЕЙСА</b><small>{caseContents.length} ПРЕДМЕТОВ</small></div>
@@ -1248,22 +1252,22 @@ export default function App() {
                 <b>{caseReveal?'ТВОЙ ВЫПАВШИЙ ПРЕДМЕТ':'ОТКРЫТИЕ КЕЙСА'}</b>
               </div>
               {!caseReveal&&caseResult&&<div className="case-reel-shell">
-                <div className="case-reel-window"><div className={caseResult?.pending?"case-reel-track is-pending":"case-reel-track"} ref={caseReelTrackRef}>
+                <div className="case-reel-window"><div className="case-reel-track" ref={caseReelTrackRef}>
                   {caseReelItems.map((item,index)=><div className={'case-reel-item rarity-'+String(item?.rarity||'').toLowerCase()} key={String(item?.id)+'-'+index}>
                     {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}
                     <b>{item.name}</b><small>{item.rarity}</small>
                   </div>)}
                 </div><i className="case-reel-pointer"></i><div className="case-reel-center-glow"></div></div>
               </div>}
-              {caseResult&&caseReveal&&<div className={'case-win'+(caseSellBusy?' is-selling':'')}>
+              {caseResult&&caseReveal&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
                 <div className="case-win-aura"></div>
                 <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
                 {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}
                 <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
                 {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" disabled={caseSellBusy} onClick={(event)=>{const button=event.currentTarget;gsap.fromTo(button,{scale:1},{scale:.94,duration:.09,yoyo:true,repeat:1,overwrite:true,onComplete:()=>{setCaseResult(null);setCaseReveal(false);setCaseError('');void refreshCollection();}});}}>{caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
-                  <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
+                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);gsap.fromTo(button,{scale:1,y:0},{scale:.92,y:2,duration:.16,yoyo:true,repeat:1,ease:'power2.inOut',overwrite:true,onComplete:()=>{setCaseResult(null);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();}});}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{caseSellBusy?'ПРОДАЁМ…':'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
               </div>}</div>,document.body)}
             {caseError&&<p className="case-error">{caseError}</p>}
