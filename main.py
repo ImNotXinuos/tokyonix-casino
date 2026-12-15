@@ -2843,7 +2843,7 @@ async def skin_upgrade(request: Request):
                 source_id = int(body.get("source_id", 0))
             except (TypeError, ValueError):
                 raise HTTPException(400, "Некорректный исходный предмет")
-            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type FROM market_items m
+            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type,m.price_gold FROM market_items m
                 JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
                 AND m.item_type IN ('weapon_skin','knife_skin')""", telegram_id, source_id)
             if not source:
@@ -2851,6 +2851,7 @@ async def skin_upgrade(request: Request):
             targets = await db.fetch("""SELECT m.id,m.name,m.rarity,m.item_type,m.image_url,m.price_gold
                 FROM market_items m WHERE m.enabled=TRUE AND m.item_type IN ('weapon_skin','knife_skin')
                 AND m.image_url<>'' AND m.id<>$1
+                AND m.price_gold>(SELECT price_gold FROM market_items WHERE id=$1)
                 AND NOT EXISTS(SELECT 1 FROM player_inventory i WHERE i.telegram_id=$2 AND i.item_id=m.id)
                 AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
                 AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
@@ -2873,18 +2874,20 @@ async def skin_upgrade(request: Request):
         if source_id <= 0 or target_id <= 0 or source_id == target_id:
             raise HTTPException(400, "Выбери два разных скина")
         async with db.transaction():
-            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type FROM market_items m
+            source = await db.fetchrow("""SELECT m.id,m.name,m.rarity,m.item_type,m.price_gold FROM market_items m
                 JOIN player_inventory i ON i.item_id=m.id WHERE i.telegram_id=$1 AND m.id=$2
                 AND m.item_type IN ('weapon_skin','knife_skin') FOR UPDATE OF i""", telegram_id, source_id)
             if not source:
                 raise HTTPException(404, "Исходный скин уже отсутствует в инвентаре")
-            target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url FROM market_items m
+            target = await db.fetchrow("""SELECT id,name,rarity,item_type,image_url,price_gold FROM market_items m
                 WHERE id=$1 AND enabled=TRUE AND item_type IN ('weapon_skin','knife_skin') AND image_url<>''
                 AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
                 AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
                 FOR UPDATE""", target_id)
             if not target:
                 raise HTTPException(404, "Целевой скин больше недоступен")
+            if gold_to_int(target["price_gold"]) <= gold_to_int(source["price_gold"]):
+                raise HTTPException(400, "Целевой скин должен быть дороже исходного")
             owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
             if owned:
                 raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
