@@ -3429,3 +3429,27 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="b
 body .profile-menu-backdrop{
   border-radius:0!important;
 }
+
+
+/* FINAL OVERRIDE: the frosted-glass pass must never square buttons or blur the page
+   behind the account dropdown. Keep this after every previous global button rule. */
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]){
+  border-radius:14px!important;
+}
+/* The full-screen account-menu click catcher must remain completely invisible. */
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu-backdrop{
+  border-radius:0!important;
+  background:transparent!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+  box-shadow:none!important;
+  border:0!important;
+}
+/* The menu itself may remain translucent, but must not blur the page behind it. */
+body .app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass,
+body .app-shell .profile-menu-wrap .profile-menu-panel.account-dropdown-glass.is-open{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
