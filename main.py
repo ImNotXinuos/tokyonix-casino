@@ -2310,7 +2310,7 @@ async def max_case_drop_chance_percent(db, item_id):
         "arcane":{"arcane","тайный","тайная","тайное"},
         "nameless":{"nameless","безымянный","безымянная","безымянное"},
     }
-    maximum = 100.0
+    maximum = 0.0
     found = False
     for case_id, contents in by_case.items():
         definition = definitions.get(case_id) or {}
@@ -2338,7 +2338,7 @@ async def max_case_drop_chance_percent(db, item_id):
                         pool_total = sum(case_item_weight(x) for x in pool)
                         chance = (sum(int(v) for v in odds.values()) / 10000) * (weight / available_weight) * 100 * case_item_weight(row) / pool_total if available_weight and pool_total else 100.0
                         break
-            maximum = min(maximum, chance) if not found else min(maximum, chance)
+            maximum = max(maximum, chance)
     return maximum if found else 100.0
 
 
