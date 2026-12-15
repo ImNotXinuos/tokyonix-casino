@@ -30,5 +30,8 @@
     "vite": "^6.0.5",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5"
+  },
+  "overrides": {
+    "@babel/helpers": "7.29.15"
   }
 }
