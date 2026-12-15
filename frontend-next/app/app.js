@@ -6,7 +6,7 @@
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const prefixText = (value) => { const text=String(value||"").replace(/^\[|\]$/g,""); return text==="DEVELOPER"?"РАЗРАБОТЧИК":text==="ADMIN"?"АДМИНИСТРАТОР":text; };
+  const prefixText = (value) => { const text=String(value||"").replace(/^\[|\]$/g,""); return text==="DEVELOPER"?"Разработчик":text==="ADMIN"?"Администратор":text; };
   const imagePath = (url) => {
     const value = String(url || "").trim();
     if (!value) return "";
@@ -253,7 +253,7 @@
     $("result-name").textContent = item.name || "Новый предмет";
     $("result-description").textContent = [item.game_model,item.skin_name].filter(Boolean).join(" · ") || item.description || "";
     $("result-value").textContent = fmt(item.price_gold) + " GOLD";
-    $("result-foot").textContent = result.duplicate ? "ПОВТОРНЫЙ ПРЕДМЕТ · КОМПЕНСАЦИЯ " + fmt(result.compensation) + " GOLD" : "ПРЕДМЕТ ДОБАВЛЕН В ИНВЕНТАРЬ";
+    $("result-foot").textContent = result.duplicate ? "ПОВТОРНЫЙ ДРОП · ПРЕДМЕТ УЖЕ ЕСТЬ В КОЛЛЕКЦИИ" : "ПРЕДМЕТ ДОБАВЛЕН В ИНВЕНТАРЬ";
     $("result-modal").hidden = false;
   }
   function closeResult() { $("result-modal").hidden = true; document.body.style.overflow = ""; }
@@ -599,7 +599,7 @@
   let adminTab="players";
   async function renderAdmin(){
     const check=await api("/api/admin/check");workspaceState.adminOwner=!!check.owner;
-    const tabs=[["players","Игроки"],...(check.owner?[["cases","Кейсы"],["market","Маркет"],["economy","Экономика"],["promos","Промокоды"],["broadcast","Рассылка"],["accounts","Аккаунты"],["logs","Журнал"],["system","Система"]]:[])];
+    const tabs=[["players","Игроки"],...(check.owner?[["cases","Кейсы"],["market","База скинов"],["economy","Экономика"],["promos","Промокоды"],["broadcast","Рассылка"],["accounts","Аккаунты"],["system","Система"]]:[])];
     const html='<div class="page-panel"><div class="page-row" style="justify-content:space-between"><div><h2>Панель управления</h2><div class="page-muted">'+(check.owner?"Полный доступ владельца":"Модерация игроков")+'</div></div><span class="page-chip">'+(check.owner?"OWNER":"ADMIN")+'</span></div><div class="page-segment" style="margin-top:16px">'+tabs.map(([id,label])=>'<button data-admin-tab="'+id+'" class="'+(adminTab===id?"active":"")+'">'+label+'</button>').join("")+'</div></div><div id="admin-tab-content"></div>';
     pageRoot().innerHTML=pageFrame("Админ-панель","Управление TOKYONIX PROJECT.",html);
     pageRoot().querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{adminTab=b.dataset.adminTab;renderAdmin()});
