@@ -890,7 +890,16 @@ export default function App() {
     return ()=>{cancelled=true;window.clearInterval(timer);};
   },[loadState,appActive]);
   useEffect(() => {
-    gsap.fromTo('.screen-content', { opacity: 0, y: 22, scale: .992, filter: 'blur(7px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .72, ease: 'power3.out', clearProps: 'transform,filter' });
+    const element = document.querySelector<HTMLElement>('.screen-content');
+    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = element.animate(
+      [
+        { opacity: 0, transform: 'translateY(22px) scale(.992)', filter: 'blur(7px)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' }
+      ],
+      { duration: 720, easing: 'cubic-bezier(.22,1,.36,1)' }
+    );
+    return () => animation.cancel();
   }, [screen, loadState]);
 
   const player = profile?.player;
@@ -1293,7 +1302,7 @@ export default function App() {
                 <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
                 {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);gsap.fromTo(button,{scale:1,y:0},{scale:.92,y:2,duration:.16,yoyo:true,repeat:1,ease:'power2.inOut',overwrite:true,onComplete:()=>{setCaseResult(null);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();}});}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);const finish=()=>{setCaseResult(null);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof button.animate!=='function'){finish();return;}const animation=button.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(.92) translateY(2px)'},{transform:'scale(1) translateY(0)'}],{duration:320,easing:'ease-in-out'});animation.onfinish=finish;animation.oncancel=finish;}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
                   <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
                 </div>
               </div>}</div>,document.body)}
