@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 const MotionStage = lazy(() => import('./MotionStage'));
 import { getTelegramInitData, postApi, startNativeTelegramLogin, startWebTelegramLogin, redeemNativeTelegramTicket, type LoginResponse, type ProfileResponse, type Transaction } from './api';
 import { readCache, readCacheSync, writeCache } from './dataCache';
+import CaseCatalog from './CaseCatalog';
 
 const screens = ['Кейсы', 'Рынок', 'Игроки', 'Чат', 'Профиль', 'Настройки', 'Обновления'] as const;
 const releaseHistory = [
@@ -1333,43 +1334,26 @@ export default function App() {
 
 
         {screen === 'Кейсы' && <>
-          <div className="marketplace-page-heading">
-            <div><small>KNIFEDROP-STYLE CASE MARKET</small><h1>Кейсы</h1><p>Выбирай контейнер, изучай содержимое и открывай предметы. Все результаты подтверждаются сервером TOKYONIX.</p></div>
-            <div className="marketplace-page-count"><b>{filteredCaseList.length}</b><span>КЕЙСОВ</span></div>
-          </div>
-          <nav className="case-category-rail" aria-label="Категории кейсов">
-            <button type="button" className={caseCategory==='all'?'active':''} onClick={()=>setCaseCategory('all')}>Все кейсы</button>
-            {caseCategories.map(category=><button type="button" key={category} className={caseCategory===category?'active':''} onClick={()=>setCaseCategory(category)}>{category}</button>)}
-          </nav>
-          <div className="case-catalog-filters">
-            <input className="case-catalog-search" value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Поиск кейса…" aria-label="Поиск кейса"/>
-            <div className="case-catalog-price"><input type="number" min="0" value={caseMinPrice} onChange={e=>setCaseMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={caseMaxPrice} onChange={e=>setCaseMaxPrice(e.target.value)} placeholder="До"/></div>
-            <label className="case-affordable-filter"><input type="checkbox" checked={caseAffordableOnly} onChange={e=>setCaseAffordableOnly(e.target.checked)}/> Хватает баланса</label>
-            <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
-          </div>
-          <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
-          <div className="case-catalog-groups">
-            {groupedCaseList.map(group=>{
-              const categoryCover=group.items.find(item=>item.image_url)?.image_url;
-              return <section className="case-category-section" key={group.category}>
-                <header className="case-category-heading">
-                  {categoryCover&&<span className="case-category-cover"><img src={categoryCover} alt="" loading="lazy" decoding="async"/></span>}
-                  <div><small>КОЛЛЕКЦИЯ TOKYONIX</small><h2>{group.category}</h2><span>{group.items.length} {group.items.length===1?'КЕЙС':group.items.length<5?'КЕЙСА':'КЕЙСОВ'}</span></div>
-                  <i aria-hidden="true">↗</i>
-                </header>
-                <div className="case-grid">
-                  {group.items.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
-                    <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
-                    <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
-                    <b className="case-card-name">{item.name}</b>
-                    <span className="case-card-count">{(item.items_count||0)+' предметов'}</span>
-                    <strong>{item.ready?<>{formatGold(item.price_gold)} <GoldIcon/></>:'СКОРО'}</strong>
-                  </button>)}
-                </div>
-              </section>;
-            })}
-            {!filteredCaseList.length&&<div className="empty-card case-filter-empty">По этим фильтрам кейсы не найдены.</div>}
-          </div>
+          <CaseCatalog
+            caseList={caseList}
+            filteredCaseList={filteredCaseList}
+            groupedCaseList={groupedCaseList}
+            caseCategories={caseCategories}
+            caseCategory={caseCategory}
+            setCaseCategory={setCaseCategory}
+            caseSearch={caseSearch}
+            setCaseSearch={setCaseSearch}
+            caseMinPrice={caseMinPrice}
+            setCaseMinPrice={setCaseMinPrice}
+            caseMaxPrice={caseMaxPrice}
+            setCaseMaxPrice={setCaseMaxPrice}
+            caseAffordableOnly={caseAffordableOnly}
+            setCaseAffordableOnly={setCaseAffordableOnly}
+            caseAccent={caseAccent}
+            selectedCase={selectedCase}
+            formatGold={formatGold}
+            onSelectCase={item=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}
+          />
 
           {selectedCase ? createPortal(<div className={"case-detail-backdrop theme-"+theme+(caseClosing?' is-closing':'')} onClick={closeSelectedCase}><div className="case-detail" role="dialog" aria-modal="true" aria-label="Выбранный кейс" onClick={e=>e.stopPropagation()}>
             <button className="case-back-button" onClick={closeSelectedCase}>← ВСЕ КЕЙСЫ</button>
