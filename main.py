@@ -1098,8 +1098,11 @@ app.mount("/skins", StaticFiles(directory=str(Path(__file__).resolve().parent / 
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    with open("static/index.html", "r", encoding="utf-8") as f:
-        return f.read()
+    # The Next frontend is built during the Render build step into static/next-engine.
+    next_index = Path(__file__).resolve().parent / "static" / "next-engine" / "index.html"
+    if next_index.is_file():
+        return HTMLResponse(next_index.read_text(encoding="utf-8"))
+    raise HTTPException(503, "TOKYONIX frontend build is unavailable")
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
