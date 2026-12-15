@@ -2176,3 +2176,46 @@ document.addEventListener("click",event=>{
   document.querySelectorAll(".prefix-description").forEach(x=>x.remove());
   if(!old){const note=document.createElement("span");note.className="prefix-description";note.textContent=b.dataset.prefixInfo;b.insertAdjacentElement("afterend",note);}
 });
+
+
+/* Directional scroll blur for the legacy app shell; respects the motion setting. */
+(function initScrollMotionBlur(){
+  const content=document.querySelector('.app-shell main');
+  if(!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let previousY=window.scrollY;
+  let previousTime=performance.now();
+  let velocity=0;
+  let raf=0;
+  let disposed=false;
+  const clear=()=>{
+    content.style.setProperty('--scroll-blur','0px');
+    content.style.setProperty('--scroll-trail','0px');
+  };
+  const frame=()=>{
+    raf=0;
+    if(disposed)return;
+    if(document.documentElement.classList.contains('reduce-motion')){velocity=0;clear();return;}
+    velocity*=.84;
+    const speed=Math.abs(velocity);
+    content.style.setProperty('--scroll-blur',Math.min(2.4,speed*1.35).toFixed(2)+'px');
+    content.style.setProperty('--scroll-trail',(-Math.sign(velocity)*Math.min(8,speed*3.4)).toFixed(2)+'px');
+    if(speed>.025)raf=requestAnimationFrame(frame);else clear();
+  };
+  const onScroll=()=>{
+    const now=performance.now();
+    const y=window.scrollY||document.scrollingElement?.scrollTop||0;
+    const elapsed=Math.max(8,now-previousTime);
+    const delta=y-previousY;
+    previousY=y;
+    previousTime=now;
+    if(document.documentElement.classList.contains('reduce-motion')){velocity=0;clear();return;}
+    if(Math.abs(delta)>.2){
+      velocity=Math.max(-5,Math.min(5,delta/elapsed));
+      content.style.setProperty('--scroll-blur',Math.min(2.4,Math.abs(velocity)*1.35).toFixed(2)+'px');
+      content.style.setProperty('--scroll-trail',(-Math.sign(velocity)*Math.min(8,Math.abs(velocity)*3.4)).toFixed(2)+'px');
+      if(!raf)raf=requestAnimationFrame(frame);
+    }
+  };
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('pagehide',()=>{disposed=true;window.removeEventListener('scroll',onScroll);if(raf)cancelAnimationFrame(raf);clear();},{once:true});
+})();
