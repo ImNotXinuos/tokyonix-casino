@@ -2756,3 +2756,16 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .app-shell .global-live-drop-copy small{color:#aab4c1!important}
 .app-shell .global-live-drop-copy strong{color:#e0e7ef!important}
 .app-shell .global-live-drop-art span{color:#c2ccd8!important}
+
+
+/* Portal-rendered case details live under document.body, outside .app-shell. */
+.case-detail-backdrop .case-detail-heading{
+  border-color:#ffffff20!important;background:linear-gradient(110deg,#202630,#111720f2)!important;
+}
+.case-detail-backdrop .case-detail-heading small{color:#aebdce!important}
+.case-detail-backdrop .case-detail-heading h2{
+  color:#f1f4f8!important;font-family:Inter,Manrope,system-ui,sans-serif!important;
+  font-weight:850!important;letter-spacing:-.025em!important;
+}
+.case-detail-backdrop.theme-default .case-preview-roulette{--case-accent:#aebdce!important}
+.case-detail-backdrop.theme-winter .case-preview-roulette{--case-accent:#9bdfff!important}
