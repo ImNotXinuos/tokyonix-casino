@@ -2568,6 +2568,10 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
 .case-preview-overlay>div{display:flex;flex-direction:column;gap:8px;max-width:55%}
 .case-preview-overlay small{color:#c4ceda;font-size:9px;font-weight:850;letter-spacing:.16em}
 .case-preview-overlay b{color:#fff;font:850 clamp(18px,3vw,26px)/1.15 Inter,Manrope,system-ui,sans-serif;letter-spacing:-.025em}
+.case-preview-price{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-top:3px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--case-accent) 48%,rgba(255,255,255,.2));border-radius:8px;background:rgba(8,12,19,.68);color:#f4f6fa;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;box-shadow:0 5px 18px rgba(0,0,0,.2)}
+.case-preview-price svg{width:13px;height:13px}
+@media(max-width:520px){.case-preview-overlay{gap:10px;padding:12px}.case-preview-overlay>div{max-width:62%;gap:6px}.case-preview-price{padding:6px 8px;font-size:11px}}
+
 .case-preview-overlay img{width:clamp(90px,18vw,148px);height:clamp(90px,18vw,148px);object-fit:contain;filter:drop-shadow(0 10px 22px #000b)}
 .case-detail-backdrop .case-static-roulette .case-insufficient-overlay{z-index:4}
 .case-detail-backdrop.theme-default .case-preview-roulette{--case-accent:#aebdce!important}
