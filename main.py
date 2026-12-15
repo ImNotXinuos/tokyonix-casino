@@ -2827,16 +2827,12 @@ async def skin_upgrade(request: Request):
         raise HTTPException(503, "Bot is not configured")
     body, telegram_id = await authenticated_user(request)
     action = str(body.get("action", "options")).lower()
-    rarity_value = {"rare": 1.0, "uncommon": 0.75, "epic": 2.0, "legendary": 5.0, "arcane": 12.0, "nameless": 30.0,
-                    "обычный": 0.75, "необычный": 0.75, "редкий": 1.0, "эпический": 2.0, "легендарный": 5.0, "тайный": 12.0, "мифический": 30.0}
-    def item_value(row):
-        rarity = str(row["rarity"] or "").strip().casefold()
-        value = rarity_value.get(rarity, 1.0)
-        if str(row["item_type"]) == "knife_skin":
-            value *= 1.5
-        return value
     def chance_for(source, target):
-        return max(100, min(9000, int(8000 * item_value(source) / item_value(target))))
+        # Upgrade odds must follow the actual current GOLD prices, not rarity labels.
+        # 80% at equal value, then decrease proportionally as the target gets more expensive.
+        source_price = max(1, gold_to_int(source["price_gold"]))
+        target_price = max(source_price + 1, gold_to_int(target["price_gold"]))
+        return max(10, min(8000, int(8000 * source_price / target_price)))
     async with pool.acquire() as db:
         if action == "options":
             try:
