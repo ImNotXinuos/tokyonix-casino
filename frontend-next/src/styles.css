@@ -3360,3 +3360,47 @@ body:has(.inventory-modal-backdrop){overflow:hidden!important;overscroll-behavio
   background-image:linear-gradient(145deg,rgba(139,213,255,.24),rgba(8,25,42,.4))!important;
   border-color:rgba(139,213,255,.62)!important;
 }
+
+
+/* FINAL GLOBAL BUTTON PASS — literally every button in the document.
+   This intentionally includes navigation, account actions, case tiles, controls,
+   dialogs, popovers and portal-rendered menus. No component exclusions. */
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]){
+  background-color:rgba(18,21,34,.58)!important;
+  background-image:linear-gradient(145deg,
+    color-mix(in srgb,var(--theme-accent,#a58aff) 14%,rgba(255,255,255,.085)),
+    rgba(10,13,22,.30))!important;
+  border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 34%,rgba(225,230,245,.22))!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  backdrop-filter:blur(16px) saturate(1.24) brightness(1.05)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 7px 20px rgba(0,0,0,.2)!important;
+}
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]):is(:hover,:focus-visible){
+  background-color:rgba(28,31,48,.70)!important;
+  background-image:linear-gradient(145deg,
+    color-mix(in srgb,var(--theme-accent,#a58aff) 24%,rgba(255,255,255,.11)),
+    rgba(12,16,27,.38))!important;
+  border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 58%,rgba(235,240,255,.26))!important;
+}
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]):is(.active,[aria-pressed="true"],[aria-current="page"]){
+  background-color:color-mix(in srgb,var(--theme-accent,#a58aff) 26%,rgba(15,18,30,.72))!important;
+  border-color:color-mix(in srgb,var(--theme-accent,#a58aff) 66%,rgba(235,240,255,.26))!important;
+}
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]):disabled,
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"])[aria-disabled="true"]{
+  opacity:.56;
+}
+.app-shell.theme-winter body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]),
+body .app-shell.theme-winter :is(button,[role="button"]),
+body.theme-winter :is(button,[role="button"]){
+  background-color:rgba(10,27,43,.64)!important;
+  background-image:linear-gradient(145deg,rgba(139,213,255,.15),rgba(6,19,32,.36))!important;
+  border-color:rgba(139,213,255,.34)!important;
+  box-shadow:inset 0 1px rgba(220,244,255,.13),0 7px 20px rgba(0,0,0,.22)!important;
+}
+body .app-shell.theme-winter :is(button,[role="button"]):is(:hover,:focus-visible,.active,[aria-pressed="true"],[aria-current="page"]),
+body.theme-winter :is(button,[role="button"]):is(:hover,:focus-visible,.active,[aria-pressed="true"],[aria-current="page"]){
+  background-color:rgba(25,65,91,.72)!important;
+  background-image:linear-gradient(145deg,rgba(139,213,255,.25),rgba(8,25,42,.42))!important;
+  border-color:rgba(139,213,255,.66)!important;
+}
