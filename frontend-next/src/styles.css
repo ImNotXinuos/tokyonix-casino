@@ -4269,3 +4269,17 @@ body{background:#121216!important;color:#f5f5fa!important}
   box-shadow:inset 0 1px #ffffff0a;
 }
 @media(max-width:600px){.market-filter-row{grid-template-columns:1fr}}
+
+
+/* Case contents discovery controls */
+.case-contents-tools{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);gap:8px;
+  margin:0 0 12px;
+}
+.case-contents-tools input,.case-contents-tools select{
+  box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:9px 11px;
+  border:1px solid #ffffff20;border-radius:9px;background:#11131d;color:#f4f1fb;
+  font:inherit;font-size:11px;outline:none;
+}
+.case-contents-tools input:focus,.case-contents-tools select:focus{border-color:#8068b5;box-shadow:0 0 0 2px #8068b522}
+@media(max-width:560px){.case-contents-tools{grid-template-columns:1fr}.case-contents-tools select{min-height:38px}}
