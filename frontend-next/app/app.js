@@ -427,25 +427,34 @@
     button.disabled=true;button.textContent="Апгрейд выполняется…";
     center.classList.remove("has-outcome","success","fail");
     $("upgrade-wheel-outcome").textContent="";
+    const spinStarted=performance.now();
     let spinning=null;
     if(needle){
-      spinning=needle.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:850,iterations:Infinity,easing:"linear"});
+      needle.style.transition="none";
+      needle.style.transform="rotate(0deg)";
+      void needle.offsetWidth;
+      spinning=needle.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:1100,iterations:Infinity,easing:"linear"});
     }
     try{
       const result=await api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
       const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
       const greenAngle=chance*3.6;
       const landing=result.success?Math.random()*Math.max(1,greenAngle):greenAngle+Math.random()*Math.max(1,360-greenAngle);
-      if(needle){
-        const matrix=new DOMMatrixReadOnly(getComputedStyle(needle).transform);
-        const currentAngle=Math.atan2(matrix.b,matrix.a)*180/Math.PI;
-        if(spinning)spinning.cancel();
-        needle.style.transition="none";
+      const remaining=Math.max(0,6500-(performance.now()-spinStarted));
+      if(remaining) await new Promise(resolve=>setTimeout(resolve,remaining));
+      if(needle&&spinning){
+        const elapsed=Number(spinning.currentTime)||0;
+        const currentAngle=(elapsed/1100)*360;
+        spinning.cancel();
         needle.style.transform="rotate("+currentAngle+"deg)";
         void needle.offsetWidth;
-        needle.style.transition="transform 1.65s cubic-bezier(.12,.78,.12,1)";
-        requestAnimationFrame(()=>{needle.style.transform="rotate("+(currentAngle+1440+landing)+"deg)"});
-        await new Promise(resolve=>setTimeout(resolve,1720));
+        const normalized=((landing-(currentAngle%360))+360)%360;
+        const finalAngle=currentAngle+normalized+360;
+        needle.style.transition="transform 500ms cubic-bezier(.18,.72,.18,1)";
+        requestAnimationFrame(()=>{needle.style.transform="rotate("+finalAngle+"deg)"});
+        await new Promise(resolve=>setTimeout(resolve,540));
+        needle.style.transition="none";
+        needle.style.transform="rotate("+(finalAngle%360)+"deg)";
       }
       await renderUpgrade();
       const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
