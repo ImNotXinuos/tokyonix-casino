@@ -3348,3 +3348,10 @@ footer{color:#777d84!important}
 @media(max-width:980px){.kd-upgrade-layout{grid-template-columns:1fr 1fr}.kd-upgrade-arena{position:relative;grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:170px 1fr;align-items:center}.kd-upgrade-wheel{grid-row:1/4;width:160px}.kd-upgrade-caption{text-align:left}.kd-upgrade-selected{grid-column:2}}
 @media(max-width:620px){.kd-upgrade-heading{padding:14px 0 18px}.kd-upgrade-heading p{font-size:11px}.kd-upgrade-steps{gap:7px;justify-content:space-between;padding:8px}.kd-upgrade-steps span{gap:4px;font-size:7px}.kd-upgrade-steps i{width:18px;height:18px}.kd-upgrade-layout{grid-template-columns:1fr}.kd-upgrade-arena{grid-column:auto;grid-row:auto;grid-template-columns:112px 1fr;padding:9px}.kd-upgrade-wheel{grid-row:1/4;width:108px}.kd-upgrade-caption{text-align:left}.kd-upgrade-selected{grid-column:2;padding:7px}.kd-upgrade-items{grid-template-columns:repeat(2,minmax(0,1fr));max-height:360px}.kd-upgrade-item>div{height:105px}}
 @media(prefers-reduced-motion:reduce){.kd-upgrade-item,.kd-upgrade-arena.is-spinning .upgrade-wheel-rotor{animation:none!important;transition:none}}
+
+/* Scale the legacy wheel artwork inside the new responsive arena frame. */
+.kd-upgrade-wheel .upgrade-wheel-rotor{inset:12.5%;width:auto;height:auto}
+.kd-upgrade-wheel .upgrade-wheel-inner{inset:calc(50% - 35px)}
+.kd-upgrade-wheel .upgrade-wheel-orbit-a{inset:2%}
+.kd-upgrade-wheel .upgrade-wheel-orbit-b{inset:-4%}
+@media(max-width:620px){.kd-upgrade-wheel .upgrade-wheel-inner{inset:calc(50% - 25px)}}
