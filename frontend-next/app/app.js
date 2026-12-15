@@ -196,7 +196,10 @@
         }
         return prepared.item;
       });
-      const spinPromise = startRoulette(winningItemPromise);
+      const spinPromise = startRoulette(winningItemPromise).then(
+        () => ({ success:true }),
+        error => ({ success:false, error })
+      );
       const prepared = await preparationPromise;
       const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
       let result;
@@ -213,8 +216,8 @@
       }
       // The server result is authoritative. A broken client animation must
       // never hide a successful charge + inventory grant.
-      try { await spinPromise; }
-      catch (animationError) {
+      const spinState = await spinPromise;
+      if (!spinState.success) {
         $("roulette-wrap").classList.remove("spinning");
         $("roulette-status").textContent = "РЕЗУЛЬТАТ ПОДТВЕРЖДЁН СЕРВЕРОМ";
       }
