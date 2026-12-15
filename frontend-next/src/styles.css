@@ -3727,3 +3727,106 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
   background-image:linear-gradient(145deg,rgba(139,213,255,.18),rgba(7,18,31,.46))!important;
   border-color:rgba(139,213,255,.3)!important;
 }
+
+
+/* TOKYONIX video-reference finish: shared frosted-glass material for the remaining UI surfaces.
+   Individual case, skin and Live Drop cards keep their own rarity/accent treatment above. */
+.app-shell .screen-content :is(
+  .profile-card,.stats-grid>div,.transaction-row,.chat-panel,.chat-message,
+  .leader-row,.task-card,.release-row,.release-detail-card,.state-card,.empty-card,
+  .account-management-card,.admin-section-card,.admin-control-card,.admin-edit-card,
+  .admin-promo-row,.economy-list-row,.economy-form,.case-detail,.case-odds span,
+  .promo-redeem-card,.daily-showcase-card,.profile-inventory-launch,.title-manager,
+  .prefix-wardrobe,.market-filter-panel,.upgrade-select-section,.upgrade-target-section,
+  .upgrade-launch-panel,.upgrade-arena-selected,.settings-tabs,.account-tabs,
+  .activity-filters,.leader-tabs,.leader-tabs-two,.community-tabs,.radio-player,
+  .radio-station,.notice,.theme-choice,.setting-row,.upgrade-page-intro
+){
+  background-color:rgba(12,20,34,.58)!important;
+  background-image:linear-gradient(145deg,rgba(190,226,255,.12),rgba(7,14,27,.44))!important;
+  border-color:rgba(157,207,239,.25)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;
+  backdrop-filter:blur(18px) saturate(1.3)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.13),0 10px 24px rgba(0,0,0,.2)!important;
+}
+.app-shell.theme-winter .screen-content :is(
+  .profile-card,.stats-grid>div,.transaction-row,.chat-panel,.chat-message,
+  .leader-row,.task-card,.release-row,.release-detail-card,.state-card,.empty-card,
+  .account-management-card,.admin-section-card,.admin-control-card,.admin-edit-card,
+  .admin-promo-row,.economy-list-row,.economy-form,.case-detail,.case-odds span,
+  .promo-redeem-card,.daily-showcase-card,.profile-inventory-launch,.title-manager,
+  .prefix-wardrobe,.market-filter-panel,.upgrade-select-section,.upgrade-target-section,
+  .upgrade-launch-panel,.upgrade-arena-selected,.settings-tabs,.account-tabs,
+  .activity-filters,.leader-tabs,.leader-tabs-two,.community-tabs,.radio-player,
+  .radio-station,.notice,.theme-choice,.setting-row,.upgrade-page-intro
+){
+  background-image:linear-gradient(145deg,rgba(139,213,255,.17),rgba(7,18,31,.5))!important;
+  border-color:rgba(139,213,255,.32)!important;
+}
+
+/* The collection header and top tabs follow the active theme instead of retaining a gold accent. */
+.app-shell .case-hero{
+  --case-hero-accent:var(--theme-accent,#35c9e7);
+  border-color:color-mix(in srgb,var(--case-hero-accent) 48%,rgba(225,242,255,.25))!important;
+  background-color:rgba(10,18,31,.62)!important;
+  background-image:
+    radial-gradient(ellipse at 82% 50%,color-mix(in srgb,var(--case-hero-accent) 22%,transparent),transparent 48%),
+    linear-gradient(145deg,rgba(190,226,255,.12),rgba(7,14,27,.5))!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;
+  backdrop-filter:blur(18px) saturate(1.3)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.16),0 16px 38px rgba(0,0,0,.24)!important;
+}
+.app-shell .case-hero-copy small{color:var(--case-hero-accent)!important}
+.app-shell.theme-winter .case-hero{
+  --case-hero-accent:#8bd5ff;
+  border-color:rgba(139,213,255,.38)!important;
+  background-image:
+    radial-gradient(ellipse at 82% 50%,rgba(91,184,235,.24),transparent 48%),
+    linear-gradient(145deg,rgba(139,213,255,.15),rgba(7,18,31,.55))!important;
+}
+.app-shell .topbar-primary-links button{
+  --nav-accent:var(--theme-accent,#a58aff);
+  border:1px solid color-mix(in srgb,var(--nav-accent) 48%,rgba(255,255,255,.22))!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--nav-accent) 16%,rgba(255,255,255,.1)),rgba(7,13,24,.58))!important;
+  color:#eaf4ff!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.13)!important;
+}
+.app-shell .topbar-primary-links button.active,
+.app-shell .topbar-primary-links button:hover{
+  border-color:var(--nav-accent)!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--nav-accent) 30%,rgba(255,255,255,.12)),rgba(7,13,24,.62))!important;
+  box-shadow:0 0 17px color-mix(in srgb,var(--nav-accent) 24%,transparent),inset 0 1px rgba(255,255,255,.18)!important;
+}
+.app-shell.theme-winter .topbar-primary-links button{--nav-accent:#8bd5ff}
+
+/* Let each case halo extend beyond its own tile; clip only the artwork inside its frame. */
+.app-shell .screen-content .case-card{
+  overflow:visible!important;
+  isolation:isolate;
+}
+.app-shell .screen-content .case-card:hover,
+.app-shell .screen-content .case-card.selected{z-index:3}
+.app-shell .screen-content .case-card-art{
+  overflow:hidden;
+  border-radius:12px;
+}
+.app-shell .screen-content .case-card-art img{
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+
+/* Dialogs use the same frosted material while preserving their modal backdrop. */
+.promo-modal,.public-profile-backdrop .public-profile-card{
+  background-color:rgba(12,20,34,.82)!important;
+  background-image:linear-gradient(145deg,rgba(190,226,255,.14),rgba(7,14,27,.72))!important;
+  border-color:rgba(157,207,239,.32)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.35)!important;
+  backdrop-filter:blur(22px) saturate(1.35)!important;
+}
+.promo-modal-backdrop.theme-winter .promo-modal,
+.public-profile-backdrop:has(.theme-winter) .public-profile-card{
+  border-color:rgba(139,213,255,.4)!important;
+  background-image:linear-gradient(145deg,rgba(139,213,255,.18),rgba(7,18,31,.76))!important;
+}
