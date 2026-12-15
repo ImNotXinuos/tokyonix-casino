@@ -3418,3 +3418,14 @@ body .profile-menu-backdrop{
   box-shadow:none!important;
   border:0!important;
 }
+
+
+/* GLOBAL BUTTON CORNER FIX — keep every glass button rounded across every screen.
+   Applied to all native and role-based buttons, including portal-rendered controls. */
+body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) :is(button,[role="button"]){
+  border-radius:14px!important;
+}
+/* The account-menu backdrop is a transparent full-screen click-catcher, not a visible button. */
+body .profile-menu-backdrop{
+  border-radius:0!important;
+}
