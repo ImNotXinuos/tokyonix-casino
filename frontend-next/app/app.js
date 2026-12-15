@@ -413,8 +413,7 @@
   async function selectUpgradeSource(id){
     const source=workspaceState.inventory.find(x=>Number(x.id)===id);if(!source)return;
     workspaceState.upgradeSource=source;workspaceState.upgradeTarget=null;workspaceState.upgradeTargets=[];
-    $("upgrade-center").classList.remove("has-outcome","success","fail");
-    $("upgrade-wheel-outcome").textContent="";
+    hideUpgradeOutcome();
     updateUpgradeWheel();
     $("upgrade-targets").innerHTML='<div class="upgrade-empty">Загружаем каталог целей…</div>';
     try{
@@ -423,54 +422,71 @@
       workspaceState.upgradeTargets=data.targets||[];
       $("upgrade-target-count").textContent=workspaceState.upgradeTargets.length+" ЦЕЛЕЙ";
       $("upgrade-targets").innerHTML=workspaceState.upgradeTargets.length?workspaceState.upgradeTargets.map(x=>'<button class="upgrade-target" data-target="'+x.id+'"><span class="upgrade-target-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></span><strong>'+safe(x.name)+'</strong><small>'+safe(x.rarity||"Предмет")+' · '+fmt(x.price_gold??0)+' G</small><em>'+fmt(x.chance_percent)+'% шанс</em></button>').join(""):'<div class="upgrade-empty">Для этого предмета нет доступных целей.</div>';
-      $("upgrade-targets").querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{workspaceState.upgradeTarget=workspaceState.upgradeTargets.find(x=>Number(x.id)===Number(b.dataset.target));$("upgrade-center").classList.remove("has-outcome","success","fail");$("upgrade-wheel-outcome").textContent="";updateUpgradeWheel()});
+      $("upgrade-targets").querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{workspaceState.upgradeTarget=workspaceState.upgradeTargets.find(x=>Number(x.id)===Number(b.dataset.target));hideUpgradeOutcome();updateUpgradeWheel()});
       updateUpgradeWheel();
     }catch(error){$("upgrade-targets").innerHTML='<div class="upgrade-empty">'+safe(error.message)+'</div>';toast(error.message)}
+  }
+  function hideUpgradeOutcome(){
+    const center=$("upgrade-center"),outcome=$("upgrade-wheel-outcome");
+    if(!center||!outcome)return;
+    center.classList.remove("has-outcome","success","fail");
+    window.setTimeout(()=>{
+      if(!center.classList.contains("has-outcome"))outcome.textContent="";
+    },720);
   }
   async function runUpgrade(){
     if(!workspaceState.upgradeSource||!workspaceState.upgradeTarget)return;
     const button=$("upgrade-run"),needle=$("upgrade-wheel-needle"),center=$("upgrade-center");
     const sourceId=workspaceState.upgradeSource.id,targetId=workspaceState.upgradeTarget.id;
     button.disabled=true;button.textContent="Апгрейд выполняется…";
-    center.classList.remove("has-outcome","success","fail");
-    $("upgrade-wheel-outcome").textContent="";
+    hideUpgradeOutcome();
     const spinStarted=performance.now();
     let spinning=null;
     if(needle){
       needle.style.transition="none";
       needle.style.transform="rotate(0deg)";
       void needle.offsetWidth;
-      spinning=needle.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:1100,iterations:Infinity,easing:"linear"});
+      spinning=needle.animate(
+        [{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],
+        {duration:1100,iterations:Infinity,easing:"linear"}
+      );
     }
     try{
       const result=await api("/api/upgrade",{action:"attempt",source_id:sourceId,target_id:targetId});
       const chance=Math.max(0,Math.min(100,Number(result.chance_percent)||0));
       const greenAngle=chance*3.6;
       const landing=result.success?Math.random()*Math.max(1,greenAngle):greenAngle+Math.random()*Math.max(1,360-greenAngle);
-      const remaining=Math.max(0,6500-(performance.now()-spinStarted));
-      if(remaining) await new Promise(resolve=>setTimeout(resolve,remaining));
+      const minSpinMs=6200;
+      const remaining=Math.max(0,minSpinMs-(performance.now()-spinStarted));
+      if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
       if(needle&&spinning){
-        const elapsed=Number(spinning.currentTime)||0;
-        const currentAngle=(elapsed/1100)*360;
+        const currentAngle=(performance.now()-spinStarted)/1100*360;
         spinning.cancel();
         needle.style.transform="rotate("+currentAngle+"deg)";
         void needle.offsetWidth;
         const normalized=((landing-(currentAngle%360))+360)%360;
-        const finalAngle=currentAngle+normalized+360;
-        needle.style.transition="transform 500ms cubic-bezier(.18,.72,.18,1)";
-        requestAnimationFrame(()=>{needle.style.transform="rotate("+finalAngle+"deg)"});
-        await new Promise(resolve=>setTimeout(resolve,540));
-        needle.style.transition="none";
-        needle.style.transform="rotate("+(finalAngle%360)+"deg)";
+        const finalAngle=currentAngle+normalized;
+        const alignDuration=normalized/360*1100;
+        if(alignDuration>8){
+          const alignment=needle.animate(
+            [{transform:"rotate("+currentAngle+"deg)"},{transform:"rotate("+finalAngle+"deg)"}],
+            {duration:alignDuration,easing:"linear",fill:"forwards"}
+          );
+          await new Promise(resolve=>setTimeout(resolve,alignDuration));
+          alignment.cancel();
+        }else{
+          needle.style.transform="rotate("+landing+"deg)";
+        }
+        needle.style.transform="rotate("+landing+"deg)";
       }
       await renderUpgrade();
       const outcome=$("upgrade-wheel-outcome"),resultCenter=$("upgrade-center");
       outcome.textContent=result.success?"УСПЕХ":"НЕУДАЧА";
-      resultCenter.classList.add("has-outcome",result.success?"success":"fail");
+      requestAnimationFrame(()=>resultCenter.classList.add("has-outcome",result.success?"success":"fail"));
       const freshInventory=workspaceState.inventory;
       if(result.success&&result.item){
         const targetInInventory=freshInventory.find(x=>Number(x.id)===Number(result.item.id));
-        if(targetInInventory) resultCenter.setAttribute("data-result-item",targetInInventory.name);
+        if(targetInInventory)resultCenter.setAttribute("data-result-item",targetInInventory.name);
       }
     }catch(error){
       if(spinning)spinning.cancel();
