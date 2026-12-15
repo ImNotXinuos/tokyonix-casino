@@ -3833,21 +3833,34 @@ async def daily_showcase(request: Request):
                 item={"id":row["id"],"name":row["name"],"description":row["description"],"price_gold":str(gold_to_int(row["price_gold"])),"price_stars":row["price_stars"],"rarity":row["rarity"],"type":row["item_type"],"effect_value":row["effect_value"],"image_url":row["image_url"],"owned":bool(row["owned"])}
             else:
                 item=None
-        leaders=await db.fetch("""WITH daily AS (
-            SELECT telegram_id,SUM(net::numeric) AS net FROM (
-                SELECT telegram_id,net,created_at FROM slot_games
-                UNION ALL SELECT telegram_id,net,created_at FROM casino_games
-            ) g WHERE created_at >= (NOW() AT TIME ZONE 'UTC')::date
-            GROUP BY telegram_id HAVING COUNT(*)>0
-        ) SELECT p.player_id,p.first_name,p.username,p.nickname_color,p.profile_nickname_font,p.profile_nickname_effect,d.net,
-          CASE WHEN p.telegram_id::text=$1 THEN '[DEVELOPER]' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN '[ADMIN]' ELSE COALESCE((SELECT string_agg(et.title,' · ' ORDER BY et.position,et.created_at) FROM player_equipped_titles et WHERE et.telegram_id=p.telegram_id),COALESCE(mi.effect_value,'')) END AS prefix_value,
-          CASE WHEN p.telegram_id::text=$1 THEN 'Создатель TOKYONIX PROJECT' WHEN p.is_admin OR au.telegram_id IS NOT NULL THEN 'Администратор TOKYONIX PROJECT' ELSE COALESCE(mi.description,'') END AS prefix_description
-          FROM daily d JOIN players p ON p.telegram_id=d.telegram_id
-          LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
-          LEFT JOIN market_items mi ON mi.id=p.profile_prefix_item_id AND EXISTS(SELECT 1 FROM player_inventory pi WHERE pi.telegram_id=p.telegram_id AND pi.item_id=mi.id)
-          WHERE p.is_deleted=FALSE ORDER BY d.net DESC LIMIT 3""",OWNER_TELEGRAM_ID)
-    return {"item":item,"leaders":[{"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок","prefix":r["prefix_value"] or "","prefix_description":r["prefix_description"] or "","nickname_color":r["nickname_color"] or "","nickname_font":r["profile_nickname_font"] or "default","nickname_effect":r["profile_nickname_effect"] or "","net":str(int(r["net"]))} for r in leaders],"refresh_at":"00:00 UTC"}
-
+        case_definitions=await load_case_definitions(db)
+        case_ids=list(case_definitions.keys())
+        leaders=await db.fetch("""SELECT DISTINCT ON (co.telegram_id)
+            p.player_id,p.telegram_id,p.first_name,p.username,p.nickname_color,
+            co.case_id,co.result_json->'item'->>'name' AS item_name,
+            co.result_json->'item'->>'image_url' AS image_url,
+            co.result_json->'item'->>'rarity' AS rarity,
+            CASE WHEN COALESCE(co.result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
+                 THEN (co.result_json->'item'->>'price_gold')::numeric ELSE 0 END AS value
+            FROM case_openings co JOIN players p ON p.telegram_id=co.telegram_id
+            WHERE p.is_deleted=FALSE AND co.case_id=ANY($1::text[])
+              AND co.created_at >= (NOW() AT TIME ZONE 'UTC')::date
+            ORDER BY co.telegram_id,value DESC,co.created_at DESC""",case_ids)
+        leaders=sorted(leaders,key=lambda r:(int(r["value"] or 0),int(r["player_id"])),reverse=True)[:3]
+        leader_data=[]
+        for r in leaders:
+            if int(r["telegram_id"])==int(OWNER_TELEGRAM_ID):
+                prefix="Разработчик"
+            else:
+                prefix=" · ".join(await automatic_prefixes_for_player(db,int(r["telegram_id"])))
+            definition=case_definitions.get(str(r["case_id"])) or {}
+            leader_data.append({"id":r["player_id"],"name":r["first_name"] or r["username"] or "Игрок",
+                "prefix":prefix,"nickname_color":r["nickname_color"] or "",
+                "net":str(int(r["value"] or 0)),
+                "best_drop":{"name":r["item_name"] or "Предмет","image_url":r["image_url"] or "",
+                    "rarity":r["rarity"] or "","case_name":definition.get("name",str(r["case_id"])),
+                    "case_art_key":definition.get("art_key",r["case_id"])}})
+    return {"item":item,"leaders":leader_data,"refresh_at":"00:00 UTC"}
 
 
 async def dynamic_skin_price_loop():
