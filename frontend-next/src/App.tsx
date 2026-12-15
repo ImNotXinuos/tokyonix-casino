@@ -120,10 +120,16 @@ export default function App() {
   const [caseClosing,setCaseClosing]=useState(false);
   const [caseError,setCaseError]=useState('');
   const [caseResult,setCaseResult]=useState<Record<string,any>|null>(null);
+  const [caseBatchResults,setCaseBatchResults]=useState<Record<string,any>[]>([]);
+  const [caseQuantity,setCaseQuantity]=useState(1);
+  const [caseProgress,setCaseProgress]=useState(0);
+  const [caseFastOpen,setCaseFastOpen]=useState(false);
   const [caseReveal,setCaseReveal]=useState(false);
   const [caseSellBusy,setCaseSellBusy]=useState(false);
   const [caseClaimBusy,setCaseClaimBusy]=useState(false);
   const [selectedCase,setSelectedCase]=useState('');
+  const [caseItemSearch,setCaseItemSearch]=useState('');
+  const [caseItemSort,setCaseItemSort]=useState<'price'|'chance'|'name'>('price');
   const selectedCaseRef=useRef('');
   const [marketSort, setMarketSort] = useState<'popular'|'cheap'|'expensive'|'az'|'za'|'new'>('popular');
   const [marketSearch, setMarketSearch] = useState('');
@@ -132,11 +138,17 @@ export default function App() {
   const [marketMaxPrice, setMarketMaxPrice] = useState('');
   const [marketVisibleCount,setMarketVisibleCount]=useState(24);
   const [inventoryItems, setInventoryItems] = useState<Record<string, any>[]>(() => readCacheSync('inventory', []));
+  const [inventorySearch,setInventorySearch]=useState('');
+  const [inventoryCategory,setInventoryCategory]=useState('all');
   const [upgradeSource,setUpgradeSource]=useState<Record<string,any>|null>(null);
   const [upgradeTargets,setUpgradeTargets]=useState<Record<string,any>[]>([]);
   const [upgradeTargetId,setUpgradeTargetId]=useState('');
   const [upgradeBusy,setUpgradeBusy]=useState(false);
   const [upgradeMessage,setUpgradeMessage]=useState('');
+  const [upgradeSourceSearch,setUpgradeSourceSearch]=useState('');
+  const [upgradeTargetSearch,setUpgradeTargetSearch]=useState('');
+  const [upgradeTargetType,setUpgradeTargetType]=useState<'all'|'weapon_skin'|'knife_skin'>('all');
+  const [upgradeChanceFilter,setUpgradeChanceFilter]=useState<'all'|'high'|'medium'|'low'>('all');
   const [prefixSelection,setPrefixSelection]=useState<string[]|null>(null);
   const [prefixBusy,setPrefixBusy]=useState(false);
   const [prefixMessage,setPrefixMessage]=useState('');
@@ -485,58 +497,81 @@ export default function App() {
   };
   const openCase=async()=>{
     const initData=getTelegramInitData();if(!initData||caseBusy||!caseContents.length)return;
-    setCaseBusy(true);setCaseRolling(true);setCaseError('');setCaseReveal(false);
-    let gsapApi: typeof import('gsap').gsap | null = null;
+    const quantity=Math.max(1,Math.min(10,Number(caseQuantity)||1));
+    const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const skipAnimation=caseFastOpen||reduceMotion;
+    const totalPrice=caseUnitPrice*quantity;
+    if(playerGold<totalPrice){setCaseError('Недостаточно GOLD для выбранного количества открытий.');return;}
+    setCaseBusy(true);setCaseProgress(0);setCaseRolling(!skipAnimation);setCaseError('');setCaseReveal(false);setCaseBatchResults([]);setCaseResult(null);
+    let reelAnimation:Animation|null=null;
     try{
-      try{gsapApi=(await import('gsap')).gsap;}catch{gsapApi=null;}
-      const gsap=gsapApi;
-      // Show a real preview reel immediately; the server decides the reward in parallel.
-    const preview=[...caseContents];
-    for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
-    setCaseReelItems([...preview,...preview,...preview]);
-    setCaseResult({pending:true});
-    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-    const liveTrack=caseReelTrackRef.current;
-    if(liveTrack&&gsap){
-      gsap.killTweensOf(liveTrack);
-      const loopWidth=liveTrack.scrollWidth/3;
-      gsap.set(liveTrack,{x:0,force3D:true});
-      if(loopWidth>0)gsap.to(liveTrack,{x:-loopWidth,duration:2.8,ease:'none',repeat:-1,overwrite:true});
-    }
-    const requestId='case-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-      const result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
-      void refreshLiveDrops();
-      window.setTimeout(()=>void refreshLiveDrops(),900);
-      const pool=caseContents.filter(item=>Number(item.id)!==Number(result.item?.id));
-      for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
-      const stopIndex=45;
-      const reel=[...Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:result.item),result.item];
-      setCaseReelItems(reel);setCaseResult({...result,request_id:requestId});
+      const preview=[...caseContents];
+      for(let index=preview.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[preview[index],preview[swap]]=[preview[swap],preview[index]];}
+      setCaseReelItems([...preview,...preview,...preview]);
+      setCaseResult({pending:true});
       await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-      const track=caseReelTrackRef.current;
-      if(track&&gsap&&track.children.length>stopIndex){
-        const winningCard=track.children[stopIndex] as HTMLElement;
-        const reelWindow=track.parentElement;
-        if(winningCard&&reelWindow){
-          gsap.killTweensOf(track);
-          gsap.set(track,{x:0,force3D:true});
-          const cardRect=winningCard.getBoundingClientRect();
-          const windowRect=reelWindow.getBoundingClientRect();
-          const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
-          await new Promise<void>(resolve=>gsap.to(track,{x:targetX,duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?1.1:7.5,ease:'power3.out',overwrite:true,onComplete:resolve}));
+      const liveTrack=caseReelTrackRef.current;
+      if(!skipAnimation&&liveTrack){
+        const loopStart=liveTrack.children[0] as HTMLElement|undefined;
+        const nextLoop=liveTrack.children[preview.length] as HTMLElement|undefined;
+        const loopWidth=loopStart&&nextLoop?nextLoop.offsetLeft-loopStart.offsetLeft:0;
+        if(loopWidth>0&&typeof liveTrack.animate==='function'){
+          reelAnimation=liveTrack.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-loopWidth)+'px,0,0)'}],{duration:2600,easing:'linear',iterations:Infinity});
+        }
+      }
+      const results:Record<string,any>[]=[];
+      let failure:unknown=null;
+      for(let index=0;index<quantity;index++){
+        const requestId='case-'+Date.now().toString(36)+'-'+index+'-'+Math.random().toString(36).slice(2,10);
+        try{
+          let result:Record<string,any>;
+          try{
+            result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+          }catch(firstError){
+            // Reuse the same idempotency key so a lost response cannot cause a second charge.
+            result=await postApi<Record<string,any>>('/api/cases/open',initData,{engine:'next',case_id:selectedCase,requestId});
+          }
+          results.push({...result,request_id:requestId});
+          setCaseProgress(results.length);
+        }catch(error){failure=error;break;}
+      }
+      if(!results.length)throw failure||new Error('Не удалось открыть кейс.');
+      const last=results[results.length-1];
+      setCaseBatchResults(results);setCaseResult(last);
+      if(reelAnimation){reelAnimation.cancel();reelAnimation=null;}
+      if(!skipAnimation){
+        const pool=caseContents.filter(item=>Number(item.id)!==Number(last.item?.id));
+        for(let index=pool.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[pool[index],pool[swap]]=[pool[swap],pool[index]];}
+        const stopIndex=45;
+        const reel=[...Array.from({length:stopIndex},(_,index)=>pool.length?pool[index%pool.length]:last.item),last.item];
+        setCaseReelItems(reel);
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+        const track=caseReelTrackRef.current;
+        if(track&&track.children.length>stopIndex){
+          const winningCard=track.children[stopIndex] as HTMLElement;
+          const reelWindow=track.parentElement;
+          if(winningCard&&reelWindow&&typeof track.animate==='function'){
+            const cardRect=winningCard.getBoundingClientRect();
+            const windowRect=reelWindow.getBoundingClientRect();
+            const targetX=windowRect.left+windowRect.width/2-(cardRect.left+cardRect.width/2);
+            const duration=5200;
+            const animation=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+targetX+'px,0,0)'}],{duration,easing:'cubic-bezier(.08,.72,.12,1)',fill:'forwards'});
+            await animation.finished.catch(()=>undefined);
+          }
         }
       }
       setCaseRolling(false);setCaseReveal(true);
-      const balance=String(result.balance||'').replace(/^G/,'');
+      const balance=String(last.balance||'').replace(/^G/,'');
       setProfile(current=>current?.player?({...current,player:{...current.player,gold:balance}}):current);
-      void refreshCases();
-      void refreshCollection();
+      void refreshLiveDrops();void refreshCases();void refreshCollection();
+      if(failure)setCaseError('Открыто '+results.length+' из '+quantity+'. Остальные открытия остановлены: '+(failure instanceof Error?failure.message:'ошибка сервера'));
+      else if(quantity>1)void refreshLiveDrops();
     }catch(err){
-      if(caseReelTrackRef.current)gsapApi?.killTweensOf(caseReelTrackRef.current);
+      reelAnimation?.cancel();
       setCaseError(err instanceof Error?err.message:'Не удалось открыть кейс.');
       setCaseRolling(false);setCaseResult(null);setCaseReelItems([]);
-    }finally{setCaseBusy(false);}
+    }finally{reelAnimation?.cancel();setCaseBusy(false);setCaseRolling(false);setCaseProgress(0);}
   };
   const renderCaseItem=(item:Record<string,any>)=>(
     <article className={'case-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id}>
@@ -865,17 +900,6 @@ export default function App() {
     }catch(err){setUpgradeMessage(err instanceof Error?err.message:'Не удалось выполнить апгрейд.');}
     finally{setUpgradeBusy(false);}
   };
-  const equipInventoryItem = async (itemId:number,action:'equip'|'unequip') => {
-    const initData=getTelegramInitData(); if(!initData)return;
-    setMarketBusy(true); setMarketError('');
-    try {
-      await postApi('/api/inventory/equip',initData,{item_id:itemId,action});
-      await refreshMarket();
-      const fresh=await postApi<ProfileResponse>('/api/profile/stats',initData);
-      setProfile(fresh);
-    } catch(err) { setMarketError(err instanceof Error ? err.message : 'Не удалось изменить предмет.'); }
-    finally { setMarketBusy(false); }
-  };
   useEffect(() => {
     if(loadState!=='ready' || !appActive)return;
     let cancelled=false;
@@ -905,6 +929,21 @@ export default function App() {
   const player = profile?.player;
   const playerGold = Number(String(player?.gold||0).replace(/^G/i,''))||0;
   const selectedCaseInfo = caseList.find(item=>item.id===selectedCase);
+  const caseUnitPrice=Math.floor(Number(selectedCaseInfo?.price_gold||0)*(player?.vip?0.5:1));
+  const filteredInventoryItems=useMemo(()=>inventoryItems.filter(item=>{
+    const name=String(item.skin_name||item.name||'').toLocaleLowerCase('ru');
+    const type=String(item.type||'other');
+    return (!inventorySearch.trim()||name.includes(inventorySearch.trim().toLocaleLowerCase('ru')))&&(inventoryCategory==='all'||type===inventoryCategory);
+  }),[inventoryItems,inventorySearch,inventoryCategory]);
+  const inventoryCategories=useMemo(()=>[...new Set(inventoryItems.map(item=>String(item.type||'other')))].sort(),[inventoryItems]);
+  const upgradeInventoryItems=inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')) && String(item.skin_name||item.name||'').toLowerCase().includes(upgradeSourceSearch.trim().toLowerCase()));
+  const upgradeVisibleTargets=upgradeTargets.filter(target=>{
+    const matchesSearch=String(target.name||'').toLowerCase().includes(upgradeTargetSearch.trim().toLowerCase());
+    const matchesType=upgradeTargetType==='all'||String(target.type)===upgradeTargetType;
+    const chance=Number(target.chance_percent)||0;
+    const matchesChance=upgradeChanceFilter==='all'||(upgradeChanceFilter==='high'?chance>=50:upgradeChanceFilter==='medium'?chance>=20&&chance<50:chance<20);
+    return matchesSearch&&matchesType&&matchesChance;
+  });
   const closeSelectedCase=()=>{
     if(caseBusy||caseClosing)return;
     setCaseClosing(true);
@@ -931,6 +970,7 @@ export default function App() {
     setScreen('Профиль');
   };
   const caseCategories = ['Стартовый','Премиум','Элитный','Тематические'];
+  const visibleCaseContents = useMemo(()=>caseContents.filter(item=>!caseItemSearch.trim()||String(item.name||'').toLocaleLowerCase('ru').includes(caseItemSearch.trim().toLocaleLowerCase('ru'))).sort((a,b)=>caseItemSort==='chance'?Number(b.drop_chance||0)-Number(a.drop_chance||0):caseItemSort==='name'?String(a.name||'').localeCompare(String(b.name||''),'ru'):Number(b.price_gold||0)-Number(a.price_gold||0)),[caseContents,caseItemSearch,caseItemSort]);
   const filteredCaseList = useMemo(()=>caseList.filter(item=>{
     const name=String(item.name||'').toLocaleLowerCase('ru');
     const category=caseCategoryFor(item);
@@ -1021,22 +1061,34 @@ export default function App() {
       {loadState === 'ready' && <>
 
         {screen === 'Инвентарь' && <>
-          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · COLLECTION</small><h1>ИНВЕНТАРЬ</h1><p>Все полученные и купленные предметы находятся здесь. Выбирай, экипируй и управляй своей коллекцией.</p></div></div>
+          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · COLLECTION</small><h1>Инвентарь</h1><p>Твоя коллекция предметов TOKYONIX. Следи за находками и их редкостью.</p></div><div className="marketplace-page-count"><b>{inventoryItems.length}</b><span>ПРЕДМЕТОВ</span></div></div>
+          <div className="section-title collection-section-title"><span>Моя коллекция</span><small>{filteredInventoryItems.length} ИЗ {inventoryItems.length}</small></div>
+          <div className="inventory-filter-panel">
+            <input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Найти предмет…" aria-label="Поиск предмета в инвентаре"/>
+            <select value={inventoryCategory} onChange={e=>setInventoryCategory(e.target.value)} aria-label="Фильтр по типу предмета">
+              <option value="all">Все предметы</option>
+              {inventoryCategories.map(type=><option key={type} value={type}>{({weapon_skin:'Оружие',knife_skin:'Ножи',glove_skin:'Перчатки',sticker:'Стикеры',charm:'Брелоки',prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}
+            </select>
+            {(inventorySearch||inventoryCategory!=='all')&&<button type="button" onClick={()=>{setInventorySearch('');setInventoryCategory('all');}}>Сбросить</button>}
+          </div>
           {marketError && <p className="game-error">{marketError}</p>}
-          <div className="profile-inventory-grid">{inventoryItems.length ? inventoryItems.map(item=><article className={'profile-inventory-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>{item.image_url ? <div className="profile-inventory-art"><img src={item.image_url} alt="" loading="lazy" decoding="async"/></div> : null}<b className="profile-inventory-name">{item.skin_name||item.name}</b><div className="inventory-item-actions"><button type="button" className={item.equipped?'inventory-toggle equipped':'inventory-toggle'} disabled={marketBusy} onClick={()=>void equipInventoryItem(Number(item.id),item.equipped?'unequip':'equip')}>{item.equipped?'Снять':'Надеть'}</button></div></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+          <div className="profile-inventory-grid">{inventoryItems.length ? filteredInventoryItems.map(item=><article className={'profile-inventory-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}><div className="profile-inventory-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div><small className="profile-inventory-rarity">{item.rarity||({'weapon_skin':'ОРУЖИЕ','knife_skin':'НОЖ','glove_skin':'ПЕРЧАТКИ','sticker':'СТИКЕР','charm':'БРЕЛОК'} as Record<string,string>)[String(item.type||'')]||'ПРЕДМЕТ'}</small><b className="profile-inventory-name">{item.skin_name||item.name}</b></article>) : <div className="empty-card">Инвентарь пока пуст. Открывай кейсы, чтобы получить первые предметы.</div>}</div>
+          {!filteredInventoryItems.length&&inventoryItems.length>0&&<div className="empty-card inventory-filter-empty">По этому запросу предметы не найдены.</div>}
           <button type="button" className="small-action" disabled={marketBusy} onClick={()=>void refreshCollection()}>ОБНОВИТЬ ИНВЕНТАРЬ</button>
         </>}
 
         {screen === 'Апгрейд' && <>
-          <div className="upgrade-page-intro"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>АПГРЕЙД СКИНОВ</h1><p>Инвентарь слева · арена по центру · доступные цели справа. Шанс и исход всегда рассчитывает сервер.</p></div></div>
+          <div className="marketplace-page-heading collection-page-heading upgrade-marketplace-heading"><div><small>TOKYONIX PROJECT · UPGRADE ARENA</small><h1>Апгрейд скинов</h1><p>Выбери предмет из своей коллекции, затем цель. Шанс и результат рассчитывает сервер.</p></div><div className="marketplace-page-count"><b>{inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).length}</b><span>ТВОИХ СКИНОВ</span></div></div>
+          <div className="upgrade-step-legend"><span><i>01</i> Исходный предмет</span><span><i>02</i> Целевой предмет</span><span><i>03</i> Попытка апгрейда</span></div>
           <div className="upgrade-arena-layout">
             <section className="upgrade-select-section upgrade-inventory-column">
               <div className="upgrade-select-heading"><div><small>ШАГ 01</small><b>ВЫБЕРИ СВОЙ СКИН</b></div></div>
+              <input className="upgrade-search-input" type="search" value={upgradeSourceSearch} onChange={e=>setUpgradeSourceSearch(e.target.value)} placeholder="Найти свой скин…" aria-label="Поиск своего скина"/>
               <div className="upgrade-skin-grid">
-                {inventoryItems.filter(item=>['weapon_skin','knife_skin'].includes(String(item.type||''))).map(item=><button type="button" key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties} className={'upgrade-skin-card source-card rarity-'+String(item.rarity||'').toLowerCase()+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
+                {upgradeInventoryItems.map(item=><button type="button" key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties} className={'upgrade-skin-card source-card rarity-'+String(item.rarity||'').toLowerCase()+(String(upgradeSource?.id)===String(item.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>void openUpgrade(item)}>
                   <span className="upgrade-skin-rarity">{item.rarity||'SKIN'}</span><div className="upgrade-skin-art">{item.image_url?<img src={item.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{item.skin_name||item.name}</b><small>{item.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{String(upgradeSource?.id)===String(item.id)?'ВЫБРАНО':'ВЫБРАТЬ'}</i>
                 </button>)}
-                {!inventoryItems.some(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')))&&<div className="empty-card">В инвентаре пока нет скинов для апгрейда.</div>}
+                {upgradeInventoryItems.length===0&&<div className="empty-card">{inventoryItems.some(item=>['weapon_skin','knife_skin'].includes(String(item.type||'')))?'По этому запросу скины не найдены.':'В инвентаре пока нет скинов для апгрейда.'}</div>}
               </div>
             </section>
             <section className={'upgrade-wheel-panel'+(upgradeBusy?' is-spinning':'')}>
@@ -1048,12 +1100,14 @@ export default function App() {
               <div className="upgrade-select-heading"><div><small>ШАГ 02</small><b>ДОСТУПНЫЕ ЦЕЛИ</b><span>Предметы выше по редкости</span></div></div>
               {!upgradeSource&&<div className="upgrade-target-placeholder">Сначала выбери свой скин слева</div>}
               {upgradeSource&&upgradeMessage&&!upgradeTargets.length&&<p className="upgrade-inline-message">{upgradeMessage}</p>}
+              {upgradeSource&&upgradeTargets.length>0&&<div className="upgrade-target-filters"><input className="upgrade-search-input" type="search" value={upgradeTargetSearch} onChange={e=>setUpgradeTargetSearch(e.target.value)} placeholder="Поиск целевого скина…" aria-label="Поиск целевого скина"/><div className="upgrade-filter-row"><select value={upgradeTargetType} onChange={e=>setUpgradeTargetType(e.target.value as typeof upgradeTargetType)} aria-label="Тип целевого скина"><option value="all">Все предметы</option><option value="weapon_skin">Оружие</option><option value="knife_skin">Ножи</option></select><select value={upgradeChanceFilter} onChange={e=>setUpgradeChanceFilter(e.target.value as typeof upgradeChanceFilter)} aria-label="Фильтр шанса"><option value="all">Любой шанс</option><option value="high">От 50%</option><option value="medium">20–49%</option><option value="low">До 20%</option></select></div><small>Подходящих целей: {upgradeVisibleTargets.length} из {upgradeTargets.length}</small></div>}
               <div className="upgrade-skin-grid">
-                {upgradeTargets.map(target=><button type="button" key={target.id} className={'upgrade-skin-card target-card'+(upgradeTargetId===String(target.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>setUpgradeTargetId(String(target.id))}>
+                {upgradeVisibleTargets.map(target=><button type="button" key={target.id} className={'upgrade-skin-card target-card'+(upgradeTargetId===String(target.id)?' selected':'')} disabled={upgradeBusy} onClick={()=>setUpgradeTargetId(String(target.id))}>
                   <span className="upgrade-skin-rarity">{target.rarity||'SKIN'}</span><div className="upgrade-skin-art">{target.image_url?<img src={target.image_url} alt="" loading="lazy" decoding="async"/>:<span>✦</span>}</div><b>{target.name}</b><small>{target.type==='knife_skin'?'НОЖ':'ОРУЖИЕ'}</small><i>{target.chance_percent}% ШАНСА</i>
                 </button>)}
               </div>
-              {upgradeSource&&upgradeTargets.length>0&&<div className="upgrade-launch-panel">
+              {upgradeSource&&upgradeTargets.length>0&&upgradeVisibleTargets.length===0&&<div className="upgrade-target-placeholder">По выбранным фильтрам целей нет. Измени поиск или фильтры.</div>}
+              {upgradeSource&&upgradeTargets.length>0&&upgradeVisibleTargets.length>0&&<div className="upgrade-launch-panel">
                 <div className="upgrade-launch-chance"><small>ШАНС</small><b>{upgradeTargets.find(target=>String(target.id)===upgradeTargetId)?.chance_percent??0}%</b></div>
                 <button type="button" className="upgrade-launch-button" disabled={!upgradeTargetId||upgradeBusy} onClick={()=>void runUpgrade()}>{upgradeBusy?'АПГРЕЙД…':'ЗАПУСТИТЬ ↗'}</button>
               </div>}
@@ -1250,21 +1304,23 @@ export default function App() {
 
 
         {screen === 'Кейсы' && <>
-          <p className="lead">Открывай кейсы, собирай редкие предметы и пополняй коллекцию. Каждый результат выбирается сервером и сразу попадает в инвентарь.</p>
-          <div className="case-hero">
-            <div className="case-hero-copy"><small>TOKYONIX CASE COLLECTION</small><b>20 уникальных кейсов</b><span>Каждый контейнер имеет собственный визуал и отдельный пул предметов. Шансы рассчитываются сервером.</span></div>
-            <div className="case-hero-art">{selectedCase ? <img src={caseList.find(x=>x.id===selectedCase)?.image_url||''} alt="" loading="eager" decoding="async"/> : <span className="case-hero-placeholder">ВЫБЕРИ КЕЙС</span>}</div>
+          <div className="marketplace-page-heading">
+            <div><small>KNIFEDROP-STYLE CASE MARKET</small><h1>Кейсы</h1><p>Выбирай контейнер, изучай содержимое и открывай предметы. Все результаты подтверждаются сервером TOKYONIX.</p></div>
+            <div className="marketplace-page-count"><b>{filteredCaseList.length}</b><span>КЕЙСОВ</span></div>
           </div>
+          <nav className="case-category-rail" aria-label="Категории кейсов">
+            <button type="button" className={caseCategory==='all'?'active':''} onClick={()=>setCaseCategory('all')}>Все кейсы</button>
+            {caseCategories.map(category=><button type="button" key={category} className={caseCategory===category?'active':''} onClick={()=>setCaseCategory(category)}>{category}</button>)}
+          </nav>
           <div className="case-catalog-filters">
             <input className="case-catalog-search" value={caseSearch} onChange={e=>setCaseSearch(e.target.value)} placeholder="Поиск кейса…" aria-label="Поиск кейса"/>
-            <select value={caseCategory} onChange={e=>setCaseCategory(e.target.value)} aria-label="Категория кейса"><option value="all">Все категории</option>{caseCategories.map(category=><option key={category} value={category}>{category}</option>)}</select>
             <div className="case-catalog-price"><input type="number" min="0" value={caseMinPrice} onChange={e=>setCaseMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={caseMaxPrice} onChange={e=>setCaseMaxPrice(e.target.value)} placeholder="До"/></div>
             <label className="case-affordable-filter"><input type="checkbox" checked={caseAffordableOnly} onChange={e=>setCaseAffordableOnly(e.target.checked)}/> Хватает баланса</label>
             <button type="button" className="case-filter-reset" onClick={()=>{setCaseSearch('');setCaseCategory('all');setCaseMinPrice('');setCaseMaxPrice('');setCaseAffordableOnly(false);}}>Сбросить</button>
           </div>
           <div className="section-title"><span>Выбери кейс</span><small>{filteredCaseList.length} ИЗ {caseList.length}</small></div>
           <div className="case-grid">
-            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
+            {filteredCaseList.map(item=><button key={item.id} style={{'--case-accent':caseAccent(item.id)} as any} className={'case-card case-'+item.id+(selectedCase===item.id?' selected':'')+(item.ready?'':' case-disabled')} onClick={()=>{selectedCaseRef.current=item.id;setSelectedCase(item.id);setCaseContents(sortCaseContents(item.contents||[]));setCaseItemSearch('');setCaseItemSort('price');setCaseResult(null);setCaseReveal(false);setCaseReelItems([]);}}>
               <span className="case-card-tag">{item.ready?'ДОСТУПЕН':'НАСТРОЙКА'}</span>
               <div className="case-card-art"><img className="case-art-image" src={item.image_url} alt={item.name} loading="lazy" decoding="async"/></div>
               <b className="case-card-name">{item.name}</b>
@@ -1285,43 +1341,49 @@ export default function App() {
                   </div>)}
                 </div><i className="case-reel-pointer"/><div className="case-reel-center-glow"/></div>
               </div>
-              <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
-              {playerGold<Number(selectedCaseInfo?.price_gold||0)&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
+              <div className="case-preview-overlay"><div><small>КЕЙС TOKYONIX</small><b>{selectedCaseInfo?.name||'Выбранный кейс'}</b><span className="case-preview-price">{formatGold(caseUnitPrice)} <GoldIcon/></span></div>{selectedCaseInfo?.image_url&&<img src={selectedCaseInfo.image_url} alt={selectedCaseInfo.name||'Кейс'} loading="eager" decoding="async"/>}</div>
+              {playerGold<caseUnitPrice&&<div className="case-insufficient-overlay"><b>НЕ ХВАТАЕТ GOLD</b><small>Пополните баланс, чтобы открыть этот кейс</small></div>}
             </div>
-            <div className="case-drops-heading"><b>ДРОП КЕЙСА</b><small>{caseContents.length} ПРЕДМЕТОВ</small></div>
+            <div className="case-drops-heading"><b>ЧТО ВНУТРИ КЕЙСА</b><small>{visibleCaseContents.length} / {caseContents.length} ПРЕДМЕТОВ</small></div>
+            <div className="case-contents-tools"><input value={caseItemSearch} onChange={e=>setCaseItemSearch(e.target.value)} placeholder="Найти предмет в кейсе…" aria-label="Поиск предметов в кейсе"/><select value={caseItemSort} onChange={e=>setCaseItemSort(e.target.value as typeof caseItemSort)} aria-label="Сортировка предметов кейса"><option value="price">По стоимости</option><option value="chance">По вероятности</option><option value="name">По названию</option></select></div>
             <div className="case-item-grid case-item-grid-all">
-              {caseContents.map(item=>renderCaseItem(item))}
+              {visibleCaseContents.map(item=>renderCaseItem(item))}
               {!caseContents.length&&<div className="empty-card">Пул предметов пока пуст.</div>}
+              {!!caseContents.length&&!visibleCaseContents.length&&<div className="empty-card">Предметы по этому запросу не найдены.</div>}
             </div>
-            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<Number(selectedCaseInfo?.price_gold||0)} onClick={()=>void openCase()}>{caseBusy?'КЕЙС ОТКРЫВАЕТСЯ…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<Number(selectedCaseInfo?.price_gold||0)?'НЕ ХВАТАЕТ GOLD':'ОТКРЫТЬ ЗА '+formatGold(selectedCaseInfo?.price_gold||0)+' GOLD'}</button>
+            <div className="case-opening-controls">
+              <div className="case-quantity-control" role="group" aria-label="Количество кейсов">{[1,2,3,4,5,10].map(count=><button type="button" key={count} className={caseQuantity===count?'active':''} aria-pressed={caseQuantity===count} disabled={caseBusy} onClick={()=>setCaseQuantity(count)}>{count}×</button>)}</div>
+              <label className="case-fast-toggle"><input type="checkbox" checked={caseFastOpen} disabled={caseBusy} onChange={event=>setCaseFastOpen(event.target.checked)}/><span>Быстрое открытие</span></label>
+              <small>Итого: {formatGold(caseUnitPrice*caseQuantity)} GOLD</small>
+            </div>
+            <button className="case-open-button" disabled={!selectedCase||caseBusy||!selectedCaseInfo?.ready||!caseContents.length||playerGold<caseUnitPrice*caseQuantity} onClick={()=>void openCase()}>{caseBusy?'ОТКРЫВАЕТСЯ '+caseProgress+'/'+caseQuantity+'…':!selectedCaseInfo?.ready?'КЕЙС ЕЩЁ НЕ НАСТРОЕН':!caseContents.length?'НЕТ ПРЕДМЕТОВ':playerGold<caseUnitPrice*caseQuantity?'НЕ ХВАТАЕТ GOLD':(caseFastOpen?'БЫСТРО ОТКРЫТЬ ':'ОТКРЫТЬ ')+caseQuantity+' · '+formatGold(caseUnitPrice*caseQuantity)+' GOLD'}</button>
             {caseReveal&&createPortal(<div className={"case-opening-stage theme-"+theme} role="dialog" aria-modal="true" aria-label="Результат открытия кейса">
               {caseResult&&<div className={'case-win'+(caseSellBusy?' is-selling':'')+(caseClaimBusy?' is-claiming':'')}>
                 <div className="case-win-aura"></div>
-                <small>{caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
-                {caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}
-                <b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>
-                {caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}
+                <small>{caseBatchResults.length>1?'РЕЗУЛЬТАТЫ · '+caseBatchResults.length+' ОТКРЫТИЙ':caseResult.duplicate?'ПОВТОРНЫЙ ПРЕДМЕТ':'ТВОЯ НАГРАДА'}</small>
+                {caseBatchResults.length>1?<><div className="case-batch-summary"><span>Открыто: <b>{caseBatchResults.length}</b></span><span>Повторы: <b>{caseBatchResults.filter(result=>result.duplicate).length}</b></span><span>Стоимость предметов: <b>{formatGold(caseBatchResults.reduce((sum,result)=>sum+Number(result.item?.price_gold||0),0))} GOLD</b></span></div><div className="case-batch-results">{caseBatchResults.map((result,index)=><article className={'case-batch-result rarity-'+String(result.item?.rarity||'').toLowerCase()} key={result.request_id||index}>{result.item?.image_url?<img src={result.item.image_url} alt="" decoding="async"/>:<span>✦</span>}<b>{result.item?.name}</b><small>{result.item?.rarity}{result.duplicate?' · ПОВТОР':''}</small><small className="case-batch-value">{formatGold(result.item?.price_gold||0)} GOLD</small></article>)}</div></>:<>{caseResult.item?.image_url ? <img src={caseResult.item.image_url} alt="" decoding="async" /> : <div className="case-win-art">✦</div>}<b>{caseResult.item?.name}</b><span>{caseResult.item?.rarity}</span>{caseResult.duplicate&&<em>Предмет уже был в коллекции. Компенсация: {formatGold(caseResult.compensation)} <GoldIcon/></em>}</>}
+                {caseError&&<p className="case-batch-error" role="status">{caseError}</p>}
                 <div className="case-win-actions">
-                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);const finish=()=>{setCaseResult(null);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof button.animate!=='function'){finish();return;}const animation=button.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(.92) translateY(2px)'},{transform:'scale(1) translateY(0)'}],{duration:320,easing:'ease-in-out'});animation.onfinish=finish;animation.oncancel=finish;}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
-                  <button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>
+                  <button className="case-claim-button" disabled={caseSellBusy||caseClaimBusy} onClick={(event)=>{const button=event.currentTarget;setCaseClaimBusy(true);const finish=()=>{setCaseResult(null);setCaseBatchResults([]);setCaseReveal(false);setCaseClaimBusy(false);setCaseError('');void refreshCollection();};if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof button.animate!=='function'){finish();return;}const animation=button.animate([{transform:'scale(1) translateY(0)'},{transform:'scale(.92) translateY(2px)'},{transform:'scale(1) translateY(0)'}],{duration:320,easing:'ease-in-out'});animation.onfinish=finish;animation.oncancel=finish;}}>{caseClaimBusy?'ЗАБИРАЕМ…':caseBatchResults.length>1?'ЗАБРАТЬ ВСЁ':caseResult.duplicate?'ЗАКРЫТЬ':'ЗАБРАТЬ'}</button>
+                  {caseBatchResults.length===1&&<button className="case-sell-button" disabled={caseResult.duplicate||caseSellBusy||caseClaimBusy} onClick={()=>void sellCaseReward()}>{'ПРОДАТЬ · '+formatGold(caseResult.item?.price_gold||0)+' GOLD'}</button>}
                 </div>
               </div>}</div>,document.body)}
             {caseError&&<p className="case-error">{caseError}</p>}
           </div></div>,document.body) : null}
         </>}
         {screen === 'Рынок' && <>
-          <p className="lead">{marketEnabled?'Покупай предметы за GOLD и собирай собственный стиль.':'Рынок временно закрыт владельцем проекта.'}</p>
+          <div className="marketplace-page-heading collection-page-heading"><div><small>TOKYONIX PROJECT · ITEM MARKET</small><h1>Рынок</h1><p>{marketEnabled?'Выбирай предметы, изучай цены и пополняй свою коллекцию за GOLD.':'Рынок временно закрыт владельцем проекта.'}</p></div><div className="marketplace-page-count"><b>{filteredMarketItems.length}</b><span>ТОВАРОВ</span></div></div>
           {marketError && <p className="game-error">{marketError}</p>}
           {marketBusy && <div className="market-loading">Обновляем данные…</div>}
 
           {marketEnabled && marketSection==='market' && <>
             <div className="market-filter-panel">
               <input className="market-search" value={marketSearch} onChange={e=>setMarketSearch(e.target.value)} placeholder="Поиск предметов…" aria-label="Поиск предметов"/>
-              <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select><select value={marketCategory} onChange={e=>setMarketCategory(e.target.value)} aria-label="Категория"><option value="all">Все категории</option>{marketCategories.map(type=><option key={type} value={type}>{({prefix:'Префиксы',nickname_color:'Цвета ника',nickname_frame:'Рамки',nickname_effect:'Эффекты ника'} as Record<string,string>)[type]||type}</option>)}</select></div>
-              <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div><small>Найдено предметов: {filteredMarketItems.length}</small>
+              <div className="market-filter-row"><select value={marketSort} onChange={e=>setMarketSort(e.target.value as typeof marketSort)} aria-label="Сортировка"><option value="popular">По популярности</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option><option value="az">По алфавиту: А → Я</option><option value="za">По алфавиту: Я → А</option><option value="new">Сначала новые</option></select></div><div className="market-category-rail" role="group" aria-label="Категории рынка"><button type="button" className={marketCategory==='all'?'active':''} aria-pressed={marketCategory==='all'} onClick={()=>setMarketCategory('all')}>Все</button>{marketCategories.map(type=><button type="button" key={type} className={marketCategory===type?'active':''} aria-pressed={marketCategory===type} onClick={()=>setMarketCategory(type)}>{({weapon_skin:'Оружие',knife_skin:'Ножи',glove_skin:'Перчатки',charm:'Брелоки',sticker:'Стикеры'} as Record<string,string>)[type]||type}</button>)}</div>
+              <div className="market-price-range"><input type="number" min="0" value={marketMinPrice} onChange={e=>setMarketMinPrice(e.target.value)} placeholder="Цена от"/><input type="number" min="0" value={marketMaxPrice} onChange={e=>setMarketMaxPrice(e.target.value)} placeholder="Цена до"/><button onClick={()=>{setMarketMinPrice('');setMarketMaxPrice('');setMarketCategory('all');setMarketSearch('');setMarketSort('popular');}}>Сбросить</button></div><small>Найдено предметов: {filteredMarketItems.length} · Сортировка и фильтры не меняют серверные цены</small>
             </div>
             <div className="market-grid">{visibleMarketItems.map(item=><article className={'market-item rarity-'+String(item.rarity||'').toLowerCase()} key={item.id} style={{'--item-rarity':String(item.rarity_color||'#8bd5ff')} as React.CSSProperties}>
-            <div className="market-item-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy"/> : <span>✦</span>}</div>
+            <div className="market-item-art">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async"/> : <span>✦</span>}</div>
             <div className="market-item-info"><small>{item.rarity || item.type}</small><b>{item.name}</b><p>{item.description || 'Предмет TOKYONIX'}</p><strong>{formatGold(item.price_gold)} <GoldIcon/></strong></div>
             <button disabled={marketBusy || item.owned} className={item.owned?'market-action owned':'market-action'} onClick={()=>void buyMarketItem(Number(item.id))}>{item.owned?'Уже куплено':'Купить'}</button>
           </article>)}</div>{filteredMarketItems.length>visibleMarketItems.length&&<div className="market-load-more-wrap"><button className="small-action" onClick={()=>setMarketVisibleCount(count=>Math.min(count+24,filteredMarketItems.length))}>Показать ещё · {filteredMarketItems.length-visibleMarketItems.length}</button></div>}{filteredMarketItems.length===0&&<div className="empty-card">По заданным фильтрам предметы не найдены.</div>}</>}
