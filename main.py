@@ -2130,26 +2130,26 @@ async def admin_app_lock(request: Request):
 
 # knife_weight is stored in basis points: 100 = 1.00%; total knife chance is always below 2%.
 CASE_DEFINITIONS = {
-    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":2500,"knife_weight":80,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
-    "premium": {"name":"Anubis","legacy_name":"Премиум","art_key":"anubis","price":12000,"knife_weight":120,"odds":{"Rare":5235,"Epic":2964,"Legendary":1482,"Arcane":198,"Nameless":1},"enabled":True},
-    "elite": {"name":"Golden","legacy_name":"Элитный","art_key":"golden","price":50000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "abyss": {"name":"Abyss","art_key":"abyss","price":130000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "frost": {"name":"Frost","art_key":"frost","price":5000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "phantom": {"name":"Phantom","art_key":"phantom","price":35000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "blaze": {"name":"Blaze","art_key":"blaze","price":22000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "blood": {"name":"Blood","art_key":"blood","price":28000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "blizzard": {"name":"Blizzard","art_key":"blizzard","price":16000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "relic": {"name":"Relic","art_key":"relic","price":250000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "apex": {"name":"Apex","art_key":"apex","price":400000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "ronin": {"name":"Ronin","art_key":"ronin","price":65000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "pharaoh": {"name":"Pharaoh","art_key":"pharaoh","price":150000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "cosmic": {"name":"Cosmic","art_key":"cosmic","price":300000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "carbon": {"name":"Carbon","art_key":"carbon","price":110000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "shadow": {"name":"Shadow","art_key":"shadow","price":80000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "starter": {"name":"Nebula","legacy_name":"Первый шаг","art_key":"nebula","price":500,"knife_weight":180,"odds":{"Rare":5257,"Epic":2976,"Legendary":1488,"Arcane":198,"Nameless":1},"enabled":True},
+    "premium": {"name":"Anubis","legacy_name":"Премиум","art_key":"anubis","price":5000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "elite": {"name":"Golden","legacy_name":"Элитный","art_key":"golden","price":27000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "abyss": {"name":"Abyss","art_key":"abyss","price":90000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "frost": {"name":"Frost","art_key":"frost","price":3000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "phantom": {"name":"Phantom","art_key":"phantom","price":20000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "blaze": {"name":"Blaze","art_key":"blaze","price":11000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "blood": {"name":"Blood","art_key":"blood","price":15000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "blizzard": {"name":"Blizzard","art_key":"blizzard","price":8000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "relic": {"name":"Relic","art_key":"relic","price":225000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "apex": {"name":"Apex","art_key":"apex","price":300000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "ronin": {"name":"Ronin","art_key":"ronin","price":35000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "pharaoh": {"name":"Pharaoh","art_key":"pharaoh","price":115000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "cosmic": {"name":"Cosmic","art_key":"cosmic","price":250000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "carbon": {"name":"Carbon","art_key":"carbon","price":70000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "shadow": {"name":"Shadow","art_key":"shadow","price":45000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
     "leviathan": {"name":"Leviathan","art_key":"leviathan","price":900000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "cyber": {"name":"Cyber","art_key":"cyber","price":200000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "reactor": {"name":"Reactor","art_key":"reactor","price":175000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
-    "venom": {"name":"Venom","art_key":"venom","price":95000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "cyber": {"name":"Cyber","art_key":"cyber","price":180000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "reactor": {"name":"Reactor","art_key":"reactor","price":145000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
+    "venom": {"name":"Venom","art_key":"venom","price":55000,"knife_weight":180,"odds":{"Rare":5204,"Epic":2946,"Legendary":1473,"Arcane":196,"Nameless":1},"enabled":True},
 }
 CASE_DISPLAY_ORDER = ("abyss", "frost", "phantom", "blaze", "starter", "blood", "blizzard", "relic", "apex", "ronin", "pharaoh", "cosmic", "carbon", "premium", "shadow", "leviathan", "cyber", "reactor", "venom", "elite")
 CASE_RARITIES = ("Rare", "Epic", "Legendary", "Arcane", "Nameless")
@@ -2164,34 +2164,15 @@ CASE_RARITY_FACTORS = {
 }
 
 
-# High-value catalogue items are exclusive top prizes. They must never leak into
-# another case's regular pool; the 900k Leviathan keeps Gold Skull and three
-# strongest weapon skins, then the remaining prizes descend by case tier.
-CASE_EXCLUSIVE_PRIZES = {
-    "leviathan": [2328, 2711, 2396, 2717],
-    "apex": [2276, 2158, 2256],
-    "cosmic": [2163, 2280, 2350],
-    "relic": [2465, 2587],
-    "cyber": [2583, 2162],
-    "reactor": [2414, 2304],
-    "pharaoh": [2320, 2478],
-    "abyss": [2496, 2287],
-    "carbon": [2399, 2237],
-    "venom": [2284, 2421],
-    "shadow": [2151, 2187],
-    "ronin": [2325, 2224],
-    "elite": [2335],
-    "phantom": [2382],
-    "blood": [2282],
-    "blaze": [2712],
-    "blizzard": [2339],
-    "premium": [2365],
-    "frost": [2221],
-    "starter": [2500],
+# Each case has a hard ceiling for every possible item, including its top prize.
+CASE_PRIZE_CAPS = {
+    "starter": 1500, "frost": 5000, "premium": 8000, "blizzard": 12000,
+    "blaze": 17000, "blood": 24000, "phantom": 32000, "elite": 45000,
+    "ronin": 60000, "shadow": 80000, "venom": 100000, "carbon": 130000,
+    "abyss": 170000, "pharaoh": 210000, "reactor": 240000, "cyber": 280000,
+    "relic": 330000, "cosmic": 380000, "apex": 433944, "leviathan": 1864773,
 }
-CASE_EXCLUSIVE_PRIZE_IDS = {
-    item_id for item_ids in CASE_EXCLUSIVE_PRIZES.values() for item_id in item_ids
-}
+GOLD_SKULL_ITEM_ID = 2328
 
 
 def case_item_weight(item):
