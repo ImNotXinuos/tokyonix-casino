@@ -388,20 +388,26 @@
     workspaceState.inventory=data.items||[];
     workspaceState.ownPlayerListings=market.own_listings||[];
     const view=workspaceState.inventoryView||"items";
-    const query=(workspaceState.inventorySearch||"").trim().toLowerCase();
-    const sort=workspaceState.inventorySort||"recent";
-    let items=workspaceState.inventory.filter(x=>!query||[x.name,x.rarity,x.type,x.game_model,x.skin_name,String(x.id)].some(v=>String(v||"").toLowerCase().includes(query)));
-    if(sort==="price-up")items.sort((a,b)=>Number(a.price_gold||0)-Number(b.price_gold||0));
-    if(sort==="price-down")items.sort((a,b)=>Number(b.price_gold||0)-Number(a.price_gold||0));
-    if(sort==="name")items.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru"));
-    if(sort==="rarity")items.sort((a,b)=>String(a.rarity).localeCompare(String(b.rarity),"ru"));
     const own=workspaceState.ownPlayerListings.length?workspaceState.ownPlayerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-cancel="'+x.id+'">Снять с продажи</button></div></div></article>').join(""):emptyPage("У тебя пока нет активных объявлений.");
     const controls='<div class="page-segment"><button data-inventory-view="items" class="'+(view==="items"?"active":"")+'">Мои предметы</button><button data-inventory-view="listings" class="'+(view==="listings"?"active":"")+'">Мои объявления · '+fmt(workspaceState.ownPlayerListings.length)+'</button></div>';
-    const filters=view==="items"?'<div class="page-form-row" style="margin:14px 0"><input class="page-search" id="inventory-search" placeholder="Поиск по названию, редкости или ID" value="'+safe(workspaceState.inventorySearch||"")+'"><select class="page-input" id="inventory-sort"><option value="recent" '+(sort==="recent"?"selected":"")+'>Сначала новые</option><option value="name" '+(sort==="name"?"selected":"")+'>По названию</option><option value="price-up" '+(sort==="price-up"?"selected":"")+'>Цена: сначала дешевле</option><option value="price-down" '+(sort==="price-down"?"selected":"")+'>Цена: сначала дороже</option><option value="rarity" '+(sort==="rarity"?"selected":"")+'>По редкости</option></select></div><div class="page-muted" style="margin-bottom:10px">Найдено: '+fmt(items.length)+' из '+fmt(workspaceState.inventory.length)+'</div><div class="page-grid inventory-grid" id="inventory-grid">'+(items.length?items.map(inventoryItemCard).join(""):emptyPage("По этому запросу предметы не найдены."))+'</div>':'<div class="page-grid" style="margin-top:14px">'+own+'</div>';
+    const filters=view==="items"?'<div class="page-form-row" style="margin:14px 0"><input class="page-search" id="inventory-search" placeholder="Поиск по названию, редкости или ID" value="'+safe(workspaceState.inventorySearch||"")+'"><select class="page-input" id="inventory-sort"><option value="recent">Сначала новые</option><option value="name">По названию</option><option value="price-up">Цена: сначала дешевле</option><option value="price-down">Цена: сначала дороже</option><option value="rarity">По редкости</option></select></div><div class="page-muted" id="inventory-count" style="margin-bottom:10px"></div><div class="page-grid inventory-grid" id="inventory-grid"></div>':'<div class="page-grid" style="margin-top:14px">'+own+'</div>';
     pageRoot().innerHTML=pageFrame("Инвентарь","Твоя коллекция предметов и объявления на рынке.",controls+filters);
     pageRoot().querySelectorAll("[data-inventory-view]").forEach(b=>b.onclick=()=>{workspaceState.inventoryView=b.dataset.inventoryView;renderInventory()});
-    const search=$("inventory-search");if(search)search.oninput=e=>{workspaceState.inventorySearch=e.target.value;renderInventory()};
-    const sorter=$("inventory-sort");if(sorter)sorter.onchange=e=>{workspaceState.inventorySort=e.target.value;renderInventory()};
+    const search=$("inventory-search"),sorter=$("inventory-sort");
+    if(search)search.oninput=e=>{workspaceState.inventorySearch=e.target.value;drawItems()};
+    if(sorter){sorter.value=workspaceState.inventorySort||"recent";sorter.onchange=e=>{workspaceState.inventorySort=e.target.value;drawItems()}}
+    function drawItems(){
+      const query=(workspaceState.inventorySearch||"").trim().toLowerCase(),sort=workspaceState.inventorySort||"recent";
+      let items=workspaceState.inventory.filter(x=>!query||[x.name,x.rarity,x.type,x.game_model,x.skin_name,String(x.id)].some(v=>String(v||"").toLowerCase().includes(query)));
+      if(sort==="price-up")items.sort((a,b)=>Number(a.price_gold||0)-Number(b.price_gold||0));
+      if(sort==="price-down")items.sort((a,b)=>Number(b.price_gold||0)-Number(a.price_gold||0));
+      if(sort==="name")items.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru"));
+      if(sort==="rarity")items.sort((a,b)=>String(a.rarity).localeCompare(String(b.rarity),"ru"));
+      $("inventory-count").textContent="Найдено: "+fmt(items.length)+" из "+fmt(workspaceState.inventory.length);
+      $("inventory-grid").innerHTML=items.length?items.map(inventoryItemCard).join(""):emptyPage("По этому запросу предметы не найдены.");
+      bindInventoryActions();
+    }
+    if(view==="items")drawItems();
     bindInventoryActions();
     pageRoot().querySelectorAll("[data-player-cancel]").forEach(b=>b.onclick=()=>cancelPlayerListing(Number(b.dataset.playerCancel)));
   }
