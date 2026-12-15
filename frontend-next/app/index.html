@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="TOKYONIX — открывай кейсы, собирай редкие скины и создавай свою коллекцию.">
+  <title>TOKYONIX — Case opening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app-assets/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="TOKYONIX home">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span class="brand-word">TOKYO<span>NIX</span><small>CASE PROJECT</small></span>
+    </a>
+    <div class="topbar-right">
+      <div class="balance-pill"><span class="coin">G</span><span id="balance">—</span><small>GOLD</small></div>
+      <div class="profile-chip"><span class="profile-avatar" id="avatar">T</span><span id="player-name">Гость</span><span class="online-dot"></span></div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="welcome-row">
+      <div><div class="eyebrow"><span class="eyebrow-line"></span> THE CASE EXPERIENCE <span class="eyebrow-line"></span></div>
+        <h1>Твоя следующая<br><em>легенда</em> начинается здесь.</h1>
+        <p class="welcome-copy">Открывай кейсы. Находи редкие предметы. Собирай коллекцию, которая говорит за тебя.</p>
+      </div>
+      <div class="welcome-stats"><div><strong>20</strong><span>УНИКАЛЬНЫХ КЕЙСОВ</span></div><b></b><div><strong>35</strong><span>ПРЕДМЕТОВ В КЕЙСЕ</span></div></div>
+    </section>
+
+    <section class="featured" id="featured">
+      <div class="featured-copy"><div class="featured-tag"><span></span> ВЫБОР TOKYONIX</div>
+        <p class="featured-kicker">ОТКРОЙ СВОЙ ПЕРВЫЙ КЕЙС</p>
+        <h2 id="featured-title">NEBULA</h2>
+        <p class="featured-description">Каждое открытие — новый шанс получить предмет, который станет частью твоей истории.</p>
+        <div class="featured-bottom"><button class="primary-button" id="featured-open">Смотреть кейс <span>↗</span></button><span class="featured-price" id="featured-price">2 500 <small>GOLD</small></span></div>
+      </div>
+      <div class="featured-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="featured-glow"></div><img id="featured-image" src="/case-art/nebula.webp" alt="Nebula case"></div>
+      <div class="featured-index">01 <span>/ 20</span></div>
+    </section>
+
+    <section class="section-head">
+      <div><div class="eyebrow left">THE COLLECTION</div><h2>Выбери свой кейс<span class="accent-dot">.</span></h2></div>
+      <div class="case-tools"><label class="search-box"><span>⌕</span><input id="case-search" type="search" placeholder="Найти кейс..." autocomplete="off"></label>
+        <select id="case-sort" aria-label="Сортировка"><option value="featured">Рекомендуемые</option><option value="price-up">Сначала дешевле</option><option value="price-down">Сначала дороже</option><option value="name">По названию</option></select>
+      </div>
+    </section>
+    <div class="filter-row" id="filters"><button class="filter active" data-filter="all">Все кейсы <span id="case-count">20</span></button><button class="filter" data-filter="low">До 25K</button><button class="filter" data-filter="mid">25K — 100K</button><button class="filter" data-filter="high">100K+</button></div>
+    <section class="case-grid" id="case-grid"><div class="loading-state"><span class="loader"></span><p>Загружаем коллекцию...</p></div></section>
+
+    <section class="bottom-note"><div class="note-symbol">✳</div><div><strong>Честная механика. Реальные предметы.</strong><p>Результат каждого открытия определяет сервер. Все шансы и предметы берутся из действующего каталога TOKYONIX.</p></div><span class="note-version">TOKYONIX / V1.0</span></section>
+  </main>
+
+  <div class="auth-screen" id="auth-screen" hidden><div class="auth-card"><div class="brand-mark large"><i></i><i></i><i></i></div><div class="eyebrow">WELCOME TO TOKYONIX</div><h2>Открой TOKYONIX<br><em>в Telegram</em></h2><p>Безопасный вход доступен через Telegram Mini App. Открой приложение из официального бота, чтобы продолжить.</p><div class="auth-lock">TELEGRAM MINI APP <span>● ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ</span></div></div></div>
+
+  <div class="modal-backdrop" id="case-modal" hidden>
+    <section class="case-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="close-button" id="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-top"><div class="modal-art"><div class="modal-art-glow"></div><img id="modal-image" alt=""></div>
+        <div class="modal-info"><div class="eyebrow left">TOKYONIX CASE</div><h2 id="modal-title">CASE NAME</h2><p id="modal-subtitle">35 предметов внутри · серверный шанс выпадения</p><div class="modal-meta"><div><span>СТОИМОСТЬ</span><strong id="modal-price">— GOLD</strong></div><div><span>ШАНС НОЖА</span><strong id="modal-knife">—</strong></div><div><span>ПРЕДМЕТОВ</span><strong id="modal-items-count">—</strong></div></div><button class="primary-button open-button" id="open-case">Открыть кейс <span>↗</span></button><p class="modal-hint">Результат открытия определяется сервером TOKYONIX.</p></div>
+      </div>
+      <div class="modal-content-head"><div><div class="eyebrow left">INSIDE THE CASE</div><h3>Содержимое кейса</h3></div><span id="modal-pool-label">35 ITEMS</span></div>
+      <div class="item-grid" id="item-grid"></div>
+    </section>
+  </div>
+
+  <div class="result-backdrop" id="result-modal" hidden><section class="result-card" role="dialog" aria-modal="true"><button class="close-button" id="result-close">×</button><div class="result-overline">ТВОЯ НАХОДКА</div><div class="result-rarity" id="result-rarity">LEGENDARY DROP</div><div class="result-item-art"><div class="result-halo"></div><img id="result-image" alt=""></div><h2 id="result-name">Предмет</h2><p id="result-description"></p><div class="result-value" id="result-value"></div><div class="result-actions"><button class="primary-button" id="result-done">Продолжить <span>↗</span></button></div><div class="result-foot" id="result-foot">ПРЕДМЕТ ДОБАВЛЕН В ИНВЕНТАРЬ</div></section></div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app-assets/app.js" defer></script>
+</body>
+</html>

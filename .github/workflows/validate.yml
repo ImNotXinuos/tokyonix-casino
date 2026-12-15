@@ -14,3 +14,8 @@ jobs:
           python-version: "3.12"
       - name: Check Python syntax
         run: python -m compileall -q main.py scripts/sync_knifedrop_catalog.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate case interface assets
+        run: npm --prefix frontend-next run build
