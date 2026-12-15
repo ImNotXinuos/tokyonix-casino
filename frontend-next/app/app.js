@@ -677,10 +677,6 @@
     root.querySelectorAll("[data-restore-account]").forEach(b=>b.onclick=async()=>{if(!confirm("Восстановить аккаунт?"))return;try{const r=await api("/api/admin/account/restore",{telegram_id:Number(b.dataset.restoreAccount)});toast(r.message);renderAdmin()}catch(e){toast(e.message)}});
     $("admin-reset-all").onclick=async()=>{const phrase="ОБНУЛИТЬ ВСЕ АККАУНТЫ";if(prompt("Введи фразу: "+phrase)!==phrase)return;try{const r=await api("/api/admin/account/reset",{scope:"all",confirmation:phrase});toast(r.message);renderAdmin()}catch(e){toast(e.message)}};
   }
-  async function renderAdminLogs(root){
-    const d=await api("/api/admin/logs");
-    root.innerHTML='<div class="page-panel"><h2>Последние действия</h2><div class="page-grid">'+(d.logs||[]).map(x=>'<article class="page-card"><div class="page-card-body"><strong>'+safe(x.action_label)+'</strong><div class="page-muted">'+new Date(x.created_at).toLocaleString("ru-RU")+'</div><div class="page-muted">Администратор: '+safe(x.admin_name||String(x.admin_id))+(x.target_id?' · Игрок: '+safe(x.target_name||String(x.target_id)):'')+'</div><pre class="page-muted" style="white-space:pre-wrap">'+safe(JSON.stringify(x.details||{},null,2))+'</pre></div></article>').join("")||emptyPage("Журнал пуст.")+'</div></div>';
-  }
   async function searchAdminPlayers(append=false){
     const box=$("admin-player-results");
     const query=$("admin-player-search").value.trim();
