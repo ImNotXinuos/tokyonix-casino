@@ -3966,3 +3966,62 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 @media(prefers-reduced-motion:reduce){
   .case-preview-roulette.is-opening .case-preview-reel{filter:blur(2px)!important}
 }
+
+
+/* Larger case drop artwork on desktop and phones; keep the case grid responsive. */
+.case-item-grid-all{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;
+}
+.case-item-grid-all>.case-item{
+  min-height:208px!important;
+  padding:34px 12px 14px!important;
+  gap:9px!important;
+}
+.case-item-grid-all>.case-item>img,
+.case-item-grid-all>.case-item>.case-item-placeholder{
+  width:clamp(92px,9vw,124px)!important;
+  height:clamp(92px,9vw,124px)!important;
+  object-fit:contain!important;
+}
+.case-item-grid-all>.case-item>b{
+  font-size:clamp(11px,.9vw,13px)!important;
+  line-height:1.35!important;
+  white-space:normal!important;
+  display:-webkit-box!important;
+  -webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;
+}
+.case-item-grid-all>.case-item>small.case-item-rarity{font-size:10px!important}
+.case-item-grid-all>.case-item>small.case-item-chance{font-size:9px!important}
+.case-item-grid-all>.case-item .case-item-price{font-size:10px!important;padding:5px 7px!important}
+@media(min-width:560px){
+  .case-item-grid-all{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+}
+@media(min-width:820px){
+  .case-item-grid-all{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+  .case-item-grid-all>.case-item{min-height:224px!important}
+}
+@media(min-width:1120px){
+  .case-item-grid-all{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:16px!important}
+}
+@media(min-width:1480px){
+  .case-item-grid-all{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:18px!important}
+}
+@media(max-width:390px){
+  .case-item-grid-all{gap:10px!important}
+  .case-item-grid-all>.case-item{min-height:190px!important;padding:32px 7px 12px!important}
+  .case-item-grid-all>.case-item>img,
+  .case-item-grid-all>.case-item>.case-item-placeholder{width:88px!important;height:88px!important}
+  .case-item-grid-all>.case-item>b{font-size:10px!important}
+}
+/* Slightly larger preview reel cards; keep the fast-spin blur lightweight. */
+.case-preview-reel-track .case-reel-item{flex-basis:124px!important;height:140px!important}
+.case-preview-reel-track .case-reel-item img,
+.case-preview-reel-track .case-reel-item>span{width:60px!important;height:60px!important}
+.case-preview-reel-track .case-reel-item b{font-size:10px!important}
+@media(max-width:600px){
+  .case-preview-reel-track .case-reel-item{flex-basis:108px!important;height:124px!important}
+  .case-preview-reel-track .case-reel-item img,
+  .case-preview-reel-track .case-reel-item>span{width:52px!important;height:52px!important}
+}
