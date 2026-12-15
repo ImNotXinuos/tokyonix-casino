@@ -38,6 +38,7 @@ const formatGold = (value: string | number) => new Intl.NumberFormat('ru-RU').fo
 const GoldIcon = ({className=''}: {className?:string}) => <img className={'gold-currency-icon '+className} src="https://assets.knifedrop.win/img/gold.webp" alt="GOLD" title="GOLD" loading="lazy" decoding="async"/>;
 const CASE_ACCENTS:Record<string,string> = {starter:'#7669f5',premium:'#d7a84c',elite:'#f4c85a',abyss:'#16b8c5',frost:'#8bdcff',phantom:'#8e63e6',blaze:'#ff6a32',blood:'#e32f4f',blizzard:'#c2efff',relic:'#b77c48',apex:'#43c9c5',ronin:'#d14d4d',pharaoh:'#e9b64d',cosmic:'#9460e8',carbon:'#7b202b',shadow:'#4f5b7a',leviathan:'#287da8',cyber:'#37c9bb',reactor:'#ff8738',venom:'#80c83e'};
 const caseAccent = (id:string) => CASE_ACCENTS[id] || '#8bd5ff';
+const caseCategoryFor = (item:Record<string,any>) => item.id==='starter'?'Стартовый':item.id==='premium'?'Премиум':item.id==='elite'?'Элитный':'Тематические';
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -918,7 +919,6 @@ export default function App() {
     setProfileJumpTarget('profile-balance');
     setScreen('Профиль');
   };
-  const caseCategoryFor = (item:Record<string,any>) => item.id==='starter'?'Стартовый':item.id==='premium'?'Премиум':item.id==='elite'?'Элитный':'Тематические';
   const caseCategories = ['Стартовый','Премиум','Элитный','Тематические'];
   const filteredCaseList = useMemo(()=>caseList.filter(item=>{
     const name=String(item.name||'').toLocaleLowerCase('ru');
