@@ -31,19 +31,22 @@ function createMotif(theme:Theme,color:number,size:number){
 export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme}){
   const host=useRef<HTMLDivElement>(null);
   useEffect(()=>{
-    if(!enabled)return;
-    let app:Application|undefined,disposed=false,resizeObserver:ResizeObserver|undefined,removeResize:(()=>void)|undefined;
+    if(!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const mobile=window.matchMedia('(max-width: 700px)').matches || (navigator.hardwareConcurrency||8)<=4;
+    let app:Application|undefined,disposed=false,resizeObserver:ResizeObserver|undefined,removeResize:(()=>void)|undefined,removeVisibility:(()=>void)|undefined;
     const particles:MovingParticle[]=[];
     const start=async()=>{
       const element=host.current;if(!element)return;
       const instance=new Application();app=instance;
-      await instance.init({resizeTo:element,backgroundAlpha:0,antialias:true,autoDensity:true,
-        resolution:Math.min(window.devicePixelRatio||1,1.25),powerPreference:'high-performance',preference:'webgl'});
+      await instance.init({resizeTo:element,backgroundAlpha:0,antialias:!mobile,autoDensity:true,
+        resolution:Math.min(window.devicePixelRatio||1,mobile?1:1.2),powerPreference:mobile?'low-power':'default',preference:'webgl'});
       if(disposed||!host.current){instance.destroy({removeView:true},{children:true,texture:true});return;}
       element.appendChild(instance.canvas);
       const stage=new Container();instance.stage.addChild(stage);
       const w=instance.screen.width,h=instance.screen.height,colors=PALETTES[theme];
-      const count=36;
+      const count=mobile?16:30;
+      instance.ticker.maxFPS=mobile?30:45;
+      instance.ticker.minFPS=20;
       const columns=Math.max(3,Math.ceil(w/150));
       const rows=Math.ceil(count/columns);
       const placeParticle=(index:number)=>{
@@ -88,9 +91,12 @@ export default function MotionStage({enabled,theme}:{enabled:boolean;theme:Theme
       };
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(element);
       window.addEventListener('resize',resize,{passive:true});removeResize=()=>window.removeEventListener('resize',resize);
+      const syncVisibility=()=>{if(!app)return;if(document.visibilityState==='visible')app.ticker.start();else app.ticker.stop();};
+      document.addEventListener('visibilitychange',syncVisibility);removeVisibility=()=>document.removeEventListener('visibilitychange',syncVisibility);
+      syncVisibility();
     };
     void start();
-    return ()=>{disposed=true;resizeObserver?.disconnect();removeResize?.();if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
+    return ()=>{disposed=true;resizeObserver?.disconnect();removeResize?.();removeVisibility?.();if(app){app.stop();app.destroy({removeView:true},{children:true,texture:true});}};
   },[enabled,theme]);
   if(!enabled)return null;
   return <div className="motion-stage" ref={host} aria-hidden="true"/>;
