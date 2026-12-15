@@ -3902,3 +3902,28 @@ body:not(#tokyonix-never-match):not(#tokyonix-never-match-2) button.profile-menu
 @media(prefers-reduced-motion:reduce){
   .app-shell .screen-content .profile-inventory-grid>.profile-inventory-item{transition:none}
 }
+
+
+/* Profile summary only: translucent glass without changing profile layout or controls. */
+.app-shell .screen-content .profile-card{
+  position:relative;
+  border:1px solid color-mix(in srgb,var(--theme-accent,#8bd5ff) 38%,rgba(225,238,255,.2))!important;
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--theme-accent,#8bd5ff) 12%,rgba(27,39,58,.78)),
+    rgba(8,15,27,.76) 78%)!important;
+  -webkit-backdrop-filter:blur(19px) saturate(1.3);
+  backdrop-filter:blur(19px) saturate(1.3);
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.24);
+}
+.app-shell .screen-content .profile-card .profile-avatar{
+  border-color:color-mix(in srgb,var(--theme-accent,#8bd5ff) 48%,rgba(255,255,255,.32));
+  box-shadow:0 0 18px color-mix(in srgb,var(--theme-accent,#8bd5ff) 18%,transparent);
+}
+.app-shell .screen-content .profile-card .profile-balance{
+  border-top-color:rgba(225,238,255,.16);
+}
+.app-shell.theme-winter .screen-content .profile-card{
+  border-color:color-mix(in srgb,#8bd5ff 44%,rgba(225,245,255,.24))!important;
+  background:linear-gradient(145deg,rgba(31,66,91,.76),rgba(8,23,39,.82))!important;
+  box-shadow:inset 0 1px rgba(230,248,255,.16),0 14px 34px rgba(0,0,0,.28);
+}
