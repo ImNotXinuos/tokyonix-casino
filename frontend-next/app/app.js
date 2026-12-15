@@ -381,8 +381,8 @@
     const item=workspaceState.inventory.find(x=>Number(x.id)===id); if(!item)return;
     const raw=prompt('Укажи свою цену за «'+item.name+'» в GOLD. Цена каталога не используется:');
     if(raw===null)return;
-    const price=raw.replace(/[\\s,]/g,"");
-    if(!/^\\d+$/.test(price)||Number(price)<1||Number(price)>1e15){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
+    const price=raw.replace(/[\s,]/g,"");
+    if(!/^\d+$/.test(price)||Number(price)<1||Number(price)>1e15){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
     const button=pageRoot().querySelector('[data-inventory-sell="'+id+'"]'); if(button)button.disabled=true;
     try{await api("/api/player-market",{action:"create",item_id:id,price_gold:price});toast("Предмет выставлен на рынок по твоей цене");await renderInventory();}
     catch(error){if(button)button.disabled=false;toast(error.message)}
