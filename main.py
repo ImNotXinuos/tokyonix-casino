@@ -1932,20 +1932,26 @@ async def admin_manage_player_inventory(request: Request):
             player=await db.fetchrow("SELECT telegram_id FROM players WHERE telegram_id=$1 FOR UPDATE",target_id)
             if not player:
                 raise HTTPException(404,"Игрок не найден")
-            busy=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE seller_id=$1 AND status='active')
-                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (from_user=$1 OR to_user=$1))""",target_id)
-            if busy:
-                raise HTTPException(409,"Сначала заверши или отмени активные аукционы и обмены игрока.")
             if action=="grant":
                 if item_id<=0:
                     raise HTTPException(400,"Не выбран предмет")
                 item=await db.fetchrow("SELECT id,name,item_type FROM market_items WHERE id=$1",item_id)
                 if not item:
                     raise HTTPException(404,"Предмет каталога не найден")
+                if item["name"] == "Префикс · Разработчик" and target_id != int(OWNER_TELEGRAM_ID):
+                    raise HTTPException(403,"Префикс разработчика нельзя выдавать другим игрокам")
+                if item["name"] == "Префикс · Администратор":
+                    target_is_admin = await db.fetchval("SELECT EXISTS(SELECT 1 FROM admin_users WHERE telegram_id=$1) OR EXISTS(SELECT 1 FROM players WHERE telegram_id=$1 AND is_admin=TRUE)", target_id)
+                    if not target_is_admin:
+                        raise HTTPException(403,"Администраторский префикс доступен только администраторам")
                 inserted=await db.fetchval("INSERT INTO player_inventory(telegram_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id",target_id,item_id)
                 details={"action":"grant","item_id":item_id,"item_type":item["item_type"]}
                 await db.execute("INSERT INTO admin_actions(admin_id,action,target_id,details) VALUES($1,'inventory_manage',$2,$3::jsonb)",admin_id,target_id,json.dumps(details))
                 return {"success":True,"message":"Предмет «"+str(item["name"])+"» выдан." if inserted else "Этот предмет уже есть в инвентаре."}
+            busy=await db.fetchval("""SELECT EXISTS(SELECT 1 FROM auction_listings WHERE seller_id=$1 AND status='active')
+                OR EXISTS(SELECT 1 FROM trade_offers WHERE status='pending' AND (from_user=$1 OR to_user=$1))""",target_id)
+            if busy:
+                raise HTTPException(409,"Сначала заверши или отмени активные аукционы и обмены игрока.")
             if action=="clear":
                 count=await db.fetchval("SELECT COUNT(*) FROM player_inventory WHERE telegram_id=$1",target_id)
                 await db.execute("DELETE FROM player_inventory WHERE telegram_id=$1",target_id)
