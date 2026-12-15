@@ -101,3 +101,11 @@ The two fully inspected additional pools confirm that the contents list is not m
   - AKR item art: https://assets.knifedrop.win/assets/items/84402.5db58c26.webp
   - Another weapon item art: https://assets.knifedrop.win/assets/items/240102.3c149827.webp
 - Item images have transparent backgrounds and are composed on the card/arena surface; they should not be rendered as square thumbnails with opaque backgrounds.
+
+## Mandatory TOKYONIX case artwork preservation
+- Do not replace, rename, rewrite, re-host, or otherwise alter any existing TOKYONIX case image.
+- Do not add new case artwork from KnifeDrop or any other source.
+- Preserve the existing case image URLs and the existing case-to-image assignments in `frontend-next/public/skins/catalog.json`.
+- KnifeDrop artwork may be inspected only as visual reference for layout/composition; it must not be imported into the TOKYONIX case catalogue.
+- The redesign may change card structure, spacing, backgrounds, typography, image sizing/cropping behavior only if it does not change the underlying image source or the existing case-image assignment.
+- Before completing the rebuild, compare the catalogue's case image URL mapping against the base branch and confirm it is unchanged.
