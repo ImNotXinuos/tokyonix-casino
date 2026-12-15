@@ -4225,3 +4225,28 @@ body{background:#121216!important;color:#f5f5fa!important}
 
 
 
+
+
+/* Inventory collection controls */
+.inventory-filter-panel{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.42fr) auto;
+  gap:9px;margin:0 0 16px;padding:11px;
+  border:1px solid #2b2b34;border-radius:11px;background:#19191f;
+}
+.inventory-filter-panel input,.inventory-filter-panel select{
+  width:100%;min-width:0;min-height:40px;padding:0 11px;
+  border:1px solid #30303a;border-radius:8px;background:#121216;color:#e8e7ed;
+  font:inherit;font-size:12px;outline:none;
+}
+.inventory-filter-panel input:focus,.inventory-filter-panel select:focus{border-color:#8068b9;box-shadow:0 0 0 2px #8c66ff18}
+.inventory-filter-panel button{
+  min-height:40px;padding:0 12px;border:1px solid #383442;border-radius:8px;
+  background:#24212b;color:#c5b6e8;font-size:11px;font-weight:650;
+}
+.inventory-filter-empty{margin-top:12px}
+@media(max-width:600px){
+  .inventory-filter-panel{grid-template-columns:1fr 1fr;padding:9px;gap:7px}
+  .inventory-filter-panel input{grid-column:1/-1}
+  .inventory-filter-panel select{grid-column:1}
+  .inventory-filter-panel button{grid-column:2}
+}
