@@ -138,3 +138,20 @@ The Coral Reef and Fish pages both expose a featured item strip, the same six qu
 - The original site keeps the primary product navigation compact: Cases and Upgrade are the two functional sections relevant to TOKYONIX. Contracts is deliberately excluded.
 - TOKYONIX needs additional first-class routes for Market, Inventory, Players, Chat, Profile and Settings. These remain accessible through a separate project navigation row rather than being hidden only in the profile dropdown.
 - The full rebuild must preserve the TOKYONIX-specific pages and account flows; only the shared layout language and page composition are being reconstructed.
+
+## TOKYONIX rebuild worklog (draft PR #336)
+Implemented on `rebuild/knifedrop-full-site`:
+- Case catalogue now groups the existing TOKYONIX case cards by the four existing project categories. Search, price range, affordability filter, case selection and opening handlers are retained.
+- A dedicated navigation row exposes Market, Inventory, Players, Chat, Profile and Settings, while Cases and Upgrade remain in the main header. The old duplicate Inventory header shortcut was removed.
+- Market category selection is a separate catalogue rail above the search/sort/price controls.
+- Upgrade arena now previews the currently selected target item next to the source item and wheel; the target and chance remain supplied by the existing authenticated TOKYONIX API.
+- Profile includes quick links to Inventory, GOLD transaction history and Settings.
+- A shared footer includes project navigation, the 18+ notice and the internal-GOLD disclaimer.
+- Newly introduced panels use active theme variables where available, including the winter theme.
+
+Validation status:
+- Case artwork manifest SHA remains `60afc3d4110acf18d73cf8d3006da183b786ebd6`, identical to `main`.
+- Case assignment file SHA remains `a152e18eb224e61ab5395c989bd928a77658f51f`, identical to `main`.
+- Draft pull request: https://github.com/ImNotXinuos/tokyonix-casino/pull/336
+- No production merge or Render deployment has been performed.
+- GitHub Actions run/status data was not returned for the draft head at the time of this check, so a successful build is not yet confirmed.
