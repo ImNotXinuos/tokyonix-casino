@@ -109,3 +109,18 @@ The two fully inspected additional pools confirm that the contents list is not m
 - KnifeDrop artwork may be inspected only as visual reference for layout/composition; it must not be imported into the TOKYONIX case catalogue.
 - The redesign may change card structure, spacing, backgrounds, typography, image sizing/cropping behavior only if it does not change the underlying image source or the existing case-image assignment.
 - Before completing the rebuild, compare the catalogue's case image URL mapping against the base branch and confirm it is unchanged.
+
+## Latest live inspection (2026-12-15)
+The live case detail page `/cases/gta-san-andreas` was opened successfully. It confirms:
+- Case title and price at the top.
+- A horizontal showcase of featured drops before the opening controls (the showcase is not the full pool).
+- Quantity choices: 1, 2, 3, 4, 5, 10.
+- Account action and quick-open toggle.
+- Full contents heading "Что внутри 35" followed by per-item chance, image, model, skin name and price.
+- The full pool uses a dense list/grid presentation and is distinct from the featured strip.
+- The case catalogue home groups cards under category headers; category artwork is a separate decorative image in the reference site.
+
+Implementation in TOKYONIX:
+- The case catalogue is now grouped by TOKYONIX's existing four categories (Стартовый, Премиум, Элитный, Тематические).
+- A category heading reuses the first existing case image already present in that group. No image URL or case-to-image assignment is changed; no new artwork is imported.
+- Filtering still uses the original category/search/price/balance logic and the same case selection/opening handlers.
