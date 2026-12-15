@@ -19,7 +19,7 @@ import urllib.request
 import urllib.error
 import jwt
 from datetime import datetime, timezone, timedelta
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 from contextlib import asynccontextmanager
 from pathlib import Path
 
