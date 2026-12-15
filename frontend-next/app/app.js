@@ -117,15 +117,15 @@
     $("roulette-wrap").classList.remove("spinning");
     $("roulette-status").textContent = "ГОТОВО К ОТКРЫТИЮ";
   }
-  async function startRoulette(winningItem) {
+  async function startRoulette(winningItemPromise) {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
     const viewport = track.parentElement;
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
 
-    // Purely visual spin: it starts immediately and never waits for the server.
-    if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Не получен настоящий предмет для рулетки");
+    // Start the 4.2s animation synchronously on click. The reserved server
+    // winner is inserted into the center slot as soon as preparation resolves.
     const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
@@ -134,9 +134,6 @@
     void track.offsetWidth;
 
     const winnerIndex = 72;
-    cells[winnerIndex] = winningItem;
-    track.innerHTML = cells.map(item => rouletteCard(item)).join("");
-    void track.offsetWidth;
     const winner = track.children[winnerIndex];
     const winnerRect = winner.getBoundingClientRect();
     const viewportRect = viewport.getBoundingClientRect();
@@ -149,8 +146,19 @@
       [{transform:"translateX(0px)"},{transform:"translateX(" + targetX + "px)"}],
       {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
     );
+
+    const winnerReady = Promise.resolve(winningItemPromise).then(winningItem => {
+      if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Не получен настоящий предмет для рулетки");
+      cells[winnerIndex] = winningItem;
+      const currentWinner = track.children[winnerIndex];
+      const replacement = document.createElement("div");
+      replacement.innerHTML = rouletteCard(winningItem);
+      currentWinner.replaceWith(replacement.firstElementChild);
+      return winningItem;
+    });
+
     try {
-      await animation.finished;
+      await Promise.all([animation.finished, winnerReady]);
     } finally {
       const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
       track.style.transform = "translateX(" + matrix.m41 + "px)";
@@ -168,18 +176,27 @@
     document.body.classList.add("rolling");
     const requestId = crypto.randomUUID();
     try {
-      // Start the fixed-duration animation immediately on click.
-      // The server request runs independently in parallel and cannot start,
-      // pause, extend, or restart the visual animation.
-      let prepared = state.preparedDrop;
-      if (!prepared) {
+      // Never wait for case preparation before starting the roulette.
+      // If the silent background reservation is still pending, the animation
+      // starts now and the real reserved item is inserted into its center slot
+      // as soon as the server responds.
+      let preparationPromise;
+      if (state.preparedDrop) {
+        preparationPromise = Promise.resolve(state.preparedDrop);
+      } else {
         if (!state.preparePromise) prepareSelectedCase(state.selected);
-        if (state.preparePromise) await state.preparePromise;
-        prepared = state.preparedDrop;
+        preparationPromise = state.preparePromise || Promise.reject(state.prepareError || new Error("Не удалось подготовить открытие кейса."));
       }
-      if (!prepared) throw state.prepareError || new Error("Не удалось открыть кейс. Попробуй ещё раз.");
-      const spinPromise = startRoulette(prepared.item);
-      const resultPromise = api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId });
+      const winningItemPromise = preparationPromise.then(prepared => {
+        if (!prepared?.reservationId || !prepared.item?.id || !prepared.item?.image_url) {
+          throw state.prepareError || new Error("Не удалось открыть кейс. Попробуй ещё раз.");
+        }
+        return prepared.item;
+      });
+      const spinPromise = startRoulette(winningItemPromise);
+      const resultPromise = preparationPromise.then(prepared =>
+        api("/api/cases/open", { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId })
+      );
       const [resultState, spinState] = await Promise.allSettled([resultPromise, spinPromise]);
       if (spinState.status === "rejected") throw spinState.reason;
       if (resultState.status === "rejected") throw resultState.reason;
