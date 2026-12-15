@@ -226,11 +226,9 @@ export default function App() {
       try { await startNativeTelegramLogin(); return; }
       catch (err) { setLoadState('error'); setError(err instanceof Error ? err.message : 'Не удалось открыть Telegram для входа.'); return; }
     }
-    if (!initData) {
-      setLoadState('error');
-      setError('Для входа на сайт авторизуйся через Telegram.');
-      return;
-    }
+    // Desktop web login uses the secure HttpOnly tokyonix_session cookie.
+    // Telegram WebApp initData is not available in a normal desktop browser.
+    // Let the API validate the cookie session and return an authorization error if absent.
     try {
       const status = await postApi<{ locked: boolean }>('/api/app-status', initData);
       if (status.locked) { setLoadState('locked'); return; }
