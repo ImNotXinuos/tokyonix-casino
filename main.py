@@ -2851,11 +2851,8 @@ async def skin_upgrade(request: Request):
                 AND NOT EXISTS(SELECT 1 FROM auction_listings a WHERE a.item_id=m.id AND a.status='active')
                 AND NOT EXISTS(SELECT 1 FROM trade_offers t WHERE t.status='pending' AND (t.offered_item_id=m.id OR t.requested_item_id=m.id))
                 ORDER BY m.id DESC""", source_id, telegram_id)
-            source_price = gold_to_int(source["price_gold"])
-            # price_gold is TEXT (often prefixed with G): compare parsed GOLD values,
-            # never PostgreSQL's lexicographical text ordering.
-            targets = [target for target in targets
-                       if gold_to_int(target["price_gold"]) > source_price]
+            # Every eligible catalog skin is a valid target, regardless of whether
+            # its current price is above or below the source skin's price.
             result = []
             for target in targets:
                 chance = chance_for(source, target)
@@ -2886,8 +2883,6 @@ async def skin_upgrade(request: Request):
                 FOR UPDATE""", target_id)
             if not target:
                 raise HTTPException(404, "Целевой скин больше недоступен")
-            if gold_to_int(target["price_gold"]) <= gold_to_int(source["price_gold"]):
-                raise HTTPException(400, "Целевой скин должен быть дороже исходного")
             owned = await db.fetchval("SELECT 1 FROM player_inventory WHERE telegram_id=$1 AND item_id=$2", telegram_id, target_id)
             if owned:
                 raise HTTPException(409, "Этот целевой скин уже есть в коллекции")
