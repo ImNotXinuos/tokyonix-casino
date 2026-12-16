@@ -2,7 +2,7 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   const initData = tg && tg.initData ? tg.initData : "";
   const $ = (id) => document.getElementById(id);
-  const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false, preparedDrop: null, preparePromise: null };
+  const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false, preparedDrop: null, preparePromise: null, preparedDrops: new Map(), preparingDrops: new Map() };
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -162,6 +162,46 @@
     document.body.style.overflow = "hidden";
     if (item.ready) prepareSelectedCase(item);
   }
+  async function prepareCaseInBackground(item) {
+    if (!item?.ready) return null;
+    const cached = state.preparedDrops.get(String(item.id));
+    if (cached?.reservationId && cached?.item?.id) return cached;
+    const pending = state.preparingDrops.get(String(item.id));
+    if (pending) return pending;
+    const task = (async () => {
+      let lastError;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const prepared = await api("/api/cases/prepare", {engine:"next",case_id:item.id});
+          if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) {
+            throw new Error("Сервер вернул неполный результат подготовки");
+          }
+          state.preparedDrops.set(String(item.id), prepared);
+          return prepared;
+        } catch (error) {
+          lastError = error;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+        }
+      }
+      throw lastError || new Error("Не удалось подготовить результат");
+    })();
+    state.preparingDrops.set(String(item.id), task);
+    try { return await task; }
+    finally { if (state.preparingDrops.get(String(item.id)) === task) state.preparingDrops.delete(String(item.id)); }
+  }
+  function preloadCaseOutcomes() {
+    // Prepare all affordable, enabled case outcomes after login. Keep the
+    // request pressure low and never block the initial app rendering.
+    let index = 0;
+    const items = state.cases.filter(item => item.ready);
+    const worker = async () => {
+      while (index < items.length) {
+        const item = items[index++];
+        try { await prepareCaseInBackground(item); } catch (_) {}
+      }
+    };
+    void Promise.all([worker(), worker()]);
+  }
   async function prepareSelectedCase(item) {
     state.preparedDrop = null;
     state.prepareError = null;
@@ -169,12 +209,11 @@
     button.disabled = true;
     button.textContent = "ПОДГОТАВЛИВАЕМ РЕЗУЛЬТАТ...";
     button.onclick = openSelectedCase;
-    const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
+    const task = prepareCaseInBackground(item);
     state.preparePromise = task;
     try {
       const prepared = await task;
       if (state.selected?.id !== item.id || $("case-modal").hidden) return;
-      if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) throw new Error("Сервер не подготовил предмет для рулетки");
       state.preparedDrop = prepared;
       button.disabled = false;
       button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
@@ -183,6 +222,7 @@
       if (state.selected?.id === item.id && !$("case-modal").hidden) {
         button.disabled = false;
         button.textContent = "Повторить подготовку";
+        toast("Не удалось подготовить кейс: " + error.message);
       }
     } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
@@ -362,6 +402,7 @@
       const response = await api("/api/cases", { engine:"next" });
       state.cases = response.cases || []; state.recent = response.recent || [];
       renderCases();
+      preloadCaseOutcomes();
     } catch (error) {
       $("case-grid").innerHTML = '<div class="empty-state">'+safe(error.message)+'</div>';
       toast(error.message);
