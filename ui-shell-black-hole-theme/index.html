@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><title>BLACK HOLE — relativistic ray tracing</title>
-<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style></head>
-<body><canvas id="space"></canvas><script>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#dust{pointer-events:none;z-index:2}</style></head>
+<body><canvas id="space"></canvas><canvas id="dust"></canvas><script>
 (()=>{
 const canvas=document.getElementById('space');
 const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
@@ -30,8 +30,8 @@ vec3 diskColor(float r,float angle,vec3 ray){
  return hot*density*boost*(.48+innerGlow*.9);
 }
 void main(){
- vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y;
- vec3 cam=vec3(0.,-23.,8.0);
+ vec2 focal=resolution*vec2(.72,.71);\n vec2 uv=(gl_FragCoord.xy-focal)/resolution.y;
+ vec3 cam=vec3(0.,-34.,11.0);
  vec3 target=vec3(0.,0.,0.);
  vec3 forward=normalize(target-cam);
  vec3 right=normalize(cross(forward,vec3(0.,0.,1.)));
@@ -104,6 +104,34 @@ try{
  resize();frame(start);
  addEventListener('resize',()=>{cancelAnimationFrame(raf);resize();if(!reduce)raf=requestAnimationFrame(frame);},{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduce)raf=requestAnimationFrame(frame);});
+// Restored orbiting dust: a separate lightweight 2D layer, independent of the ray-traced image.
+const dustCanvas=document.getElementById('dust'),dctx=dustCanvas.getContext('2d');
+let dw=0,dh=0,dpr=1,particles=[];
+function seedDust(){
+ dpr=Math.min(devicePixelRatio||1,1.5);dw=innerWidth;dh=innerHeight;
+ dustCanvas.width=Math.floor(dw*dpr);dustCanvas.height=Math.floor(dh*dpr);
+ dctx.setTransform(dpr,0,0,dpr,0,0);
+ const radius=Math.min(46,dh*.052);
+ particles=Array.from({length:130},(_,i)=>({a:Math.random()*Math.PI*2,r:radius*(.9+Math.random()*2.0),v:(.12+Math.random()*.42)*(Math.random()<.5?-1:1),size:.45+Math.random()*1.25,alpha:.14+Math.random()*.42,tilt:.24+Math.random()*.18,phase:Math.random()*6.28}));
+}
+function drawDust(t){
+ dctx.clearRect(0,0,dw,dh);
+ const x=dw*.72,y=dh*.29;
+ for(const p of particles){
+  const a=p.a+t*p.v*.00022;
+  const px=x+Math.cos(a)*p.r,py=y+Math.sin(a)*p.r*p.tilt;
+  const glow=dctx.createRadialGradient(px,py,0,px,py,p.size*3.8);
+  glow.addColorStop(0,'rgba(190,205,255,'+(p.alpha*.85)+')');
+  glow.addColorStop(1,'rgba(120,145,220,0)');
+  dctx.fillStyle=glow;dctx.beginPath();dctx.arc(px,py,p.size*3.8,0,Math.PI*2);dctx.fill();
+  dctx.fillStyle='rgba(215,225,255,'+p.alpha+')';dctx.beginPath();dctx.arc(px,py,p.size,0,Math.PI*2);dctx.fill();
+ }
+}
+seedDust();
+const dustReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function dustFrame(t){drawDust(t);if(!dustReduce)requestAnimationFrame(dustFrame);}
+dustFrame(performance.now());
+addEventListener('resize',seedDust,{passive:true});
 }catch(e){console.error('Relativistic shader failed:',e);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);}
 })();
 </script></body></html>
