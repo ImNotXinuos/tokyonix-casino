@@ -185,5 +185,6 @@ const deep3dOriginalRender=render;
 render=function(id){deep3dOriginalRender(id);enableDeep3D()};
 const deep3dOriginalOpenCase=openCase;
 openCase=function(name){deep3dOriginalOpenCase(name);document.querySelectorAll(".demo-case").forEach(card=>card.classList.toggle("selected-3d",card.dataset.case===name))};
+enableDeep3D();
 
 </script></body></html>
