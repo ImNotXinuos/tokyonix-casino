@@ -6,7 +6,7 @@
 
   // Direct HTTPS phonk radio stream (Zeno FM). Playback starts only after an explicit user gesture.
   const MUSIC_STREAM_URL="https://stream.zeno.fm/71ntub27u18uv";
-  const soundPrefs={volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28))),enabled:localStorage.getItem("tokyonix-music-enabled")==="true"};
+  const soundPrefs={volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28))),enabled:false};
   const audioState={ctx:null,sfxGain:null,analyser:null,eqData:null,eqCanvas:null,eqFrame:0,rouletteTimer:null,rouletteStarted:0,musicAudio:null};
   async function setMusicEnabled(enabled){
     soundPrefs.enabled=!!enabled;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.enabled));
