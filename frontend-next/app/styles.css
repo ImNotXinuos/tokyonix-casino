@@ -437,10 +437,3 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
   .page-skeleton{animation:none!important}
 }
 
-/* Rhythmic backdrop response for the 2021 drift-phonk mix. */
-.ambient{transition:transform .18s ease,filter .18s ease,opacity .18s ease;will-change:transform,filter}
-body.phonk-kick .ambient-a{transform:scale(1.28) translate3d(12px,-8px,0);filter:blur(78px) brightness(2.15);opacity:.28}
-body.phonk-kick .ambient-b{transform:scale(1.22) translate3d(-10px,6px,0);filter:blur(82px) brightness(1.8);opacity:.23}
-body.phonk-kick:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(154,119,255,.105),transparent 66%);animation:phonk-background-kick .19s ease-out both}
-@keyframes phonk-background-kick{0%{opacity:.9;transform:scale(.965)}100%{opacity:0;transform:scale(1.045)}}
-@media(prefers-reduced-motion:reduce){body.phonk-kick:after{animation:none}}
