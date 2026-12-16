@@ -30,20 +30,31 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   // No decorative grid: only the actual background objects are gravitationally lensed.
   // Stars are drawn at lensed image positions, not at their original coordinates.
   for(const s of stars){
-   // Stars stay almost fixed; only their light smoothly breathes and stretches near the lens.
+   // Each star stays anchored, while its light is pulled radially toward the black-hole centre.
    const p=lensPoint(s.x,s.y,0);
-   const dx=s.x-cx,dy=s.y-cy,dist=Math.max(1,Math.hypot(dx,dy));
-   const proximity=Math.max(0,1-dist/(R*3.25));
-   const pulse=.5+.5*Math.sin(phase*.72+s.tw);
-   const stretch=1+proximity*(1.8+1.6*pulse);
-   const angle=Math.atan2(dy,dx)+Math.PI/2;
-   const tw=.82+.18*Math.sin(phase*.48+s.tw);
-   if(p[0]>-12&&p[0]<w+12&&p[1]>-12&&p[1]<h+12){
-    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(angle);
+   const dx=cx-p[0],dy=cy-p[1],dist=Math.max(1,Math.hypot(dx,dy));
+   const ux=dx/dist,uy=dy/dist;
+   const proximity=Math.max(0,1-dist/(R*3.4));
+   // A travelling, smooth pulse makes the point elongate toward the singularity, then relax.
+   const wave=.5+.5*Math.sin(phase*.82-s.tw);
+   const stretch=1+proximity*(.25+3.4*wave);
+   const length=s.r*stretch;
+   const width=s.r/Math.sqrt(stretch);
+   const tw=.76+.24*Math.sin(phase*.48+s.tw);
+   if(p[0]>-20&&p[0]<w+20&&p[1]>-20&&p[1]<h+20){
+    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.atan2(uy,ux));
     ctx.globalAlpha=s.a*tw;
     ctx.fillStyle=s.hue===220?'#d9e8ff':'#e4d8ff';
-    ctx.shadowBlur=3+proximity*5;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
-    ctx.beginPath();ctx.ellipse(0,0,s.r*stretch,s.r/Math.sqrt(stretch),0,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=3+proximity*6;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
+    // The bright head remains a point; its soft light stretches inward toward the hole.
+    const grad=ctx.createLinearGradient(-length,0,width,0);
+    grad.addColorStop(0,'rgba(205,190,255,0)');
+    grad.addColorStop(.58,'rgba(215,204,255,.28)');
+    grad.addColorStop(1,s.hue===220?'rgba(225,240,255,.98)':'rgba(238,226,255,.98)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();ctx.ellipse(-length*.42,0,length*.58,width,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=s.hue===220?'#d9e8ff':'#eee5ff';
+    ctx.beginPath();ctx.arc(0,0,s.r*.72,0,Math.PI*2);ctx.fill();
     ctx.restore();
    }
   }
