@@ -237,9 +237,7 @@
       cells[winnerIndex] = winningItem;
       track.style.transform = "translateX(" + currentX + "px)";
       track.innerHTML = cells.map((item,index) =>
-        index === winnerIndex
-          ? '<div class="roulette-item winner" style="border-bottom:2px solid '+safe(item.rarity_color || rarityColors[item.rarity] || "#8d9aa8")+'"><img loading="eager" src="'+safe(imagePath(item.image_url))+'" alt=""><span>'+safe(item.name || item.skin_name || "ITEM")+'</span></div>'
-          : rouletteCard(item)
+        rouletteCard(item)
       ).join("");
       void track.offsetWidth;
 
