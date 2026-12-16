@@ -79,11 +79,20 @@ function plasmaVolume(){
   const x=Math.cos(p.a)*r*R,y=Math.sin(p.a)*r*R;
   const pulse=.72+.28*Math.sin(t*2.1+p.phase);
   const size=p.size*R*(1+.12*Math.sin(t*1.4+p.phase));
-  const g=ctx.createRadialGradient(x-size*.16,y-size*.12,0,x,y,size*2.7);
-  g.addColorStop(0,p.hot?'rgba(255,244,218,'+(0.26*pulse)+')':'rgba(255,197,135,'+(0.17*pulse)+')');
-  g.addColorStop(.24,'rgba(255,151,79,'+(0.105*pulse)+')');
+  const tangent=p.a-PI/2;
+  ctx.save();ctx.translate(x,y);ctx.rotate(tangent);
+  // A compact hot knot with a short trailing filament, both advected by the orbit.
+  const tail=ctx.createLinearGradient(-size*5,0,size*1.4,0);
+  tail.addColorStop(0,'rgba(177,70,34,0)');
+  tail.addColorStop(.48,'rgba(255,139,75,'+(0.055*pulse)+')');
+  tail.addColorStop(1,p.hot?'rgba(255,236,205,'+(0.28*pulse)+')':'rgba(255,190,126,'+(0.18*pulse)+')');
+  ctx.fillStyle=tail;ctx.beginPath();ctx.ellipse(-size*1.8,0,size*3.5,size*.34,.025*Math.sin(t+p.phase),0,TAU);ctx.fill();
+  const g=ctx.createRadialGradient(-size*.16,-size*.12,0,0,0,size*2.2);
+  g.addColorStop(0,p.hot?'rgba(255,248,226,'+(0.34*pulse)+')':'rgba(255,207,157,'+(0.23*pulse)+')');
+  g.addColorStop(.2,'rgba(255,157,86,'+(0.15*pulse)+')');
   g.addColorStop(1,'rgba(177,70,34,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,size*2.7,0,TAU);ctx.fill();
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,size*2.2,size*.92,0,0,TAU);ctx.fill();
+  ctx.restore();
  }
  // Narrow, broken wisps add depth without turning the disk into graphic rings.
  for(let j=0;j<17;j++){
