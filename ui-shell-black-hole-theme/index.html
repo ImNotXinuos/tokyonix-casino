@@ -30,35 +30,41 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   // No decorative grid: only the actual background objects are gravitationally lensed.
   // Stars are drawn at lensed image positions, not at their original coordinates.
   for(const s of stars){
-   // Each star stays anchored, while its light is pulled radially toward the black-hole centre.
+   // The star remains anchored; its own light smoothly stretches inward, then contracts.
    const p=lensPoint(s.x,s.y,0);
    const dx=cx-p[0],dy=cy-p[1],dist=Math.max(1,Math.hypot(dx,dy));
    const ux=dx/dist,uy=dy/dist;
-   const proximity=Math.max(0,1-dist/(R*3.4));
-   // A travelling, smooth pulse makes the point elongate toward the singularity, then relax.
-   const wave=.5+.5*Math.sin(phase*.82-s.tw);
-   const stretch=1+proximity*(.25+3.4*wave);
+   const proximity=Math.max(0,Math.min(1,1-dist/(R*3.1)));
+   // A clearly visible breathing cycle: round at rest, long and narrow at peak.
+   const wave=.5+.5*Math.sin(phase*1.35-s.tw);
+   const stretch=1+proximity*6.2*wave;
    const length=s.r*stretch;
-   const width=s.r/Math.sqrt(stretch);
-   const tw=.76+.24*Math.sin(phase*.48+s.tw);
-   if(p[0]>-20&&p[0]<w+20&&p[1]>-20&&p[1]<h+20){
+   const thickness=s.r*(1+proximity*.16);
+   const tw=.82+.18*Math.sin(phase*.55+s.tw);
+   if(p[0]>-24&&p[0]<w+24&&p[1]>-24&&p[1]<h+24){
     ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.atan2(uy,ux));
     ctx.globalAlpha=s.a*tw;
-    ctx.fillStyle=s.hue===220?'#d9e8ff':'#e4d8ff';
-    ctx.shadowBlur=3+proximity*6;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
-    // The bright head remains a point; its soft light stretches inward toward the hole.
-    const grad=ctx.createLinearGradient(-length,0,width,0);
+    ctx.shadowBlur=4+proximity*9;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
+    // Draw the star as one tapered, glowing body, growing toward the black hole.
+    const grad=ctx.createLinearGradient(-length,0,thickness,0);
     grad.addColorStop(0,'rgba(205,190,255,0)');
-    grad.addColorStop(.58,'rgba(215,204,255,.28)');
-    grad.addColorStop(1,s.hue===220?'rgba(225,240,255,.98)':'rgba(238,226,255,.98)');
+    grad.addColorStop(.28,'rgba(215,204,255,.18)');
+    grad.addColorStop(.72,'rgba(225,216,255,.62)');
+    grad.addColorStop(1,s.hue===220?'rgba(225,240,255,1)':'rgba(245,235,255,1)');
     ctx.fillStyle=grad;
-    ctx.beginPath();ctx.ellipse(-length*.42,0,length*.58,width,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-length,0);
+    ctx.quadraticCurveTo(-length*.5,-thickness,-thickness*.55,-thickness*.72);
+    ctx.quadraticCurveTo(0,-thickness*.55,thickness,0);
+    ctx.quadraticCurveTo(0,thickness*.55,-thickness*.55,thickness*.72);
+    ctx.quadraticCurveTo(-length*.5,thickness,-length,0);
+    ctx.closePath();ctx.fill();
+    // A compact bright core remains attached to the outer tip of the stretching star.
     ctx.fillStyle=s.hue===220?'#d9e8ff':'#eee5ff';
-    ctx.beginPath();ctx.arc(0,0,s.r*.72,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,s.r*.62,0,Math.PI*2);ctx.fill();
     ctx.restore();
    }
-  }
-  ctx.shadowBlur=0;
+  }  ctx.shadowBlur=0;
  }
  function drawHole(){
   ctx.save();ctx.translate(cx,cy);ctx.rotate(-.18+Math.sin(phase*.22)*.018);
