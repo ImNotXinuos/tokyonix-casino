@@ -137,6 +137,7 @@
   async function startRoulette(winningItemPromise) {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
+    wrap.classList.remove("spinning-pending");
     const viewport = track.parentElement;
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
@@ -180,6 +181,9 @@
     const button = $("open-case");
     button.disabled = true;
     document.body.classList.add("rolling");
+    const rouletteWrap=$("roulette-wrap");
+    rouletteWrap.classList.add("spinning-pending");
+    $("roulette-status").textContent="РУЛЕТКА ЗАПУЩЕНА...";
     const requestId = crypto.randomUUID();
     try {
       let preparationPromise;
@@ -214,7 +218,7 @@
       showResult(result);
       state.preparedDrop = null;
     } catch (error) {
-      $("roulette-wrap").classList.remove("spinning");
+      $("roulette-wrap").classList.remove("spinning","spinning-pending");
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
       state.preparedDrop = null;
@@ -369,7 +373,7 @@
   }
   const inventoryItemCard = (item) => {
     const protectedPrefix=item.name==="Префикс · Разработчик"||item.name==="Префикс · Администратор"||item.effect_value==="[DEVELOPER]"||item.effect_value==="[ADMIN]";
-    return '<article class="page-card inventory-card"><div class="inventory-card-content"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-row inventory-card-meta"><span class="page-price">'+fmt(item.price_gold??item.price??0)+' GOLD</span><span class="page-chip">'+safe(item.rarity||"Без редкости")+'</span></div></div></div><div class="page-card-actions inventory-card-actions">'+(protectedPrefix?'<span class="page-chip">Служебный предмет · нельзя продать</span>':'<button class="page-button" data-inventory-sell="'+safe(item.id)+'" aria-label="Выставить '+safe(item.name)+' на рынок">Выставить на рынок</button>')+'</div></article>';
+    return '<article class="page-card inventory-card"><div class="inventory-card-content"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(item.name)+'</h3><div class="page-row inventory-card-meta"><span class="page-price">'+fmt(item.price_gold??item.price??0)+' GOLD</span><span class="page-chip">'+safe(item.rarity||"Без редкости")+'</span></div>'+(protectedPrefix?'':'<button class="page-button inventory-mobile-sell" data-inventory-sell="'+safe(item.id)+'">Выставить на рынок</button>')+'</div></div><div class="page-card-actions inventory-card-actions">'+(protectedPrefix?'<span class="page-chip">Служебный предмет · нельзя продать</span>':'<button class="page-button" data-inventory-sell="'+safe(item.id)+'" aria-label="Выставить '+safe(item.name)+' на рынок">Выставить на рынок</button>')+'</div></article>';
   };
   async function renderInventory() {
     const [data,market]=await Promise.all([api("/api/inventory"),api("/api/player-market",{action:"list"})]);
@@ -438,7 +442,7 @@
       }
       if(!valid){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
       const submit=$("listing-price-submit");submit.disabled=true;submit.textContent="Выставляем...";
-      try{await api("/api/player-market",{action:"create",item_id:id,price_gold:price});close();toast("Предмет выставлен на рынок по твоей цене");await renderInventory();}
+      try{const created=await api("/api/player-market",{action:"create",item_id:id,price_gold:price});if(!created?.success||!created?.listing_id)throw new Error("Сервер не подтвердил создание объявления");close();toast("Предмет появился на рынке по твоей цене");showWorkspace("market");}
       catch(error){submit.disabled=false;submit.textContent="Выставить";toast(error.message)}
     };
   }
@@ -452,7 +456,7 @@
     workspaceState.inventory=(data.items||[]).filter(x=>["weapon_skin","knife_skin"].includes(x.type));
     workspaceState.upgradeSource=null;workspaceState.upgradeTarget=null;workspaceState.upgradeTargets=[];
     const sourceCards=workspaceState.inventory.map(x=>'<button class="upgrade-item" data-source="'+x.id+'"><span class="upgrade-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></span><span class="upgrade-item-copy"><strong>'+safe(x.name)+'</strong><small>'+safe(x.rarity||"Предмет")+'</small></span><span class="upgrade-item-value">'+fmt(x.price_gold??x.price??x.value??0)+' G</span></button>').join("");
-    pageRoot().innerHTML=pageFrame("Апгрейд","Выбери скин из инвентаря и любую доступную цель из каталога.",'<div class="upgrade-layout"><section class="upgrade-column"><div class="upgrade-column-head"><h2>Мой инвентарь</h2><span>'+workspaceState.inventory.length+' ПРЕДМЕТОВ</span></div><div class="upgrade-item-list upgrade-card-grid" id="upgrade-sources">'+(sourceCards||'<div class="upgrade-empty">В инвентаре пока нет оружейных скинов или ножей.</div>')+'</div></section><section class="upgrade-center" id="upgrade-center"><div class="upgrade-center-kicker">UPGRADE CHANCE</div><div class="upgrade-wheel-stage"><div class="upgrade-wheel" id="upgrade-wheel" style="--chance-angle:0deg"><div class="upgrade-wheel-face"></div><div class="upgrade-wheel-needle" id="upgrade-wheel-needle"></div><div class="upgrade-wheel-hub">T</div></div><div class="upgrade-wheel-outcome" id="upgrade-wheel-outcome" aria-live="polite"></div></div><div class="upgrade-wheel-chance" id="upgrade-chance">—%</div><div class="upgrade-wheel-caption">ШАНС УСПЕШНОГО АПГРЕЙДА</div><div class="upgrade-selection-summary" id="upgrade-selection-summary">Сначала выбери предмет слева, затем цель справа.</div><button class="page-button primary upgrade-run" id="upgrade-run" disabled>Запустить апгрейд</button></section><section class="upgrade-column"><div class="upgrade-column-head"><h2>Предметы для апгрейда</h2><span id="upgrade-target-count">ЦЕЛИ</span></div><div class="upgrade-target-list" id="upgrade-targets"><div class="upgrade-empty">Выбери исходный предмет, чтобы загрузить доступные цели.</div></div></section></div>');
+    pageRoot().innerHTML=pageFrame("Апгрейд","Выбери скин из инвентаря и любую доступную цель из каталога.",'<div class="upgrade-layout"><section class="upgrade-column"><div class="upgrade-column-head"><h2>Мой инвентарь</h2><span>'+workspaceState.inventory.length+' ПРЕДМЕТОВ</span></div><div class="upgrade-item-list upgrade-card-grid" id="upgrade-sources">'+(sourceCards||'<div class="upgrade-empty">В инвентаре пока нет оружейных скинов или ножей.</div>')+'</div></section><section class="upgrade-center" id="upgrade-center"><div class="upgrade-center-kicker">UPGRADE CHANCE</div><div class="upgrade-wheel-stage"><div class="upgrade-wheel" id="upgrade-wheel" style="--chance-angle:0deg"><div class="upgrade-wheel-face"></div><div class="upgrade-wheel-needle" id="upgrade-wheel-needle"></div><div class="upgrade-wheel-hub"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX"></div></div><div class="upgrade-wheel-outcome" id="upgrade-wheel-outcome" aria-live="polite"></div></div><div class="upgrade-wheel-chance" id="upgrade-chance">—%</div><div class="upgrade-wheel-caption">ШАНС УСПЕШНОГО АПГРЕЙДА</div><div class="upgrade-selection-summary" id="upgrade-selection-summary">Сначала выбери предмет слева, затем цель справа.</div><button class="page-button primary upgrade-run" id="upgrade-run" disabled>Запустить апгрейд</button></section><section class="upgrade-column"><div class="upgrade-column-head"><h2>Предметы для апгрейда</h2><span id="upgrade-target-count">ЦЕЛИ</span></div><div class="upgrade-target-list" id="upgrade-targets"><div class="upgrade-empty">Выбери исходный предмет, чтобы загрузить доступные цели.</div></div></section></div>');
     pageRoot().querySelectorAll("[data-source]").forEach(b=>b.onclick=()=>selectUpgradeSource(Number(b.dataset.source)));
     $("upgrade-run").onclick=runUpgrade;
   }
@@ -600,7 +604,7 @@
     const dropCell=p=>{
       if(!p.item)return '<strong>'+fmt(p.value)+'</strong>';
       const it=p.item;
-      return '<div class="leaderboard-drop" tabindex="0"><img class="leaderboard-drop-icon" src="'+safe(imagePath(it.image_url||""))+'" alt="'+safe(it.name)+'"><span class="leaderboard-drop-name">'+safe(it.name)+'</span><div class="leaderboard-drop-hover"><div class="leaderboard-case-icon"><img src="'+safe(artUrl({art_key:it.case_art_key||it.case_id}))+'" alt=""></div><div><strong>'+safe(it.case_name)+'</strong><div>'+safe(it.name)+'</div><small>'+safe(it.rarity)+' · '+fmt(it.price_gold)+' GOLD</small></div></div></div>';
+      return '<div class="leaderboard-drop"><img class="leaderboard-drop-icon" src="'+safe(imagePath(it.image_url||""))+'" alt="'+safe(it.name)+'"><span class="leaderboard-drop-name">'+safe(it.name)+'</span><div class="leaderboard-case-inline"><img src="'+safe(artUrl({art_key:it.case_art_key||it.case_id}))+'" alt=""><span>'+safe(it.case_name||"Кейс")+'</span></div><small class="leaderboard-drop-meta">'+safe(it.rarity)+' · '+fmt(it.price_gold)+' GOLD</small></div>';
     };
     pageRoot().innerHTML=pageFrame("Лидеры","Рейтинги игроков TOKYONIX PROJECT.",'<div class="page-panel"><div class="leaderboard-types">'+options.map(([id,label])=>'<button type="button" data-leaderboard-type="'+id+'" class="page-button '+(workspaceState.leaderboardType===id?"primary":"")+'">'+safe(label)+'</button>').join("")+'</div><div class="page-muted" style="margin-top:12px">Твоё место в выбранном рейтинге: <strong>'+(data.place?("#"+fmt(data.place)):"пока вне топ-10")+'</strong></div><div class="page-muted" style="margin-top:7px">В рейтинге лучших дропов наведи курсор на предмет или нажми на него, чтобы увидеть кейс, редкость и стоимость.</div><div class="page-table-wrap"><table class="page-table"><thead><tr><th>МЕСТО</th><th>ИГРОК</th><th>УРОВЕНЬ</th><th>'+safe(data.record_label||"РЕЗУЛЬТАТ")+'</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td>#'+(i+1)+'</td><td><div><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><div class="page-muted '+(p.prefix==="Разработчик"?"developer-label":"")+'">'+safe(p.prefix||"")+'</div></div></td><td>'+fmt(p.level)+'</td><td>'+(p.item?dropCell(p):fmt(p.value))+'</td><td><button class="page-button" data-player="'+p.id+'">Профиль</button></td></tr>').join("")+'</tbody></table></div>'+(rows.length?"":emptyPage("Пока нет данных для этого рейтинга."))+'</div>');
     pageRoot().querySelectorAll("[data-leaderboard-type]").forEach(b=>b.onclick=async()=>{const next=b.dataset.leaderboardType;workspaceState.leaderboardType=next;try{await renderPlayers()}catch(error){toast(error.message)}});
@@ -775,9 +779,10 @@
   }
   async function renderAdminPromos(root){
     const [d,market]=await Promise.all([api("/api/admin/promos",{action:"list"}),api("/api/admin/market")]);
-    const catalog=(market.items||[])
+    const catalog=[...new Map((market.items||[])
       .filter(x=>["weapon_skin","knife_skin","glove_skin","charm","sticker"].includes(x.item_type||x.type))
-      .sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ru"));
+      .sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ru"))
+      .map(x=>[String(x.item_type||x.type)+"|"+String(x.game_model||"")+"|"+String(x.skin_name||x.name||"").trim().toLowerCase(),x])).values()];
     let selectedPromoItemId=0;
     const promos=d.promos||[];
     root.innerHTML='<div class="page-panel"><h2>Создать промокод</h2><div class="page-form-row"><input class="page-input" id="promo-code" placeholder="КОД"><select class="page-input" id="promo-reward-type"><option value="gold">GOLD</option><option value="skin">Скин из каталога</option></select><input class="page-input" id="promo-reward" type="number" min="1" placeholder="Награда GOLD"><div class="promo-skin-picker" id="promo-skin-picker" hidden><input class="page-search" id="promo-skin-search" placeholder="Найти скин по названию или ID"><div class="promo-skin-selected" id="promo-skin-selected">Скин не выбран</div><div class="promo-skin-grid" id="promo-skin-grid"></div><div class="page-muted" id="promo-skin-count"></div></div><input class="page-input" id="promo-limit" type="number" min="0" value="0" placeholder="Лимит, 0 — без лимита"><input class="page-input" id="promo-expires" type="datetime-local"></div><button class="page-button primary" id="promo-create">Создать</button></div><div class="page-panel"><h2>Промокоды</h2><div class="page-grid">'+(promos.map(p=>'<article class="page-card"><div class="page-card-body"><h3 class="page-card-title">'+safe(p.code)+'</h3><div class="page-muted">'+(p.reward_item_id?'<span class="page-row"><img class="promo-reward-thumb" src="'+safe(imagePath(p.reward_item_image||""))+'" alt=""><strong>'+safe(p.reward_item_name||"Скин")+'</strong></span>':fmt(p.reward_gold)+' GOLD')+' · '+fmt(p.used_count)+' / '+(p.max_uses||"∞")+'</div><div class="page-row"><button class="page-button" data-promo-toggle="'+p.id+'">'+(p.enabled?"Отключить":"Включить")+'</button><button class="page-button danger" data-promo-delete="'+p.id+'">Удалить</button></div></div></article>').join("")||emptyPage("Промокодов нет."))+'</div></div>';
