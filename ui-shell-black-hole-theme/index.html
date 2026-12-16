@@ -46,22 +46,24 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
     ctx.globalAlpha=s.a*tw;
     ctx.shadowBlur=4+proximity*9;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
     // Draw the star as one tapered, glowing body, growing toward the black hole.
-    const grad=ctx.createLinearGradient(-length,0,thickness,0);
-    grad.addColorStop(0,'rgba(205,190,255,0)');
-    grad.addColorStop(.28,'rgba(215,204,255,.18)');
-    grad.addColorStop(.72,'rgba(225,216,255,.62)');
-    grad.addColorStop(1,s.hue===220?'rgba(225,240,255,1)':'rgba(245,235,255,1)');
+    const grad=ctx.createLinearGradient(0,0,length,0);
+    grad.addColorStop(0,s.hue===220?'rgba(225,240,255,1)':'rgba(245,235,255,1)');
+    grad.addColorStop(.24,'rgba(225,216,255,.72)');
+    grad.addColorStop(.72,'rgba(215,204,255,.22)');
+    grad.addColorStop(1,'rgba(205,190,255,0)');
     ctx.fillStyle=grad;
     ctx.beginPath();
-    ctx.moveTo(-length,0);
-    ctx.quadraticCurveTo(-length*.5,-thickness,-thickness*.55,-thickness*.72);
-    ctx.quadraticCurveTo(0,-thickness*.55,thickness,0);
-    ctx.quadraticCurveTo(0,thickness*.55,-thickness*.55,thickness*.72);
-    ctx.quadraticCurveTo(-length*.5,thickness,-length,0);
+    // The bright star core stays at its fixed position; its light grows FORWARD,
+    // along the positive local X axis, which points directly toward the black hole.
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(length*.38,-thickness,-length*.02,-thickness*.62);
+    ctx.quadraticCurveTo(length*.52,-thickness*.28,length,0);
+    ctx.quadraticCurveTo(length*.52,thickness*.28,-length*.02,thickness*.62);
+    ctx.quadraticCurveTo(length*.38,thickness,0,0);
     ctx.closePath();ctx.fill();
-    // A compact bright core remains attached to the outer tip of the stretching star.
+    // Keep the compact luminous point attached to the base of its inward stretch.
     ctx.fillStyle=s.hue===220?'#d9e8ff':'#eee5ff';
-    ctx.beginPath();ctx.arc(0,0,s.r*.62,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,s.r*(.62+.12*wave),0,Math.PI*2);ctx.fill();
     ctx.restore();
    }
   }  ctx.shadowBlur=0;
