@@ -49,6 +49,9 @@ ANDROID_APP_URL_SCHEME = os.getenv("ANDROID_APP_URL_SCHEME", "com.tokyonix.proje
 TELEGRAM_OIDC_ISSUER = "https://oauth.telegram.org"
 TELEGRAM_OIDC_JWKS = "https://oauth.telegram.org/.well-known/jwks.json"
 ADMIN_LOG_CHANNEL = os.getenv("ADMIN_LOG_CHANNEL", "@c0nsc10usn3ss").strip()
+AUTOP_POST_CHAT_ID = os.getenv("AUTOP_POST_CHAT_ID", "@tokyonix").strip()
+PROMO_TOPIC_ID = int(os.getenv("PROMO_TOPIC_ID", "2"))
+BEST_DROP_TOPIC_ID = int(os.getenv("BEST_DROP_TOPIC_ID", "10"))
 MIN_BET = 10
 MAX_BET = 1_000_000_000
 
@@ -669,6 +672,19 @@ async def init_db():
         await db.execute("""CREATE TABLE IF NOT EXISTS promo_code_claims (
             code_id BIGINT NOT NULL REFERENCES promo_codes(id), telegram_id BIGINT NOT NULL,
             claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(code_id,telegram_id))""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS auto_promo_scheduler (
+            id INTEGER PRIMARY KEY CHECK(id=1), next_run_at TIMESTAMPTZ NOT NULL)""")
+        await db.execute("INSERT INTO auto_promo_scheduler(id,next_run_at) VALUES(1,NOW()) ON CONFLICT(id) DO NOTHING")
+        await db.execute("""CREATE TABLE IF NOT EXISTS auto_promo_posts (
+            id BIGSERIAL PRIMARY KEY, promo_id BIGINT NOT NULL UNIQUE REFERENCES promo_codes(id) ON DELETE CASCADE,
+            payload JSONB NOT NULL, sent_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS daily_drop_leaders (
+            record_day DATE PRIMARY KEY, request_id TEXT NOT NULL UNIQUE, telegram_id BIGINT NOT NULL,
+            player_id BIGINT NOT NULL, item_id BIGINT NOT NULL, case_id TEXT NOT NULL,
+            value NUMERIC NOT NULL, payload JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS best_drop_post_queue (
+            id BIGSERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE, payload JSONB NOT NULL,
+            sent_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         await db.execute("""CREATE TABLE IF NOT EXISTS account_events (
             id BIGSERIAL PRIMARY KEY, telegram_id BIGINT NOT NULL, event TEXT NOT NULL,
             details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
