@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app-assets/styles.css?v=20261216-audio-controls">
+  <link rel="stylesheet" href="/app-assets/styles.css?v=20261216-audio-dock">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -101,6 +101,12 @@
   </div>
 
   <div class="result-backdrop" id="result-modal" hidden><section class="result-card" role="dialog" aria-modal="true"><button class="close-button" id="result-close">×</button><div class="result-overline">ТВОЯ НАХОДКА</div><div class="result-rarity" id="result-rarity">LEGENDARY DROP</div><div class="result-item-art"><div class="result-halo"></div><img id="result-image" alt=""></div><h2 id="result-name">Предмет</h2><p id="result-description"></p><div class="result-value" id="result-value"></div><div class="result-actions"><button class="primary-button" id="result-done">Продолжить <span>↗</span></button></div><div class="result-foot" id="result-foot">ПРЕДМЕТ ДОБАВЛЕН В ИНВЕНТАРЬ</div></section></div>
+
+  <div class="audio-dock" id="audio-dock" aria-label="Быстрое управление звуком">
+    <button type="button" class="audio-dock-button" id="audio-music-toggle" aria-pressed="true">♫ Музыка: ВКЛ</button>
+    <button type="button" class="audio-dock-button" id="audio-eq-toggle" aria-pressed="true">▥ Эквалайзер: ВКЛ</button>
+    <label class="audio-dock-volume"><span>ГРОМКОСТЬ</span><input id="audio-dock-volume" type="range" min="0" max="100" step="1" value="28" aria-label="Громкость музыки"></label>
+  </div>
 
   <div class="toast" id="toast" role="status"></div>
   <script src="/app-assets/app.js?v=20261216-audio-controls" defer></script>
