@@ -640,8 +640,11 @@
     const cards=packages.map(p=>'<article class="page-card"><div class="page-card-body"><div class="page-row" style="justify-content:space-between"><span class="page-chip">'+safe(p.name)+'</span><span class="page-price">'+fmt(p.stars)+' ⭐</span></div><h3 class="page-card-title" style="margin-top:12px">'+fmt(p.gold)+' GOLD</h3><div class="page-muted">'+(p.bonus_percent?('Бонус +'+p.bonus_percent+'% · '+fmt(p.bonus_gold)+' GOLD'):'Без бонуса')+'</div><div class="page-muted" style="margin-top:5px">Базовое начисление: '+fmt(p.base_gold)+' GOLD</div><button class="page-button primary" data-donate-package="'+safe(p.id)+'" style="width:100%;margin-top:14px">Купить за '+fmt(p.stars)+' ⭐</button></div></article>').join("");
     const vip=!!d.vip?.active;
     const vipBenefits=(d.vip?.benefits||[]).map(x=>'<div class="page-row"><span class="page-chip">VIP</span><span>'+safe(x)+'</span></div>').join("");
-    pageRoot().innerHTML=pageFrame("Донат","Пополняй GOLD и поддерживай развитие TOKYONIX.",'<section class="page-panel"><div class="page-row" style="justify-content:space-between"><div><h2>GOLD</h2><p class="page-muted">Пакеты с оплатой через Telegram Stars. Бонус начисляется автоматически.</p></div><span class="page-chip">6 ПАКЕТОВ</span></div><div class="page-grid">'+(cards||emptyPage("Пакеты пока недоступны."))+'</div></section><section class="page-panel"><div class="page-row" style="justify-content:space-between"><h2>VIP</h2><span class="page-chip">'+(vip?"VIP АКТИВЕН":"ПРИВИЛЕГИИ")+'</span></div><div class="page-muted" style="margin-bottom:12px">VIP даёт постоянные игровые преимущества на срок действия подписки.</div><div class="page-grid">'+vipBenefits+'</div><p class="page-muted" style="margin-top:14px">'+(vip?"VIP уже активен на твоём аккаунте.":"Покупка VIP появится после согласования стоимости и срока подписки.")+'</p></section>');
+    const vipCards=(d.vip?.packages||[]).map(p=>'<article class="page-card"><div class="page-card-body"><div class="page-row" style="justify-content:space-between"><span class="page-chip">'+safe(p.name)+'</span><span class="page-price">'+fmt(p.stars)+' ⭐</span></div><h3 class="page-card-title" style="margin-top:12px">'+(p.days===null?'Навсегда':fmt(p.days)+' дней')+'</h3><button class="page-button primary" data-vip-package="'+safe(p.id)+'" style="width:100%;margin-top:14px">'+(vip?'Продлить VIP':'Купить VIP')+' · '+fmt(p.stars)+' ⭐</button></div></article>').join("");
+    const vipUntil=d.vip?.expires_at?'Активен до '+new Date(d.vip.expires_at).toLocaleString('ru-RU'):'';
+    pageRoot().innerHTML=pageFrame("Донат","Пополняй GOLD и поддерживай развитие TOKYONIX.",'<section class="page-panel"><div class="page-row" style="justify-content:space-between"><div><h2>GOLD</h2><p class="page-muted">Пакеты с оплатой через Telegram Stars. Бонус начисляется автоматически.</p></div><span class="page-chip">6 ПАКЕТОВ</span></div><div class="page-grid">'+(cards||emptyPage("Пакеты пока недоступны."))+'</div></section><section class="page-panel"><div class="page-row" style="justify-content:space-between"><h2>VIP</h2><span class="page-chip">'+(vip?"VIP АКТИВЕН":"ПРИВИЛЕГИИ")+'</span></div><div class="page-muted" style="margin-bottom:12px">VIP даёт игровые преимущества на выбранный срок. Повторная покупка продлевает текущий срок.</div><div class="page-grid">'+vipBenefits+'</div><p class="page-muted" style="margin-top:10px">'+safe(vipUntil)+'</p><div class="page-grid">'+(vipCards||emptyPage("Пакеты VIP пока недоступны."))+'</div></section>');
     pageRoot().querySelectorAll("[data-donate-package]").forEach(b=>b.onclick=()=>buyGoldPackage(b.dataset.donatePackage,b));
+    pageRoot().querySelectorAll("[data-vip-package]").forEach(b=>b.onclick=()=>buyVipPackage(b.dataset.vipPackage,b));
   }
 
   async function buyGoldPackage(packageId, button){
@@ -681,6 +684,47 @@
         }
         if(button)button.disabled=false;
         toast("Telegram подтвердил оплату. GOLD скоро появится на балансе — обнови приложение через несколько секунд.");
+      });
+    }catch(error){
+      if(button)button.disabled=false;
+      toast(error.message);
+    }
+  }
+
+  async function buyVipPackage(packageId, button){
+    if(button)button.disabled=true;
+    try{
+      if(!tg||typeof tg.openInvoice!=="function")throw new Error("Оплата доступна только внутри Telegram Mini App.");
+      const invoice=await api("/api/donate/invoice",{package_id:packageId});
+      tg.openInvoice(invoice.url,async status=>{
+        if(status==="cancelled"||status==="failed"){
+          if(button)button.disabled=false;
+          toast(status==="cancelled"?"Оплата отменена":"Telegram не смог завершить оплату.");
+          return;
+        }
+        if(status!=="paid"&&status!=="pending"){
+          if(button)button.disabled=false;
+          return;
+        }
+        for(let attempt=0;attempt<15;attempt++){
+          try{
+            const result=await api("/api/donate/status",{payload:invoice.payload});
+            if(result.status==="paid"&&result.vip_active){
+              if(button)button.disabled=false;
+              toast("VIP успешно активирован!");
+              await renderDonate();
+              return;
+            }
+            if(result.status==="failed"){
+              if(button)button.disabled=false;
+              toast("Платёж не прошёл проверку. Обратись к администрации.");
+              return;
+            }
+          }catch(_){}
+          await new Promise(resolve=>setTimeout(resolve,1000));
+        }
+        if(button)button.disabled=false;
+        toast("Telegram подтвердил оплату. VIP активируется после подтверждения платежа.");
       });
     }catch(error){
       if(button)button.disabled=false;
