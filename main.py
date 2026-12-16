@@ -1152,12 +1152,20 @@ async def start_handler(message: Message):
         )
         return
 
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(
-            text="🎮 Открыть TOKYONIX PROJECT",
-            web_app=WebAppInfo(url=app_url),
-        )
-    ]])
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text="🎮 Открыть TOKYONIX PROJECT",
+                web_app=WebAppInfo(url=app_url),
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="📢 Наш канал",
+                url="https://t.me/tokyonix",
+            )
+        ],
+    ])
     await message.answer(
         "Добро пожаловать в TOKYONIX PROJECT!\n"
         "Нажми кнопку ниже, чтобы открыть приложение.",
