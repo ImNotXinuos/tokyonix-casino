@@ -172,11 +172,32 @@ function turbulentFilaments(){
  ctx.restore();
 }
 function shadow(){
- ctx.save();ctx.translate(cx,cy);
- const g=ctx.createRadialGradient(-R*.08,-R*.1,R*.02,0,0,R*.60);g.addColorStop(0,'#000');g.addColorStop(.985,'#000');g.addColorStop(1,'rgba(0,0,0,.98)');
- ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R*.585,0,TAU);ctx.fill();
- ctx.shadowColor='rgba(255,226,194,.42)';ctx.shadowBlur=9;ctx.strokeStyle='rgba(255,242,223,.86)';ctx.lineWidth=Math.max(.8,R*.006);ctx.beginPath();ctx.arc(0,0,R*.598,0,TAU);ctx.stroke();
- ctx.shadowBlur=0;ctx.strokeStyle='rgba(187,173,158,.19)';ctx.lineWidth=R*.012;ctx.beginPath();ctx.arc(0,0,R*.616,0,TAU);ctx.stroke();ctx.restore();
+ // A subtly oblate, precessing Kerr-like shadow: the silhouette and photon rim
+ // move independently of the disk's turbulent surface, without drifting away.
+ const spin=t*.34;
+ const driftX=Math.cos(t*.29)*R*.022;
+ const driftY=Math.sin(t*.29)*R*.014;
+ const flatten=.965+.012*Math.sin(t*.7);
+ ctx.save();ctx.translate(cx+driftX,cy+driftY);ctx.rotate(spin*.12);
+ const rx=R*.585,ry=rx*flatten;
+ const g=ctx.createRadialGradient(-rx*.12,-ry*.13,R*.015,0,0,rx*.68);
+ g.addColorStop(0,'#000');g.addColorStop(.965,'#000');g.addColorStop(1,'rgba(0,0,0,.99)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);ctx.fill();
+
+ // The photon rim has a rotating brightness asymmetry rather than a static outline.
+ ctx.save();ctx.rotate(spin);
+ const rim=ctx.createLinearGradient(-rx,-ry*.25,rx,ry*.25);
+ rim.addColorStop(0,'rgba(255,190,137,.32)');
+ rim.addColorStop(.28,'rgba(255,238,215,.96)');
+ rim.addColorStop(.56,'rgba(255,220,184,.58)');
+ rim.addColorStop(.82,'rgba(255,247,229,.9)');
+ rim.addColorStop(1,'rgba(255,180,123,.28)');
+ ctx.shadowColor='rgba(255,220,185,.56)';ctx.shadowBlur=R*.055;
+ ctx.strokeStyle=rim;ctx.lineWidth=Math.max(1,R*.008);
+ ctx.beginPath();ctx.ellipse(0,0,rx*1.022,ry*1.022,0,0,TAU);ctx.stroke();
+ ctx.shadowBlur=0;ctx.strokeStyle='rgba(187,173,158,.18)';ctx.lineWidth=R*.012;
+ ctx.beginPath();ctx.ellipse(0,0,rx*1.052,ry*1.052,0,0,TAU);ctx.stroke();
+ ctx.restore();ctx.restore();
 }
 function particles(){
  for(const p of dust){p.a+=p.v*2.6;p.r-=p.v*10;if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,TAU);}
