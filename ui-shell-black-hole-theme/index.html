@@ -51,7 +51,9 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
    s.flash*=.91;
    // Once the point crosses the horizon, it smoothly dims as it falls into the center.
    const fade=dist<horizon?Math.max(0,Math.min(1,(dist-R*.12)/(horizon-R*.12))):1;
-   // New stars softly fade in from the screen edge instead of popping into view.\n   const appear=Math.min(1,s.progress/.075);\n   const alpha=s.a*fade*appear;
+   // New stars softly fade in from the screen edge instead of popping into view.
+   const appear=Math.min(1,s.progress/.075);
+   const alpha=s.a*fade*appear;
    if(x>-tailLen-10&&x<w+tailLen+10&&y>-tailLen-10&&y<h+tailLen+10){
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));
     ctx.globalAlpha=alpha;
