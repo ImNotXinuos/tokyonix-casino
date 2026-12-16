@@ -12,8 +12,9 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   c.width=Math.floor(w*dpr);c.height=Math.floor(h*dpr);c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
   cx=w*.72;cy=Math.max(205,Math.min(h*.29,280));R=Math.min(158,w*.40);
   // A deliberately sparse field: fixed stars sit behind the translucent interface cards.
-  const layout=[[.22,.16],[.34,.19],[.48,.14],[.61,.21],[.79,.17],[.27,.31],[.43,.34],[.57,.29],[.72,.38],[.82,.33],[.19,.47],[.35,.51],[.52,.46],[.66,.53],[.79,.49],[.25,.66],[.41,.7],[.58,.65],[.74,.72],[.84,.64],[.31,.84],[.49,.88],[.68,.83],[.78,.91]];
-  stars=layout.map(([x,y],i)=>({sx:w*x,sy:h*y,progress:rand(0,.78),speed:rand(.00075,.00135),r:rand(1,1.65),a:rand(.62,.95),tw:rand(0,6.28),hue:i%4===0?220:265,flash:0,prev:Infinity}));
+  // Only twelve stars, born along the screen edges and falling inward.
+  const layout=[[.02,.12],[.02,.39],[.02,.68],[.14,.98],[.39,.98],[.68,.98],[.98,.82],[.98,.55],[.98,.25],[.82,.02],[.53,.02],[.25,.02]];
+  stars=layout.map(([x,y],i)=>({sx:w*x,sy:h*y,progress:0,delay:Math.floor(rand(0,220)),speed:rand(.00048,.00078),r:rand(1.05,1.55),a:rand(.58,.82),tw:rand(0,6.28),hue:i%4===0?220:265,flash:0,prev:Infinity}));
   dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.8,R*2.7),v:rand(.0003,.0012),s:rand(.35,1.15),o:rand(.12,.55)}));
  }
  // Point-mass gravitational lens: map each distant source star to its two apparent images.
@@ -31,10 +32,10 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   // Stars are drawn at lensed image positions, not at their original coordinates.
   for(const s of stars){
    // Stars actually travel inward from their own fixed spawn point.
-   const oldX=s.sx+(cx-s.sx)*s.progress,oldY=s.sy+(cy-s.sy)*s.progress;
+   if(s.delay>0){s.delay--;continue;}
    s.progress+=s.speed;
    if(s.progress>=1){
-    s.progress=0;s.speed=rand(.00075,.00135);s.flash=0;s.prev=Infinity;
+    s.progress=0;s.delay=Math.floor(rand(35,150));s.speed=rand(.00048,.00078);s.flash=0;s.prev=Infinity;
    }
    const x=s.sx+(cx-s.sx)*s.progress,y=s.sy+(cy-s.sy)*s.progress;
    const dx=cx-x,dy=cy-y,dist=Math.max(1,Math.hypot(dx,dy));
@@ -50,12 +51,12 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
    s.flash*=.91;
    // Once the point crosses the horizon, it smoothly dims as it falls into the center.
    const fade=dist<horizon?Math.max(0,Math.min(1,(dist-R*.12)/(horizon-R*.12))):1;
-   const alpha=s.a*fade;
+   // New stars softly fade in from the screen edge instead of popping into view.\n   const appear=Math.min(1,s.progress/.075);\n   const alpha=s.a*fade*appear;
    if(x>-tailLen-10&&x<w+tailLen+10&&y>-tailLen-10&&y<h+tailLen+10){
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));
     ctx.globalAlpha=alpha;
     ctx.shadowBlur=6+pull*22+s.flash*30;
-    ctx.shadowColor=s.flash>.08?'#fff0c8':(s.hue===220?'#9ecaff':'#b9a2ff');
+    ctx.shadowColor=s.flash>.08?'#ffffff':(s.hue===220?'#9ecaff':'#b9a2ff');
     const grad=ctx.createLinearGradient(-tailLen,0,2,0);
     grad.addColorStop(0,'rgba(205,190,255,0)');
     grad.addColorStop(.45,'rgba(215,204,255,'+(.12+pull*.35)+')');
@@ -74,8 +75,8 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
     ctx.restore();
     if(s.flash>.025){
      ctx.save();ctx.globalAlpha=s.flash*.8;
-     const flare=ctx.createRadialGradient(x,y,0,x,y,10+s.flash*27);
-     flare.addColorStop(0,'rgba(255,255,245,.95)');flare.addColorStop(.22,'rgba(255,219,168,.72)');flare.addColorStop(1,'rgba(255,160,100,0)');
+     const flare=ctx.createRadialGradient(x,y,0,x,y,8+s.flash*22);
+     flare.addColorStop(0,'rgba(255,255,255,1)');flare.addColorStop(.2,'rgba(220,225,255,.82)');flare.addColorStop(.55,'rgba(166,151,255,.38)');flare.addColorStop(1,'rgba(145,125,255,0)');
      ctx.fillStyle=flare;ctx.beginPath();ctx.arc(x,y,10+s.flash*27,0,Math.PI*2);ctx.fill();ctx.restore();
     }
    }
