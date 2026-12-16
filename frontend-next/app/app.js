@@ -65,13 +65,13 @@
     };
     draw();
   }
-\n  function initSoundControls(){
+  function initSoundControls(){
     const enabled=$("music-enabled"),volume=$("music-volume"),value=$("music-volume-value");if(!enabled||!volume)return;
     enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";startMusicEqualizer();
     enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music){ensureAudio();if(audioState.musicGain)audioState.musicGain.gain.setTargetAtTime(soundPrefs.volume,audioState.ctx.currentTime,.12);startPhonk();}else stopPhonk();toast(soundPrefs.music?"Музыка включена":"Музыка выключена");};
     volume.oninput=()=>{soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));if(value)value.textContent=volume.value+"%";if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);};
   }
-\n  const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
+  const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const prefixText = (value) => { const text=String(value||"").replace(/^\[|\]$/g,""); return text==="DEVELOPER"?"Разработчик":text==="ADMIN"?"Администратор":text; };
