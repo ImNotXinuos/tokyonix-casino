@@ -18,29 +18,41 @@
   }
   function ensureAudio(){
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
-    if(!audioState.ctx){audioState.ctx=new Ctx();audioState.sfxGain=audioState.ctx.createGain();audioState.sfxGain.gain.value=.42;audioState.analyser=audioState.ctx.createAnalyser();audioState.analyser.fftSize=256;audioState.analyser.smoothingTimeConstant=.78;audioState.eqData=new Uint8Array(audioState.analyser.frequencyBinCount);audioState.sfxGain.connect(audioState.analyser);audioState.analyser.connect(audioState.ctx.destination);initEqualizer();}
+    if(!audioState.ctx){audioState.ctx=new Ctx();audioState.sfxGain=audioState.ctx.createGain();audioState.sfxGain.gain.value=.42;audioState.analyser=audioState.ctx.createAnalyser();audioState.analyser.fftSize=2048;audioState.analyser.smoothingTimeConstant=.18;audioState.eqData=new Uint8Array(audioState.analyser.frequencyBinCount);audioState.sfxGain.connect(audioState.analyser);audioState.analyser.connect(audioState.ctx.destination);initEqualizer();}
     if(audioState.ctx.state==="suspended")audioState.ctx.resume().catch(()=>{});if(!audioState.eqFrame)initEqualizer();return true;
   }
   function initEqualizer(){
     if(audioState.eqFrame)return;
-    let previousBass=0,kickFlash=0,glow=0;
+    let previousBass=0,bassEnvelope=0,kickFlash=0,glow=0;
     const root=document.documentElement;
     const draw=()=>{
       audioState.eqFrame=requestAnimationFrame(draw);
-      if(!audioState.analyser||!audioState.eqData)return;
+      if(!audioState.analyser||!audioState.eqData||!audioState.ctx)return;
       audioState.analyser.getByteFrequencyData(audioState.eqData);
-      // Track the sub-bass/kick energy and its sudden attack.
-      let bass=0;for(let i=1;i<=5;i++)bass+=audioState.eqData[i]||0;bass/=5;
+      // FFT bins are mapped by real frequency; 35–160 Hz contains the kick,
+      // unlike the old 256-point FFT which skipped almost all sub-bass.
+      const hzPerBin=audioState.ctx.sampleRate/audioState.analyser.fftSize;
+      const first=Math.max(1,Math.floor(35/hzPerBin));
+      const last=Math.min(audioState.eqData.length-1,Math.ceil(160/hzPerBin));
+      let sum=0,peak=0,count=0;
+      for(let i=first;i<=last;i++){
+        const value=audioState.eqData[i]||0;
+        sum+=value;peak=Math.max(peak,value);count++;
+      }
+      const bass=count?sum/count:0;
       const rise=bass-previousBass;
-      if(bass>38&&rise>Math.max(6,previousBass*.12))kickFlash=Math.min(1,kickFlash+.78);
+      // Adaptive envelope keeps quieter tracks responsive without triggering
+      // constantly on sustained bass notes.
+      bassEnvelope+=(bass-bassEnvelope)*(bass>bassEnvelope?.24:.055);
+      if(bass>Math.max(27,bassEnvelope+5)&&rise>2.2)kickFlash=Math.min(1,kickFlash+.9);
       previousBass=bass;
-      kickFlash*=.84;
-      const level=Math.max(0,Math.min(1,(bass-14)/105));
-      const target=Math.min(1,level*.62+kickFlash*.9);
-      glow+=(target-glow)*(target>glow?.58:.15);
-      // Animate the existing lime ambient glow behind every workspace tab.
+      kickFlash*=.78;
+      const level=Math.max(0,Math.min(1,(bassEnvelope-20)/72));
+      const transient=Math.max(0,Math.min(1,(peak-bassEnvelope+10)/95));
+      const target=Math.min(1,level*.48+kickFlash*.95+transient*.18);
+      glow+=(target-glow)*(target>glow?.82:.13);
       root.style.setProperty("--beat-glow",glow.toFixed(3));
-      root.style.setProperty("--beat-pulse",(kickFlash*.9+level*.24).toFixed(3));
+      root.style.setProperty("--beat-pulse",(kickFlash*.92+level*.2).toFixed(3));
     };
     draw();
   }
