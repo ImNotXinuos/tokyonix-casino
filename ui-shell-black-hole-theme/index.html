@@ -55,12 +55,12 @@ function accretionDisk(){
    const eddies=Math.sin(flow*5.5-r*8.2+1.25*Math.sin(flow*2.1-t*.55));
    const filament=Math.pow(Math.max(0,Math.sin(flow*14.5+r*11-t*1.35+Math.sin(flow*3.2)*.8)),5);
    const fineGrain=Math.sin(r*112-flow*27+t*4.4)*Math.sin(flow*31+r*19-t*2.8);
-   const turbulence=.78+.075*Math.sin(r*18-flow*5+t*1.7)+.052*Math.sin(r*39+flow*11-t*2.1)+.03*Math.sin(r*83-flow*19+t*3.2)+.052*eddies+.045*filament+.012*fineGrain;
-   const knots=Math.pow(.5+.5*Math.sin(flow*8+r*10+Math.sin(flow*3)*1.6),5);
+   const turbulence=.62+.13*Math.sin(r*18-flow*5+t*1.7)+.095*Math.sin(r*39+flow*11-t*2.1)+.055*Math.sin(r*83-flow*19+t*3.2)+.16*eddies+.13*filament+.035*fineGrain;
+   const knots=Math.pow(.5+.5*Math.sin(flow*8+r*10+Math.sin(flow*3)*1.6),2.8);
    const doppler=1/Math.pow(1-.43*Math.cos(a),2.6);
    const radial=Math.pow(inner/r,1.45)*(1-Math.exp(-(r-inner)*5));
    const edge=Math.min(1,(outer-r)*2.6);
-   const light=clamp(radial*turbulence*(.72+knots*.5)*doppler*1.38*edge,0,1.25);
+   const light=clamp(radial*turbulence*(.58+knots*.92)*doppler*1.58*edge,0,1.45);
    if(light<.015){data[at+3]=0;continue;}
    const heat=clamp(1.55-r*.48,0,1);
    data[at]=clamp(112+142*heat+40*light,0,255);
@@ -70,11 +70,24 @@ function accretionDisk(){
   }}
  dc.putImageData(img,0,0);
  ctx.save();ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=true;ctx.drawImage(disk,0,0,dw,dh,0,0,w,h);ctx.restore();
- // Irregular luminous streamlines, following differential rotation.
- ctx.save();ctx.translate(cx,cy);ctx.scale(1,flat);
- for(let j=0;j<46;j++){const start=j/46*TAU+t*.035,base=.73+(j%7)*.035;ctx.beginPath();
-  for(let k=0;k<=100;k++){const q=k/100,r=base+q*1.76,a=start+q*(1.55+(.2*Math.sin(j*2.4)));const x=Math.cos(a)*r*R,y=Math.sin(a)*r*R;if(!k)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-  ctx.strokeStyle=j%6===0?'rgba(255,230,190,.27)':'rgba(220,126,69,.105)';ctx.lineWidth=j%6===0?1.25:.65;ctx.shadowColor='rgba(255,157,87,.4)';ctx.shadowBlur=j%6===0?6:1;ctx.stroke();}
+ // Broken, irregular plasma filaments replace the old evenly spaced spiral lines.
+ ctx.save();ctx.translate(cx,cy);ctx.scale(1,flat);ctx.globalCompositeOperation='screen';
+ for(let j=0;j<23;j++){
+  const start=j/23*TAU+t*(.11/(.9+(j%5)*.16));
+  const base=.76+(j%8)*.19,span=.28+(j%4)*.12;
+  ctx.beginPath();
+  for(let k=0;k<=54;k++){
+   const q=k/54,rr=base+span*q+.025*Math.sin(q*15+t*1.3+j*2.1);
+   const a=start+q*(.42+.18*Math.sin(j*1.7))+.035*Math.sin(q*9-t+j);
+   const p=lensPoint(Math.cos(a)*rr,Math.sin(a)*rr);
+   const x=p.x*R,y=p.y*R;
+   if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  const bright=j%6===0;
+  ctx.strokeStyle=bright?'rgba(255,228,195,.38)':'rgba(237,139,82,.19)';
+  ctx.lineWidth=bright?1.7:.9;
+  ctx.shadowColor='rgba(255,164,103,.42)';ctx.shadowBlur=bright?8:3;ctx.stroke();
+ }
  ctx.restore();
 }
 
@@ -106,12 +119,12 @@ function plasmaVolume(){
   // A compact hot knot with a short trailing filament, both advected by the orbit.
   const tail=ctx.createLinearGradient(-size*5,0,size*1.4,0);
   tail.addColorStop(0,'rgba(177,70,34,0)');
-  tail.addColorStop(.48,'rgba(255,139,75,'+(0.055*pulse)+')');
-  tail.addColorStop(1,p.hot?'rgba(255,236,205,'+(0.28*pulse)+')':'rgba(255,190,126,'+(0.18*pulse)+')');
+  tail.addColorStop(.48,'rgba(255,139,75,'+(0.12*pulse)+')');
+  tail.addColorStop(1,p.hot?'rgba(255,236,205,'+(0.42*pulse)+')':'rgba(255,190,126,'+(0.29*pulse)+')');
   ctx.fillStyle=tail;ctx.beginPath();ctx.ellipse(-size*1.8,0,size*3.5,size*.34,.025*Math.sin(t+p.phase),0,TAU);ctx.fill();
   const g=ctx.createRadialGradient(-size*.16,-size*.12,0,0,0,size*2.2);
-  g.addColorStop(0,p.hot?'rgba(255,248,226,'+(0.34*pulse)+')':'rgba(255,207,157,'+(0.23*pulse)+')');
-  g.addColorStop(.2,'rgba(255,157,86,'+(0.15*pulse)+')');
+  g.addColorStop(0,p.hot?'rgba(255,248,226,'+(0.34*pulse)+')':'rgba(255,207,157,'+(0.38*pulse)+')');
+  g.addColorStop(.2,'rgba(255,157,86,'+(0.24*pulse)+')');
   g.addColorStop(1,'rgba(177,70,34,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,size*2.2,size*.92,0,0,TAU);ctx.fill();
   ctx.restore();
