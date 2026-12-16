@@ -13,7 +13,7 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   cx=w*.72;cy=Math.max(205,Math.min(h*.29,280));R=Math.min(158,w*.40);
   // A deliberately sparse field: fixed stars sit behind the translucent interface cards.
   const layout=[[.22,.16],[.34,.19],[.48,.14],[.61,.21],[.79,.17],[.27,.31],[.43,.34],[.57,.29],[.72,.38],[.82,.33],[.19,.47],[.35,.51],[.52,.46],[.66,.53],[.79,.49],[.25,.66],[.41,.7],[.58,.65],[.74,.72],[.84,.64],[.31,.84],[.49,.88],[.68,.83],[.78,.91]];
-  stars=layout.map(([x,y],i)=>({x:w*x,y:h*y,r:rand(.65,1.15),a:rand(.35,.72),tw:rand(0,6.28),hue:i%4===0?220:265,tail:rand(1,1.7)}));
+  stars=layout.map(([x,y],i)=>({sx:w*x,sy:h*y,progress:rand(0,.78),speed:rand(.00075,.00135),r:rand(1,1.65),a:rand(.62,.95),tw:rand(0,6.28),hue:i%4===0?220:265,flash:0,prev:Infinity}));
   dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.8,R*2.7),v:rand(.0003,.0012),s:rand(.35,1.15),o:rand(.12,.55)}));
  }
  // Point-mass gravitational lens: map each distant source star to its two apparent images.
@@ -30,41 +30,54 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   // No decorative grid: only the actual background objects are gravitationally lensed.
   // Stars are drawn at lensed image positions, not at their original coordinates.
   for(const s of stars){
-   // The star remains anchored; its own light smoothly stretches inward, then contracts.
-   const p=lensPoint(s.x,s.y,0);
-   const dx=cx-p[0],dy=cy-p[1],dist=Math.max(1,Math.hypot(dx,dy));
+   // Stars actually travel inward from their own fixed spawn point.
+   const oldX=s.sx+(cx-s.sx)*s.progress,oldY=s.sy+(cy-s.sy)*s.progress;
+   s.progress+=s.speed;
+   if(s.progress>=1){
+    s.progress=0;s.speed=rand(.00075,.00135);s.flash=0;s.prev=Infinity;
+   }
+   const x=s.sx+(cx-s.sx)*s.progress,y=s.sy+(cy-s.sy)*s.progress;
+   const dx=cx-x,dy=cy-y,dist=Math.max(1,Math.hypot(dx,dy));
    const ux=dx/dist,uy=dy/dist;
-   const proximity=Math.max(0,Math.min(1,1-dist/(R*3.1)));
-   // A clearly visible breathing cycle: round at rest, long and narrow at peak.
-   const wave=.5+.5*Math.sin(phase*1.35-s.tw);
-   const stretch=1+proximity*6.2*wave;
-   const length=s.r*stretch;
-   const thickness=s.r*(1+proximity*.16);
-   const tw=.82+.18*Math.sin(phase*.55+s.tw);
-   if(p[0]>-24&&p[0]<w+24&&p[1]>-24&&p[1]<h+24){
-    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.atan2(uy,ux));
-    ctx.globalAlpha=s.a*tw;
-    ctx.shadowBlur=7+proximity*18;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
-    // Draw the star as one tapered, glowing body, growing toward the black hole.
-    const grad=ctx.createLinearGradient(0,0,length,0);
-    grad.addColorStop(0,s.hue===220?'rgba(225,240,255,1)':'rgba(245,235,255,1)');
-    grad.addColorStop(.24,'rgba(225,216,255,.72)');
-    grad.addColorStop(.72,'rgba(215,204,255,.22)');
-    grad.addColorStop(1,'rgba(205,190,255,0)');
+   const horizon=R*.59;
+   // Stronger tidal stretching as the moving point approaches the event horizon.
+   const pull=Math.max(0,Math.min(1,(R*3.2-dist)/(R*2.61)));
+   const stretch=1+pull*pull*25;
+   const tailLen=s.r*stretch+pull*8;
+   const width=s.r*(1+pull*.25);
+   if(s.prev>horizon&&dist<=horizon)s.flash=1;
+   s.prev=dist;
+   s.flash*=.91;
+   // Once the point crosses the horizon, it smoothly dims as it falls into the center.
+   const fade=dist<horizon?Math.max(0,Math.min(1,(dist-R*.12)/(horizon-R*.12))):1;
+   const alpha=s.a*fade;
+   if(x>-tailLen-10&&x<w+tailLen+10&&y>-tailLen-10&&y<h+tailLen+10){
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));
+    ctx.globalAlpha=alpha;
+    ctx.shadowBlur=6+pull*22+s.flash*30;
+    ctx.shadowColor=s.flash>.08?'#fff0c8':(s.hue===220?'#9ecaff':'#b9a2ff');
+    const grad=ctx.createLinearGradient(-tailLen,0,2,0);
+    grad.addColorStop(0,'rgba(205,190,255,0)');
+    grad.addColorStop(.45,'rgba(215,204,255,'+(.12+pull*.35)+')');
+    grad.addColorStop(1,s.hue===220?'rgba(230,242,255,1)':'rgba(248,238,255,1)');
     ctx.fillStyle=grad;
     ctx.beginPath();
-    // The bright star core stays at its fixed position; its light grows FORWARD,
-    // along the positive local X axis, which points directly toward the black hole.
-    ctx.moveTo(0,0);
-    ctx.quadraticCurveTo(length*.38,-thickness,-length*.02,-thickness*.62);
-    ctx.quadraticCurveTo(length*.52,-thickness*.28,length,0);
-    ctx.quadraticCurveTo(length*.52,thickness*.28,-length*.02,thickness*.62);
-    ctx.quadraticCurveTo(length*.38,thickness,0,0);
+    ctx.moveTo(-tailLen,0);
+    ctx.quadraticCurveTo(-tailLen*.48,-width,-width*.4,-width*.65);
+    ctx.quadraticCurveTo(0,-width*.55,2,0);
+    ctx.quadraticCurveTo(0,width*.55,-width*.4,width*.65);
+    ctx.quadraticCurveTo(-tailLen*.48,width,-tailLen,0);
     ctx.closePath();ctx.fill();
-    // Keep the compact luminous point attached to the base of its inward stretch.
-    ctx.fillStyle=s.hue===220?'#d9e8ff':'#eee5ff';
-    ctx.beginPath();ctx.arc(0,0,s.r*(.62+.12*wave),0,Math.PI*2);ctx.fill();
+    // The moving star's bright core remains visible until it fades into the hole.
+    ctx.fillStyle=s.hue===220?'#e1efff':'#f4eaff';
+    ctx.beginPath();ctx.arc(0,0,s.r*(.72+s.flash*.5),0,Math.PI*2);ctx.fill();
     ctx.restore();
+    if(s.flash>.025){
+     ctx.save();ctx.globalAlpha=s.flash*.8;
+     const flare=ctx.createRadialGradient(x,y,0,x,y,10+s.flash*27);
+     flare.addColorStop(0,'rgba(255,255,245,.95)');flare.addColorStop(.22,'rgba(255,219,168,.72)');flare.addColorStop(1,'rgba(255,160,100,0)');
+     ctx.fillStyle=flare;ctx.beginPath();ctx.arc(x,y,10+s.flash*27,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
    }
   }  ctx.shadowBlur=0;
  }
