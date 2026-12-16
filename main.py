@@ -1311,7 +1311,7 @@ async def create_hourly_auto_promo():
             state = await db.fetchrow("SELECT next_run_at FROM auto_promo_scheduler WHERE id=1 FOR UPDATE")
             if not state or state["next_run_at"] > datetime.now(timezone.utc):
                 return
-            item = await db.fetchrow("""SELECT id,name,rarity,item_type,game_model,image_url
+            item = await db.fetchrow("""SELECT id,name,rarity,item_type,game_model,image_url,price_gold
                 FROM market_items WHERE enabled=TRUE
                 AND item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')
                 ORDER BY random() LIMIT 1""")
@@ -1319,7 +1319,20 @@ async def create_hourly_auto_promo():
             reward_gold = 0
             if item and secrets.randbelow(100) < 80:
                 reward_item_id = int(item["id"])
-                max_uses = 1 if str(item["rarity"] or "").casefold() == "nameless" else 10
+                rarity = str(item["rarity"] or "").strip().casefold()
+                raw_price = re.sub(r"[^0-9]", "", str(item["price_gold"] or ""))
+                # If a catalogue price is unavailable or invalid, use the safest one-use limit.
+                skin_price = int(raw_price) if raw_price else 0
+                if rarity == "nameless" or skin_price <= 0 or skin_price > 900000:
+                    max_uses = 1
+                elif skin_price < 10000:
+                    max_uses = 50
+                elif skin_price < 50000:
+                    max_uses = 30
+                elif skin_price < 150000:
+                    max_uses = 10
+                else:
+                    max_uses = 3
                 code = (promo_prefix(item) + promo_suffix()).upper()
                 reward_text = str(item["name"]) + " · " + str(item["rarity"] or "Без редкости")
                 image_url = str(item["image_url"] or "")
