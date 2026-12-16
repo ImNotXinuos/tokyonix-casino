@@ -1,282 +1,166 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030308"><title>TOKYONIX — BLACK HOLE — TEST SHELL</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020207}#particles{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-</style></head><body><canvas id="particles"></canvas><script>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020207">
+<title>TOKYONIX — BLACK HOLE</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020207}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="space"></canvas>
+<script>
 (()=>{
- const c=document.getElementById('particles'),ctx=c.getContext('2d',{alpha:true});
- let w=0,h=0,dpr=1,cx=0,cy=0,R=130,phase=0,raf=0,dust=[];
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const rand=(a,b)=>a+Math.random()*(b-a);
- function resize(){
-  dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
-  c.width=Math.floor(w*dpr);c.height=Math.floor(h*dpr);c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
-  cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);
-  dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.8,R*2.7),v:rand(.0003,.0012),s:rand(.35,1.15),o:rand(.12,.55)}));
+const canvas=document.getElementById('space'),ctx=canvas.getContext('2d',{alpha:false});
+let w=0,h=0,dpr=1,cx=0,cy=0,R=130,t=0,raf=0,stars=[],dust=[],gas=[],timer=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
+ canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
+ canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+ cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);
+ stars=Array.from({length:Math.max(90,Math.floor(w*h/8500))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.25),a:rand(.15,.65),p:rand(0,6.28)}));
+ dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.15),o:rand(.18,.65)}));
+ gas=Array.from({length:1900},()=>({a:rand(0,Math.PI*2),r:rand(R*.78,R*2.12),speed:rand(.0008,.0032),size:rand(.45,1.65),heat:rand(0,1),phase:rand(0,6.28)}));
+}
+function lensImage(x,y,branch){
+ const dx=x-cx,dy=y-cy,b=Math.max(1,Math.hypot(dx,dy)),ein=R*1.03;
+ const root=Math.sqrt(b*b+4*ein*ein);
+ const scale=branch===0?(b+root)/(2*b):(b-root)/(2*b);
+ return [cx+dx*scale,cy+dy*scale];
+}
+function drawSpace(){
+ ctx.fillStyle='#020207';ctx.fillRect(0,0,w,h);
+ const haze=ctx.createRadialGradient(cx,cy,R*.25,cx,cy,R*3.3);
+ haze.addColorStop(0,'rgba(63,55,104,.16)');haze.addColorStop(.42,'rgba(28,27,61,.10)');haze.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
+ for(const s of stars){
+  const dx=s.x-cx,dy=s.y-cy,dist=Math.hypot(dx,dy);
+  let x=s.x,y=s.y;
+  if(dist<R*3.1){const p=lensImage(s.x,s.y,0);x=p[0];y=p[1]}
+  const tw=.72+.28*Math.sin(t*.8+s.p);
+  ctx.globalAlpha=s.a*tw;ctx.fillStyle='#d9dcff';ctx.beginPath();ctx.arc(x,y,s.s,0,Math.PI*2);ctx.fill();
  }
- // Point-mass gravitational lens: map each distant source star to its two apparent images.
- function lensPoint(sx,sy,branch){
-  const bx=sx-cx,by=sy-cy,b=Math.max(1,Math.hypot(bx,by)),ein=R*1.03;
-  const root=Math.sqrt(b*b+4*ein*ein),scale=branch===0?(b+root)/(2*b):(b-root)/(2*b);
-  return [cx+bx*scale,cy+by*scale];
+ ctx.globalAlpha=1;
+}
+function drawDust(){
+ for(const p of dust){
+  p.a+=p.v*2.6;p.r-=p.v*10;
+  if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,6.28)}
+  const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;
+  const near=Math.sin(p.a)>0;
+  ctx.globalAlpha=p.o*(near?.9:.7);ctx.fillStyle=near?'#f2d9c4':'#c6caff';
+  ctx.beginPath();ctx.arc(x,y,p.s,0,Math.PI*2);ctx.fill();
  }
- function background(){
-  // Faint distant nebula haze, then a distorted coordinate grid to make spacetime curvature visible.
-  let haze=ctx.createRadialGradient(cx,cy,R*.25,cx,cy,R*3.1);
-  haze.addColorStop(0,'rgba(116,91,178,.25)');haze.addColorStop(.38,'rgba(73,67,133,.12)');haze.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
-  // No decorative grid: only the actual background objects are gravitationally lensed.
-  // Keep the original orbiting dust around the black hole; remove the added falling-star effect.
- ctx.shadowBlur=0;
+ ctx.globalAlpha=1;
+}
+function drawJet(sign){
+ ctx.save();ctx.translate(cx,cy);ctx.scale(1,sign);
+ const len=R*2.35;
+ const g=ctx.createLinearGradient(0,-R*.48,0,-len);
+ g.addColorStop(0,'rgba(160,177,255,.18)');g.addColorStop(.22,'rgba(105,135,255,.075)');g.addColorStop(1,'rgba(70,90,190,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-R*.075,-R*.48);ctx.bezierCurveTo(-R*.14,-R*1.05,-R*.22,-R*1.8,-R*.015,-len);ctx.bezierCurveTo(R*.13,-R*1.75,R*.12,-R*1.0,R*.075,-R*.48);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(185,198,255,.10)';ctx.lineWidth=R*.012;ctx.beginPath();ctx.moveTo(0,-R*.55);ctx.quadraticCurveTo(R*.025,-R*1.25,0,-len*.82);ctx.stroke();
+ ctx.restore();
+}
+function drawDisk(upper){
+ ctx.save();ctx.translate(cx,cy);
+ // The disk is a thin, inclined orbital plane. Render the far half first,
+ // then the foreground half after the event horizon to preserve occultation.
+ ctx.beginPath();ctx.rect(-R*2.5,upper?-R*2.5:0,R*5,R*2.5);ctx.clip();
+ ctx.rotate(-.075+Math.sin(t*.11)*.006);
+ for(let i=0;i<gas.length;i++){
+  const p=gas[i],rr=p.r;
+  p.a+=p.speed*(R/rr)*.72;
+  const a=p.a;
+  const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.285;
+  const radial=rr/R;
+  const doppler=clamp(.5+.5*Math.cos(a-.25),0,1);
+  const temp=clamp((2.2-radial)/1.45,0,1)*.7+doppler*.3;
+  const flicker=.65+.35*Math.sin(t*1.7+p.phase);
+  const alpha=(.10+.47*temp)*flicker;
+  let color;
+  if(temp>.72)color='255,235,213';
+  else if(temp>.48)color='255,174,128';
+  else if(temp>.25)color='190,174,255';
+  else color='100,125,255';
+  const tail=1.5+(2.2-radial)*1.5;
+  ctx.strokeStyle='rgba('+color+','+(alpha*.32)+')';ctx.lineWidth=p.size*.9;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.sin(a)*tail,y+Math.cos(a)*tail*.285);ctx.stroke();
+  ctx.fillStyle='rgba('+color+','+alpha+')';ctx.beginPath();ctx.arc(x,y,p.size*(.6+temp*.5),0,Math.PI*2);ctx.fill();
  }
- function drawHole(){
-  ctx.save();
-  ctx.translate(cx,cy);
-  const tilt=.235, spin=phase*.12;
-  const outer=R*2.35, inner=R*.68;
-
-  // Distant, gravitationally lensed glow surrounding the photon sphere.
-  let halo=ctx.createRadialGradient(0,0,R*.48,0,0,R*1.52);
-  halo.addColorStop(0,'rgba(0,0,0,0)');
-  halo.addColorStop(.43,'rgba(0,0,0,0)');
-  halo.addColorStop(.53,'rgba(130,150,255,.10)');
-  halo.addColorStop(.61,'rgba(190,177,255,.16)');
-  halo.addColorStop(.72,'rgba(90,95,170,.055)');
-  halo.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,R*1.52,0,Math.PI*2);ctx.fill();
-
-  // The far side of the accretion disk bends upward behind the black hole.
-  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
-  const back=ctx.createLinearGradient(-outer,0,outer,0);
-  back.addColorStop(0,'rgba(80,115,255,0)');
-  back.addColorStop(.18,'rgba(104,132,255,.16)');
-  back.addColorStop(.34,'rgba(177,181,255,.75)');
-  back.addColorStop(.47,'rgba(245,239,255,1)');
-  back.addColorStop(.53,'rgba(255,244,226,.96)');
-  back.addColorStop(.69,'rgba(255,160,110,.48)');
-  back.addColorStop(1,'rgba(110,90,190,0)');
-  ctx.lineCap='round';
-  ctx.shadowBlur=30;ctx.shadowColor='rgba(164,160,255,.8)';
-  ctx.strokeStyle=back;ctx.lineWidth=R*.22;
-  ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,Math.PI,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=R*.025;
-  ctx.beginPath();ctx.ellipse(0,0,R*1.45,R*.88,0,Math.PI,Math.PI*2);ctx.stroke();
-
-  // Turbulent, rotating plasma filaments on the far side of the disk.
-  for(let i=0;i<34;i++){
-   const band=i/34, base=R*(1.17+band*.66), drift=phase*(.31-band*.19);
-   const hue=i%7===0?'205,196,255':i%4===0?'255,190,139':'255,226,194';
-   ctx.beginPath();
-   for(let j=0;j<=54;j++){
-    const a=Math.PI+(Math.PI*j/54);
-    const wave=Math.sin(a*7+i*1.71+drift)*R*.012+Math.sin(a*15-i*.83-drift*.7)*R*.006;
-    const rr=base+wave;
-    const x=Math.cos(a+drift*.018)*rr;
-    const y=Math.sin(a+drift*.018)*rr*.61;
-    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   ctx.strokeStyle='rgba('+hue+','+(.10+(i%5)*.025)+')';
-   ctx.lineWidth=R*(.0025+(i%3)*.0012);
-   ctx.shadowBlur=i%6===0?8:0;ctx.shadowColor='rgba(255,190,145,.5)';ctx.stroke();
-  }
-  // Relativistically bent inner streams: the far-side plasma is lifted
-  // into a warped image as it passes behind the photon sphere.
-  for(let k=0;k<9;k++){
-   const base=R*(.73+k*.047), wobble=phase*(.10+k*.009);
-   ctx.beginPath();
-   for(let j=0;j<=100;j++){
-    const a=Math.PI+(Math.PI*j/100);
-    const ca=Math.cos(a+wobble*.025), sa=Math.sin(a+wobble*.025);
-    const turbulence=Math.sin(a*9+k*1.9+wobble)*R*.012 + Math.sin(a*17-k*1.3-wobble*.6)*R*.005;
-    const rr=base+turbulence;
-    const x=ca*rr;
-    // Strongest vertical displacement is close to the central line,
-    // where the far-side image is wrapped over the black-hole shadow.
-    const bend=Math.exp(-Math.pow(x/(R*.72),2));
-    const y=sa*rr*.68 - bend*R*(.10+(k%3)*.018);
-    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   const hot=.5+.5*Math.sin(phase*.55+k*1.7);
-   ctx.strokeStyle=k%3===0?'rgba(255,230,205,'+(.18+hot*.20)+')':'rgba(178,190,255,'+(.10+hot*.13)+')';
-   ctx.lineWidth=R*(.003+(k%2)*.002);
-   ctx.shadowBlur=k%3===0?10:3;ctx.shadowColor='rgba(213,210,255,.7)';ctx.stroke();
-  }
-  // A faint counter-image below the shadow, caused by light bending around the far side.
-  ctx.shadowBlur=13;ctx.shadowColor='rgba(190,196,255,.55)';
-  ctx.strokeStyle='rgba(174,184,255,.24)';ctx.lineWidth=R*.012;
+ // Broad, irregular thermal emission, deliberately uneven rather than a perfect ring.
+ const glow=ctx.createRadialGradient(0,0,R*.72,0,0,R*2.18);
+ glow.addColorStop(0,'rgba(0,0,0,0)');glow.addColorStop(.18,'rgba(121,132,255,.015)');
+ glow.addColorStop(.43,upper?'rgba(181,181,255,.15)':'rgba(255,176,132,.18)');
+ glow.addColorStop(.62,upper?'rgba(236,226,255,.24)':'rgba(255,207,168,.20)');
+ glow.addColorStop(1,'rgba(70,75,160,0)');
+ ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(0,0,R*2.18,R*.62,0,0,Math.PI*2);ctx.fill();
+ // Fine turbulent filaments, each with a different winding and speed.
+ for(let i=0;i<24;i++){
+  const base=R*(.91+i*.047),start=(i/24)*Math.PI*2+t*(.12+i*.003);
   ctx.beginPath();
-  for(let j=0;j<=72;j++){
-   const a=Math.PI*j/72, rr=R*(.76+Math.sin(a*5+phase*.18)*.012);
-   const x=Math.cos(a)*rr, y=Math.sin(a)*rr*.66+R*.075*Math.sin(a);
+  for(let j=0;j<=90;j++){
+   const q=j/90,a=start+q*(upper?Math.PI:-Math.PI)*.98;
+   const rr=base+Math.sin(q*17+i*2.4+t*.7)*R*.009+Math.sin(q*31-i+t)*R*.004;
+   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.285;
    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
   }
-  ctx.stroke();
-  ctx.shadowBlur=0;
-  ctx.restore();
-
-  // Soft gravitational lensing arcs: light from the far side appears above and below the horizon.
-  ctx.save();ctx.scale(1,.82);
-  ctx.shadowBlur=20;ctx.shadowColor='rgba(210,218,255,.9)';
-  ctx.strokeStyle='rgba(222,224,255,.72)';ctx.lineWidth=R*.035;
-  ctx.beginPath();ctx.arc(0,0,R*.67,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
-  ctx.strokeStyle='rgba(174,157,255,.42)';ctx.lineWidth=R*.018;
-  ctx.beginPath();ctx.arc(0,0,R*.73,Math.PI*.08,Math.PI*.92);ctx.stroke();
-  ctx.restore();
-
-  // Black event horizon with a subtle, absolutely dark center.
-  let shadow=ctx.createRadialGradient(-R*.16,-R*.2,R*.08,0,0,R*.61);
-  shadow.addColorStop(0,'#000000');shadow.addColorStop(.78,'#000000');shadow.addColorStop(1,'#020207');
-  ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,Math.PI*2);ctx.fill();
-
-  // The near side of the disk crosses in front of the horizon.
-  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
-  const front=ctx.createLinearGradient(-outer,0,outer,0);
-  front.addColorStop(0,'rgba(95,119,255,0)');
-  front.addColorStop(.13,'rgba(103,135,255,.22)');
-  front.addColorStop(.27,'rgba(190,190,255,.82)');
-  front.addColorStop(.40,'rgba(255,250,255,1)');
-  front.addColorStop(.48,'rgba(255,247,226,1)');
-  front.addColorStop(.56,'rgba(255,202,157,.98)');
-  front.addColorStop(.70,'rgba(255,126,91,.62)');
-  front.addColorStop(.86,'rgba(158,112,255,.22)');
-  front.addColorStop(1,'rgba(70,80,170,0)');
-  ctx.shadowBlur=34;ctx.shadowColor='rgba(255,202,170,.62)';
-  ctx.strokeStyle=front;ctx.lineWidth=R*.19;
-  ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,0,Math.PI);ctx.stroke();
-  ctx.shadowBlur=0;
-  // Dense, uneven plasma streams flow around the near side; their brightness
-  // varies with orbital phase instead of forming a static neon ellipse.
-  for(let i=0;i<42;i++){
-   const band=i/42, base=R*(1.18+band*.72), drift=phase*(.34-band*.22);
-   const hue=i%8===0?'255,226,199':i%5===0?'255,151,108':'220,218,255';
-   ctx.beginPath();
-   for(let j=0;j<=64;j++){
-    const a=Math.PI*j/64;
-    const wave=Math.sin(a*8+i*1.37+drift)*R*.014+Math.sin(a*19-i*1.13-drift)*R*.005;
-    const rr=base+wave;
-    const x=Math.cos(a+drift*.022)*rr;
-    const y=Math.sin(a+drift*.022)*rr*.61;
-    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   const shimmer=.5+.5*Math.sin(phase*.7+i*2.13);
-   ctx.strokeStyle='rgba('+hue+','+(.07+shimmer*.15)+')';
-   ctx.lineWidth=R*(.0022+(i%4)*.0011);
-   ctx.shadowBlur=i%7===0?9:0;ctx.shadowColor='rgba(255,179,133,.6)';ctx.stroke();
-  }
-  ctx.shadowBlur=0;
-  // Differential rotation: inner plasma overtakes the outer disk, creating
-  // curved accretion streams rather than a set of concentric static rings.
-  for(let i=0;i<11;i++){
-   const start=.10+(i/11)*Math.PI*.80;
-   const outerR=R*(1.88+(i%3)*.10);
-   const innerR=R*(.91+(i%4)*.035);
-   const speed=.30+(i%4)*.035;
-   ctx.beginPath();
-   for(let j=0;j<=90;j++){
-    const t=j/90;
-    const rr=outerR+(innerR-outerR)*t;
-    const angle=start + t*(1.05+speed*2.0) + phase*(.18+(.42/(rr/R)));
-    const ripple=Math.sin(t*18+i*2.1+phase*.6)*R*.009;
-    const x=Math.cos(angle)*(rr+ripple);
-    const y=Math.sin(angle)*(rr+ripple)*.61;
-    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   const pulse=.5+.5*Math.sin(phase*.65+i*1.83);
-   ctx.strokeStyle=i%3===0?'rgba(255,224,195,'+(.18+pulse*.22)+')':'rgba(185,194,255,'+(.10+pulse*.12)+')';
-   ctx.lineWidth=R*(.004+(i%3)*.0015);
-   ctx.shadowBlur=i%3===0?9:2;ctx.shadowColor='rgba(255,186,148,.65)';ctx.stroke();
-  }
-  ctx.shadowBlur=0;
-  // Relativistic Doppler beaming: the approaching side is brighter and hotter,
-  // while the receding side stays cooler and dimmer. The bright sector slowly
-  // shifts with the orbital phase instead of being painted as a fixed gradient.
-  ctx.save();
-  ctx.globalCompositeOperation='screen';
-  for(let i=0;i<3;i++){
-   const shift=phase*.10+i*.035;
-   const gx=Math.cos(shift)*R*.82, gy=Math.sin(shift)*R*.26;
-   const glow=ctx.createRadialGradient(gx,gy,R*.025,gx,gy,R*(.66+i*.12));
-   glow.addColorStop(0,'rgba(255,244,222,'+(.18-i*.035)+')');
-   glow.addColorStop(.28,'rgba(255,179,128,'+(.12-i*.025)+')');
-   glow.addColorStop(1,'rgba(255,120,100,0)');
-   ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(gx,gy,R*(.72+i*.08),R*(.20+i*.025),-.08,0,Math.PI*2);ctx.fill();
-  }
-  ctx.restore();
-  // Small turbulent eddies and short-lived bright knots break up the smooth
-  // disk edge; each patch pulses independently as hot gas shears around the hole.
-  for(let i=0;i<18;i++){
-   const a=phase*(.16+(i%5)*.035)+i*2.399;
-   const rr=R*(1.02+(i%6)*.115);
-   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.61;
-   const size=R*(.018+(i%4)*.009);
-   const pulse=.35+.65*(.5+.5*Math.sin(phase*1.7+i*2.71));
-   const g=ctx.createRadialGradient(x,y,0,x,y,size*2.8);
-   g.addColorStop(0,'rgba(255,238,213,'+(.48*pulse)+')');
-   g.addColorStop(.35,'rgba(255,160,119,'+(.24*pulse)+')');
-   g.addColorStop(1,'rgba(255,120,100,0)');
-   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,size*2.8,size*.75,a,0,Math.PI*2);ctx.fill();
-  }
-  // Fine turbulent filaments give the plasma disk depth instead of a single flat stripe.
-  for(let i=0;i<5;i++){
-   const rr=R*(1.30+i*.075), alpha=.22-i*.027;
-   ctx.strokeStyle='rgba(226,220,255,'+alpha+')';ctx.lineWidth=R*.009;
-   ctx.beginPath();ctx.ellipse(0,0,rr,rr*.61,0,.05+spin*.05,Math.PI-.05+spin*.05);ctx.stroke();
-  }
-  ctx.restore();
-
-  // Orbiting plasma knots: hotter, denser clumps embedded in the flow.
-  // Their trails follow the same flattened disk plane and rotate continuously.
-  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
-  for(let i=0;i<7;i++){
-   const rr=R*(1.22+(i%4)*.105);
-   // Kepler-like differential speed: clumps nearer the horizon orbit faster.
-   const a=phase*(.46/Math.pow(rr/R,1.5))+i*2.399;
-   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.61;
-   const tail=R*(.10+(i%3)*.035);
-   const grad=ctx.createRadialGradient(x,y,0,x,y,tail);
-   grad.addColorStop(0,i%3===0?'rgba(255,244,218,.95)':'rgba(255,190,145,.76)');
-   grad.addColorStop(.24,'rgba(255,151,112,.38)');
-   grad.addColorStop(1,'rgba(255,112,90,0)');
-   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,tail,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='rgba(255,226,194,.34)';ctx.lineWidth=R*.012;
-   ctx.beginPath();ctx.ellipse(x,y,tail*1.35,tail*.22,a,Math.PI*.08,Math.PI*1.02);ctx.stroke();
-  }
-  ctx.restore();
-
-  // A narrow, strongly lensed secondary arc above the disk.
-  ctx.save();ctx.scale(1,.82);
-  ctx.shadowBlur=22;ctx.shadowColor='rgba(255,226,198,.8)';
-  ctx.strokeStyle='rgba(255,235,213,.62)';ctx.lineWidth=R*.018;
-  ctx.beginPath();ctx.arc(0,0,R*.705,Math.PI*1.17,Math.PI*1.83);ctx.stroke();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle='rgba(157,171,255,.28)';ctx.lineWidth=R*.009;
-  ctx.beginPath();ctx.arc(0,0,R*.755,Math.PI*1.13,Math.PI*1.87);ctx.stroke();
-  ctx.restore();
-
-  // A thin photon ring remains visible around the silhouette.
-  ctx.save();ctx.scale(1,.94);
-  ctx.shadowBlur=24;ctx.shadowColor='rgba(218,220,255,.95)';
-  ctx.strokeStyle='rgba(255,248,238,.76)';ctx.lineWidth=R*.012;
-  ctx.beginPath();ctx.arc(0,0,R*.596,0,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle='rgba(151,165,255,.34)';ctx.lineWidth=R*.027;
-  ctx.beginPath();ctx.arc(0,0,R*.625,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=R*.004;
-  ctx.beginPath();ctx.arc(0,0,R*.579,0,Math.PI*2);ctx.stroke();
-  ctx.restore();
-  ctx.restore();
+  ctx.strokeStyle=i%4===0?'rgba(255,226,201,.24)':'rgba(184,190,255,.13)';
+  ctx.lineWidth=R*(.0025+(i%3)*.001);ctx.stroke();
  }
- function draw(){
-  ctx.clearRect(0,0,w,h);background();
-  // Animated matter spirals toward the event horizon.
-  for(const p of dust){
-   p.a+=p.v*2.8;p.r-=p.v*13;if(p.r<R*.73)p.r=rand(R*1.15,R*2.6);
-   const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;
-   ctx.beginPath();ctx.arc(x,y,p.s,0,Math.PI*2);ctx.fillStyle='rgba(230,211,255,'+p.o+')';ctx.shadowBlur=7;ctx.shadowColor='#bda2ff';ctx.fill();
-  }
-  ctx.shadowBlur=0;drawHole();phase+=.035;
-  if(!reduce)raf=requestAnimationFrame(draw);
+ ctx.restore();
+}
+function drawShadow(){
+ ctx.save();ctx.translate(cx,cy);
+ // Black silhouette and the narrow photon ring. The ring is brightest on the
+ // approaching side, as expected from relativistic beaming.
+ const shadow=ctx.createRadialGradient(-R*.12,-R*.17,R*.02,0,0,R*.62);
+ shadow.addColorStop(0,'#000');shadow.addColorStop(.92,'#000');shadow.addColorStop(1,'#010106');
+ ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.scale(1,.94);
+ ctx.shadowBlur=23;ctx.shadowColor='rgba(225,220,255,.78)';
+ ctx.strokeStyle='rgba(255,245,232,.88)';ctx.lineWidth=R*.012;
+ ctx.beginPath();ctx.arc(0,0,R*.602,0,Math.PI*2);ctx.stroke();
+ ctx.shadowBlur=0;ctx.strokeStyle='rgba(143,160,255,.34)';ctx.lineWidth=R*.032;
+ ctx.beginPath();ctx.arc(0,0,R*.625,0,Math.PI*2);ctx.stroke();
+ // Subtle secondary image of the far-side disk, bent over the top of the shadow.
+ ctx.strokeStyle='rgba(255,232,211,.62)';ctx.lineWidth=R*.021;ctx.shadowBlur=12;ctx.shadowColor='rgba(255,220,195,.6)';
+ ctx.beginPath();ctx.arc(0,0,R*.685,Math.PI*1.13,Math.PI*1.87);ctx.stroke();
+ ctx.restore();
+ ctx.restore();
+}
+function drawLensedDust(){
+ // A few background stars are duplicated into their secondary image close to
+ // the critical curve. This is a lightweight point-lens approximation.
+ for(let i=0;i<stars.length;i+=5){
+  const s=stars[i],dist=Math.hypot(s.x-cx,s.y-cy);
+  if(dist>R*2.4)continue;
+  const p=lensImage(s.x,s.y,1);
+  const a=.12+.12*(1-dist/(R*2.4));
+  ctx.globalAlpha=a;ctx.fillStyle='#d8d5ff';ctx.beginPath();ctx.arc(p[0],p[1],s.s*.8,0,Math.PI*2);ctx.fill();
  }
- resize();draw();let timer;
- addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();draw()},120)},{passive:true});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduce)draw()});
+ ctx.globalAlpha=1;
+}
+function draw(){
+ drawSpace();
+ drawJet(-1);drawJet(1);
+ drawDisk(true);
+ drawLensedDust();
+ drawShadow();
+ drawDisk(false);
+ drawDust();
+ t+=.016;
+ if(!reduced)raf=requestAnimationFrame(draw);
+}
+resize();draw();
+addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();draw()},130)},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)draw()});
 })();
-</script></body></html>
+</script>
+</body>
+</html>
