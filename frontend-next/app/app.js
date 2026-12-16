@@ -25,8 +25,13 @@
     "/api/progress": 10000
   };
   async function api(path, payload = {}) {
-    const cacheable = Object.prototype.hasOwnProperty.call(apiReadTtl, path)
-      && (!payload || Object.keys(payload).every(key => key === "category" || key === "record_type" || key === "action"));
+    const keys = Object.keys(payload || {});
+    const cacheable =
+      (path === "/api/player-market" && payload.action === "list") ||
+      (path === "/api/chat" && keys.length === 0) ||
+      (path === "/api/leaderboard" && keys.every(key => key === "record_type")) ||
+      (path === "/api/activity" && keys.every(key => key === "category")) ||
+      (["/api/inventory","/api/profile/stats","/api/donate/catalog","/api/progress"].includes(path) && keys.length === 0);
     const cacheKey = cacheable ? path + ":" + JSON.stringify(payload || {}) : "";
     const now = Date.now();
     const cached = cacheable ? apiReadCache.get(cacheKey) : null;
