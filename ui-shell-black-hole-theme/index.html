@@ -40,8 +40,16 @@ function background(){
 }
 function accretionDisk(){
  const data=img.data,flat=.29,inner=.69,outer=2.55;
- for(let py=0;py<dh;py++){const y=((py+.5)/scale-cy)/R/flat;
-  for(let px=0;px<dw;px++){const x=((px+.5)/scale-cx)/R,at=(py*dw+px)*4,r=Math.hypot(x,y);
+ for(let py=0;py<dh;py++){const screenY=((py+.5)/scale-cy)/R/flat;
+  for(let px=0;px<dw;px++){
+   const screenX=((px+.5)/scale-cx)/R,at=(py*dw+px)*4;
+   const screenR=Math.hypot(screenX,screenY),screenA=Math.atan2(screenY,screenX);
+   // Bend the apparent source position around the shadow; no detached lensing arc.
+   const bend=.34/(screenR+.34);
+   const sourceA=screenA+bend*(.72+.28*Math.sin(screenA));
+   const sourceR=Math.max(0,screenR-.13/(screenR+.24));
+   const x=Math.cos(sourceA)*sourceR,y=Math.sin(sourceA)*sourceR;
+   const r=Math.hypot(x,y);
    if(r<inner||r>outer){data[at+3]=0;continue;}
    const a=Math.atan2(y,x),flow=a-t*.34/Math.pow(r,.7);
    const eddies=Math.sin(flow*5.5-r*8.2+1.25*Math.sin(flow*2.1-t*.55));
