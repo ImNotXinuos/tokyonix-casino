@@ -33,9 +33,23 @@ function background(){
  ctx.fillStyle='#010103';ctx.fillRect(0,0,w,h);
  const haze=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,R*3.3);haze.addColorStop(0,'rgba(87,58,39,.10)');haze.addColorStop(.5,'rgba(29,25,30,.07)');haze.addColorStop(1,'rgba(0,0,0,0)');
  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
- for(const s of stars){const dx=s.x-cx,dy=s.y-cy,d=Math.hypot(dx,dy);let x=s.x,y=s.y;
-  if(d<R*2.8){const b=d/(R*.34),m=(b+Math.sqrt(b*b+3.1))/(2*Math.max(b,.001));x=cx+dx*m;y=cy+dy*m;}
-  ctx.globalAlpha=s.a*(.8+.2*Math.sin(t*.7+s.p));ctx.fillStyle='#d8d2c8';ctx.beginPath();ctx.arc(x,y,s.s,0,TAU);ctx.fill();}
+ for(const s of stars){
+  const dx=s.x-cx,dy=s.y-cy,d=Math.hypot(dx,dy);let x=s.x,y=s.y;
+  if(d<R*3.1){
+   const b=d/(R*.34),m=(b+Math.sqrt(b*b+3.1))/(2*Math.max(b,.001));
+   const lensX=dx*m,lensY=dy*m;
+   // Time-varying frame-dragging approximation: background light bends and
+   // gently twists around the spinning shadow, strongest close to the photon region.
+   const proximity=Math.exp(-d/(R*1.12));
+   const twist=.105*proximity*Math.sin(t*.62+d/(R*.9));
+   const ca=Math.cos(twist),sa=Math.sin(twist);
+   x=cx+lensX*ca-lensY*sa;
+   y=cy+lensX*sa+lensY*ca;
+   const ripple=1+.012*proximity*Math.sin(t*1.15+d/(R*.38));
+   x=cx+(x-cx)*ripple;y=cy+(y-cy)*ripple;
+  }
+  ctx.globalAlpha=s.a*(.8+.2*Math.sin(t*.7+s.p));ctx.fillStyle='#d8d2c8';ctx.beginPath();ctx.arc(x,y,s.s,0,TAU);ctx.fill();
+ }
  ctx.globalAlpha=1;
 }
 function accretionDisk(){
