@@ -312,7 +312,7 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
 .favorite-case-copy h2{margin:0 0 2px}
 .favorite-case-name{display:block;max-width:min(100%,260px);overflow-wrap:anywhere;line-height:1.35}
 .favorite-case-copy .page-muted{font-size:10px}
-@media(max-width:640px){.favorite-case-card{width:100%}.favorite-case-layout{gap:12px}.favorite-case-name{max-width:calc(100vw - 150px)}}
+@media(max-width:640px){.favorite-case-card{width:fit-content;max-width:100%}.favorite-case-layout{gap:12px}.favorite-case-name{max-width:calc(100vw - 150px)}}
 /* Visual skin picker for promo rewards. */
 .promo-skin-picker{grid-column:1/-1;width:100%;min-width:0}
 .promo-skin-picker[hidden]{display:none}
