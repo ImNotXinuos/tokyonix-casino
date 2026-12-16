@@ -431,9 +431,9 @@
     modal.addEventListener("touchmove",e=>{if(!e.target.closest(".listing-price-dialog"))e.preventDefault()},{passive:false});
     form.onsubmit=async event=>{
       event.preventDefault();
-      const raw=$("listing-price-input").value.trim(),price=raw.replace(/[\\s,]/g,"");
+      const raw=$("listing-price-input").value.trim(),price=raw.replace(/[\s,]/g,"");
       let valid=false;
-      if(/^\\d+$/.test(price)){
+      if(/^\d+$/.test(price)){
         try{const amount=BigInt(price);valid=amount>=1n&&amount<=1000000000000000n}catch(_){}
       }
       if(!valid){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
