@@ -77,6 +77,38 @@
    ctx.lineWidth=R*(.0025+(i%3)*.0012);
    ctx.shadowBlur=i%6===0?8:0;ctx.shadowColor='rgba(255,190,145,.5)';ctx.stroke();
   }
+  // Relativistically bent inner streams: the far-side plasma is lifted
+  // into a warped image as it passes behind the photon sphere.
+  for(let k=0;k<9;k++){
+   const base=R*(.73+k*.047), wobble=phase*(.10+k*.009);
+   ctx.beginPath();
+   for(let j=0;j<=100;j++){
+    const a=Math.PI+(Math.PI*j/100);
+    const ca=Math.cos(a+wobble*.025), sa=Math.sin(a+wobble*.025);
+    const turbulence=Math.sin(a*9+k*1.9+wobble)*R*.012 + Math.sin(a*17-k*1.3-wobble*.6)*R*.005;
+    const rr=base+turbulence;
+    const x=ca*rr;
+    // Strongest vertical displacement is close to the central line,
+    // where the far-side image is wrapped over the black-hole shadow.
+    const bend=Math.exp(-Math.pow(x/(R*.72),2));
+    const y=sa*rr*.68 - bend*R*(.10+(k%3)*.018);
+    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   const hot=.5+.5*Math.sin(phase*.55+k*1.7);
+   ctx.strokeStyle=k%3===0?'rgba(255,230,205,'+(.18+hot*.20)+')':'rgba(178,190,255,'+(.10+hot*.13)+')';
+   ctx.lineWidth=R*(.003+(k%2)*.002);
+   ctx.shadowBlur=k%3===0?10:3;ctx.shadowColor='rgba(213,210,255,.7)';ctx.stroke();
+  }
+  // A faint counter-image below the shadow, caused by light bending around the far side.
+  ctx.shadowBlur=13;ctx.shadowColor='rgba(190,196,255,.55)';
+  ctx.strokeStyle='rgba(174,184,255,.24)';ctx.lineWidth=R*.012;
+  ctx.beginPath();
+  for(let j=0;j<=72;j++){
+   const a=Math.PI*j/72, rr=R*(.76+Math.sin(a*5+phase*.18)*.012);
+   const x=Math.cos(a)*rr, y=Math.sin(a)*rr*.66+R*.075*Math.sin(a);
+   if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
   ctx.shadowBlur=0;
   ctx.restore();
 
