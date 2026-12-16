@@ -75,7 +75,7 @@
   function audioTone(freq,end,duration,type,level,dest,when){
     const c=audioState.ctx;if(!c||!dest)return;const t=when??c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(1,freq),t);if(end)o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(dest);o.start(t);o.stop(t+duration+.02);
   }
-  const SOUND_ASSETS={click:"https://sfxmint.com/dl/ui-click-95.mp3",roulette:"https://sfxmint.com/dl/prize-wheel-spin-02.mp3"};
+  const SOUND_ASSETS={click:"https://slapalert.com/assets/sounds/soft-click.1e2228f0.mp3",roulette:"https://sfxmint.com/dl/prize-wheel-spin-02.mp3"};
   const soundAssetCache={};
   function playSoundAsset(name,volume=0.55){
     const url=SOUND_ASSETS[name];if(!url)return;
