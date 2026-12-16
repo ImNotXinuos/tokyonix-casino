@@ -26,7 +26,8 @@ function resize(){
  scale=Math.min(.68,Math.max(.42,760/Math.max(w,h)));dw=Math.ceil(w*scale);dh=Math.ceil(h*scale);
  disk.width=dw;disk.height=dh;img=dc.createImageData(dw,dh);
  stars=Array.from({length:Math.max(100,Math.floor(w*h/7800))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.1),a:rand(.12,.48),p:rand(0,TAU)}));
- dust=Array.from({length:130},()=>({a:rand(0,TAU),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.1),o:rand(.18,.58)}));\n clumps=Array.from({length:38},(_,i)=>({a:rand(0,TAU),r:rand(.82,2.38),size:rand(.025,.105),speed:rand(.018,.052),phase:rand(0,TAU),hot:i%7===0}));
+ dust=Array.from({length:130},()=>({a:rand(0,TAU),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.1),o:rand(.18,.58)}));
+ clumps=Array.from({length:38},(_,i)=>({a:rand(0,TAU),r:rand(.82,2.38),size:rand(.025,.105),speed:rand(.018,.052),phase:rand(0,TAU),hot:i%7===0}));
 }
 function background(){
  ctx.fillStyle='#010103';ctx.fillRect(0,0,w,h);
