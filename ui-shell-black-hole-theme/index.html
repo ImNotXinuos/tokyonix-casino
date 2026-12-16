@@ -78,6 +78,16 @@ function accretionDisk(){
  ctx.restore();
 }
 
+function lensPoint(x,y){
+ const sourceR=Math.hypot(x,y),sourceA=Math.atan2(y,x);
+ const screenR=.5*(sourceR-.24+Math.sqrt((.24-sourceR)*(.24-sourceR)+4*(.24*sourceR+.13)));
+ let screenA=sourceA;
+ for(let n=0;n<3;n++){
+  const bend=.34/(screenR+.34);
+  screenA=sourceA-bend*(.72+.28*Math.sin(screenA));
+ }
+ return {x:Math.cos(screenA)*screenR,y:Math.sin(screenA)*screenR};
+}
 function plasmaVolume(){
  const flat=.29;
  ctx.save();ctx.translate(cx,cy);ctx.scale(1,flat);
@@ -87,7 +97,7 @@ function plasmaVolume(){
  for(const p of clumps){
   p.a-=p.speed*.016;
   const r=p.r+.025*Math.sin(t*1.2+p.phase);
-  const x=Math.cos(p.a)*r*R,y=Math.sin(p.a)*r*R;
+  const warped=lensPoint(Math.cos(p.a)*r,Math.sin(p.a)*r);\n  const x=warped.x*R,y=warped.y*R;
   const pulse=.72+.28*Math.sin(t*2.1+p.phase);
   const size=p.size*R*(1+.12*Math.sin(t*1.4+p.phase));
   const tangent=p.a-PI/2;
