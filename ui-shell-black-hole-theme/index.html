@@ -1,125 +1,109 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030308"><title>TOKYONIX — BLACK HOLE — TEST SHELL</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020207}#particles{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-</style></head><body><canvas id="particles"></canvas><script>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><title>BLACK HOLE — relativistic ray tracing</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style></head>
+<body><canvas id="space"></canvas><script>
 (()=>{
- const c=document.getElementById('particles'),ctx=c.getContext('2d',{alpha:true});
- let w=0,h=0,dpr=1,cx=0,cy=0,R=130,phase=0,raf=0,dust=[];
+const canvas=document.getElementById('space');
+const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+if(!gl){document.body.style.background='#000';return;}
+const vertex=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const fragment=`precision highp float;
+uniform vec2 resolution;uniform float time;
+#define STEPS 250
+const float M=1.0;
+float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 diskColor(float r,float angle,vec3 ray){
+ float temp=pow(6.0/max(r,6.0),.75);
+ vec3 hot=mix(vec3(1.0,.16,.035),vec3(1.0,.83,.57),clamp((temp-.35)*1.5,0.,1.));
+ hot=mix(hot,vec3(.73,.82,1.),clamp((temp-.88)*4.,0.,.65));
+ float turbulence=noise(vec3(cos(angle)*r*.9,sin(angle)*r*.9,time*.13));
+ float bands=.72+.28*sin(angle*34.+r*3.4+time*.8)*sin(r*5.2-time*.45);
+ float density=(.55+.45*turbulence)*bands;
+ // Keplerian orbital velocity and relativistic Doppler beaming.
+ vec3 tangent=normalize(vec3(-sin(angle),cos(angle),0.));
+ float beta=min(sqrt(1.0/r),.48);
+ float doppler=1.0/(1.0-beta*dot(tangent,-ray));
+ float grav=sqrt(max(.05,1.0-2.0/r));
+ float boost=pow(doppler,3.0)*grav*grav;
+ float innerGlow=exp(-(r-6.0)*.20);
+ return hot*density*boost*(.48+innerGlow*.9);
+}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y;
+ vec3 cam=vec3(0.,-23.,8.0);
+ vec3 target=vec3(0.,0.,0.);
+ vec3 forward=normalize(target-cam);
+ vec3 right=normalize(cross(forward,vec3(0.,0.,1.)));
+ vec3 up=normalize(cross(right,forward));
+ vec3 ray=normalize(forward+uv.x*right*.78+uv.y*up*.78);
+ vec3 pos=cam;
+ vec3 col=vec3(.001,.0015,.004);
+ float trans=1.0;
+ float prevZ=pos.z;
+ bool hitHorizon=false;
+ bool hitDisk=false;
+ float closest=1000.;
+ for(int i=0;i<STEPS;i++){
+  float r=length(pos);closest=min(closest,r);
+  if(r<2.02){hitHorizon=true;break;}
+  if(r>42.0)break;
+  // Schwarzschild null-geodesic bending in a locally measured spatial frame.
+  vec3 transverse=pos-ray*dot(pos,ray);
+  vec3 accel=-3.0*M*transverse/(max(r,.001)*max(r,.001)*max(r,.001));
+  float ds=.115;
+  ray=normalize(ray+accel*ds);
+  vec3 old=pos;prevZ=pos.z;pos+=ray*ds;
+  // Intersect the equatorial accretion disk along the curved photon path.
+  if(old.z*pos.z<0.0 && !hitDisk){
+   float f=old.z/(old.z-pos.z);
+   vec3 q=mix(old,pos,f);
+   float rr=length(q.xy);
+   if(rr>5.8 && rr<18.0){
+    float a=atan(q.y,q.x);
+    vec3 emitted=diskColor(rr,a,ray);
+    float edge=smoothstep(5.8,6.5,rr)*(1.0-smoothstep(16.0,18.0,rr));
+    float path=1.0/(.18+abs(ray.z)*.9);
+    col+=emitted*edge*path*trans;
+    hitDisk=true;
+   }
+  }
+ }
+ if(hitHorizon){col=vec3(0.0);}
+ else{
+  // Faint distant star field, distorted naturally by the same ray trajectory.
+  vec3 sky=vec3(.0015,.002,.006);
+  float st=hash(floor(ray*850.));
+  float star=smoothstep(.9978,.9997,st);
+  sky+=star*vec3(.55,.65,1.)*.65;
+  col+=sky*trans;
+ }
+ // Photon sphere glow emerges from rays that skim the unstable circular orbit.
+ float ring=exp(-pow((closest-3.0)*2.5,2.0));
+ col+=vec3(.48,.53,.78)*ring*.075;
+ // Subtle lensing corona and filmic tone mapping.
+ float corona=exp(-closest*.16)*smoothstep(2.0,3.2,closest);
+ col+=vec3(.16,.19,.32)*corona*.025;
+ col=col/(vec3(1.)+col);
+ col=pow(max(col,vec3(0.)),vec3(.86));
+ float vignette=1.0-.18*smoothstep(.35,1.25,length(uv));
+ gl_FragColor=vec4(col*vignette,1.);
+}`;
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+try{
+ const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+ const loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ const res=gl.getUniformLocation(program,'resolution'),tm=gl.getUniformLocation(program,'time');
+ let start=performance.now(),raf=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const rand=(a,b)=>a+Math.random()*(b-a);
- function resize(){
-  dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
-  c.width=Math.floor(w*dpr);c.height=Math.floor(h*dpr);c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
-  cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);
-  dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.8,R*2.7),v:rand(.0003,.0012),s:rand(.35,1.15),o:rand(.12,.55)}));
- }
- // Point-mass gravitational lens: map each distant source star to its two apparent images.
- function lensPoint(sx,sy,branch){
-  const bx=sx-cx,by=sy-cy,b=Math.max(1,Math.hypot(bx,by)),ein=R*1.03;
-  const root=Math.sqrt(b*b+4*ein*ein),scale=branch===0?(b+root)/(2*b):(b-root)/(2*b);
-  return [cx+bx*scale,cy+by*scale];
- }
- function background(){
-  // Faint distant nebula haze, then a distorted coordinate grid to make spacetime curvature visible.
-  let haze=ctx.createRadialGradient(cx,cy,R*.25,cx,cy,R*3.1);
-  haze.addColorStop(0,'rgba(116,91,178,.25)');haze.addColorStop(.38,'rgba(73,67,133,.12)');haze.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
-  // No decorative grid: only the actual background objects are gravitationally lensed.
-  // Keep the original orbiting dust around the black hole; remove the added falling-star effect.
- ctx.shadowBlur=0;
- }
- function drawHole(){
-  ctx.save();
-  ctx.translate(cx,cy);
-  const tilt=.235, spin=phase*.12;
-  const outer=R*2.35, inner=R*.68;
-
-  // Distant, gravitationally lensed glow surrounding the photon sphere.
-  let halo=ctx.createRadialGradient(0,0,R*.48,0,0,R*1.52);
-  halo.addColorStop(0,'rgba(0,0,0,0)');
-  halo.addColorStop(.43,'rgba(0,0,0,0)');
-  halo.addColorStop(.53,'rgba(130,150,255,.10)');
-  halo.addColorStop(.61,'rgba(190,177,255,.16)');
-  halo.addColorStop(.72,'rgba(90,95,170,.055)');
-  halo.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,R*1.52,0,Math.PI*2);ctx.fill();
-
-  // The far side of the accretion disk bends upward behind the black hole.
-  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
-  const back=ctx.createLinearGradient(-outer,0,outer,0);
-  back.addColorStop(0,'rgba(80,115,255,0)');
-  back.addColorStop(.18,'rgba(104,132,255,.16)');
-  back.addColorStop(.34,'rgba(177,181,255,.75)');
-  back.addColorStop(.47,'rgba(245,239,255,1)');
-  back.addColorStop(.53,'rgba(255,244,226,.96)');
-  back.addColorStop(.69,'rgba(255,160,110,.48)');
-  back.addColorStop(1,'rgba(110,90,190,0)');
-  ctx.lineCap='round';
-  ctx.shadowBlur=30;ctx.shadowColor='rgba(164,160,255,.8)';
-  ctx.strokeStyle=back;ctx.lineWidth=R*.22;
-  ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,Math.PI,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=R*.025;
-  ctx.beginPath();ctx.ellipse(0,0,R*1.45,R*.88,0,Math.PI,Math.PI*2);ctx.stroke();
-  ctx.restore();
-
-  // Soft gravitational lensing arcs: light from the far side appears above and below the horizon.
-  ctx.save();ctx.scale(1,.82);
-  ctx.shadowBlur=20;ctx.shadowColor='rgba(210,218,255,.9)';
-  ctx.strokeStyle='rgba(222,224,255,.72)';ctx.lineWidth=R*.035;
-  ctx.beginPath();ctx.arc(0,0,R*.67,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
-  ctx.strokeStyle='rgba(174,157,255,.42)';ctx.lineWidth=R*.018;
-  ctx.beginPath();ctx.arc(0,0,R*.73,Math.PI*.08,Math.PI*.92);ctx.stroke();
-  ctx.restore();
-
-  // Black event horizon with a subtle, absolutely dark center.
-  let shadow=ctx.createRadialGradient(-R*.16,-R*.2,R*.08,0,0,R*.61);
-  shadow.addColorStop(0,'#000000');shadow.addColorStop(.78,'#000000');shadow.addColorStop(1,'#020207');
-  ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,Math.PI*2);ctx.fill();
-
-  // The near side of the disk crosses in front of the horizon.
-  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
-  const front=ctx.createLinearGradient(-outer,0,outer,0);
-  front.addColorStop(0,'rgba(95,119,255,0)');
-  front.addColorStop(.13,'rgba(103,135,255,.22)');
-  front.addColorStop(.27,'rgba(190,190,255,.82)');
-  front.addColorStop(.40,'rgba(255,250,255,1)');
-  front.addColorStop(.48,'rgba(255,247,226,1)');
-  front.addColorStop(.56,'rgba(255,202,157,.98)');
-  front.addColorStop(.70,'rgba(255,126,91,.62)');
-  front.addColorStop(.86,'rgba(158,112,255,.22)');
-  front.addColorStop(1,'rgba(70,80,170,0)');
-  ctx.shadowBlur=34;ctx.shadowColor='rgba(255,202,170,.62)';
-  ctx.strokeStyle=front;ctx.lineWidth=R*.19;
-  ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,0,Math.PI);ctx.stroke();
-  ctx.shadowBlur=0;
-  // Fine turbulent filaments give the plasma disk depth instead of a single flat stripe.
-  for(let i=0;i<5;i++){
-   const rr=R*(1.30+i*.075), alpha=.22-i*.027;
-   ctx.strokeStyle='rgba(226,220,255,'+alpha+')';ctx.lineWidth=R*.009;
-   ctx.beginPath();ctx.ellipse(0,0,rr,rr*.61,0,.05+spin*.05,Math.PI-.05+spin*.05);ctx.stroke();
-  }
-  ctx.restore();
-
-  // A thin photon ring remains visible around the silhouette.
-  ctx.save();ctx.scale(1,.94);
-  ctx.shadowBlur=17;ctx.shadowColor='rgba(226,222,255,.9)';
-  ctx.strokeStyle='rgba(238,232,255,.78)';ctx.lineWidth=R*.012;
-  ctx.beginPath();ctx.arc(0,0,R*.596,0,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;ctx.restore();
-  ctx.restore();
- }
- function draw(){
-  ctx.clearRect(0,0,w,h);background();
-  // Animated matter spirals toward the event horizon.
-  for(const p of dust){
-   p.a+=p.v*2.8;p.r-=p.v*13;if(p.r<R*.73)p.r=rand(R*1.15,R*2.6);
-   const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;
-   ctx.beginPath();ctx.arc(x,y,p.s,0,Math.PI*2);ctx.fillStyle='rgba(230,211,255,'+p.o+')';ctx.shadowBlur=7;ctx.shadowColor='#bda2ff';ctx.fill();
-  }
-  ctx.shadowBlur=0;drawHole();phase+=.035;
-  if(!reduce)raf=requestAnimationFrame(draw);
- }
- resize();draw();let timer;
- addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();draw()},120)},{passive:true});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduce)draw()});
+ function resize(){const d=Math.min(devicePixelRatio||1,1.25);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(res,canvas.width,canvas.height);}
+ function frame(now){gl.uniform1f(tm,(now-start)*.001);gl.drawArrays(gl.TRIANGLES,0,6);if(!reduce)raf=requestAnimationFrame(frame);}
+ resize();frame(start);
+ addEventListener('resize',()=>{cancelAnimationFrame(raf);resize();if(!reduce)raf=requestAnimationFrame(frame);},{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduce)raf=requestAnimationFrame(frame);});
+}catch(e){console.error('Relativistic shader failed:',e);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);}
 })();
 </script></body></html>
