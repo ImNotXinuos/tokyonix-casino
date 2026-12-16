@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/app-assets/styles.css?v=20261216-audio-source-cleanup">
+  <link rel="stylesheet" href="/app-assets/styles.css?v=20261216-live-equalizer">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <div class="app-splash" id="app-splash" aria-hidden="true"><div class="splash-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX"></div><div class="splash-word">TOKYO<span>NIX</span></div><div class="splash-caption">CASE PROJECT</div><div class="splash-loader"><i></i></div></div>
-  <header class="topbar">
+  <header class="topbar">\n    <canvas id="audio-equalizer" class="audio-equalizer" aria-hidden="true"></canvas>
     <a class="brand" href="/" aria-label="TOKYONIX home">
       <span class="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX"></span>
       <span class="brand-word">TOKYO<span>NIX</span><small>CASE PROJECT</small></span>
@@ -103,6 +103,6 @@
   <div class="result-backdrop" id="result-modal" hidden><section class="result-card" role="dialog" aria-modal="true"><button class="close-button" id="result-close">×</button><div class="result-overline">ТВОЯ НАХОДКА</div><div class="result-rarity" id="result-rarity">LEGENDARY DROP</div><div class="result-item-art"><div class="result-halo"></div><img id="result-image" alt=""></div><h2 id="result-name">Предмет</h2><p id="result-description"></p><div class="result-value" id="result-value"></div><div class="result-actions"><button class="primary-button" id="result-done">Продолжить <span>↗</span></button></div><div class="result-foot" id="result-foot">ПРЕДМЕТ ДОБАВЛЕН В ИНВЕНТАРЬ</div></section></div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="/app-assets/app.js?v=20261216-no-youtube-audio" defer></script>
+  <script src="/app-assets/app.js?v=20261216-live-equalizer" defer></script>
 </body>
 </html>
