@@ -64,6 +64,8 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   // The resulting local affine transform bends, stretches and shifts real DOM cards.
   const nodes=document.querySelectorAll('.glass,.avatar');
   const ein=R*1.10,field=R*3.0;
+  // Clear last frame's transform first so the lens never compounds its own deformation.
+  for(const el of nodes){el.style.setProperty('--lens-x','0px');el.style.setProperty('--lens-y','0px');el.style.setProperty('--lens-r','0deg');el.style.setProperty('--lens-sx','1');el.style.setProperty('--lens-sy','1');el.style.setProperty('--lens-kx','0deg');el.style.setProperty('--lens-ky','0deg');}
   for(const el of nodes){
    const b=el.getBoundingClientRect(),px=b.left+b.width*.5,py=b.top+b.height*.5;
    const dx=px-cx,dy=py-cy,dist=Math.max(1,Math.hypot(dx,dy));
