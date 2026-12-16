@@ -354,3 +354,85 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
   .shell{animation:shell-enter .65s cubic-bezier(.2,.7,.2,1) both!important}
   .reduce-motion .shell{animation:shell-enter .65s cubic-bezier(.2,.7,.2,1) both!important}
 }
+
+
+/* TOKYONIX interaction polish: real hover transitions and lightweight page motion */
+.leaderboard-drop{isolation:isolate}
+.leaderboard-drop-hover{
+  display:flex;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translateY(9px) scale(.985);
+  transition:opacity .22s ease,transform .22s cubic-bezier(.2,.7,.2,1),visibility .22s;
+}
+.leaderboard-drop:hover .leaderboard-drop-hover,
+.leaderboard-drop:focus .leaderboard-drop-hover,
+.leaderboard-drop:focus-within .leaderboard-drop-hover{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:translateY(0) scale(1);
+}
+.profile-best-drop{position:relative;cursor:help;isolation:isolate}
+.profile-best-art{position:relative}
+.profile-best-case{
+  position:absolute;
+  z-index:12;
+  left:50%;
+  bottom:calc(100% + 8px);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:230px;
+  max-width:calc(100vw - 48px);
+  padding:10px;
+  border:1px solid rgba(216,243,106,.24);
+  border-radius:12px;
+  background:rgba(15,20,28,.97);
+  box-shadow:0 14px 36px rgba(0,0,0,.48);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translate(-50%,7px) scale(.985);
+  transition:opacity .22s ease,transform .22s cubic-bezier(.2,.7,.2,1),visibility .22s;
+}
+.profile-best-drop:hover .profile-best-case,
+.profile-best-drop:focus .profile-best-case,
+.profile-best-drop:focus-within .profile-best-case{
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0) scale(1);
+}
+.profile-best-case strong{display:block;color:var(--lime);font:800 11px Manrope,sans-serif}
+.profile-best-case small{display:block;margin-top:4px;color:#9ca7b1;font:650 9px/1.45 Manrope,sans-serif}
+.developer-label{color:var(--lime)!important;text-shadow:0 0 12px color-mix(in srgb,var(--lime) 24%,transparent)}
+@keyframes tokyonix-section-enter{
+  from{opacity:0;transform:translate3d(0,10px,0);filter:blur(2px)}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+.workspace.page-enter{animation:tokyonix-section-enter .28s cubic-bezier(.2,.7,.2,1) both}
+.workspace.page-enter .page-panel,
+.workspace.page-enter .page-card{animation:tokyonix-section-enter .24s ease both}
+.workspace .page-table-wrap.is-refreshing{opacity:.62;transition:opacity .16s ease;pointer-events:none}
+.page-card.task-claimed{border-color:rgba(216,243,106,.35);box-shadow:0 0 0 1px rgba(216,243,106,.08)}
+.page-button.is-pending{opacity:.78;cursor:progress}
+.page-skeleton{border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,.09),rgba(255,255,255,.035));background-size:220% 100%;animation:skeleton-sheen 1.4s ease-in-out infinite}
+.skeleton-avatar{width:58px;height:58px;margin-bottom:16px}
+.skeleton-line{height:13px;width:68%;margin:10px 0}
+.skeleton-line.short{width:38%}
+.skeleton-block{height:130px;margin-top:22px}
+@media(max-width:640px){
+  .leaderboard-drop-hover{position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,calc(-50% + 9px)) scale(.985);width:260px}
+  .leaderboard-drop:hover .leaderboard-drop-hover,
+  .leaderboard-drop:focus .leaderboard-drop-hover,
+  .leaderboard-drop:focus-within .leaderboard-drop-hover{transform:translate(-50%,-50%) scale(1)}
+  .profile-best-case{position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,calc(-50% + 7px)) scale(.985)}
+  .profile-best-drop:hover .profile-best-case,
+  .profile-best-drop:focus .profile-best-case,
+  .profile-best-drop:focus-within .profile-best-case{transform:translate(-50%,-50%) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .leaderboard-drop-hover,.profile-best-case,.workspace.page-enter,.workspace.page-enter .page-panel,.workspace.page-enter .page-card{animation:none!important;transition:none!important;transform:none!important;filter:none!important}
+  .page-skeleton{animation:none!important}
+}
