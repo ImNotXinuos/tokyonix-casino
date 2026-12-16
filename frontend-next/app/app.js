@@ -166,10 +166,8 @@
     state.preparedDrop = null;
     state.prepareError = null;
     const button = $("open-case");
-    // Prepare the server-selected winner silently in the background.
-    // The Open button stays available as soon as the case screen appears.
-    button.disabled = false;
-    button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
+    button.disabled = true;
+    button.textContent = "ПОДГОТАВЛИВАЕМ РЕЗУЛЬТАТ...";
     button.onclick = openSelectedCase;
     const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
     state.preparePromise = task;
@@ -178,11 +176,14 @@
       if (state.selected?.id !== item.id || $("case-modal").hidden) return;
       if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) throw new Error("Сервер не подготовил предмет для рулетки");
       state.preparedDrop = prepared;
+      button.disabled = false;
+      button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
     } catch (error) {
       state.prepareError = error;
-      // Do not block the case screen or replace its Open button on background errors.
-      // If the player clicks, openSelectedCase will retry preparation while the pending
-      // roulette animation is already running.
+      if (state.selected?.id === item.id && !$("case-modal").hidden) {
+        button.disabled = false;
+        button.textContent = "Повторить подготовку";
+      }
     } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
@@ -201,127 +202,107 @@
     $("roulette-wrap").classList.remove("spinning");
     $("roulette-status").textContent = "ГОТОВО К ОТКРЫТИЮ";
   }
-  async function startRoulette(winningItemPromise) {
+  async function startRoulette(winningItem) {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
     const viewport = track.parentElement;
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
+    if (!winningItem?.id || !winningItem?.image_url) throw new Error("Нет подтверждённого сервером предмета");
 
-    // Start moving immediately on click. This visual phase does not wait for
-    // the server-selected item; it keeps looping until the reservation arrives.
+    // The server has already selected and reserved the exact winner before
+    // the click is accepted. This animation is now purely client-side.
     const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
     const winnerIndex = 72;
+    cells[winnerIndex] = winningItem;
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
     track.style.transform = "translateX(0px)";
     track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     void track.offsetWidth;
+    const winner = track.children[winnerIndex];
+    const winnerRect = winner.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    const targetX = viewportRect.left + viewportRect.width / 2 - (winnerRect.left + winnerRect.width / 2);
     wrap.classList.remove("spinning-pending");
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
-    const continuous = track.animate(
-      [{transform:"translateX(0px)"},{transform:"translateX(-280px)"}],
-      {duration:620, easing:"linear", iterations:Infinity}
+    const animation = track.animate(
+      [{transform:"translateX(0px)"},{transform:"translateX(" + targetX + "px)"}],
+      {duration:4600,easing:"cubic-bezier(.08,.72,.12,1)",iterations:1,fill:"forwards"}
     );
-
-    try {
-      const winningItem = await Promise.resolve(winningItemPromise);
-      if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Сервер не вернул предмет для рулетки");
-
-      // Keep the current visual position, insert the authoritative winner,
-      // then ease the already-moving roulette into its final stop.
-      const currentMatrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-      const currentX = currentMatrix.m41;
-      continuous.cancel();
-      cells[winnerIndex] = winningItem;
-      track.style.transform = "translateX(" + currentX + "px)";
-      track.innerHTML = cells.map((item,index) =>
-        rouletteCard(item)
-      ).join("");
-      void track.offsetWidth;
-
-      const winner = track.children[winnerIndex];
-      const winnerRect = winner.getBoundingClientRect();
-      const viewportRect = viewport.getBoundingClientRect();
-      const correction = viewportRect.left + viewportRect.width / 2 - (winnerRect.left + winnerRect.width / 2);
-      const targetX = currentX + correction;
-      const animation = track.animate(
-        [{transform:"translateX(" + currentX + "px)"},{transform:"translateX(" + targetX + "px)"}],
-        {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
-      );
-      try { await animation.finished; }
-      finally {
-        const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-        track.style.transform = "translateX(" + matrix.m41 + "px)";
-        animation.cancel();
-      }
-      $("roulette-status").textContent = "РУЛЕТКА ОСТАНОВИЛАСЬ";
-      return winningItem;
-    } catch (error) {
-      continuous.cancel();
-      wrap.classList.remove("spinning");
-      throw error;
+    try { await animation.finished; }
+    finally {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+      track.style.transform = "translateX(" + matrix.m41 + "px)";
+      animation.cancel();
     }
+    $("roulette-status").textContent = "РУЛЕТКА ОСТАНОВИЛАСЬ";
+    return winningItem;
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
     if (!initData) { toast("Открой приложение через Telegram"); return; }
+    if (!state.preparedDrop) {
+      if (!state.preparePromise) prepareSelectedCase(state.selected);
+      toast("Сервер готовит результат. Рулетка запустится после подготовки.");
+      return;
+    }
     state.opening = true;
     const button = $("open-case");
     button.disabled = true;
     document.body.classList.add("rolling");
+    const prepared = state.preparedDrop;
     const requestId = crypto.randomUUID();
-    let roulettePromise = null;
+    const openPayload = {engine:"next",case_id:state.selected.id,requestId,reservationId:prepared.reservationId};
+    let commitPromise;
     try {
-      // Obtain/reuse the reservation promise without awaiting it.
-      if (!state.preparedDrop && !state.preparePromise) prepareSelectedCase(state.selected);
-      const preparationPromise = state.preparedDrop
-        ? Promise.resolve(state.preparedDrop)
-        : state.preparePromise;
-
-      // Critical: the roulette animation starts synchronously now, while the
-      // server reservation continues in the background.
-      roulettePromise = startRoulette(preparationPromise.then(prepared => prepared?.item));
-
-      const prepared = await preparationPromise;
-      if (!prepared?.reservationId || !prepared.item?.id) throw state.prepareError || new Error("Сервер не подготовил предмет для открытия.");
-      const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
-      const commitPromise = (async()=>{
-        try { return await api("/api/cases/open", openPayload); }
+      // Commit is sent at the start of the spin. The prepared server result
+      // already fixes the exact winning skin; the animation never waits for
+      // the commit response at its finish.
+      commitPromise = (async()=>{
+        try { return await api("/api/cases/open",openPayload); }
         catch (firstError) {
-          try { return await api("/api/cases/open", openPayload); }
+          try { return await api("/api/cases/open",openPayload); }
           catch (retryError) {
-            throw new Error("Не удалось подтвердить открытие. Не нажимай открыть повторно — обнови приложение и проверь инвентарь и баланс. " + retryError.message);
+            throw new Error("Сервер не подтвердил открытие: " + retryError.message);
           }
         }
       })();
-      const [winningItem,result] = await Promise.all([roulettePromise,commitPromise]);
-      if (!result || !result.item?.id || !result.item?.image_url) throw new Error("Сервер не вернул подтверждённый результат открытия");
-      if (Number(result.item.id)!==Number(winningItem.id)) throw new Error("Результат резервирования не совпал с подтверждением сервера. Проверь инвентарь.");
-      if (result.balance != null) {
-        const normalizedBalance = String(result.balance).replace(/^G/i, "");
-        if (state.player) state.player.gold = normalizedBalance;
-        $("balance").textContent = fmt(normalizedBalance);
-      }
-      if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1)}
-      if(Number(result.xp_gained||0)>0)toast("Получено +"+result.xp_gained+" XP за открытие кейса");
-      refreshHeaderPrefix();
+      const winningItem = await startRoulette(prepared.item);
+      showResult({item:winningItem,duplicate:!!prepared.duplicate});
       closeDetails();
-      showResult(result);
       state.preparedDrop = null;
+
+      // Reconcile the committed result in the background. Never hold the
+      // roulette/result screen open while waiting for this response.
+      commitPromise.then(result=>{
+        if (!result?.item?.id || Number(result.item.id)!==Number(winningItem.id)) {
+          toast("Внимание: сервер вернул другой результат. Проверь инвентарь.");
+          return;
+        }
+        if (result.balance != null) {
+          const normalizedBalance=String(result.balance).replace(/^G/i,"");
+          if(state.player)state.player.gold=normalizedBalance;
+          $("balance").textContent=fmt(normalizedBalance);
+        }
+        if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1)}
+        if(Number(result.xp_gained||0)>0)toast("Получено +"+result.xp_gained+" XP за открытие кейса");
+        refreshHeaderPrefix();
+      }).catch(error=>{
+        toast(error.message+" Обнови приложение и проверь инвентарь и баланс.");
+      }).finally(()=>{
+        if(state.selected) prepareSelectedCase(state.selected);
+      });
     } catch (error) {
       $("roulette-wrap").classList.remove("spinning","spinning-pending");
-      if (roulettePromise) {
-        try { await roulettePromise; } catch (_) {}
-      }
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
       state.preparedDrop = null;
       button.disabled = false;
-      button.textContent = /Недостаточно GOLD/i.test(error.message) ? "Недостаточно GOLD" : "Повторить открытие";
-      if (/Недостаточно GOLD/i.test(error.message)) state.prepareError = error;
-      else if (state.selected) prepareSelectedCase(state.selected);
+      button.textContent = "Повторить открытие";
+      if (state.selected) prepareSelectedCase(state.selected);
+      if (commitPromise) commitPromise.catch(()=>{});
     } finally {
       state.opening = false;
       document.body.classList.remove("rolling");
