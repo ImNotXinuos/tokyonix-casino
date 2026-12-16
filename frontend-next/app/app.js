@@ -13,12 +13,76 @@
     if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
     return "/skins/" + value.replace(/^\/+/, "");
   };
+  const apiReadCache = new Map();
+  const apiReadTtl = {
+    "/api/inventory": 7000,
+    "/api/player-market": 5000,
+    "/api/leaderboard": 15000,
+    "/api/chat": 4000,
+    "/api/profile/stats": 8000,
+    "/api/donate/catalog": 60000,
+    "/api/activity": 8000,
+    "/api/progress": 10000
+  };
   async function api(path, payload = {}) {
-    const response = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...payload, initData }) });
+    const cacheable = Object.prototype.hasOwnProperty.call(apiReadTtl, path)
+      && (!payload || Object.keys(payload).every(key => key === "category" || key === "record_type" || key === "action"));
+    const cacheKey = cacheable ? path + ":" + JSON.stringify(payload || {}) : "";
+    const now = Date.now();
+    const cached = cacheable ? apiReadCache.get(cacheKey) : null;
+    if (cached && now - cached.time < apiReadTtl[path]) {
+      if (!cached.refreshing && now - cached.time > apiReadTtl[path] * 0.65) {
+        cached.refreshing = true;
+        fetchApiData(path, payload).then(data => apiReadCache.set(cacheKey,{data,time:Date.now(),refreshing:false})).catch(()=>{cached.refreshing=false});
+      }
+      return cached.data;
+    }
+    if (cacheable && cached?.promise) return cached.promise;
+    const request = fetchApiData(path, payload);
+    if (cacheable) {
+      apiReadCache.set(cacheKey,{data:cached?.data,time:cached?.time||0,promise:request,refreshing:false});
+      try {
+        const data = await request;
+        apiReadCache.set(cacheKey,{data,time:Date.now(),refreshing:false});
+        return data;
+      } catch(error) {
+        if (cached?.data) { apiReadCache.set(cacheKey,cached); return cached.data; }
+        apiReadCache.delete(cacheKey);
+        throw error;
+      }
+    }
+    const result = await request;
+    // A successful mutation can change balances, inventory, listings and profile stats.
+    if (path !== "/api/app-status" && path !== "/api/login" && path !== "/api/presence" && path !== "/api/cases") apiReadCache.clear();
+    return result;
+  }
+  async function fetchApiData(path, payload) {
+    const response = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...(payload || {}), initData }) });
     let data = {};
     try { data = await response.json(); } catch (_) {}
     if (!response.ok) throw new Error(data.detail || data.message || "Не удалось выполнить запрос");
     return data;
+  }
+  function preloadWorkspaceData() {
+    const requests = [
+      ["/api/inventory",{}],
+      ["/api/player-market",{action:"list"}],
+      ["/api/leaderboard",{record_type:"cases"}],
+      ["/api/chat",{}],
+      ["/api/profile/stats",{}],
+      ["/api/donate/catalog",{}],
+      ["/api/activity",{category:"all"}],
+      ["/api/progress",{}]
+    ];
+    // Keep concurrency low so preloading does not create a burst against Postgres.
+    let index = 0;
+    const worker = async () => {
+      while (index < requests.length) {
+        const [path,payload] = requests[index++];
+        try { await api(path,payload); } catch (_) {}
+      }
+    };
+    void Promise.all([worker(),worker(),worker()]);
   }
   function toast(message) {
     const node = $("toast"); node.textContent = message; node.classList.add("show");
@@ -288,6 +352,8 @@
       const login = await api("/api/login");
       if (login.account_deleted || login.banned) throw new Error(login.ban_reason || "Доступ к аккаунту ограничен");
       setPlayer(login.player);
+      // Warm read-only data for the other sections while the player is still on Cases.
+      preloadWorkspaceData();
       await refreshHeaderPrefix();
       $("project-nav").hidden = false;
       if (!window.__tokyonixLockWatch) {
