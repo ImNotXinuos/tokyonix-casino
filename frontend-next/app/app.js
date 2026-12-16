@@ -7,20 +7,22 @@
   // Direct HTTPS phonk radio stream (Zeno FM). Playback starts only after an explicit user gesture.
   const MUSIC_STREAM_URL="https://stream.zeno.fm/71ntub27u18uv";
   const soundPrefs={volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28))),enabled:false};
-  const audioState={ctx:null,sfxGain:null,analyser:null,eqData:null,eqCanvas:null,eqFrame:0,rouletteTimer:null,rouletteStarted:0,musicAudio:null};
+  const audioState={ctx:null,sfxGain:null,analyser:null,eqData:null,eqCanvas:null,eqFrame:0,rouletteTimer:null,rouletteStarted:0,musicAudio:null,musicSource:null};
   async function setMusicEnabled(enabled){
     soundPrefs.enabled=!!enabled;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.enabled));
     if(!soundPrefs.enabled){if(audioState.musicAudio){audioState.musicAudio.pause();audioState.musicAudio=null;}return true;}
-    if(!audioState.musicAudio){audioState.musicAudio=new Audio(MUSIC_STREAM_URL);audioState.musicAudio.preload="none";audioState.musicAudio.volume=soundPrefs.volume;audioState.musicAudio.addEventListener("error",()=>{toast("Радиопоток сейчас недоступен. Попробуй позже.");});}
+    if(!audioState.musicAudio){audioState.musicAudio=new Audio(MUSIC_STREAM_URL);audioState.musicAudio.preload="none";audioState.musicAudio.crossOrigin="anonymous";audioState.musicAudio.volume=soundPrefs.volume;audioState.musicAudio.addEventListener("error",()=>{toast("Радиопоток сейчас недоступен. Попробуй позже.");});}
+    ensureAudio();
+    if(audioState.ctx&&audioState.analyser&&!audioState.musicSource){try{audioState.musicSource=audioState.ctx.createMediaElementSource(audioState.musicAudio);audioState.musicSource.connect(audioState.analyser);}catch(error){console.warn("Music analyser connection failed",error);}}
     try{await audioState.musicAudio.play();return true;}catch(error){soundPrefs.enabled=false;localStorage.setItem("tokyonix-music-enabled","false");throw error;}
   }
   function ensureAudio(){
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
     if(!audioState.ctx){audioState.ctx=new Ctx();audioState.sfxGain=audioState.ctx.createGain();audioState.sfxGain.gain.value=.42;audioState.analyser=audioState.ctx.createAnalyser();audioState.analyser.fftSize=256;audioState.analyser.smoothingTimeConstant=.78;audioState.eqData=new Uint8Array(audioState.analyser.frequencyBinCount);audioState.sfxGain.connect(audioState.analyser);audioState.analyser.connect(audioState.ctx.destination);initEqualizer();}
-    if(audioState.ctx.state==="suspended")audioState.ctx.resume().catch(()=>{});return true;
+    if(audioState.ctx.state==="suspended")audioState.ctx.resume().catch(()=>{});if(!audioState.eqFrame)initEqualizer();return true;
   }
   function initEqualizer(){
-    const canvas=$("audio-equalizer");if(!canvas||audioState.eqCanvas===canvas)return;
+    const canvas=$("audio-equalizer");if(!canvas)return;if(audioState.eqCanvas===canvas&&audioState.eqFrame)return;
     audioState.eqCanvas=canvas;
     const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));};
     resize();window.addEventListener("resize",resize,{passive:true});
