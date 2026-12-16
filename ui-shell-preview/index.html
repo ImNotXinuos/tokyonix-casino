@@ -50,6 +50,46 @@ body{padding-bottom:0}.topbar{z-index:30}.brand-mark img{width:100%;height:100%;
 .demo-modal{padding:18px}.demo-modal-head{padding:20px 4px 16px;gap:12px}.demo-big-art{width:105px;height:120px}.demo-modal h2{font-size:22px}.demo-modal p{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* CINEMATIC MOTION — preview-only, transform/opacity based for mobile GPUs */
+.shell{perspective:1100px}
+#screen{position:relative;isolation:isolate}
+#screen:after{content:"";position:absolute;z-index:5;pointer-events:none;inset:-12px;background:linear-gradient(112deg,transparent 35%,rgba(216,243,106,.10) 48%,rgba(255,255,255,.035) 51%,transparent 63%);transform:translate3d(-115%,0,0) skewX(-12deg);opacity:0}
+body.cinematic-transition #screen:after{animation:cinematicSweep .72s cubic-bezier(.2,.7,.15,1) both}
+.demo-content{transform-origin:50% 35%;animation:cinematicEnter .68s cubic-bezier(.16,1,.3,1) both}
+.demo-content.leaving{animation:cinematicExit .22s cubic-bezier(.4,0,1,1) both}
+.demo-content .welcome-row,.demo-content .featured,.demo-content .section-head{animation:cinematicRise .72s cubic-bezier(.16,1,.3,1) both}
+.demo-content .featured{animation-delay:.07s}
+.demo-content .section-head{animation-delay:.13s}
+.demo-case{animation:caseReveal .62s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.035s * var(--card-index,0));will-change:transform,opacity}
+.demo-case:nth-child(1){--card-index:1}.demo-case:nth-child(2){--card-index:2}.demo-case:nth-child(3){--card-index:3}.demo-case:nth-child(4){--card-index:4}.demo-case:nth-child(5){--card-index:5}.demo-case:nth-child(6){--card-index:6}.demo-case:nth-child(7){--card-index:7}.demo-case:nth-child(8){--card-index:8}
+.demo-case:hover{transform:translate3d(0,-7px,0) scale(1.015);box-shadow:0 22px 42px #0007,0 0 0 1px rgba(216,243,106,.12)}
+.demo-case-art:before{animation:orbit 8s linear infinite}
+.demo-case-art:after{animation:orbitReverse 11s linear infinite}
+.demo-case-box{transition:transform .55s cubic-bezier(.16,1,.3,1),box-shadow .45s}
+.demo-case:hover .demo-case-box{transform:translate3d(0,-5px,0) rotate(0deg) scale(1.06);box-shadow:0 18px 42px #000a,0 0 42px #d8f36a30}
+.demo-modal-backdrop.show{animation:cinematicBackdrop .34s ease both}
+.demo-modal{animation:cinematicModal .62s cubic-bezier(.16,1,.3,1) both}
+.demo-big-art .demo-case-box{animation:caseHeroFloat 4.5s ease-in-out infinite}
+.demo-action{box-shadow:0 8px 26px #d8f36a20;transition:transform .24s cubic-bezier(.16,1,.3,1),box-shadow .24s}
+.demo-action:hover{transform:translateY(-3px);box-shadow:0 12px 34px #d8f36a35}
+.demo-track.spinning{animation:cinematicRoll 3.65s cubic-bezier(.08,.76,.12,1) forwards}
+.demo-link:after{transition:transform .36s cubic-bezier(.16,1,.3,1)}
+.demo-bottom-nav button.active{animation:navPulse .48s cubic-bezier(.16,1,.3,1) both}
+@keyframes cinematicSweep{0%{transform:translate3d(-115%,0,0) skewX(-12deg);opacity:0}18%{opacity:1}100%{transform:translate3d(115%,0,0) skewX(-12deg);opacity:0}}
+@keyframes cinematicEnter{0%{opacity:0;transform:translate3d(0,22px,-35px) scale(.975)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes cinematicExit{to{opacity:0;transform:translate3d(0,-8px,0) scale(.99)}}
+@keyframes cinematicRise{0%{opacity:0;transform:translate3d(0,24px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes caseReveal{0%{opacity:0;transform:translate3d(0,25px,0) scale(.965)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes cinematicBackdrop{from{opacity:0}to{opacity:1}}
+@keyframes cinematicModal{0%{opacity:0;transform:translate3d(0,34px,0) scale(.94)}65%{opacity:1;transform:translate3d(0,-3px,0) scale(1.008)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes caseHeroFloat{0%,100%{transform:scale(1.45) rotate(-8deg) translateY(0)}50%{transform:scale(1.49) rotate(-5deg) translateY(-7px)}}
+@keyframes orbitReverse{to{transform:rotate(-305deg)}}
+@keyframes cinematicRoll{0%{transform:translate3d(0,0,0)}78%{transform:translate3d(-930px,0,0)}90%{transform:translate3d(-1000px,0,0)}100%{transform:translate3d(-1040px,0,0)}}
+@keyframes navPulse{0%{transform:scale(.92)}65%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media(max-width:650px){.demo-case:hover{transform:none;box-shadow:none}.demo-case:active{transform:scale(.975)}.demo-content{transform-origin:50% 20%}}
+@media(prefers-reduced-motion:reduce){.demo-case,.demo-content,.demo-modal,.demo-big-art .demo-case-box{animation:none!important;will-change:auto!important}#screen:after{display:none!important}}
+
 </style></head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -68,7 +108,7 @@ function render(id){let content="";
 if(id==="cases"){content='<section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> THE CASE EXPERIENCE <span class="eyebrow-line"></span></div><h1>Твоя следующая<br><em>легенда</em> начинается здесь.</h1><p class="welcome-copy">Демонстрационная оболочка TOKYONIX. Здесь можно посмотреть оформление, карточки и переходы.</p></div><div class="welcome-stats"><div><strong>—</strong><span>КЕЙСОВ В КАТАЛОГЕ</span></div></div></section><section class="featured"><div class="featured-copy"><div class="featured-tag"><span></span> ВЫБОР TOKYONIX</div><p class="featured-kicker">ВИЗУАЛЬНЫЙ ПРЕДПРОСМОТР</p><h2>NEBULA</h2><p class="featured-description">Макет главного баннера и блока выбранного кейса.</p><div class="featured-bottom"><button class="primary-button" data-case="NEBULA">Смотреть кейс <span>↗</span></button><span class="featured-price">— <small>GOLD</small></span></div></div><div class="featured-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="featured-glow"></div><div class="demo-case-box" style="transform:scale(1.7) rotate(-8deg)"></div></div></section><section class="section-head"><div><div class="eyebrow left">THE COLLECTION</div><h2>Выбери свой кейс<span class="accent-dot">.</span></h2></div></section>'+caseCards();}
 else{content='<section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> TOKYONIX PROJECT <span class="eyebrow-line"></span></div><h1>'+pages.find(p=>p[0]===id)[1]+'<span class="accent-dot">.</span></h1><p class="welcome-copy">Пустой демонстрационный раздел. Только оболочка и анимация перехода.</p></div></section><section class="demo-placeholder"><div class="demo-empty"><b>✳</b>РАЗДЕЛ ПОКА ПУСТОЙ</div></section>'}
 screen.innerHTML='<div class="demo-content">'+content+'</div>';navMarkup()}
-function go(id){if(id===current||transitioning)return;transitioning=true;screen.firstElementChild?.classList.add("leaving");setTimeout(()=>{current=id;render(id);transitioning=false},150)}
+function go(id){if(id===current||transitioning)return;transitioning=true;document.body.classList.add("cinematic-transition");screen.firstElementChild?.classList.add("leaving");setTimeout(()=>{current=id;render(id);transitioning=false;setTimeout(()=>document.body.classList.remove("cinematic-transition"),760)},210)}
 document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");if(nav){go(nav.dataset.page);return}const card=e.target.closest("[data-case]");if(card){openCase(card.dataset.case)}});
 function openCase(name){document.getElementById("modalName").textContent=name;document.getElementById("caseModal").classList.add("show");document.body.style.overflow="hidden";buildTrack();document.getElementById("demoNote").textContent="Только визуальная демонстрация — предметы не выдаются."}
 function closeCase(){document.getElementById("caseModal").classList.remove("show");document.body.style.overflow=""}
