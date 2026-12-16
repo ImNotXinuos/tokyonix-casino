@@ -1,8 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030308"><title>TOKYONIX — BLACK HOLE — TEST SHELL</title><style>
 :root{--a:#c4a4ff;--b:#ffb36b;--line:#ffffff24;--glass:rgba(14,12,25,.16)}*{box-sizing:border-box}body{margin:0;background:#020207;color:#f5f3ff;font:15px/1.45 Inter,system-ui;min-height:100vh;overflow-x:hidden}@keyframes cloudDrift{to{transform:translate3d(2%, -2%,0) scale(1.05)}}#particles{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.app{position:relative;z-index:1;width:min(100%,520px);margin:auto;padding:22px 17px 110px}.top,.herofoot,.section{display:flex;align-items:center;justify-content:space-between}.top{margin:6px 2px 24px}.brand{font-size:13px;font-weight:900;letter-spacing:.22em}.brand span{color:var(--a)}.test,.sub{color:#a5a0bd;font-size:11px}.avatar{width:40px;height:40px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#c7b5ff55,#18204488);border:1px solid #ffffff55;box-shadow:inset 0 1px 1px #fff8,0 8px 24px #0005;backdrop-filter:blur(18px)}.glass{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(219,201,255,.24);background:linear-gradient(135deg,rgba(255,255,255,.045),rgba(22,16,38,.12) 42%,rgba(255,153,90,.025) 100%);backdrop-filter:blur(2px) saturate(145%);-webkit-backdrop-filter:blur(2px) saturate(145%);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.48),inset 0 -1px 1px rgba(255,255,255,.08),0 18px 48px rgba(0,0,0,.20),0 0 22px rgba(154,133,255,.045)}.glass:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.10),transparent 42%),linear-gradient(125deg,rgba(255,255,255,.025),transparent 28%,rgba(174,132,255,.025) 65%,rgba(255,165,104,.025));box-shadow:inset 0 0 18px rgba(255,255,255,.025)}.glass:after{content:"";position:absolute;top:-80%;left:-35%;width:45%;height:260%;transform:rotate(25deg);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.17),rgba(188,220,255,.07),transparent);filter:blur(2px);animation:glassShine 8s ease-in-out infinite}@keyframes glassShine{0%,55%{left:-55%;opacity:0}68%{opacity:1}100%{left:130%;opacity:0}}.hero{padding:24px;border-radius:26px;border-color:rgba(220,194,255,.38);background:linear-gradient(135deg,rgba(167,139,250,.045),rgba(17,21,45,.065) 50%,rgba(72,200,232,.035));box-shadow:inset 0 1px 1px rgba(255,255,255,.72),0 22px 65px rgba(0,0,0,.48)}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--a);font-weight:900}.balance{font-size:38px;font-weight:900;letter-spacing:-.05em;margin:8px 0 2px}.gold{color:#f5d17c;font-size:12px;font-weight:850}.pill{border:1px solid #ffffff55;border-radius:13px;padding:10px 13px;background:linear-gradient(120deg,#c5a5ff,#ffb36b);color:#101024;font-size:10px;font-weight:950;box-shadow:inset 0 1px 1px #fff9,0 8px 22px #0004}.section{margin:27px 2px 12px}.section h2{font-size:16px;margin:0}.section small{font-size:10px;color:#a5a0bd;letter-spacing:.12em}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}.tile{min-height:112px;padding:15px;border-radius:20px;cursor:pointer;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}.tile:active{transform:scale(.975)}.tile:hover{border-color:rgba(230,220,255,.72);background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(173,157,255,.055) 45%,rgba(93,220,255,.09));box-shadow:inset 0 1px 1px #fff9,0 18px 38px #0007,0 0 22px #a88cff20}.ico{font-size:23px;display:block;margin-bottom:12px;filter:drop-shadow(0 3px 8px #bca5ff66)}.tile b{font-size:13px}.tile small,.case small{display:block;color:#c0bad8;font-size:10px;margin-top:3px}.cases{display:flex;gap:12px;overflow:auto;scrollbar-width:none;padding:2px 1px 8px}.case{flex:0 0 132px;height:150px;padding:12px;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s ease}.case:active{transform:scale(.97)}.art{height:67px;border-radius:15px;display:grid;place-items:center;font-size:29px;background:radial-gradient(circle at 50% 35%,#b39affaa,transparent 68%),linear-gradient(135deg,#fff3,#fff0);border:1px solid #ffffff25;box-shadow:inset 0 1px 1px #fff5}.tag{border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:9px;color:#d4cbf3;background:#ffffff0b;backdrop-filter:blur(12px)}.nav{z-index:3;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);background:rgba(5,4,12,.78);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border-top:1px solid #ffffff26}.nav button{border:0;background:none;color:#aaa5c4;padding:7px 2px;font:inherit;font-size:9px;display:grid;gap:4px;justify-items:center}.nav button span{font-size:18px}.nav button.active{color:var(--a);background:linear-gradient(135deg,#b39aff22,#69e0ff12);border:1px solid #ffffff20;border-radius:12px}.toast{z-index:4;position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:rgba(36,32,59,.9);border:1px solid var(--line);backdrop-filter:blur(18px);padding:10px 16px;border-radius:13px;font-size:12px;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1}@media(min-width:520px){.nav{bottom:14px;border:1px solid var(--line);border-radius:20px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-.glass,.avatar{will-change:transform;transform-origin:50% 50%;transition:background .2s,border-color .2s,box-shadow .2s}
-.glass{--lens-x:0px;--lens-y:0px;--lens-r:0deg;--lens-sx:1;--lens-sy:1;--lens-kx:0deg;--lens-ky:0deg;translate:var(--lens-x) var(--lens-y);rotate:var(--lens-r);scale:var(--lens-sx) var(--lens-sy);transform:skew(var(--lens-kx),var(--lens-ky))}
-.avatar{translate:var(--lens-x,0px) var(--lens-y,0px);rotate:var(--lens-r,0deg);scale:var(--lens-sx,1) var(--lens-sy,1)}
 </style></head><body><canvas id="particles"></canvas><main class="app"><header class="top"><div><div class="brand">TOKYO<span>NIX</span></div><div class="test">BLACK HOLE · TEST SHELL</div></div><div class="avatar">TX</div></header><section class="hero glass"><div class="eyebrow">ВАШ АККАУНТ · DEMO</div><div class="balance">125 840</div><div class="gold">✦ GOLD <span class="sub">· демонстрационный баланс</span></div><div class="herofoot"><div><div class="sub">Уровень 24</div><b style="font-size:12px">Путь к следующему уровню</b></div><button class="pill" onclick="toast('Демонстрационная оболочка')">ПОДРОБНЕЕ ↗</button></div></section><div class="section"><h2>Быстрый доступ</h2><small>EXPLORE</small></div><section class="grid"><div class="tile glass" onclick="toast('Демо-кейсы')"><span class="ico">🎁</span><b>Кейсы</b><small>Открывай и собирай</small></div><div class="tile glass" onclick="toast('Демо-игры')"><span class="ico">🎮</span><b>Игры</b><small>Испытай удачу</small></div><div class="tile glass" onclick="toast('Демо-маркет')"><span class="ico">✦</span><b>Маркет</b><small>Предметы и скины</small></div><div class="tile glass" onclick="toast('Демо-профиль')"><span class="ico">◉</span><b>Профиль</b><small>Твой игровой статус</small></div></section><div class="section"><h2>Популярные кейсы</h2><small>СМОТРЕТЬ ВСЕ →</small></div><section class="cases"><div class="case glass"><div class="art">💎</div><div><b>Crystal</b><small>от 250 GOLD</small></div></div><div class="case glass"><div class="art">🌌</div><div><b>Galaxy</b><small>от 500 GOLD</small></div></div><div class="case glass"><div class="art">⚡</div><div><b>Voltage</b><small>от 1 000 GOLD</small></div></div></section><div class="section"><h2>Характер темы</h2><span class="tag">BLACK HOLE · EVENT HORIZON</span></div><p class="sub">Чёрная дыра с ярким аккреционным диском, гравитационным линзированием и частицами, закручивающимися вокруг горизонта событий. Карточки — тёмное прозрачное стекло.</p></main><nav class="nav"><button class="active" onclick="nav(this,'Главная')"><span>⌂</span>Главная</button><button onclick="nav(this,'Кейсы')"><span>▣</span>Кейсы</button><button onclick="nav(this,'Игры')"><span>♧</span>Игры</button><button onclick="nav(this,'Маркет')"><span>✧</span>Маркет</button><button onclick="nav(this,'Профиль')"><span>◉</span>Профиль</button></nav><div class="toast" id="toast"></div><script>
 let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e.classList.add('show');clearTimeout(t);t=setTimeout(()=>e.classList.remove('show'),1800)}function nav(el,s){document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));el.classList.add('active');toast(s+' · демо')}
 (()=>{
@@ -14,7 +11,7 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
   c.width=Math.floor(w*dpr);c.height=Math.floor(h*dpr);c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
   cx=w*.72;cy=Math.max(205,Math.min(h*.29,280));R=Math.min(158,w*.40);
-  stars=Array.from({length:Math.min(190,Math.max(90,Math.floor(w*h/4200)))},()=>({x:rand(0,w),y:rand(0,h),r:rand(.35,1.25),a:rand(.25,.9),tw:rand(0,6.28),hue:Math.random()<.25?220:265}));
+  stars=Array.from({length:Math.min(260,Math.max(130,Math.floor(w*h/3000)))},()=>({x:rand(0,w),y:rand(0,h),r:rand(.35,1.15),a:rand(.25,.9),tw:rand(0,6.28),hue:Math.random()<.25?220:265,vx:rand(-.10,.10),vy:rand(.035,.22),tail:rand(2,10),depth:rand(.35,1)}));
   dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.8,R*2.7),v:rand(.0003,.0012),s:rand(.35,1.15),o:rand(.12,.55)}));
  }
  // Point-mass gravitational lens: map each distant source star to its two apparent images.
@@ -31,14 +28,30 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   // No decorative grid: only the actual background objects are gravitationally lensed.
   // Stars are drawn at lensed image positions, not at their original coordinates.
   for(const s of stars){
+   // Distant stars drift slowly; lensing stretches their light into short moving trails near the hole.
+   s.x+=s.vx*s.depth;s.y+=s.vy*s.depth;
+   if(s.x<-12)s.x=w+12;if(s.x>w+12)s.x=-12;
+   if(s.y>h+12){s.y=-12;s.x=rand(0,w)}
    const p=lensPoint(s.x,s.y,0),q=lensPoint(s.x,s.y,1);
-   const tw=.72+.28*Math.sin(phase*1.7+s.tw);
-   if(p[0]>-4&&p[0]<w+4&&p[1]>-4&&p[1]<h+4){
-    ctx.beginPath();ctx.arc(p[0],p[1],s.r*tw,0,Math.PI*2);
-    ctx.fillStyle='hsla('+s.hue+',75%,88%,'+(s.a*.85)+')';ctx.shadowBlur=5;ctx.shadowColor='#b9a2ff';ctx.fill();
+   const dx=s.x-cx,dy=s.y-cy,dist=Math.max(1,Math.hypot(dx,dy));
+   const lens=Math.max(0,1-dist/(R*3.1));
+   const tw=.68+.32*Math.sin(phase*1.8+s.tw);
+   const stretch=1+lens*7.5+(.5+.5*Math.sin(phase*1.4+s.tw))*lens*3;
+   const angle=Math.atan2(s.vy,s.vx)-Math.atan2(dy,dx)*lens*.65;
+   if(p[0]>-30&&p[0]<w+30&&p[1]>-30&&p[1]<h+30){
+    const len=s.tail*stretch;
+    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(angle);
+    const grad=ctx.createLinearGradient(-len,0,2,0);
+    grad.addColorStop(0,'hsla('+s.hue+',85%,85%,0)');
+    grad.addColorStop(.72,'hsla('+s.hue+',85%,88%,'+(s.a*.22*tw)+')');
+    grad.addColorStop(1,'hsla('+s.hue+',90%,96%,'+(s.a*.9*tw)+')');
+    ctx.strokeStyle=grad;ctx.lineWidth=Math.max(.45,s.r*tw*(1+lens*1.4));
+    ctx.beginPath();ctx.moveTo(-len,0);ctx.lineTo(1,0);ctx.stroke();
+    ctx.fillStyle='hsla('+s.hue+',90%,96%,'+(s.a*tw)+')';
+    ctx.beginPath();ctx.arc(0,0,s.r*tw*(1+lens*.7),0,Math.PI*2);ctx.fill();ctx.restore();
    }
-   if(Math.hypot(s.x-cx,s.y-cy)<R*2.4&&q[0]>0&&q[0]<w&&q[1]>0&&q[1]<h){
-    ctx.beginPath();ctx.arc(q[0],q[1],Math.max(.35,s.r*.7),0,Math.PI*2);ctx.fillStyle='rgba(202,190,255,'+(s.a*.48)+')';ctx.fill();
+   if(dist<R*2.4&&q[0]>0&&q[0]<w&&q[1]>0&&q[1]<h){
+    ctx.beginPath();ctx.arc(q[0],q[1],Math.max(.35,s.r*.7),0,Math.PI*2);ctx.fillStyle='rgba(202,190,255,'+(s.a*.34)+')';ctx.fill();
    }
   }
   ctx.shadowBlur=0;
@@ -59,37 +72,8 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
   ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,R*.515,0,Math.PI*2);ctx.fill();
   ctx.restore();
  }
- function distortInterface(){
-  // Map each card's four corners through a point-mass gravitational lens.
-  // The resulting local affine transform bends, stretches and shifts real DOM cards.
-  const nodes=document.querySelectorAll('.glass,.avatar');
-  const ein=R*1.10,field=R*3.0;
-  // Clear last frame's transform first so the lens never compounds its own deformation.
-  for(const el of nodes){el.style.setProperty('--lens-x','0px');el.style.setProperty('--lens-y','0px');el.style.setProperty('--lens-r','0deg');el.style.setProperty('--lens-sx','1');el.style.setProperty('--lens-sy','1');el.style.setProperty('--lens-kx','0deg');el.style.setProperty('--lens-ky','0deg');}
-  for(const el of nodes){
-   const b=el.getBoundingClientRect(),px=b.left+b.width*.5,py=b.top+b.height*.5;
-   const dx=px-cx,dy=py-cy,dist=Math.max(1,Math.hypot(dx,dy));
-   const influence=Math.exp(-Math.pow(dist/(R*1.75),2));
-   if(dist>field){el.style.setProperty('--lens-x','0px');el.style.setProperty('--lens-y','0px');el.style.setProperty('--lens-r','0deg');el.style.setProperty('--lens-sx','1');el.style.setProperty('--lens-sy','1');el.style.setProperty('--lens-kx','0deg');el.style.setProperty('--lens-ky','0deg');continue}
-   const map=(x,y)=>{const vx=x-cx,vy=y-cy,r=Math.max(1,Math.hypot(vx,vy));const apparent=(r+Math.sqrt(r*r+4*ein*ein))*.5;const scale=1+(apparent/r-1)*.28;return [cx+vx*scale,cy+vy*scale]};
-   const p1=map(b.left,b.top),p2=map(b.right,b.top),p3=map(b.left,b.bottom);
-   const sx=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/Math.max(1,b.width);
-   const sy=Math.hypot(p3[0]-p1[0],p3[1]-p1[1])/Math.max(1,b.height);
-   const rot=Math.atan2(p2[1]-p1[1],p2[0]-p1[0])*180/Math.PI;
-   const center=map(px,py),tx=(center[0]-px),ty=(center[1]-py);
-   const amount=Math.min(1,influence*1.35);
-   el.style.setProperty('--lens-x',(tx*1.55).toFixed(2)+'px');
-   el.style.setProperty('--lens-y',(ty*1.55).toFixed(2)+'px');
-   el.style.setProperty('--lens-r',(rot*amount).toFixed(3)+'deg');
-   el.style.setProperty('--lens-sx',(1+(sx-1)*amount*1.8).toFixed(4));
-   el.style.setProperty('--lens-sy',(1+(sy-1)*amount*1.8).toFixed(4));
-   el.style.setProperty('--lens-kx',(Math.atan2(p2[1]-p1[1],p2[0]-p1[0])*180/Math.PI*amount).toFixed(3)+'deg');
-   el.style.setProperty('--lens-ky',(Math.atan2(p3[0]-p1[0],p3[1]-p1[1])*180/Math.PI*amount).toFixed(3)+'deg');
-   el.style.transformOrigin=((cx-b.left)/Math.max(1,b.width)*100).toFixed(1)+'% '+((cy-b.top)/Math.max(1,b.height)*100).toFixed(1)+'%';
-  }
- }
  function draw(){
-  ctx.clearRect(0,0,w,h);background();distortInterface();
+  ctx.clearRect(0,0,w,h);background();
   // Animated matter spirals toward the event horizon.
   for(const p of dust){
    p.a+=p.v*2.8;p.r-=p.v*13;if(p.r<R*.73)p.r=rand(R*1.15,R*2.6);
