@@ -349,3 +349,8 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
   .splash-loader i{animation:splash-load 1.15s ease-in-out infinite!important}
   .workspace.page-enter{animation:workspace-enter .34s cubic-bezier(.2,.7,.2,1) both!important}
 }
+
+@media(max-width:650px){
+  .shell{animation:shell-enter .65s cubic-bezier(.2,.7,.2,1) both!important}
+  .reduce-motion .shell{animation:shell-enter .65s cubic-bezier(.2,.7,.2,1) both!important}
+}
