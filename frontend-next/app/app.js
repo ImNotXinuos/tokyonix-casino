@@ -41,46 +41,55 @@
   }
   function initEqualizer(){
     if(audioState.eqFrame)return;
-    let previousRms=0,noiseFloor=.002,flash=0,glow=0,lastHit=0,quietFrames=0;
+    let previousRms=0,noiseFloor=.002,beatEnvelope=0,glow=0,lastHit=0,lastFrame=performance.now(),quietFrames=0;
     const root=document.documentElement;
     const draw=()=>{
       audioState.eqFrame=requestAnimationFrame(draw);
+      const now=performance.now(),dt=Math.min(.05,Math.max(.001,(now-lastFrame)/1000));lastFrame=now;
       const analyser=audioState.musicAnalyser,data=audioState.musicData;
       if(!analyser||!data||!audioState.musicAudio||audioState.musicAudio.paused){
         quietFrames++;
-        if(quietFrames>2){flash*=.72;glow*=.78;root.style.setProperty("--beat-glow",glow.toFixed(3));root.style.setProperty("--beat-pulse",flash.toFixed(3));}
+        if(quietFrames>2){beatEnvelope*=Math.exp(-dt/0.28);glow+=(0-glow)*(1-Math.exp(-dt/0.38));root.style.setProperty("--beat-glow",glow.toFixed(3));root.style.setProperty("--beat-pulse",beatEnvelope.toFixed(3));}
         return;
       }
       quietFrames=0;
-      // Analyse only the isolated kick band; playback itself remains full-range.
       analyser.getFloatTimeDomainData(data);
       let square=0,peak=0;
       for(let i=0;i<data.length;i++){const v=data[i];square+=v*v;peak=Math.max(peak,Math.abs(v));}
-      const rms=Math.sqrt(square/data.length);
-      const rise=rms-previousRms;
-      const now=performance.now();
-      const onset=rms>Math.max(.0035,noiseFloor*1.65)
-        &&rise>Math.max(.0014,noiseFloor*.62)
-        &&peak>Math.max(.018,noiseFloor*7)
-        &&now-lastHit>115;
-      if(onset){flash=1;lastHit=now;}
-      // Slowly track the bass bed so sustained 808 notes do not hold the glow on.
-      noiseFloor+=(Math.min(rms,noiseFloor*1.35)-noiseFloor)*(rms>noiseFloor?.035:.012);
+      const rms=Math.sqrt(square/data.length),rise=rms-previousRms;
+      const onset=rms>Math.max(.004,noiseFloor*1.9)
+        &&rise>Math.max(.0018,noiseFloor*.8)
+        &&peak>Math.max(.022,noiseFloor*8)
+        &&now-lastHit>150;
+      if(onset){beatEnvelope=Math.min(1,beatEnvelope+.82);lastHit=now;}
+      noiseFloor+=(Math.min(rms,noiseFloor*1.25)-noiseFloor)*(rms>noiseFloor?.025:.012);
       previousRms=rms;
-      flash*=.78;
-      glow+=(flash-glow)*(flash>glow?.88:.22);
+      beatEnvelope*=Math.exp(-dt/0.24);
+      const target=beatEnvelope;
+      glow+=(target-glow)*(1-Math.exp(-dt*(target>glow?18:3.2)));
       root.style.setProperty("--beat-glow",glow.toFixed(3));
-      root.style.setProperty("--beat-pulse",flash.toFixed(3));
+      root.style.setProperty("--beat-pulse",beatEnvelope.toFixed(3));
     };
     draw();
   }
   function audioTone(freq,end,duration,type,level,dest,when){
     const c=audioState.ctx;if(!c||!dest)return;const t=when??c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(1,freq),t);if(end)o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(dest);o.start(t);o.stop(t+duration+.02);
   }
-  function playSoftClick(){if(!ensureAudio()||audioState.ctx.state!=="running")return;const t=audioState.ctx.currentTime;audioTone(1040,760,.062,"sine",.12,audioState.sfxGain,t);audioTone(1560,1180,.038,"sine",.035,audioState.sfxGain,t+.012);}
+  const SOUND_ASSETS={click:"https://sfxmint.com/dl/ui-click-95.mp3",roulette:"https://sfxmint.com/dl/prize-wheel-spin-02.mp3"};
+  const soundAssetCache={};
+  function playSoundAsset(name,volume=0.55){
+    const url=SOUND_ASSETS[name];if(!url)return;
+    try{
+      const base=soundAssetCache[name]||(soundAssetCache[name]=new Audio(url));
+      const sound=base.cloneNode();sound.volume=Math.max(0,Math.min(1,volume));sound.preload="auto";
+      sound.play().catch(error=>console.warn("Sound playback failed",name,error));
+    }catch(error){console.warn("Sound asset failed",name,error);}
+  }
+  function playSoftClick(){if(!ensureAudio()||audioState.ctx.state!=="running")return;playSoundAsset("click",.28);}
   function startRouletteSound(){
-    if(!ensureAudio())return ()=>{};if(audioState.rouletteTimer)clearTimeout(audioState.rouletteTimer);audioState.rouletteStarted=Date.now();
-    const tick=()=>{const elapsed=Date.now()-audioState.rouletteStarted;if(elapsed>4550){audioState.rouletteTimer=null;return;}const p=elapsed/4550;audioTone(1180-p*390,760-p*210,.032,"triangle",.07,audioState.sfxGain,audioState.ctx.currentTime);audioState.rouletteTimer=setTimeout(tick,70+p*150);};tick();
+    if(!ensureAudio())return ()=>{};
+    if(audioState.rouletteTimer)clearTimeout(audioState.rouletteTimer);
+    playSoundAsset("roulette",.72);
     return ()=>{if(audioState.rouletteTimer){clearTimeout(audioState.rouletteTimer);audioState.rouletteTimer=null;}};
   }
 
