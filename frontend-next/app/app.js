@@ -5,7 +5,7 @@
   const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false, preparedDrop: null, preparePromise: null, preparedDrops: new Map(), preparingDrops: new Map() };
 
   // Original 2021 drift-phonk-inspired soundtrack, generated locally with Web Audio.
-  const soundPrefs={music:localStorage.getItem("tokyonix-music-enabled")!=="false",volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28)))};
+  const soundPrefs={music:localStorage.getItem("tokyonix-music-enabled")!=="false",equalizer:localStorage.getItem("tokyonix-equalizer-enabled")!=="false",volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28)))};
   const audioState={ctx:null,musicGain:null,musicAnalyser:null,sfxGain:null,musicTimer:null,eqFrame:null,musicStep:0,rouletteTimer:null,rouletteStarted:0};
   function ensureAudio(){
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
@@ -37,9 +37,16 @@
     return ()=>{if(audioState.rouletteTimer){clearTimeout(audioState.rouletteTimer);audioState.rouletteTimer=null;}};
   }
 
+  function ensureGlobalEqualizer(){
+    let canvas=$("tokyonix-global-equalizer");if(canvas)return canvas;
+    canvas=document.createElement("canvas");canvas.id="tokyonix-global-equalizer";canvas.setAttribute("aria-label","Глобальный музыкальный эквалайзер");canvas.width=280;canvas.height=76;
+    Object.assign(canvas.style,{position:"fixed",right:"14px",bottom:"calc(12px + env(safe-area-inset-bottom))",width:"140px",height:"38px",zIndex:"19",pointerEvents:"none",opacity:".82",borderRadius:"10px",background:"rgba(12,15,22,.58)",border:"1px solid rgba(151,119,255,.16)",backdropFilter:"blur(8px)",display:soundPrefs.equalizer?"block":"none"});
+    document.body.appendChild(canvas);return canvas;
+  }
+  function stopMusicEqualizer(){if(audioState.eqFrame){cancelAnimationFrame(audioState.eqFrame);audioState.eqFrame=null;}}
   function startMusicEqualizer(){
-    const canvas=$("music-equalizer");if(!canvas||!ensureAudio()||!audioState.musicAnalyser)return;
-    if(audioState.eqFrame)cancelAnimationFrame(audioState.eqFrame);
+    const canvas=ensureGlobalEqualizer();if(!soundPrefs.equalizer){canvas.style.display="none";stopMusicEqualizer();return;}canvas.style.display="block";if(!ensureAudio()||!audioState.musicAnalyser)return;
+    if(audioState.eqFrame)return;
     const ctx=canvas.getContext("2d");if(!ctx)return;
     const analyser=audioState.musicAnalyser,data=new Uint8Array(analyser.frequencyBinCount);
     const draw=()=>{
@@ -67,7 +74,7 @@
   }
   function initSoundControls(){
     const enabled=$("music-enabled"),volume=$("music-volume"),value=$("music-volume-value");if(!enabled||!volume)return;
-    enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";startMusicEqualizer();
+    const eqEnabled=$("equalizer-enabled");enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";ensureGlobalEqualizer();if(eqEnabled){eqEnabled.checked=soundPrefs.equalizer;eqEnabled.onchange=()=>{soundPrefs.equalizer=eqEnabled.checked;localStorage.setItem("tokyonix-equalizer-enabled",String(soundPrefs.equalizer));if(soundPrefs.equalizer)startMusicEqualizer();else{const canvas=ensureGlobalEqualizer();canvas.style.display="none";stopMusicEqualizer();}toast(soundPrefs.equalizer?"Эквалайзер включён":"Эквалайзер выключен");};}if(soundPrefs.equalizer)startMusicEqualizer();
     enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music){ensureAudio();if(audioState.musicGain)audioState.musicGain.gain.setTargetAtTime(soundPrefs.volume,audioState.ctx.currentTime,.12);startPhonk();}else stopPhonk();toast(soundPrefs.music?"Музыка включена":"Музыка выключена");};
     volume.oninput=()=>{soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));if(value)value.textContent=volume.value+"%";if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);};
   }
@@ -962,7 +969,7 @@
 
   function renderSettings(){
     const reduce=localStorage.getItem("tokyonix-reduce-motion")==="true";
-    pageRoot().innerHTML=pageFrame("Настройки","Параметры приложения и управления аккаунтом.",'<div class="page-panel"><h2>Звук и музыка</h2><label class="page-toggle"><span><strong>Фоновая музыка · 2021 PHONK</strong><br><span class="page-muted">Оригинальный drift-phonk мотив в стиле 2021 года.</span></span><input id="music-enabled" type="checkbox"></label><div style="display:flex;align-items:center;gap:14px;margin-top:16px"><span class="page-muted" style="min-width:76px">Громкость</span><input id="music-volume" type="range" min="0" max="100" step="1" value="28" style="flex:1;accent-color:var(--accent)"><strong id="music-volume-value" style="min-width:42px;text-align:right">28%</strong></div><canvas id="music-equalizer" aria-label="Эквалайзер музыки" style="display:block;width:100%;height:76px;margin-top:18px;border-radius:12px;background:rgba(105,82,180,.09)"></canvas><p class="page-muted" style="margin-top:10px">Эквалайзер реагирует на бас, мелодию и высокие частоты в реальном времени. Музыка запускается после первого нажатия в приложении. Мягкие звуки кнопок и отдельный звук прокрутки рулетки работают независимо от музыки.</p></div><div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div><div class="page-panel"><h2>Промокод</h2><p class="page-muted">Введи код, чтобы получить GOLD или предмет в коллекцию.</p><div class="page-form-row"><input class="page-input" id="promo-redeem-code" maxlength="40" placeholder="Введи промокод"><button class="page-button primary" id="promo-redeem">Активировать</button></div><div id="promo-redeem-result" class="page-muted"></div></div><div class="page-panel account-danger"><h2>Удаление аккаунта</h2><p class="page-muted">Аккаунт будет скрыт и отключён, но данные, инвентарь и баланс сохранятся. Владелец проекта сможет восстановить его через Админ-панель → Аккаунты.</p><button class="page-button danger" id="delete-account">Удалить мой аккаунт</button></div>');
+    pageRoot().innerHTML=pageFrame("Настройки","Параметры приложения и управления аккаунтом.",'<div class="page-panel"><h2>Звук и музыка</h2><label class="page-toggle"><span><strong>Фоновая музыка · 2021 PHONK</strong><br><span class="page-muted">Оригинальный drift-phonk мотив в стиле 2021 года.</span></span><input id="music-enabled" type="checkbox"></label><div style="display:flex;align-items:center;gap:14px;margin-top:16px"><span class="page-muted" style="min-width:76px">Громкость</span><input id="music-volume" type="range" min="0" max="100" step="1" value="28" style="flex:1;accent-color:var(--accent)"><strong id="music-volume-value" style="min-width:42px;text-align:right">28%</strong></div><label class="page-toggle" style="margin-top:14px"><span><strong>Музыкальный эквалайзер</strong><br><span class="page-muted">Показывает визуализацию бита на всех страницах приложения.</span></span><input id="equalizer-enabled" type="checkbox"></label><p class="page-muted" style="margin-top:10px">Эквалайзер реагирует на бас, мелодию и высокие частоты в реальном времени и остаётся видимым при переходе между разделами. Музыка запускается после первого нажатия в приложении. Мягкие звуки кнопок и отдельный звук прокрутки рулетки работают независимо от музыки.</p></div><div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div><div class="page-panel"><h2>Промокод</h2><p class="page-muted">Введи код, чтобы получить GOLD или предмет в коллекцию.</p><div class="page-form-row"><input class="page-input" id="promo-redeem-code" maxlength="40" placeholder="Введи промокод"><button class="page-button primary" id="promo-redeem">Активировать</button></div><div id="promo-redeem-result" class="page-muted"></div></div><div class="page-panel account-danger"><h2>Удаление аккаунта</h2><p class="page-muted">Аккаунт будет скрыт и отключён, но данные, инвентарь и баланс сохранятся. Владелец проекта сможет восстановить его через Админ-панель → Аккаунты.</p><button class="page-button danger" id="delete-account">Удалить мой аккаунт</button></div>');
     initSoundControls();
     $("reduce-motion").onchange=e=>{localStorage.setItem("tokyonix-reduce-motion",String(e.target.checked));document.documentElement.classList.toggle("reduce-motion",e.target.checked);toast("Настройка сохранена")};
     $("promo-redeem").onclick=async()=>{const code=$("promo-redeem-code").value.trim();if(!code){toast("Введи промокод");return}const button=$("promo-redeem");button.disabled=true;try{const result=await api("/api/promo/redeem",{code});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}const note=result.item?"Получен скин: "+result.item.name:"Получено "+fmt(result.amount)+" GOLD";$("promo-redeem-result").textContent=note;toast(note);$("promo-redeem-code").value="";}catch(e){toast(e.message)}finally{button.disabled=false}};
@@ -1104,7 +1111,7 @@
   }
 
   document.querySelectorAll(".project-link").forEach(button=>button.addEventListener("click",()=>showWorkspace(button.dataset.page)));
-  document.addEventListener("pointerdown",event=>{const target=event.target?.closest?.("button,.project-link,[role=button]");if(!target||target.disabled)return;ensureAudio();playSoftClick();if(soundPrefs.music)startPhonk();},{capture:true,passive:true});
+  document.addEventListener("pointerdown",event=>{const target=event.target?.closest?.("button,.project-link,[role=button]");if(!target||target.disabled)return;ensureAudio();playSoftClick();if(soundPrefs.music)startPhonk();if(soundPrefs.equalizer)startMusicEqualizer();},{capture:true,passive:true});
   document.documentElement.classList.toggle("reduce-motion",localStorage.getItem("tokyonix-reduce-motion")==="true");
 
   boot();
