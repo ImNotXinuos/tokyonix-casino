@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, LabeledPrice, PreCheckoutQuery
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, LabeledPrice, PreCheckoutQuery, WebAppInfo, MenuButtonWebApp
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
@@ -1145,8 +1145,23 @@ async def admin_log_forwarder():
 
 @dp.message(CommandStart())
 async def start_handler(message: Message):
+    app_url = WEBAPP_URL.strip()
+    if not app_url.startswith("https://"):
+        await message.answer(
+            "Ссылка на TOKYONIX PROJECT пока не настроена. Попробуй зайти позже."
+        )
+        return
+
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(
+            text="🎮 Открыть TOKYONIX PROJECT",
+            web_app=WebAppInfo(url=app_url),
+        )
+    ]])
     await message.answer(
-        "TOKYONIX PROJECT: сервер и игровые данные сохранены. Пользовательский интерфейс сейчас пересобирается."
+        "Добро пожаловать в TOKYONIX PROJECT!\n"
+        "Нажми кнопку ниже, чтобы открыть приложение.",
+        reply_markup=keyboard,
     )
 
 
@@ -1455,6 +1470,17 @@ async def vip_expiration_loop():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    if bot and WEBAPP_URL.startswith("https://"):
+        try:
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(
+                    text="Открыть TOKYONIX",
+                    web_app=WebAppInfo(url=WEBAPP_URL),
+                )
+            )
+            log.info("Telegram Mini App menu button configured")
+        except Exception:
+            log.exception("Could not configure Telegram Mini App menu button")
     vip_task = asyncio.create_task(vip_expiration_loop())
     task = asyncio.create_task(dp.start_polling(bot)) if bot else None
     admin_log_task = asyncio.create_task(admin_log_forwarder()) if bot and ADMIN_LOG_CHANNEL else None
