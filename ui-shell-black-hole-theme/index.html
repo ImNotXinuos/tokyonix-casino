@@ -97,7 +97,8 @@ function plasmaVolume(){
  for(const p of clumps){
   p.a-=p.speed*.016;
   const r=p.r+.025*Math.sin(t*1.2+p.phase);
-  const warped=lensPoint(Math.cos(p.a)*r,Math.sin(p.a)*r);\n  const x=warped.x*R,y=warped.y*R;
+  const warped=lensPoint(Math.cos(p.a)*r,Math.sin(p.a)*r);
+  const x=warped.x*R,y=warped.y*R;
   const pulse=.72+.28*Math.sin(t*2.1+p.phase);
   const size=p.size*R*(1+.12*Math.sin(t*1.4+p.phase));
   const tangent=p.a-PI/2;
