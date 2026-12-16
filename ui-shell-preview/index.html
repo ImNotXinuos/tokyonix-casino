@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b10"><title>TOKYONIX — UI Shell Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://tokyonix-casino.onrender.com/app-assets/styles.css">
+<style>
+:root{--preview-lime:#d8f36a}
+body{padding-bottom:0}.topbar{z-index:30}.brand-mark img{width:100%;height:100%;object-fit:contain;transform:rotate(8deg);border-radius:8px}.balance-pill{opacity:.55}.profile-chip{opacity:.65}
+.demo-nav{position:sticky;top:82px;z-index:25;background:rgba(9,11,16,.91);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding:0 max(28px,calc((100vw - 1240px)/2));}
+.demo-nav-inner{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.demo-nav-inner::-webkit-scrollbar{display:none}
+.demo-link{white-space:nowrap;border:0;background:transparent;color:#818b98;padding:17px 13px;font:700 10px Manrope;cursor:pointer;position:relative;transition:color .22s}
+.demo-link:after{content:"";position:absolute;left:13px;right:13px;bottom:0;height:2px;background:var(--lime);transform:scaleX(0);transition:transform .24s}
+.demo-link.active{color:#eaf2d7}.demo-link.active:after{transform:scaleX(1)}
+.shell{min-height:calc(100vh - 150px)}.demo-content{animation:screenIn .42s cubic-bezier(.2,.7,.2,1) both}.demo-content.leaving{animation:screenOut .16s ease both}
+.demo-placeholder{min-height:220px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.025),rgba(255,255,255,.008));display:grid;place-items:center;position:relative;overflow:hidden}
+.demo-placeholder:before{content:"";position:absolute;inset:-70% -30%;background:linear-gradient(100deg,transparent 42%,rgba(216,243,106,.035) 50%,transparent 58%);transform:translateX(-40%);animation:sheen 5s ease-in-out infinite}
+.demo-empty{text-align:center;color:#6f7a88;font-size:10px;letter-spacing:1.6px;position:relative}.demo-empty b{display:block;color:#a6b08f;font-size:24px;margin-bottom:9px;font-weight:600;letter-spacing:0}
+.demo-case-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.demo-case{border:1px solid var(--line);border-radius:16px;background:linear-gradient(155deg,#151b24,#10141b);overflow:hidden;cursor:pointer;transition:transform .3s,border-color .3s,box-shadow .3s}
+.demo-case:hover{transform:translateY(-5px);border-color:rgba(216,243,106,.35);box-shadow:0 15px 35px #0005}
+.demo-case-art{height:170px;display:grid;place-items:center;background:radial-gradient(circle,rgba(216,243,106,.11),transparent 60%);position:relative}
+.demo-case-art:before,.demo-case-art:after{content:"";position:absolute;border:1px solid rgba(216,243,106,.12);border-radius:50%;width:112px;height:112px;animation:orbit 12s linear infinite}
+.demo-case-art:after{width:145px;height:70px;transform:rotate(55deg);animation-direction:reverse}
+.demo-case-box{width:66px;height:78px;border:1px solid rgba(216,243,106,.38);border-radius:12px;background:linear-gradient(145deg,#28312a,#111914);box-shadow:0 12px 35px #0008,0 0 35px #d8f36a16;transform:rotate(-8deg);position:relative;z-index:1}
+.demo-case-box:before{content:"";position:absolute;left:0;right:0;top:13px;height:1px;background:#d8f36a66}.demo-case-box:after{content:"";position:absolute;left:29px;top:0;bottom:0;width:1px;background:#d8f36a55}
+.demo-case-info{padding:0 14px 14px}.demo-case-label{font-size:8px;letter-spacing:1.8px;color:#829078}.demo-case-title{font:800 15px Manrope;margin:6px 0 12px}.demo-case-meta{border-top:1px solid var(--line);padding-top:10px;display:flex;justify-content:space-between;color:#788392;font-size:9px}
+.demo-case-meta b{color:#e9e9df;font-size:11px}.demo-case-meta small{color:#8e9a80;margin-left:3px}
+.demo-modal-backdrop{position:fixed;inset:0;z-index:80;background:#030508c9;backdrop-filter:blur(12px);display:none;place-items:center;padding:18px}.demo-modal-backdrop.show{display:grid;animation:fadeIn .2s ease both}
+.demo-modal{width:min(720px,100%);background:#10151d;border:1px solid #ffffff1c;border-radius:22px;padding:24px;position:relative;animation:modalIn .34s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 30px 100px #000b}
+.demo-close{position:absolute;right:15px;top:13px;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#1a2029;color:#b9c1cb;font-size:22px;cursor:pointer}
+.demo-modal-head{display:flex;align-items:center;gap:24px;padding:12px 24px 24px}.demo-big-art{width:180px;height:160px;display:grid;place-items:center;background:radial-gradient(circle,rgba(216,243,106,.1),transparent 65%);flex-shrink:0}.demo-big-art .demo-case-box{transform:scale(1.45) rotate(-8deg)}
+.demo-modal h2{font:800 30px Manrope;margin:7px 0}.demo-modal p{font-size:11px;color:#8792a0}.demo-action{background:var(--lime);color:#171d0c;border:0;border-radius:10px;padding:13px 18px;font:800 11px Manrope;cursor:pointer;transition:transform .2s,box-shadow .2s}.demo-action:active{transform:scale(.97)}
+.demo-roulette{border-top:1px solid var(--line);padding-top:18px}.demo-roulette-label{display:flex;justify-content:space-between;color:#9da78a;font-size:8px;letter-spacing:1.5px;margin-bottom:10px}.demo-track-window{height:94px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#0b1016;position:relative}.demo-track-window:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--lime);box-shadow:0 0 12px var(--lime)}.demo-track{display:flex;gap:8px;height:100%;align-items:center;padding:0 12px;width:max-content}.demo-tile{width:78px;height:68px;border:1px solid #ffffff12;border-radius:9px;background:linear-gradient(145deg,#1b2630,#121820);display:grid;place-items:center;color:#9eaa8b;font-size:9px;flex-shrink:0}.demo-track.spinning{animation:roll 2.8s cubic-bezier(.12,.7,.12,1) forwards}
+.demo-note{font-size:9px;color:#71806c;text-align:center;margin:12px 0 0}
+.demo-bottom-nav{display:none}
+@keyframes screenIn{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes screenOut{to{opacity:0;transform:translateY(-5px)}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes orbit{to{transform:rotate(335deg)}}@keyframes sheen{0%,55%{transform:translateX(-50%)}100%{transform:translateX(50%)}}
+@keyframes roll{0%{transform:translateX(0)}100%{transform:translateX(-1040px)}}
+@media(max-width:900px){.demo-case-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+.demo-nav{display:none}.topbar{height:66px}.shell{padding:32px 15px 100px}.demo-case-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.demo-case-art{height:142px}.demo-case-title{font-size:13px}
+.demo-bottom-nav{position:fixed;z-index:40;left:10px;right:10px;bottom:max(9px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;gap:3px;padding:7px 4px;background:rgba(15,20,27,.94);border:1px solid rgba(255,255,255,.1);border-radius:16px;backdrop-filter:blur(20px);box-shadow:0 12px 40px #0009}
+.demo-bottom-nav button{flex:1;min-width:0;border:0;background:transparent;color:#788392;padding:8px 2px 6px;font:700 8px Manrope;border-radius:10px;transition:background .2s,color .2s,transform .2s}
+.demo-bottom-nav button span{display:block;font-size:16px;margin-bottom:4px}.demo-bottom-nav button.active{color:var(--lime);background:#d8f36a12;transform:translateY(-2px)}
+.demo-modal{padding:18px}.demo-modal-head{padding:20px 4px 16px;gap:12px}.demo-big-art{width:105px;height:120px}.demo-modal h2{font-size:22px}.demo-modal p{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style></head>
+<body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<header class="topbar"><a class="brand" href="#" aria-label="TOKYONIX"><span class="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX"></span><span class="brand-word">TOKYO<span>NIX</span><small>CASE PROJECT</small></span></a><div class="topbar-right"><div class="balance-pill"><span class="coin">G</span><span>— — —</span><small>GOLD</small></div><div class="profile-chip"><span class="profile-avatar">T</span><span class="profile-chip-copy"><span>DEMO</span><small>PREVIEW</small></span><span class="online-dot"></span></div></div></header>
+<nav class="demo-nav"><div class="demo-nav-inner" id="desktopNav"></div></nav>
+<main class="shell"><div id="screen" class="demo-content"></div></main>
+<nav class="demo-bottom-nav" id="mobileNav"></nav>
+<div class="demo-modal-backdrop" id="caseModal"><section class="demo-modal"><button class="demo-close" id="closeModal">×</button><div class="demo-modal-head"><div class="demo-big-art"><div class="demo-case-box"></div></div><div><div class="eyebrow left">TOKYONIX CASE</div><h2 id="modalName">CASE PREVIEW</h2><p>Демонстрация карточки и анимации открытия. Никаких игровых действий.</p><button class="demo-action" id="demoOpen">Посмотреть анимацию <span>↗</span></button></div></div><div class="demo-roulette"><div class="demo-roulette-label"><span>CASE ROULETTE</span><span>VISUAL PREVIEW</span></div><div class="demo-track-window"><div class="demo-track" id="demoTrack"></div></div><p class="demo-note" id="demoNote">Только визуальная демонстрация — предметы не выдаются.</p></div></section></div>
+<script>
+const pages=[["cases","Кейсы","◈"],["upgrade","Апгрейд","↗"],["market","Рынок","⌁"],["inventory","Инвентарь","▣"],["players","Игроки","♙"],["chat","Чат","◌"],["profile","Профиль","◎"],["donate","Донат","✦"],["tasks","Задания","☷"],["activity","Активность","◷"],["settings","Настройки","⚙"]];
+let current="cases",transitioning=false;
+const screen=document.getElementById("screen");
+function navMarkup(){document.getElementById("desktopNav").innerHTML=pages.map(([id,label])=>'<button class="demo-link '+(id===current?'active':'')+'" data-page="'+id+'">'+label+'</button>').join("");document.getElementById("mobileNav").innerHTML=pages.slice(0,5).map(([id,label,icon])=>'<button class="'+(id===current?'active':'')+'" data-page="'+id+'"><span>'+icon+'</span>'+label+'</button>').join("")}
+function caseCards(){return '<div class="demo-case-grid">'+Array.from({length:8},(_,i)=>'<article class="demo-case" data-case="CASE '+String(i+1).padStart(2,"0")+'"><div class="demo-case-art"><div class="demo-case-box"></div></div><div class="demo-case-info"><div class="demo-case-label">TOKYONIX ORIGINAL</div><h3 class="demo-case-title">CASE '+String(i+1).padStart(2,"0")+'</h3><div class="demo-case-meta"><b>— <small>GOLD</small></b><span>— предметов</span></div></div></article>').join("")+'</div>'}
+function render(id){let content="";
+if(id==="cases"){content='<section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> THE CASE EXPERIENCE <span class="eyebrow-line"></span></div><h1>Твоя следующая<br><em>легенда</em> начинается здесь.</h1><p class="welcome-copy">Демонстрационная оболочка TOKYONIX. Здесь можно посмотреть оформление, карточки и переходы.</p></div><div class="welcome-stats"><div><strong>—</strong><span>КЕЙСОВ В КАТАЛОГЕ</span></div></div></section><section class="featured"><div class="featured-copy"><div class="featured-tag"><span></span> ВЫБОР TOKYONIX</div><p class="featured-kicker">ВИЗУАЛЬНЫЙ ПРЕДПРОСМОТР</p><h2>NEBULA</h2><p class="featured-description">Макет главного баннера и блока выбранного кейса.</p><div class="featured-bottom"><button class="primary-button" data-case="NEBULA">Смотреть кейс <span>↗</span></button><span class="featured-price">— <small>GOLD</small></span></div></div><div class="featured-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="featured-glow"></div><div class="demo-case-box" style="transform:scale(1.7) rotate(-8deg)"></div></div></section><section class="section-head"><div><div class="eyebrow left">THE COLLECTION</div><h2>Выбери свой кейс<span class="accent-dot">.</span></h2></div></section>'+caseCards();}
+else{content='<section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> TOKYONIX PROJECT <span class="eyebrow-line"></span></div><h1>'+pages.find(p=>p[0]===id)[1]+'<span class="accent-dot">.</span></h1><p class="welcome-copy">Пустой демонстрационный раздел. Только оболочка и анимация перехода.</p></div></section><section class="demo-placeholder"><div class="demo-empty"><b>✳</b>РАЗДЕЛ ПОКА ПУСТОЙ</div></section>'}
+screen.innerHTML='<div class="demo-content">'+content+'</div>';navMarkup()}
+function go(id){if(id===current||transitioning)return;transitioning=true;screen.firstElementChild?.classList.add("leaving");setTimeout(()=>{current=id;render(id);transitioning=false},150)}
+document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");if(nav){go(nav.dataset.page);return}const card=e.target.closest("[data-case]");if(card){openCase(card.dataset.case)}});
+function openCase(name){document.getElementById("modalName").textContent=name;document.getElementById("caseModal").classList.add("show");document.body.style.overflow="hidden";buildTrack();document.getElementById("demoNote").textContent="Только визуальная демонстрация — предметы не выдаются."}
+function closeCase(){document.getElementById("caseModal").classList.remove("show");document.body.style.overflow=""}
+function buildTrack(){document.getElementById("demoTrack").classList.remove("spinning");document.getElementById("demoTrack").innerHTML=Array.from({length:24},(_,i)=>'<div class="demo-tile">ITEM '+String(i+1).padStart(2,"0")+'</div>').join("")}
+document.getElementById("closeModal").onclick=closeCase;document.getElementById("caseModal").addEventListener("click",e=>{if(e.target.id==="caseModal")closeCase()});
+document.getElementById("demoOpen").onclick=()=>{const t=document.getElementById("demoTrack");buildTrack();void t.offsetWidth;t.classList.add("spinning");document.getElementById("demoNote").textContent="Прокрутка — только для просмотра эффекта.";};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCase()});render(current);
+</script></body></html>
