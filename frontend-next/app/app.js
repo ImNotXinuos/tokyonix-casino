@@ -97,9 +97,9 @@
     state.preparedDrop = null;
     state.prepareError = null;
     const button = $("open-case");
-    // Prepare the server-selected winner silently in the background.
-    // The Open button stays available as soon as the case screen appears.
-    button.disabled = false;
+    // The server must select and reserve the exact drop before roulette can start.
+    // Keep the case button unavailable until that result is ready.
+    button.disabled = true;
     button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
     button.onclick = openSelectedCase;
     const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
@@ -109,11 +109,14 @@
       if (state.selected?.id !== item.id || $("case-modal").hidden) return;
       if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) throw new Error("Сервер не подготовил предмет для рулетки");
       state.preparedDrop = prepared;
+      button.disabled = false;
+      button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
+      button.onclick = openSelectedCase;
     } catch (error) {
       state.prepareError = error;
-      // Do not block the case screen or replace its Open button on background errors.
-      // If the player clicks, openSelectedCase will retry preparation while the pending
-      // roulette animation is already running.
+      button.disabled = false;
+      button.textContent = "Повторить подготовку";
+      button.onclick = () => prepareSelectedCase(item);
     } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
@@ -207,19 +210,15 @@
     const requestId = crypto.randomUUID();
     let roulettePromise = null;
     try {
-      // Obtain/reuse the reservation promise without awaiting it.
-      if (!state.preparedDrop && !state.preparePromise) prepareSelectedCase(state.selected);
-      const preparationPromise = state.preparedDrop
-        ? Promise.resolve(state.preparedDrop)
-        : state.preparePromise;
-
-      // Critical: the roulette animation starts synchronously now, while the
-      // server reservation continues in the background.
-      roulettePromise = startRoulette(preparationPromise.then(prepared => prepared?.item));
-
-      const prepared = await preparationPromise;
-      if (!prepared?.reservationId || !prepared.item?.id) throw state.prepareError || new Error("Сервер не подготовил предмет для открытия.");
+      // A click is accepted only after the server has already selected and
+      // reserved the winning item while the case screen was open.
+      const prepared = state.preparedDrop;
+      if (!prepared?.reservationId || !prepared.item?.id || !prepared.item?.image_url) {
+        throw new Error("Результат открытия ещё не подготовлен. Подожди немного и повтори.");
+      }
       const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
+      // The exact winner is already known before the roulette animation begins.
+      roulettePromise = startRoulette(Promise.resolve(prepared.item));
       const commitPromise = (async()=>{
         try { return await api("/api/cases/open", openPayload); }
         catch (firstError) {
