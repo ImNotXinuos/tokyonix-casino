@@ -438,7 +438,7 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
 }
 
 
-/* Global live audio spectrum: driven by the Web Audio analyser, not a decorative timer. */
-.topbar{position:sticky}
-.audio-equalizer{position:absolute;left:0;right:0;bottom:0;width:100%;height:15px;display:block;pointer-events:none;opacity:.92}
-@media(max-width:600px){.audio-equalizer{height:11px}}
+/* Beat-reactive ambient glow behind the topbar content; deliberately no bars or strip. */
+.topbar{position:sticky;isolation:isolate;overflow:hidden}
+.audio-equalizer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;opacity:1}
+.topbar>.brand,.topbar>.topbar-right{position:relative;z-index:1}
