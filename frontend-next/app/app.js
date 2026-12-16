@@ -3,7 +3,46 @@
   const initData = tg && tg.initData ? tg.initData : "";
   const $ = (id) => document.getElementById(id);
   const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false, preparedDrop: null, preparePromise: null, preparedDrops: new Map(), preparingDrops: new Map() };
-  const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
+
+  // Original 2021 drift-phonk-inspired soundtrack, generated locally with Web Audio.
+  const soundPrefs={music:localStorage.getItem("tokyonix-music-enabled")!=="false",volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28)))};
+  const audioState={ctx:null,musicGain:null,sfxGain:null,musicTimer:null,musicStep:0,rouletteTimer:null,rouletteStarted:0};
+  function ensureAudio(){
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
+    if(!audioState.ctx){audioState.ctx=new Ctx();audioState.musicGain=audioState.ctx.createGain();audioState.sfxGain=audioState.ctx.createGain();audioState.musicGain.gain.value=soundPrefs.volume;audioState.sfxGain.gain.value=.42;audioState.musicGain.connect(audioState.ctx.destination);audioState.sfxGain.connect(audioState.ctx.destination);}
+    if(audioState.ctx.state==="suspended")audioState.ctx.resume().catch(()=>{});return true;
+  }
+  function audioTone(freq,end,duration,type,level,dest,when){
+    const c=audioState.ctx;if(!c||!dest)return;const t=when??c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(1,freq),t);if(end)o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(dest);o.start(t);o.stop(t+duration+.02);
+  }
+  function audioNoise(t,duration,level,filterHz,dest){
+    const c=audioState.ctx;if(!c)return;const b=c.createBuffer(1,Math.floor(c.sampleRate*duration),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=b;f.type="highpass";f.frequency.value=filterHz;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);src.connect(f);f.connect(g);g.connect(dest);src.start(t);
+  }
+  function phonkStep(){
+    if(!soundPrefs.music||!audioState.ctx)return;const c=audioState.ctx,t=c.currentTime+.02,n=audioState.musicStep%16;
+    if([0,6,8,14].includes(n))audioTone(145,43,.19,"sine",.48,audioState.musicGain,t);
+    if([0,4,8,12].includes(n))audioTone([55,55,65.41,55][Math.floor(n/4)],54,.17,"triangle",.13,audioState.musicGain,t);
+    const bells={0:587.33,3:698.46,5:783.99,7:698.46,8:523.25,10:698.46,12:880,14:783.99};
+    if(bells[n]){audioTone(bells[n],bells[n],.105,"square",.045,audioState.musicGain,t);audioTone(bells[n]*1.48,bells[n]*1.47,.075,"square",.018,audioState.musicGain,t);}
+    if(n%2===0)audioNoise(t,.04,n%4===0?.055:.026,7200,audioState.musicGain);
+    if(n===4||n===12)audioNoise(t,.11,.09,1800,audioState.musicGain);
+    audioState.musicStep=(n+1)%16;audioState.musicTimer=setTimeout(phonkStep,200);
+  }
+  function startPhonk(){if(!soundPrefs.music||audioState.musicTimer||!ensureAudio())return;audioState.musicStep=0;phonkStep();}
+  function stopPhonk(){if(audioState.musicTimer){clearTimeout(audioState.musicTimer);audioState.musicTimer=null;}if(audioState.musicGain&&audioState.ctx){const g=audioState.musicGain.gain,t=audioState.ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.045);}}
+  function playSoftClick(){if(!ensureAudio())return;audioTone(920,640,.045,"sine",.055,audioState.sfxGain,audioState.ctx.currentTime);}
+  function startRouletteSound(){
+    if(!ensureAudio())return ()=>{};if(audioState.rouletteTimer)clearTimeout(audioState.rouletteTimer);audioState.rouletteStarted=Date.now();
+    const tick=()=>{const elapsed=Date.now()-audioState.rouletteStarted;if(elapsed>4550){audioState.rouletteTimer=null;return;}const p=elapsed/4550;audioTone(1180-p*390,760-p*210,.032,"triangle",.07,audioState.sfxGain,audioState.ctx.currentTime);audioState.rouletteTimer=setTimeout(tick,70+p*150);};tick();
+    return ()=>{if(audioState.rouletteTimer){clearTimeout(audioState.rouletteTimer);audioState.rouletteTimer=null;}};
+  }
+  function initSoundControls(){
+    const enabled=$("music-enabled"),volume=$("music-volume"),value=$("music-volume-value");if(!enabled||!volume)return;
+    enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";
+    enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music){ensureAudio();if(audioState.musicGain)audioState.musicGain.gain.setTargetAtTime(soundPrefs.volume,audioState.ctx.currentTime,.12);startPhonk();}else stopPhonk();toast(soundPrefs.music?"Музыка включена":"Музыка выключена");};
+    volume.oninput=()=>{soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));if(value)value.textContent=volume.value+"%";if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);};
+  }
+\n  const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const prefixText = (value) => { const text=String(value||"").replace(/^\[|\]$/g,""); return text==="DEVELOPER"?"Разработчик":text==="ADMIN"?"Администратор":text; };
@@ -203,12 +242,14 @@
     wrap.classList.remove("spinning-pending");
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
+    const stopRouletteSound = startRouletteSound();
     const animation = track.animate(
       [{transform:"translateX(0px)"},{transform:"translateX(" + targetX + "px)"}],
       {duration:4600,easing:"cubic-bezier(.08,.72,.12,1)",iterations:1,fill:"forwards"}
     );
     try { await animation.finished; }
     finally {
+      stopRouletteSound();
       const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
       track.style.transform = "translateX(" + matrix.m41 + "px)";
       animation.cancel();
@@ -892,7 +933,8 @@
 
   function renderSettings(){
     const reduce=localStorage.getItem("tokyonix-reduce-motion")==="true";
-    pageRoot().innerHTML=pageFrame("Настройки","Параметры приложения и управления аккаунтом.",'<div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div><div class="page-panel"><h2>Промокод</h2><p class="page-muted">Введи код, чтобы получить GOLD или предмет в коллекцию.</p><div class="page-form-row"><input class="page-input" id="promo-redeem-code" maxlength="40" placeholder="Введи промокод"><button class="page-button primary" id="promo-redeem">Активировать</button></div><div id="promo-redeem-result" class="page-muted"></div></div><div class="page-panel account-danger"><h2>Удаление аккаунта</h2><p class="page-muted">Аккаунт будет скрыт и отключён, но данные, инвентарь и баланс сохранятся. Владелец проекта сможет восстановить его через Админ-панель → Аккаунты.</p><button class="page-button danger" id="delete-account">Удалить мой аккаунт</button></div>');
+    pageRoot().innerHTML=pageFrame("Настройки","Параметры приложения и управления аккаунтом.",'<div class="page-panel"><h2>Звук и музыка</h2><label class="page-toggle"><span><strong>Фоновая музыка · 2021 PHONK</strong><br><span class="page-muted">Оригинальный drift-phonk мотив в стиле 2021 года.</span></span><input id="music-enabled" type="checkbox"></label><div style="display:flex;align-items:center;gap:14px;margin-top:16px"><span class="page-muted" style="min-width:76px">Громкость</span><input id="music-volume" type="range" min="0" max="100" step="1" value="28" style="flex:1;accent-color:var(--accent)"><strong id="music-volume-value" style="min-width:42px;text-align:right">28%</strong></div><p class="page-muted" style="margin-top:10px">Музыка запускается после первого нажатия в приложении. Мягкие звуки кнопок и отдельный звук прокрутки рулетки работают независимо от музыки.</p></div><div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div><div class="page-panel"><h2>Промокод</h2><p class="page-muted">Введи код, чтобы получить GOLD или предмет в коллекцию.</p><div class="page-form-row"><input class="page-input" id="promo-redeem-code" maxlength="40" placeholder="Введи промокод"><button class="page-button primary" id="promo-redeem">Активировать</button></div><div id="promo-redeem-result" class="page-muted"></div></div><div class="page-panel account-danger"><h2>Удаление аккаунта</h2><p class="page-muted">Аккаунт будет скрыт и отключён, но данные, инвентарь и баланс сохранятся. Владелец проекта сможет восстановить его через Админ-панель → Аккаунты.</p><button class="page-button danger" id="delete-account">Удалить мой аккаунт</button></div>');
+    initSoundControls();
     $("reduce-motion").onchange=e=>{localStorage.setItem("tokyonix-reduce-motion",String(e.target.checked));document.documentElement.classList.toggle("reduce-motion",e.target.checked);toast("Настройка сохранена")};
     $("promo-redeem").onclick=async()=>{const code=$("promo-redeem-code").value.trim();if(!code){toast("Введи промокод");return}const button=$("promo-redeem");button.disabled=true;try{const result=await api("/api/promo/redeem",{code});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}const note=result.item?"Получен скин: "+result.item.name:"Получено "+fmt(result.amount)+" GOLD";$("promo-redeem-result").textContent=note;toast(note);$("promo-redeem-code").value="";}catch(e){toast(e.message)}finally{button.disabled=false}};
     $("delete-account").onclick=async()=>{if(prompt("Чтобы подтвердить удаление, введи: УДАЛИТЬ АККАУНТ")!=="УДАЛИТЬ АККАУНТ")return;if(!confirm("Аккаунт будет отключён. Владелец сможет восстановить его. Продолжить?"))return;const b=$("delete-account");b.disabled=true;try{await api("/api/account/delete");toast("Аккаунт удалён. Для восстановления обратись к владельцу проекта.");setTimeout(()=>location.reload(),900)}catch(e){b.disabled=false;toast(e.message)}};
@@ -1033,6 +1075,7 @@
   }
 
   document.querySelectorAll(".project-link").forEach(button=>button.addEventListener("click",()=>showWorkspace(button.dataset.page)));
+  document.addEventListener("pointerdown",event=>{const target=event.target?.closest?.("button,.project-link,[role=button]");if(!target||target.disabled)return;ensureAudio();playSoftClick();if(soundPrefs.music)startPhonk();},{capture:true,passive:true});
   document.documentElement.classList.toggle("reduce-motion",localStorage.getItem("tokyonix-reduce-motion")==="true");
 
   boot();
