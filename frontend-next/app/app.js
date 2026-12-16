@@ -56,7 +56,7 @@
     $("case-count").textContent = state.cases.length;
     $("case-grid").innerHTML = items.length ? items.map(c => {
       const ready = c.ready && c.enabled;
-      return '<article class="case-card '+(ready?'':'disabled')+'" data-case="'+safe(c.id)+'"><div class="case-art"><img loading="lazy" src="'+safe(artUrl(c))+'" alt="'+safe(c.name)+'"></div><div class="case-info"><div class="case-label">'+(ready?'TOKYONIX ORIGINAL':'СКОРО')+'</div><h3 class="case-name">'+safe(c.name)+'</h3><div class="case-meta"><span class="case-price">'+fmt(c.price_gold)+'<small>G</small></span><span class="case-count">'+fmt(c.items_count)+' предметов</span></div></div></article>';
+      return '<article class="case-card '+(ready?'':'disabled')+'" data-case="'+safe(c.id)+'"><div class="case-art"><img loading="lazy" src="'+safe(artUrl(c))+'" alt="'+safe(c.name)+'"></div><div class="case-info"><div class="case-label">'+(ready?'TOKYONIX ORIGINAL':'СКОРО')+'</div><h3 class="case-name">'+safe(c.name)+'</h3><div class="case-meta"><span class="case-price">'+(c.vip_discount?'<span style="font-size:11px;text-decoration:line-through;opacity:.5;margin-right:6px">'+fmt(c.base_price_gold)+'</span>':'')+fmt(c.price_gold)+'<small>G</small></span><span class="case-count">'+fmt(c.items_count)+' предметов</span></div></div></article>';
     }).join("") : '<div class="empty-state">По этому запросу кейсов не найдено.</div>';
     $("case-grid").querySelectorAll("[data-case]").forEach(card => card.addEventListener("click", () => {
       const item = state.cases.find(c => c.id === card.dataset.case); if (item && item.ready) openDetails(item);
@@ -65,7 +65,7 @@
     if (featured) {
       $("featured-title").textContent = featured.name.toUpperCase();
       $("featured-image").src = artUrl(featured);
-      $("featured-price").innerHTML = fmt(featured.price_gold)+' <small>GOLD</small>';
+      $("featured-price").innerHTML = (featured.vip_discount?'<span style="font-size:11px;text-decoration:line-through;opacity:.5;margin-right:6px">'+fmt(featured.base_price_gold)+'</span>':'')+fmt(featured.price_gold)+' <small>GOLD</small>';
       $("featured-open").onclick = () => openDetails(featured);
     }
   }
@@ -73,7 +73,7 @@
     state.selected = item;
     $("modal-title").textContent = item.name.toUpperCase();
     $("modal-subtitle").textContent = "Серверный шанс выпадения · результат определяется при открытии";
-    $("modal-price").textContent = fmt(item.price_gold) + " GOLD";
+    $("modal-price").textContent = fmt(item.price_gold) + " GOLD" + (item.vip_discount ? " · VIP −20%" : "");
     $("modal-knife").textContent = Number(item.knife_chance || 0).toFixed(2) + "%";
     $("modal-items-count").textContent = item.items_count || item.contents?.length || 0;
     $("modal-pool-label").textContent = "ПРЕДМЕТЫ";
@@ -324,6 +324,7 @@
       if(page==="players") return await renderPlayers();
       if(page==="chat") return await renderChat();
       if(page==="profile") return await renderProfile();
+      if(page==="donate") return await renderDonate();
       if(page==="activity") return await renderActivity();
       if(page==="tasks") return await renderTasks();
       if(page==="settings") return renderSettings();
@@ -603,6 +604,60 @@
     pageRoot().innerHTML=pageFrame("Общий чат","Сообщения сообщества TOKYONIX.",'<div class="page-panel"><div class="page-message-list" id="chat-messages">'+messages.map(m=>'<article class="page-message"><div class="page-message-meta"><strong>'+safe(m.name)+' '+safe(prefixText(m.prefix))+'</strong><span>'+new Date(m.created_at).toLocaleString("ru-RU")+'</span></div><div class="page-message-text">'+safe(m.message)+'</div></article>').join("")+'</div></div><div class="page-panel"><textarea class="page-textarea" id="chat-input" maxlength="400" placeholder="Напиши сообщение..."></textarea><div class="page-row" style="justify-content:space-between;margin-top:10px"><span class="page-muted">'+(d.muted_until?'Ограничение до '+new Date(d.muted_until).toLocaleString("ru-RU"):'До 400 символов')+'</span><button class="page-button primary" id="chat-send" '+(d.muted_until?'disabled':'')+'>Отправить</button></div></div>');
     $("chat-send").onclick=async()=>{const message=$("chat-input").value.trim();if(!message)return;const button=$("chat-send");button.disabled=true;button.textContent="Отправляем…";try{await api("/api/chat",{action:"send",message});toast("Сообщение отправлено");try{await renderChat()}catch(refreshError){toast("Сообщение отправлено, но список пока не обновился")}}catch(e){toast(e.message);button.disabled=false;button.textContent="Отправить"}};
   }
+  async function renderDonate(){
+    const d=await api("/api/donate/catalog");
+    const packages=d.packages||[];
+    const cards=packages.map(p=>'<article class="page-card"><div class="page-card-body"><div class="page-row" style="justify-content:space-between"><span class="page-chip">'+safe(p.name)+'</span><span class="page-price">'+fmt(p.stars)+' ⭐</span></div><h3 class="page-card-title" style="margin-top:12px">'+fmt(p.gold)+' GOLD</h3><div class="page-muted">'+(p.bonus_percent?('Бонус +'+p.bonus_percent+'% · '+fmt(p.bonus_gold)+' GOLD'):'Без бонуса')+'</div><div class="page-muted" style="margin-top:5px">Базовое начисление: '+fmt(p.base_gold)+' GOLD</div><button class="page-button primary" data-donate-package="'+safe(p.id)+'" style="width:100%;margin-top:14px">Купить за '+fmt(p.stars)+' ⭐</button></div></article>').join("");
+    const vip=!!d.vip?.active;
+    const vipBenefits=(d.vip?.benefits||[]).map(x=>'<div class="page-row"><span class="page-chip">VIP</span><span>'+safe(x)+'</span></div>').join("");
+    pageRoot().innerHTML=pageFrame("Донат","Пополняй GOLD и поддерживай развитие TOKYONIX.",'<section class="page-panel"><div class="page-row" style="justify-content:space-between"><div><h2>GOLD</h2><p class="page-muted">Пакеты с оплатой через Telegram Stars. Бонус начисляется автоматически.</p></div><span class="page-chip">6 ПАКЕТОВ</span></div><div class="page-grid">'+(cards||emptyPage("Пакеты пока недоступны."))+'</div></section><section class="page-panel"><div class="page-row" style="justify-content:space-between"><h2>VIP</h2><span class="page-chip">'+(vip?"VIP АКТИВЕН":"ПРИВИЛЕГИИ")+'</span></div><div class="page-muted" style="margin-bottom:12px">VIP даёт постоянные игровые преимущества на срок действия подписки.</div><div class="page-grid">'+vipBenefits+'</div><p class="page-muted" style="margin-top:14px">'+(vip?"VIP уже активен на твоём аккаунте.":"Покупка VIP появится после согласования стоимости и срока подписки.")+'</p></section>');
+    pageRoot().querySelectorAll("[data-donate-package]").forEach(b=>b.onclick=()=>buyGoldPackage(b.dataset.donatePackage,b));
+  }
+
+  async function buyGoldPackage(packageId, button){
+    if(button)button.disabled=true;
+    try{
+      if(!tg||typeof tg.openInvoice!=="function")throw new Error("Оплата доступна только внутри Telegram Mini App.");
+      const invoice=await api("/api/donate/invoice",{package_id:packageId});
+      tg.openInvoice(invoice.url,async status=>{
+        if(status==="cancelled"||status==="failed"){
+          if(button)button.disabled=false;
+          toast(status==="cancelled"?"Оплата отменена":"Telegram не смог завершить оплату.");
+          return;
+        }
+        if(status!=="paid"&&status!=="pending"){
+          if(button)button.disabled=false;
+          return;
+        }
+        for(let attempt=0;attempt<15;attempt++){
+          try{
+            const result=await api("/api/donate/status",{payload:invoice.payload});
+            if(result.status==="paid"){
+              if(result.balance!=null){
+                state.player.gold=String(result.balance);
+                $("balance").textContent=fmt(state.player.gold);
+              }
+              if(button)button.disabled=false;
+              toast("Зачислено "+fmt(invoice.gold)+" GOLD. Спасибо за поддержку TOKYONIX!");
+              return;
+            }
+            if(result.status==="failed"){
+              if(button)button.disabled=false;
+              toast("Платёж не прошёл проверку. Обратись к администрации.");
+              return;
+            }
+          }catch(_){}
+          await new Promise(resolve=>setTimeout(resolve,1000));
+        }
+        if(button)button.disabled=false;
+        toast("Telegram подтвердил оплату. GOLD скоро появится на балансе — обнови приложение через несколько секунд.");
+      });
+    }catch(error){
+      if(button)button.disabled=false;
+      toast(error.message);
+    }
+  }
+
   async function renderProfile(){
     const d=await api("/api/profile/stats"),p=d.player||{},s=d.stats||{},xp=Number(p.xp||0),level=Number(p.level||1);
     const start=100*(level-1)*(level-1),next=100*level*level;
