@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, LabeledPrice, PreCheckoutQuery
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
@@ -51,6 +51,27 @@ TELEGRAM_OIDC_JWKS = "https://oauth.telegram.org/.well-known/jwks.json"
 ADMIN_LOG_CHANNEL = os.getenv("ADMIN_LOG_CHANNEL", "@c0nsc10usn3ss").strip()
 MIN_BET = 10
 MAX_BET = 1_000_000_000
+
+DONATION_GOLD_PACKAGES = {
+    "MINI": {"stars": 5, "gold": 5_000, "bonus_percent": 0},
+    "START": {"stars": 10, "gold": 15_000, "bonus_percent": 0},
+    "BASIC": {"stars": 20, "gold": 35_000, "bonus_percent": 5},
+    "PLUS": {"stars": 40, "gold": 80_000, "bonus_percent": 5},
+    "PRO": {"stars": 75, "gold": 180_000, "bonus_percent": 10},
+    "MAX": {"stars": 100, "gold": 400_000, "bonus_percent": 15},
+}
+
+
+def case_price_for_player(base_price, is_vip):
+    price = max(1, int(base_price))
+    return max(1, (price * 80) // 100) if is_vip else price
+
+
+def donation_package_amount(package):
+    base_gold = int(package["gold"])
+    bonus_percent = int(package["bonus_percent"])
+    bonus_gold = base_gold * bonus_percent // 100
+    return base_gold, bonus_gold, base_gold + bonus_gold
 
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)) if BOT_TOKEN else None
 dp = Dispatcher()
@@ -476,6 +497,15 @@ async def init_db():
         )""")
         await db.execute("""CREATE TABLE IF NOT EXISTS runtime_settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("""CREATE TABLE IF NOT EXISTS donation_payments (
+            payload TEXT PRIMARY KEY, telegram_id BIGINT NOT NULL, package_id TEXT NOT NULL,
+            stars_amount INTEGER NOT NULL, base_gold TEXT NOT NULL, bonus_percent INTEGER NOT NULL DEFAULT 0,
+            gold_amount TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+            telegram_charge_id TEXT UNIQUE, provider_charge_id TEXT,
+            balance_after TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expires_at TIMESTAMPTZ NOT NULL, paid_at TIMESTAMPTZ
+        )""")
+        await db.execute("CREATE INDEX IF NOT EXISTS donation_payments_user_idx ON donation_payments(telegram_id,created_at DESC)")
         # Clear legacy operation descriptions once; preserve balances, inventories and catalog.
         await db.execute("""DO $clear_legacy_transactions$
         BEGIN
@@ -1094,6 +1124,95 @@ async def start_handler(message: Message):
     )
 
 
+@dp.pre_checkout_query()
+async def donation_pre_checkout(query: PreCheckoutQuery):
+    if not pool:
+        await query.answer(ok=False, error_message="Сервис оплаты временно недоступен.")
+        return
+    order = await pool.fetchrow(
+        """SELECT telegram_id,stars_amount,status,expires_at
+           FROM donation_payments WHERE payload=$1""",
+        query.invoice_payload,
+    )
+    valid = bool(
+        order
+        and order["status"] == "pending"
+        and int(order["telegram_id"]) == int(query.from_user.id)
+        and query.currency == "XTR"
+        and int(query.total_amount) == int(order["stars_amount"])
+        and order["expires_at"] > datetime.now(timezone.utc)
+    )
+    if valid:
+        await query.answer(ok=True)
+    else:
+        await query.answer(ok=False, error_message="Счёт недействителен или уже использован. Создай новый.")
+
+
+@dp.message(lambda message: message.successful_payment is not None)
+async def donation_successful_payment(message: Message):
+    payment = message.successful_payment
+    if not pool or not message.from_user or not payment:
+        return
+    outcome = "invalid"
+    credited_gold = 0
+    async with pool.acquire() as db:
+        async with db.transaction():
+            order = await db.fetchrow(
+                """SELECT payload,telegram_id,package_id,stars_amount,gold_amount,status
+                   FROM donation_payments WHERE payload=$1 FOR UPDATE""",
+                payment.invoice_payload,
+            )
+            if not order:
+                log.error("Telegram Stars payment received without a matching TOKYONIX order")
+                outcome = "not_found"
+            elif order["status"] == "paid":
+                outcome = "already_paid"
+            elif (
+                int(order["telegram_id"]) != int(message.from_user.id)
+                or payment.currency != "XTR"
+                or int(payment.total_amount) != int(order["stars_amount"])
+            ):
+                await db.execute("UPDATE donation_payments SET status='failed' WHERE payload=$1", payment.invoice_payload)
+                log.error("Telegram Stars payment validation failed for payload %s", payment.invoice_payload)
+                outcome = "invalid"
+            else:
+                player = await db.fetchrow("SELECT gold FROM players WHERE telegram_id=$1 FOR UPDATE", int(order["telegram_id"]))
+                if not player:
+                    await db.execute("UPDATE donation_payments SET status='failed' WHERE payload=$1", payment.invoice_payload)
+                    outcome = "player_missing"
+                else:
+                    credited_gold = gold_to_int(order["gold_amount"])
+                    new_balance = gold_to_int(player["gold"]) + credited_gold
+                    reference_id = "donation:" + str(payment.invoice_payload)
+                    inserted = await db.fetchval(
+                        """INSERT INTO transactions
+                           (telegram_id,kind,amount,balance_after,description,reference_id)
+                           VALUES($1,'donation',$2,$3,$4,$5)
+                           ON CONFLICT(reference_id) DO NOTHING RETURNING id""",
+                        int(order["telegram_id"]), str(credited_gold), "G" + str(new_balance),
+                        "Покупка GOLD · " + str(order["package_id"]) + " · Telegram Stars", reference_id,
+                    )
+                    if inserted:
+                        await db.execute("UPDATE players SET gold=$1 WHERE telegram_id=$2", "G" + str(new_balance), int(order["telegram_id"]))
+                    else:
+                        new_balance = gold_to_int(player["gold"])
+                    await db.execute(
+                        """UPDATE donation_payments
+                           SET status='paid',telegram_charge_id=$2,provider_charge_id=$3,
+                               balance_after=$4,paid_at=NOW() WHERE payload=$1""",
+                        payment.invoice_payload, payment.telegram_payment_charge_id,
+                        payment.provider_payment_charge_id, "G" + str(new_balance),
+                    )
+                    outcome = "paid"
+    if outcome == "paid":
+        await message.answer("Оплата прошла успешно! На баланс TOKYONIX зачислено "
+            + format(credited_gold, ",").replace(",", " ") + " GOLD.")
+    elif outcome == "not_found":
+        log.error("Could not match successful Telegram Stars payment to a donation order")
+    elif outcome == "player_missing":
+        log.error("Could not credit Telegram Stars payment: player account is missing")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
@@ -1627,6 +1746,82 @@ async def transaction_history(request: Request):
     async with pool.acquire() as db:
         rows = await db.fetch("SELECT kind,amount,balance_after,description,created_at FROM transactions WHERE telegram_id=$1 ORDER BY id DESC LIMIT 50", telegram_id)
     return {"transactions":[{"kind":r["kind"],"amount":gold_to_int(r["amount"]),"balance":str(gold_to_int(r["balance_after"])),"description":r["description"],"created_at":r["created_at"].isoformat()} for r in rows]}
+
+
+@app.post("/api/donate/catalog")
+async def donation_catalog(request: Request):
+    _, telegram_id = await authenticated_user(request)
+    is_vip = bool(await pool.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id))
+    packages = []
+    for package_id, package in DONATION_GOLD_PACKAGES.items():
+        base_gold, bonus_gold, total_gold = donation_package_amount(package)
+        packages.append({
+            "id": package_id, "name": package_id, "stars": int(package["stars"]),
+            "base_gold": base_gold, "bonus_percent": int(package["bonus_percent"]),
+            "bonus_gold": bonus_gold, "gold": total_gold,
+        })
+    return {
+        "packages": packages,
+        "vip": {
+            "active": is_vip,
+            "benefits": ["x2 ежедневная награда GOLD", "x2 ежедневный XP",
+                         "скидка 20% на все кейсы", "эксклюзивный VIP-титул"],
+            "purchase_configured": False,
+        },
+    }
+
+
+@app.post("/api/donate/invoice")
+async def create_donation_invoice(request: Request):
+    if not BOT_TOKEN or not bot:
+        raise HTTPException(503, "Оплата Telegram Stars временно недоступна")
+    body, telegram_id = await authenticated_user(request)
+    package_id = str(body.get("package_id", "")).strip().upper()
+    package = DONATION_GOLD_PACKAGES.get(package_id)
+    if not package:
+        raise HTTPException(400, "Неизвестный пакет GOLD")
+    base_gold, bonus_gold, total_gold = donation_package_amount(package)
+    stars_amount = int(package["stars"])
+    payload = "gold:" + str(telegram_id) + ":" + secrets.token_urlsafe(18)
+    await pool.execute(
+        """INSERT INTO donation_payments
+           (payload,telegram_id,package_id,stars_amount,base_gold,bonus_percent,gold_amount,status,expires_at)
+           VALUES($1,$2,$3,$4,$5,$6,$7,'pending',NOW()+INTERVAL '30 minutes')""",
+        payload, telegram_id, package_id, stars_amount, str(base_gold),
+        int(package["bonus_percent"]), str(total_gold),
+    )
+    try:
+        invoice_url = await bot.create_invoice_link(
+            title="TOKYONIX GOLD · " + package_id,
+            description=format(total_gold, ",").replace(",", " ") + " GOLD для TOKYONIX",
+            payload=payload, provider_token="", currency="XTR",
+            prices=[LabeledPrice(label=package_id + " GOLD", amount=stars_amount)],
+        )
+    except Exception:
+        log.exception("Failed to create Telegram Stars invoice for package %s", package_id)
+        await pool.execute("UPDATE donation_payments SET status='failed' WHERE payload=$1", payload)
+        raise HTTPException(502, "Не удалось создать счёт Telegram Stars. Попробуй ещё раз.")
+    return {"url": invoice_url, "payload": payload, "package_id": package_id,
+            "stars": stars_amount, "gold": total_gold, "bonus_gold": bonus_gold}
+
+
+@app.post("/api/donate/status")
+async def donation_payment_status(request: Request):
+    body, telegram_id = await authenticated_user(request)
+    payload = str(body.get("payload", "")).strip()[:128]
+    if not payload:
+        raise HTTPException(400, "Не указан платёж")
+    row = await pool.fetchrow(
+        """SELECT d.status,d.gold_amount,p.gold
+           FROM donation_payments d LEFT JOIN players p ON p.telegram_id=d.telegram_id
+           WHERE d.payload=$1 AND d.telegram_id=$2""", payload, telegram_id,
+    )
+    if not row:
+        raise HTTPException(404, "Платёж не найден")
+    return {"status": row["status"],
+            "gold": gold_to_int(row["gold_amount"]) if row["status"] == "paid" else 0,
+            "balance": gold_to_int(row["gold"]) if row["status"] == "paid" and row["gold"] else None}
+
 
 @app.post("/api/leaderboard")
 async def leaderboard(request: Request):
@@ -2642,6 +2837,7 @@ async def cases_list(request: Request):
     body, telegram_id = await authenticated_user(request)
     is_next_engine = str(body.get("engine", "")) == "next"
     async with pool.acquire() as db:
+        is_vip = bool(await db.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id))
         definitions = await load_case_definitions(db)
         if is_next_engine:
             await sync_case_item_assignments_by_price(db, definitions)
@@ -2722,7 +2918,9 @@ async def cases_list(request: Request):
             ORDER BY c.id DESC LIMIT 8""",telegram_id)
     return {"cases":[{"id":key,"name":value["name"] if is_next_engine else value.get("legacy_name", value["name"]),"art_key":value["art_key"],
         "image_url":value.get("image_url") or "/static/next-engine/cases/"+value["art_key"]+".webp","enabled":bool(value.get("enabled",False)),
-        "price_gold":str(value.get("price",0)),
+        "price_gold":str(case_price_for_player(value.get("price",0), is_vip)),
+        "base_price_gold":str(value.get("price",0)),
+        "vip_discount":is_vip,
         "odds":value.get("odds") or CASE_DEFINITIONS["starter"]["odds"],
         "knife_chance":int(value.get("knife_weight") or CASE_DEFINITIONS["starter"]["knife_weight"])/100,
         "items_count":len(case_contents[key]),
@@ -2861,7 +3059,7 @@ async def case_prepare(request: Request):
             player = await db.fetchrow("SELECT gold,xp,level,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE", telegram_id)
             if not player:
                 raise HTTPException(404, "Профиль не найден")
-            price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
+            price = case_price_for_player(definition["price"], bool(player["is_vip"]))
             if gold_to_int(player["gold"]) < price:
                 raise HTTPException(400, "Недостаточно GOLD для открытия кейса")
             reward = await choose_case_reward(db, definition, case_id, is_next_engine)
