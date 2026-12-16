@@ -189,19 +189,22 @@
     try { return await task; }
     finally { if (state.preparingDrops.get(String(item.id)) === task) state.preparingDrops.delete(String(item.id)); }
   }
-  function preloadCaseOutcomes() {
-    // Prepare all affordable, enabled case outcomes after login. Keep the
-    // request pressure low and never block the initial app rendering.
+  async function preloadCaseOutcomes() {
+    // Do not expose the case grid until server reservations are ready. This
+    // guarantees that tapping a case never starts a preparation wait.
     let index = 0;
     const balance = Number(String(state.player?.gold ?? 0).replace(/^G/i, ""));
     const items = state.cases.filter(item => item.ready && Number(item.price_gold || 0) <= balance);
+    const failures = [];
     const worker = async () => {
       while (index < items.length) {
         const item = items[index++];
-        try { await prepareCaseInBackground(item); } catch (_) {}
+        try { await prepareCaseInBackground(item); }
+        catch (error) { failures.push({caseId:item.id,error}); }
       }
     };
-    void Promise.all([worker(), worker()]);
+    await Promise.all([worker(), worker()]);
+    return failures;
   }
   async function prepareSelectedCase(item) {
     state.preparedDrop = null;
@@ -403,8 +406,10 @@
       if(!window.__tokyonixPresenceVisibility){document.addEventListener("visibilitychange",sendPresence);window.__tokyonixPresenceVisibility=true;}
       const response = await api("/api/cases", { engine:"next" });
       state.cases = response.cases || []; state.recent = response.recent || [];
+      $("case-grid").innerHTML = '<div class="empty-state">Загружаем результаты кейсов...</div>';
+      const preloadFailures = await preloadCaseOutcomes();
       renderCases();
-      preloadCaseOutcomes();
+      if (preloadFailures.length) toast("Не удалось заранее подготовить " + preloadFailures.length + " кейс(а). Повтори попытку для них.");
     } catch (error) {
       $("case-grid").innerHTML = '<div class="empty-state">'+safe(error.message)+'</div>';
       toast(error.message);
