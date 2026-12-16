@@ -3572,7 +3572,7 @@ async def player_market_api(request: Request):
                     await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1 AND profile_prefix_item_id=$2", tid, item_id)
                 elif item["item_type"] == "decoration":
                     await db.execute("UPDATE players SET profile_decoration_item_id=NULL WHERE telegram_id=$1 AND profile_decoration_item_id=$2", tid, item_id)
-                listing_id = await db.fetchval("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3) RETURNING id", tid, str(item_id), str(price))
+                listing_id = await db.fetchval("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3) RETURNING id", tid, item_id, str(price))
             return {"success":True,"listing_id":int(listing_id),"message":"Предмет выставлен на рынок"}
         elif action == "buy":
             try:
