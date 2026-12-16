@@ -4,32 +4,44 @@
   const $ = (id) => document.getElementById(id);
   const state = { player: null, cases: [], recent: [], filter: "all", selected: null, opening: false, preparedDrop: null, preparePromise: null, preparedDrops: new Map(), preparingDrops: new Map() };
 
-  // Original 2021 drift-phonk-inspired soundtrack, generated locally with Web Audio.
-  const soundPrefs={music:localStorage.getItem("tokyonix-music-enabled")!=="false",equalizer:localStorage.getItem("tokyonix-equalizer-enabled")!=="false",volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28)))};
-  const audioState={ctx:null,musicGain:null,musicAnalyser:null,sfxGain:null,musicTimer:null,eqFrame:null,musicStep:0,rouletteTimer:null,rouletteStarted:0};
+  // Licensed music is played through the original YouTube mix; Web Audio is used only for UI SFX.
+  const soundPrefs={music:localStorage.getItem("tokyonix-music-enabled")!=="false",volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28)))};
+  const audioState={ctx:null,sfxGain:null,rouletteTimer:null,rouletteStarted:0,ytFrame:null,beatTimer:null,beatOffTimer:null};
   function ensureAudio(){
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
-    if(!audioState.ctx){audioState.ctx=new Ctx();audioState.musicGain=audioState.ctx.createGain();audioState.sfxGain=audioState.ctx.createGain();audioState.musicGain.gain.value=soundPrefs.volume;audioState.musicAnalyser=audioState.ctx.createAnalyser();audioState.musicAnalyser.fftSize=256;audioState.musicAnalyser.smoothingTimeConstant=.78;audioState.sfxGain.gain.value=.42;audioState.musicGain.connect(audioState.musicAnalyser);audioState.musicAnalyser.connect(audioState.ctx.destination);audioState.sfxGain.connect(audioState.ctx.destination);}
+    if(!audioState.ctx){audioState.ctx=new Ctx();audioState.sfxGain=audioState.ctx.createGain();audioState.sfxGain.gain.value=.42;audioState.sfxGain.connect(audioState.ctx.destination);}
     if(audioState.ctx.state==="suspended")audioState.ctx.resume().catch(()=>{});return true;
   }
   function audioTone(freq,end,duration,type,level,dest,when){
     const c=audioState.ctx;if(!c||!dest)return;const t=when??c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(1,freq),t);if(end)o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(dest);o.start(t);o.stop(t+duration+.02);
   }
-  function audioNoise(t,duration,level,filterHz,dest){
-    const c=audioState.ctx;if(!c)return;const b=c.createBuffer(1,Math.floor(c.sampleRate*duration),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=b;f.type="highpass";f.frequency.value=filterHz;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);src.connect(f);f.connect(g);g.connect(dest);src.start(t);
+  function ensurePhonkPlayer(){
+    let frame=$("tokyonix-phonk-player");if(frame)return frame;
+    frame=document.createElement("iframe");frame.id="tokyonix-phonk-player";frame.title="CURSEDEVIL — 1 HOUR DRIFT PHONK (2021)";
+    frame.allow="autoplay; encrypted-media; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";
+    frame.src="https://www.youtube-nocookie.com/embed/vpkHAwhUIzY?enablejsapi=1&autoplay=1&controls=0&loop=1&playlist=vpkHAwhUIzY&playsinline=1&rel=0";
+    Object.assign(frame.style,{position:"fixed",width:"1px",height:"1px",left:"-10px",bottom:"-10px",opacity:"0",pointerEvents:"none",border:"0"});
+    document.body.appendChild(frame);audioState.ytFrame=frame;return frame;
   }
-  function phonkStep(){
-    if(!soundPrefs.music||!audioState.ctx)return;const c=audioState.ctx,t=c.currentTime+.02,n=audioState.musicStep%16;
-    if([0,6,8,14].includes(n))audioTone(145,43,.19,"sine",.48,audioState.musicGain,t);
-    if([0,4,8,12].includes(n))audioTone([55,55,65.41,55][Math.floor(n/4)],54,.17,"triangle",.13,audioState.musicGain,t);
-    const bells={0:587.33,3:698.46,5:783.99,7:698.46,8:523.25,10:698.46,12:880,14:783.99};
-    if(bells[n]){audioTone(bells[n],bells[n],.105,"square",.045,audioState.musicGain,t);audioTone(bells[n]*1.48,bells[n]*1.47,.075,"square",.018,audioState.musicGain,t);}
-    if(n%2===0)audioNoise(t,.04,n%4===0?.055:.026,7200,audioState.musicGain);
-    if(n===4||n===12)audioNoise(t,.11,.09,1800,audioState.musicGain);
-    audioState.musicStep=(n+1)%16;audioState.musicTimer=setTimeout(phonkStep,200);
+  function youtubeCommand(func,args=[]){
+    const frame=ensurePhonkPlayer();try{frame.contentWindow.postMessage(JSON.stringify({event:"command",func,args}),"*");}catch(_){}
   }
-  function startPhonk(){if(!soundPrefs.music||!ensureAudio())return;if(audioState.musicGain&&audioState.ctx){const g=audioState.musicGain.gain,t=audioState.ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(soundPrefs.volume,t,.08);}if(audioState.musicTimer)return;audioState.musicStep=0;phonkStep();}
-  function stopPhonk(){if(audioState.musicTimer){clearTimeout(audioState.musicTimer);audioState.musicTimer=null;}if(audioState.musicGain&&audioState.ctx){const g=audioState.musicGain.gain,t=audioState.ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.045);}}
+  function stopBeatPulse(){
+    if(audioState.beatTimer)clearTimeout(audioState.beatTimer);if(audioState.beatOffTimer)clearTimeout(audioState.beatOffTimer);
+    audioState.beatTimer=null;audioState.beatOffTimer=null;document.body.classList.remove("phonk-kick");
+  }
+  function startBeatPulse(){
+    stopBeatPulse();const bpm=130,period=60000/bpm;
+    const kick=()=>{if(!soundPrefs.music)return;document.body.classList.add("phonk-kick");audioState.beatOffTimer=setTimeout(()=>document.body.classList.remove("phonk-kick"),190);audioState.beatTimer=setTimeout(kick,period);};
+    kick();
+  }
+  function startPhonk(){
+    if(!soundPrefs.music)return;const frame=ensurePhonkPlayer();
+    youtubeCommand("setVolume",[Math.round(soundPrefs.volume*100)]);
+    youtubeCommand("playVideo");startBeatPulse();
+  }
+  function stopPhonk(){youtubeCommand("pauseVideo");stopBeatPulse();}
+  function setPhonkVolume(){youtubeCommand("setVolume",[Math.round(soundPrefs.volume*100)]);}
   function playSoftClick(){if(!ensureAudio()||audioState.ctx.state!=="running")return;const t=audioState.ctx.currentTime;audioTone(1040,760,.062,"sine",.12,audioState.sfxGain,t);audioTone(1560,1180,.038,"sine",.035,audioState.sfxGain,t+.012);}
   function startRouletteSound(){
     if(!ensureAudio())return ()=>{};if(audioState.rouletteTimer)clearTimeout(audioState.rouletteTimer);audioState.rouletteStarted=Date.now();
@@ -37,74 +49,12 @@
     return ()=>{if(audioState.rouletteTimer){clearTimeout(audioState.rouletteTimer);audioState.rouletteTimer=null;}};
   }
 
-  function ensureGlobalEqualizer(){
-    let canvas=$("tokyonix-global-equalizer");if(canvas)return canvas;
-    canvas=document.createElement("canvas");canvas.id="tokyonix-global-equalizer";canvas.setAttribute("aria-label","Глобальный музыкальный эквалайзер");canvas.width=280;canvas.height=76;
-    Object.assign(canvas.style,{position:"fixed",right:"14px",bottom:"calc(12px + env(safe-area-inset-bottom))",width:"140px",height:"38px",zIndex:"19",pointerEvents:"none",opacity:".82",borderRadius:"10px",background:"rgba(12,15,22,.58)",border:"1px solid rgba(151,119,255,.16)",backdropFilter:"blur(8px)",display:soundPrefs.equalizer?"block":"none"});
-    document.body.appendChild(canvas);return canvas;
-  }
-  function stopMusicEqualizer(){if(audioState.eqFrame){cancelAnimationFrame(audioState.eqFrame);audioState.eqFrame=null;}}
-  function startMusicEqualizer(){
-    const canvas=ensureGlobalEqualizer();if(!soundPrefs.equalizer){canvas.style.display="none";stopMusicEqualizer();return;}canvas.style.display="block";if(!ensureAudio()||!audioState.musicAnalyser)return;
-    if(audioState.eqFrame)return;
-    const ctx=canvas.getContext("2d");if(!ctx)return;
-    const analyser=audioState.musicAnalyser,data=new Uint8Array(analyser.frequencyBinCount);
-    const draw=()=>{
-      if(!canvas.isConnected){audioState.eqFrame=null;return;}
-      const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.floor(rect.width*dpr)),h=Math.max(1,Math.floor(rect.height*dpr));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-      ctx.clearRect(0,0,w,h);analyser.getByteFrequencyData(data);
-      const bars=32,gap= Math.max(2,Math.round(3*dpr)),barW=(w-gap*(bars-1))/bars;
-      let bass=0;for(let i=1;i<5;i++)bass+=data[i];bass/=4;
-      for(let i=0;i<bars;i++){
-        const bin=Math.min(data.length-1,Math.floor(Math.pow(i/(bars-1),1.65)*(data.length-1)));
-        const energy=data[bin]/255,level=Math.max(.035,energy),barH=Math.max(3*dpr,level*(h*.88));
-        const x=i*(barW+gap),y=h-barH,r=Math.min(barW/2,4*dpr);
-        const grad=ctx.createLinearGradient(0,y,0,h);
-        grad.addColorStop(0,"#b7a5ff");grad.addColorStop(.52,"#8a6cff");grad.addColorStop(1,"#4b36a8");
-        ctx.fillStyle=grad;ctx.globalAlpha=.72+energy*.28;
-        ctx.beginPath();ctx.roundRect(x,y,barW,barH,r);ctx.fill();
-      }
-      ctx.globalAlpha=1;
-      const pulse=Math.min(1,bass/255);
-      if(pulse>.12){ctx.fillStyle="rgba(151,119,255,"+(pulse*.10)+")";ctx.fillRect(0,0,w,h);}
-      audioState.eqFrame=requestAnimationFrame(draw);
-    };
-    draw();
-  }
-  function syncAudioDock(){
-    const music=$("audio-music-toggle"),eq=$("audio-eq-toggle"),volume=$("audio-dock-volume");
-    if(music){music.textContent=soundPrefs.music?"♫ Музыка: ВКЛ":"♫ Музыка: ВЫКЛ";music.setAttribute("aria-pressed",String(soundPrefs.music));}
-    if(eq){eq.textContent=soundPrefs.equalizer?"▥ Эквалайзер: ВКЛ":"▥ Эквалайзер: ВЫКЛ";eq.setAttribute("aria-pressed",String(soundPrefs.equalizer));}
-    if(volume)volume.value=String(Math.round(soundPrefs.volume*100));
-  }
-  function initAudioDock(){
-    const music=$("audio-music-toggle"),eq=$("audio-eq-toggle"),volume=$("audio-dock-volume");
-    if(music)music.onclick=()=>{
-      soundPrefs.music=!soundPrefs.music;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));
-      if(soundPrefs.music){ensureAudio();if(audioState.ctx?.state==="suspended")audioState.ctx.resume().then(startPhonk).catch(()=>{});else startPhonk();}
-      else stopPhonk();
-      syncAudioDock();
-    };
-    if(eq)eq.onclick=()=>{
-      soundPrefs.equalizer=!soundPrefs.equalizer;localStorage.setItem("tokyonix-equalizer-enabled",String(soundPrefs.equalizer));
-      if(soundPrefs.equalizer)startMusicEqualizer();else{const canvas=ensureGlobalEqualizer();canvas.style.display="none";stopMusicEqualizer();}
-      syncAudioDock();
-    };
-    if(volume)volume.oninput=()=>{
-      soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));
-      if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);
-      const setting=$("music-volume"),label=$("music-volume-value");if(setting)setting.value=volume.value;if(label)label.textContent=volume.value+"%";
-    };
-    ensureGlobalEqualizer();syncAudioDock();
-  }
   function initSoundControls(){
     const enabled=$("music-enabled"),volume=$("music-volume"),value=$("music-volume-value");if(!enabled||!volume)return;
-    const eqEnabled=$("equalizer-enabled");enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";ensureGlobalEqualizer();syncAudioDock();if(eqEnabled){eqEnabled.checked=soundPrefs.equalizer;eqEnabled.onchange=()=>{soundPrefs.equalizer=eqEnabled.checked;localStorage.setItem("tokyonix-equalizer-enabled",String(soundPrefs.equalizer));if(soundPrefs.equalizer)startMusicEqualizer();else{const canvas=ensureGlobalEqualizer();canvas.style.display="none";stopMusicEqualizer();}toast(soundPrefs.equalizer?"Эквалайзер включён":"Эквалайзер выключен");syncAudioDock();};}if(soundPrefs.equalizer)startMusicEqualizer();
-    enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music){ensureAudio();if(audioState.musicGain)audioState.musicGain.gain.setTargetAtTime(soundPrefs.volume,audioState.ctx.currentTime,.12);startPhonk();}else stopPhonk();syncAudioDock();toast(soundPrefs.music?"Музыка включена":"Музыка выключена");};
-    volume.oninput=()=>{soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));if(value)value.textContent=volume.value+"%";if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);};
+    enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";
+    enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music)startPhonk();else stopPhonk();toast(soundPrefs.music?"Микс включён":"Музыка выключена");};
+    volume.oninput=()=>{soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));if(value)value.textContent=volume.value+"%";setPhonkVolume();};
   }
-  initAudioDock();
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -996,7 +946,7 @@
 
   function renderSettings(){
     const reduce=localStorage.getItem("tokyonix-reduce-motion")==="true";
-    pageRoot().innerHTML=pageFrame("Настройки","Параметры приложения и управления аккаунтом.",'<div class="page-panel"><h2>Звук и музыка</h2><label class="page-toggle"><span><strong>Фоновая музыка · 2021 PHONK</strong><br><span class="page-muted">Оригинальный drift-phonk мотив в стиле 2021 года.</span></span><input id="music-enabled" type="checkbox"></label><div style="display:flex;align-items:center;gap:14px;margin-top:16px"><span class="page-muted" style="min-width:76px">Громкость</span><input id="music-volume" type="range" min="0" max="100" step="1" value="28" style="flex:1;accent-color:var(--accent)"><strong id="music-volume-value" style="min-width:42px;text-align:right">28%</strong></div><label class="page-toggle" style="margin-top:14px"><span><strong>Музыкальный эквалайзер</strong><br><span class="page-muted">Показывает визуализацию бита на всех страницах приложения.</span></span><input id="equalizer-enabled" type="checkbox"></label><p class="page-muted" style="margin-top:10px">Эквалайзер реагирует на бас, мелодию и высокие частоты в реальном времени и остаётся видимым при переходе между разделами. Музыка запускается после первого нажатия в приложении. Мягкие звуки кнопок и отдельный звук прокрутки рулетки работают независимо от музыки.</p></div><div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div><div class="page-panel"><h2>Промокод</h2><p class="page-muted">Введи код, чтобы получить GOLD или предмет в коллекцию.</p><div class="page-form-row"><input class="page-input" id="promo-redeem-code" maxlength="40" placeholder="Введи промокод"><button class="page-button primary" id="promo-redeem">Активировать</button></div><div id="promo-redeem-result" class="page-muted"></div></div><div class="page-panel account-danger"><h2>Удаление аккаунта</h2><p class="page-muted">Аккаунт будет скрыт и отключён, но данные, инвентарь и баланс сохранятся. Владелец проекта сможет восстановить его через Админ-панель → Аккаунты.</p><button class="page-button danger" id="delete-account">Удалить мой аккаунт</button></div>');
+    pageRoot().innerHTML=pageFrame("Настройки","Параметры приложения и управления аккаунтом.",'<div class="page-panel"><h2>Звук и музыка</h2><label class="page-toggle"><span><strong>CURSEDEVIL — 1 HOUR DRIFT PHONK</strong><br><span class="page-muted">Настоящий часовой микс, опубликованный в 2021 году. Воспроизведение через YouTube.</span></span><input id="music-enabled" type="checkbox"></label><div style="display:flex;align-items:center;gap:14px;margin-top:16px"><span class="page-muted" style="min-width:76px">Громкость</span><input id="music-volume" type="range" min="0" max="100" step="1" value="28" style="flex:1;accent-color:var(--accent)"><strong id="music-volume-value" style="min-width:42px;text-align:right">28%</strong></div><p class="page-muted" style="margin-top:14px">Фон приложения пульсирует в ритме микса: на каждом ударе становится ярче и визуально приближается. Мягкие звуки кнопок и рулетки работают отдельно.</p></div><div class="page-panel"><h2>Интерфейс</h2><label class="page-toggle"><span><strong>Уменьшить анимации</strong><br><span class="page-muted">Отключает необязательные движения и переходы.</span></span><input id="reduce-motion" type="checkbox" '+(reduce?'checked':'')+'></label><p class="page-muted">Настройка сохраняется только в этом браузере и не меняет игровые расчёты.</p></div><div class="page-panel"><h2>Промокод</h2><p class="page-muted">Введи код, чтобы получить GOLD или предмет в коллекцию.</p><div class="page-form-row"><input class="page-input" id="promo-redeem-code" maxlength="40" placeholder="Введи промокод"><button class="page-button primary" id="promo-redeem">Активировать</button></div><div id="promo-redeem-result" class="page-muted"></div></div><div class="page-panel account-danger"><h2>Удаление аккаунта</h2><p class="page-muted">Аккаунт будет скрыт и отключён, но данные, инвентарь и баланс сохранятся. Владелец проекта сможет восстановить его через Админ-панель → Аккаунты.</p><button class="page-button danger" id="delete-account">Удалить мой аккаунт</button></div>');
     initSoundControls();
     $("reduce-motion").onchange=e=>{localStorage.setItem("tokyonix-reduce-motion",String(e.target.checked));document.documentElement.classList.toggle("reduce-motion",e.target.checked);toast("Настройка сохранена")};
     $("promo-redeem").onclick=async()=>{const code=$("promo-redeem-code").value.trim();if(!code){toast("Введи промокод");return}const button=$("promo-redeem");button.disabled=true;try{const result=await api("/api/promo/redeem",{code});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}const note=result.item?"Получен скин: "+result.item.name:"Получено "+fmt(result.amount)+" GOLD";$("promo-redeem-result").textContent=note;toast(note);$("promo-redeem-code").value="";}catch(e){toast(e.message)}finally{button.disabled=false}};
@@ -1144,7 +1094,7 @@
     const interactive=!!target&&!target.disabled;
     if(!ensureAudio())return;
     const ctx=audioState.ctx;
-    const activate=()=>{audioUnlockPending=false;if(soundPrefs.music)startPhonk();if(interactive)playSoftClick();if(soundPrefs.equalizer)startMusicEqualizer();};
+    const activate=()=>{audioUnlockPending=false;if(soundPrefs.music)startPhonk();if(interactive)playSoftClick();};
     if(ctx.state==="running"){activate();return;}
     if(audioUnlockPending)return;audioUnlockPending=true;
     ctx.resume().then(activate).catch(()=>{audioUnlockPending=false;});
