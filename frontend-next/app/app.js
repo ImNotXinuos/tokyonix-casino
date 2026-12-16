@@ -539,10 +539,20 @@
   function bindInventoryActions(){
     pageRoot().querySelectorAll("[data-inventory-sell]").forEach(button=>button.onclick=()=>sellInventoryItem(Number(button.dataset.inventorySell)));
   }
+  function cleanupListingPriceModal(){
+    const existing=document.getElementById("listing-price-modal");
+    if(existing) existing.remove();
+    const savedY=Number(document.body.dataset.listingScrollY);
+    document.body.classList.remove("listing-price-open");
+    if(document.body.dataset.listingScrollY!==undefined){
+      document.body.style.top="";
+      delete document.body.dataset.listingScrollY;
+      if(Number.isFinite(savedY)) window.scrollTo(0,savedY);
+    }
+  }
   async function sellInventoryItem(id){
     const item=workspaceState.inventory.find(x=>Number(x.id)===id); if(!item)return;
-    pageRoot().querySelector("#listing-price-modal")?.remove();
-    document.body.classList.remove("listing-price-open");
+    cleanupListingPriceModal();
     const previousTop=document.body.style.top;
     document.body.insertAdjacentHTML("beforeend",'<div class="listing-price-backdrop" id="listing-price-modal"><form class="listing-price-dialog" id="listing-price-form" role="dialog" aria-modal="true" aria-labelledby="listing-price-title"><button type="button" class="close-button" id="listing-price-close" aria-label="Закрыть">×</button><div class="eyebrow left">РЫНОК ИГРОКОВ</div><h2 id="listing-price-title">Выставить предмет</h2><div class="page-row"><div class="page-item-art"><img src="'+safe(imagePath(item.image_url||""))+'" alt="'+safe(item.name)+'"></div><div><strong>'+safe(item.name)+'</strong><div class="page-muted">'+safe(item.rarity||"Предмет")+'</div></div></div><label class="page-muted" for="listing-price-input">Твоя цена в GOLD</label><input class="page-input" id="listing-price-input" type="text" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="Например, 25000" required><div class="page-muted">От 1 до 1 000 000 000 000 000 GOLD</div><div class="page-row"><button type="button" class="page-button" id="listing-price-cancel">Отмена</button><button type="submit" class="page-button primary" id="listing-price-submit">Выставить</button></div></form></div>');
     const modal=$("listing-price-modal"),form=$("listing-price-form");
@@ -561,6 +571,8 @@
     };
     const onKeyDown=e=>{if(e.key==="Escape")close()};
     document.addEventListener("keydown",onKeyDown);
+    const priceInput=$("listing-price-input");
+    requestAnimationFrame(()=>{if(modal.isConnected){priceInput.focus({preventScroll:true});}});
     $("listing-price-close").onclick=close;
     $("listing-price-cancel").onclick=close;
     modal.addEventListener("click",e=>{if(e.target===modal)close()});
