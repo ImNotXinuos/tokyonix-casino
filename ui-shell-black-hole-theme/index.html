@@ -62,7 +62,7 @@
 
   // Turbulent, rotating plasma filaments on the far side of the disk.
   for(let i=0;i<34;i++){
-   const band=i/34, base=R*(1.17+band*.66), drift=phase*(.16+band*.10);
+   const band=i/34, base=R*(1.17+band*.66), drift=phase*(.31-band*.19);
    const hue=i%7===0?'205,196,255':i%4===0?'255,190,139':'255,226,194';
    ctx.beginPath();
    for(let j=0;j<=54;j++){
@@ -145,7 +145,7 @@
   // Dense, uneven plasma streams flow around the near side; their brightness
   // varies with orbital phase instead of forming a static neon ellipse.
   for(let i=0;i<42;i++){
-   const band=i/42, base=R*(1.18+band*.72), drift=phase*(.18+band*.13);
+   const band=i/42, base=R*(1.18+band*.72), drift=phase*(.34-band*.22);
    const hue=i%8===0?'255,226,199':i%5===0?'255,151,108':'220,218,255';
    ctx.beginPath();
    for(let j=0;j<=64;j++){
@@ -162,6 +162,29 @@
    ctx.shadowBlur=i%7===0?9:0;ctx.shadowColor='rgba(255,179,133,.6)';ctx.stroke();
   }
   ctx.shadowBlur=0;
+  // Differential rotation: inner plasma overtakes the outer disk, creating
+  // curved accretion streams rather than a set of concentric static rings.
+  for(let i=0;i<11;i++){
+   const start=.10+(i/11)*Math.PI*.80;
+   const outerR=R*(1.88+(i%3)*.10);
+   const innerR=R*(.91+(i%4)*.035);
+   const speed=.30+(i%4)*.035;
+   ctx.beginPath();
+   for(let j=0;j<=90;j++){
+    const t=j/90;
+    const rr=outerR+(innerR-outerR)*t;
+    const angle=start + t*(1.05+speed*2.0) + phase*(.18+(.42/(rr/R)));
+    const ripple=Math.sin(t*18+i*2.1+phase*.6)*R*.009;
+    const x=Math.cos(angle)*(rr+ripple);
+    const y=Math.sin(angle)*(rr+ripple)*.61;
+    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   const pulse=.5+.5*Math.sin(phase*.65+i*1.83);
+   ctx.strokeStyle=i%3===0?'rgba(255,224,195,'+(.18+pulse*.22)+')':'rgba(185,194,255,'+(.10+pulse*.12)+')';
+   ctx.lineWidth=R*(.004+(i%3)*.0015);
+   ctx.shadowBlur=i%3===0?9:2;ctx.shadowColor='rgba(255,186,148,.65)';ctx.stroke();
+  }
+  ctx.shadowBlur=0;
   // Fine turbulent filaments give the plasma disk depth instead of a single flat stripe.
   for(let i=0;i<5;i++){
    const rr=R*(1.30+i*.075), alpha=.22-i*.027;
@@ -174,8 +197,9 @@
   // Their trails follow the same flattened disk plane and rotate continuously.
   ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
   for(let i=0;i<7;i++){
-   const a=phase*(.22+i*.012)+i*2.399;
    const rr=R*(1.22+(i%4)*.105);
+   // Kepler-like differential speed: clumps nearer the horizon orbit faster.
+   const a=phase*(.46/Math.pow(rr/R,1.5))+i*2.399;
    const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.61;
    const tail=R*(.10+(i%3)*.035);
    const grad=ctx.createRadialGradient(x,y,0,x,y,tail);
