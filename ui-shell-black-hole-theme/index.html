@@ -13,152 +13,156 @@
 <canvas id="space"></canvas>
 <script>
 (()=>{
+'use strict';
 const canvas=document.getElementById('space'),ctx=canvas.getContext('2d',{alpha:false});
-let w=0,h=0,dpr=1,cx=0,cy=0,R=130,t=0,raf=0,stars=[],dust=[],gas=[],timer=0;
+const rayCanvas=document.createElement('canvas'),rayCtx=rayCanvas.getContext('2d',{alpha:true});
+const PI=Math.PI,TAU=PI*2,CRIT=3*Math.sqrt(3)/2;
+let w=0,h=0,dpr=1,cx=0,cy=0,R=130,rsPx=30,t=0,raf=0,timer=0;
+let stars=[],dust=[],map=null,mapB=0,mapP=0,mapStep=0,rayImage=null,rayScale=.48,rayW=0,rayH=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const deriv=(u,v)=>[v,1.5*u*u-u];
+// Backward null geodesics in Schwarzschild spacetime, in units where rs=1:
+// u'' + u = 3u²/2. A lookup table makes each rendered pixel inexpensive.
+function buildRayMap(){
+ mapB=16;mapP=820;mapStep=8.2/(mapP-1);
+ const B=760;map=new Float32Array(B*mapP);
+ for(let bi=0;bi<B;bi++){
+  const b=.035+(mapB-.035)*bi/(B-1),off=bi*mapP;
+  let u=1e-7,v=1/b,phi=0;
+  map[off]=1/u;
+  for(let k=1;k<mapP;k++){
+   const step=mapStep;
+   const a=deriv(u,v);
+   const b1=deriv(u+a[0]*step*.5,v+a[1]*step*.5);
+   const c1=deriv(u+b1[0]*step*.5,v+b1[1]*step*.5);
+   const d1=deriv(u+c1[0]*step,v+c1[1]*step);
+   u+=step*(a[0]+2*b1[0]+2*c1[0]+d1[0])/6;
+   v+=step*(a[1]+2*b1[1]+2*c1[1]+d1[1])/6;
+   phi+=step;
+   if(!Number.isFinite(u)||u>=.999||u<=0){map[off+k]=0;continue}
+   map[off+k]=1/u;
+  }
+ }
+}
+function radiusAt(b,phi){
+ if(b<.035||b>=mapB||phi<0||phi>=8.2)return 0;
+ const B=760,bi=(b-.035)/(mapB-.035)*(B-1);
+ const i=Math.floor(bi),f=bi-i,p=phi/mapStep,pi=Math.floor(p),q=p-pi;
+ if(i<0||i>=B-1||pi<0||pi>=mapP-1)return 0;
+ const off=i*mapP,off2=(i+1)*mapP;
+ const a=map[off+pi],b0=map[off+pi+1],c=map[off2+pi],d=map[off2+pi+1];
+ if(!a||!b0||!c||!d)return 0;
+ const x=a+(b0-a)*q,y=c+(d-c)*q;
+ return x+(y-x)*f;
+}
 function resize(){
  dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
  canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
  canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
- cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);
- stars=Array.from({length:Math.max(90,Math.floor(w*h/8500))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.25),a:rand(.15,.65),p:rand(0,6.28)}));
- dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.15),o:rand(.18,.65)}));
- gas=Array.from({length:1900},()=>({a:rand(0,Math.PI*2),r:rand(R*.78,R*2.12),speed:rand(.0008,.0032),size:rand(.45,1.65),heat:rand(0,1),phase:rand(0,6.28)}));
+ cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);rsPx=R*.585/CRIT;
+ rayScale=Math.min(.56,Math.max(.36,720/Math.max(w,h)));
+ rayW=Math.max(2,Math.ceil(w*rayScale));rayH=Math.max(2,Math.ceil(h*rayScale));
+ rayCanvas.width=rayW;rayCanvas.height=rayH;
+ rayImage=rayCtx.createImageData(rayW,rayH);
+ stars=Array.from({length:Math.max(100,Math.floor(w*h/7800))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.2),a:rand(.12,.56),p:rand(0,TAU)}));
+ dust=Array.from({length:130},()=>({a:rand(0,TAU),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.1),o:rand(.18,.58)}));
 }
-function lensImage(x,y,branch){
- const dx=x-cx,dy=y-cy,b=Math.max(1,Math.hypot(dx,dy)),ein=R*1.03;
- const root=Math.sqrt(b*b+4*ein*ein);
- const scale=branch===0?(b+root)/(2*b):(b-root)/(2*b);
- return [cx+dx*scale,cy+dy*scale];
-}
-function drawSpace(){
+function drawBackground(){
  ctx.fillStyle='#020207';ctx.fillRect(0,0,w,h);
- const haze=ctx.createRadialGradient(cx,cy,R*.25,cx,cy,R*3.3);
- haze.addColorStop(0,'rgba(63,55,104,.16)');haze.addColorStop(.42,'rgba(28,27,61,.10)');haze.addColorStop(1,'rgba(0,0,0,0)');
+ const haze=ctx.createRadialGradient(cx,cy,R*.25,cx,cy,R*3.4);
+ haze.addColorStop(0,'rgba(63,55,104,.14)');haze.addColorStop(.45,'rgba(28,27,61,.09)');haze.addColorStop(1,'rgba(0,0,0,0)');
  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
  for(const s of stars){
   const dx=s.x-cx,dy=s.y-cy,dist=Math.hypot(dx,dy);
   let x=s.x,y=s.y;
-  if(dist<R*3.1){const p=lensImage(s.x,s.y,0);x=p[0];y=p[1]}
-  const tw=.72+.28*Math.sin(t*.8+s.p);
-  ctx.globalAlpha=s.a*tw;ctx.fillStyle='#d9dcff';ctx.beginPath();ctx.arc(x,y,s.s,0,Math.PI*2);ctx.fill();
+  if(dist<R*2.8){
+   const b=dist/rsPx,root=Math.sqrt(b*b+4*CRIT*CRIT);
+   const scale=(b+root)/(2*Math.max(b,.001));
+   x=cx+dx*scale;y=cy+dy*scale;
+  }
+  ctx.globalAlpha=s.a*(.78+.22*Math.sin(t*.7+s.p));
+  ctx.fillStyle='#d9dcff';ctx.beginPath();ctx.arc(x,y,s.s,0,TAU);ctx.fill();
  }
  ctx.globalAlpha=1;
+}
+function sampleDisk(){
+ const data=rayImage.data,inc=.30,inner=3.0,outer=13.0;
+ for(let py=0;py<rayH;py++){
+  const sy=(py+.5)/rayScale-cy;
+  for(let px=0;px<rayW;px++){
+   const sx=(px+.5)/rayScale-cx,dist=Math.hypot(sx,sy),idx=(py*rayW+px)*4;
+   if(dist>R*3.05){data[idx+3]=0;continue}
+   const b=dist/rsPx,theta=Math.atan2(sy,sx);
+   const psi=Math.atan2(Math.cos(inc),-Math.sin(inc)*Math.sin(theta));
+   let rr=0,hitPhi=0;
+   // Each crossing of the tilted disk plane is a possible lensed image.
+   for(let turn=0;turn<3;turn++){
+    const ph=psi+turn*PI;
+    if(ph>8.15)break;
+    const candidate=radiusAt(b,ph);
+    if(candidate>=inner&&candidate<=outer){rr=candidate;hitPhi=ph;break}
+   }
+   if(!rr){data[idx+3]=0;continue}
+   const orbital=theta+t*(.16/Math.pow(rr,1.5));
+   const beta=Math.min(.48,Math.sqrt(1/(2*rr)));
+   const los=Math.sin(inc)*Math.cos(theta);
+   const doppler=1/Math.pow(1-beta*los,3);
+   const edge=1-Math.sqrt(inner/rr);
+   const emissivity=Math.pow(inner/rr,2.55)*Math.max(.015,edge);
+   const turbulence=.76+.13*Math.sin(rr*5.2-orbital*7.0+t*1.8)+.08*Math.sin(rr*13.1+orbital*17-t*2.4)+.04*Math.sin(rr*29-orbital*31+t*3.7);
+   const intensity=clamp(emissivity*doppler*turbulence*5.8,0,1.6);
+   if(intensity<.012){data[idx+3]=0;continue}
+   const temp=clamp((1.85-rr/outer)/1.5,0,1);
+   const hot=clamp(intensity,0,1);
+   // Thermal palette: inner white-gold, middle amber, outer blue-violet.
+   const red=clamp(72+183*temp+55*hot,0,255);
+   const green=clamp(82+132*temp+25*hot,0,255);
+   const blue=clamp(155-103*temp+45*(1-temp),0,255);
+   data[idx]=red;data[idx+1]=green;data[idx+2]=blue;
+   data[idx+3]=Math.round(255*clamp(intensity*.92,0,.94));
+  }
+ }
+ rayCtx.putImageData(rayImage,0,0);
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(rayCanvas,0,0,rayW,rayH,0,0,w,h);ctx.restore();
+}
+function drawShadow(){
+ ctx.save();ctx.translate(cx,cy);
+ // The shadow diameter is set by the Schwarzschild critical impact parameter.
+ const shadow=ctx.createRadialGradient(-R*.08,-R*.12,R*.02,0,0,R*.594);
+ shadow.addColorStop(0,'#000');shadow.addColorStop(.96,'#000');shadow.addColorStop(1,'rgba(0,0,0,.96)');
+ ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,TAU);ctx.fill();
+ ctx.save();ctx.scale(1,.96);
+ ctx.shadowBlur=17;ctx.shadowColor='rgba(225,224,255,.55)';
+ ctx.strokeStyle='rgba(255,247,233,.78)';ctx.lineWidth=R*.009;
+ ctx.beginPath();ctx.arc(0,0,R*.601,0,TAU);ctx.stroke();
+ ctx.shadowBlur=0;ctx.strokeStyle='rgba(145,161,255,.20)';ctx.lineWidth=R*.021;
+ ctx.beginPath();ctx.arc(0,0,R*.62,0,TAU);ctx.stroke();
+ ctx.restore();ctx.restore();
 }
 function drawDust(){
  for(const p of dust){
   p.a+=p.v*2.6;p.r-=p.v*10;
-  if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,6.28)}
+  if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,TAU)}
   const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;
-  const near=Math.sin(p.a)>0;
-  ctx.globalAlpha=p.o*(near?.9:.7);ctx.fillStyle=near?'#f2d9c4':'#c6caff';
-  ctx.beginPath();ctx.arc(x,y,p.s,0,Math.PI*2);ctx.fill();
- }
- ctx.globalAlpha=1;
-}
-function drawJet(sign){
- ctx.save();ctx.translate(cx,cy);ctx.scale(1,sign);
- const len=R*2.35;
- const g=ctx.createLinearGradient(0,-R*.48,0,-len);
- g.addColorStop(0,'rgba(160,177,255,.18)');g.addColorStop(.22,'rgba(105,135,255,.075)');g.addColorStop(1,'rgba(70,90,190,0)');
- ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-R*.075,-R*.48);ctx.bezierCurveTo(-R*.14,-R*1.05,-R*.22,-R*1.8,-R*.015,-len);ctx.bezierCurveTo(R*.13,-R*1.75,R*.12,-R*1.0,R*.075,-R*.48);ctx.closePath();ctx.fill();
- ctx.strokeStyle='rgba(185,198,255,.10)';ctx.lineWidth=R*.012;ctx.beginPath();ctx.moveTo(0,-R*.55);ctx.quadraticCurveTo(R*.025,-R*1.25,0,-len*.82);ctx.stroke();
- ctx.restore();
-}
-function drawDisk(upper){
- ctx.save();ctx.translate(cx,cy);
- // The disk is a thin, inclined orbital plane. Render the far half first,
- // then the foreground half after the event horizon to preserve occultation.
- ctx.beginPath();ctx.rect(-R*2.5,upper?-R*2.5:0,R*5,R*2.5);ctx.clip();
- ctx.rotate(-.075+Math.sin(t*.11)*.006);
- for(let i=0;i<gas.length;i++){
-  const p=gas[i],rr=p.r;
-  p.a+=p.speed*(R/rr)*.72;
-  const a=p.a;
-  const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.285;
-  const radial=rr/R;
-  const doppler=clamp(.5+.5*Math.cos(a-.25),0,1);
-  const temp=clamp((2.2-radial)/1.45,0,1)*.7+doppler*.3;
-  const flicker=.65+.35*Math.sin(t*1.7+p.phase);
-  const alpha=(.10+.47*temp)*flicker;
-  let color;
-  if(temp>.72)color='255,235,213';
-  else if(temp>.48)color='255,174,128';
-  else if(temp>.25)color='190,174,255';
-  else color='100,125,255';
-  const tail=1.5+(2.2-radial)*1.5;
-  ctx.strokeStyle='rgba('+color+','+(alpha*.32)+')';ctx.lineWidth=p.size*.9;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.sin(a)*tail,y+Math.cos(a)*tail*.285);ctx.stroke();
-  ctx.fillStyle='rgba('+color+','+alpha+')';ctx.beginPath();ctx.arc(x,y,p.size*(.6+temp*.5),0,Math.PI*2);ctx.fill();
- }
- // Broad, irregular thermal emission, deliberately uneven rather than a perfect ring.
- const glow=ctx.createRadialGradient(0,0,R*.72,0,0,R*2.18);
- glow.addColorStop(0,'rgba(0,0,0,0)');glow.addColorStop(.18,'rgba(121,132,255,.015)');
- glow.addColorStop(.43,upper?'rgba(181,181,255,.15)':'rgba(255,176,132,.18)');
- glow.addColorStop(.62,upper?'rgba(236,226,255,.24)':'rgba(255,207,168,.20)');
- glow.addColorStop(1,'rgba(70,75,160,0)');
- ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(0,0,R*2.18,R*.62,0,0,Math.PI*2);ctx.fill();
- // Fine turbulent filaments, each with a different winding and speed.
- for(let i=0;i<24;i++){
-  const base=R*(.91+i*.047),start=(i/24)*Math.PI*2+t*(.12+i*.003);
-  ctx.beginPath();
-  for(let j=0;j<=90;j++){
-   const q=j/90,a=start+q*(upper?Math.PI:-Math.PI)*.98;
-   const rr=base+Math.sin(q*17+i*2.4+t*.7)*R*.009+Math.sin(q*31-i+t)*R*.004;
-   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.285;
-   if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.strokeStyle=i%4===0?'rgba(255,226,201,.24)':'rgba(184,190,255,.13)';
-  ctx.lineWidth=R*(.0025+(i%3)*.001);ctx.stroke();
- }
- ctx.restore();
-}
-function drawShadow(){
- ctx.save();ctx.translate(cx,cy);
- // Black silhouette and the narrow photon ring. The ring is brightest on the
- // approaching side, as expected from relativistic beaming.
- const shadow=ctx.createRadialGradient(-R*.12,-R*.17,R*.02,0,0,R*.62);
- shadow.addColorStop(0,'#000');shadow.addColorStop(.92,'#000');shadow.addColorStop(1,'#010106');
- ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,Math.PI*2);ctx.fill();
- ctx.save();ctx.scale(1,.94);
- ctx.shadowBlur=23;ctx.shadowColor='rgba(225,220,255,.78)';
- ctx.strokeStyle='rgba(255,245,232,.88)';ctx.lineWidth=R*.012;
- ctx.beginPath();ctx.arc(0,0,R*.602,0,Math.PI*2);ctx.stroke();
- ctx.shadowBlur=0;ctx.strokeStyle='rgba(143,160,255,.34)';ctx.lineWidth=R*.032;
- ctx.beginPath();ctx.arc(0,0,R*.625,0,Math.PI*2);ctx.stroke();
- // Subtle secondary image of the far-side disk, bent over the top of the shadow.
- ctx.strokeStyle='rgba(255,232,211,.62)';ctx.lineWidth=R*.021;ctx.shadowBlur=12;ctx.shadowColor='rgba(255,220,195,.6)';
- ctx.beginPath();ctx.arc(0,0,R*.685,Math.PI*1.13,Math.PI*1.87);ctx.stroke();
- ctx.restore();
- ctx.restore();
-}
-function drawLensedDust(){
- // A few background stars are duplicated into their secondary image close to
- // the critical curve. This is a lightweight point-lens approximation.
- for(let i=0;i<stars.length;i+=5){
-  const s=stars[i],dist=Math.hypot(s.x-cx,s.y-cy);
-  if(dist>R*2.4)continue;
-  const p=lensImage(s.x,s.y,1);
-  const a=.12+.12*(1-dist/(R*2.4));
-  ctx.globalAlpha=a;ctx.fillStyle='#d8d5ff';ctx.beginPath();ctx.arc(p[0],p[1],s.s*.8,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=p.o*(Math.sin(p.a)>0?.9:.7);
+  ctx.fillStyle=Math.sin(p.a)>0?'#f2d9c4':'#c6caff';
+  ctx.beginPath();ctx.arc(x,y,p.s,0,TAU);ctx.fill();
  }
  ctx.globalAlpha=1;
 }
 function draw(){
- drawSpace();
- drawJet(-1);drawJet(1);
- drawDisk(true);
- drawLensedDust();
+ drawBackground();
+ sampleDisk();
  drawShadow();
- drawDisk(false);
  drawDust();
  t+=.016;
  if(!reduced)raf=requestAnimationFrame(draw);
 }
-resize();draw();
-addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();draw()},130)},{passive:true});
+buildRayMap();resize();draw();
+addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();draw()},160)},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)draw()});
 })();
 </script>
