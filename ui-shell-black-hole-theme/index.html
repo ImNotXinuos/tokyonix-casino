@@ -8,7 +8,7 @@
  function resize(){
   dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
   c.width=Math.floor(w*dpr);c.height=Math.floor(h*dpr);c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
-  cx=w*.72;cy=Math.max(205,Math.min(h*.29,280));R=Math.min(158,w*.40);
+  cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);
   dust=Array.from({length:130},()=>({a:rand(0,6.28),r:rand(R*.8,R*2.7),v:rand(.0003,.0012),s:rand(.35,1.15),o:rand(.12,.55)}));
  }
  // Point-mass gravitational lens: map each distant source star to its two apparent images.
@@ -27,19 +27,84 @@
  ctx.shadowBlur=0;
  }
  function drawHole(){
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(-.18+Math.sin(phase*.22)*.018);
-  // Wide, flattened accretion disk with a bright, relativistically boosted near side.
-  ctx.save();ctx.scale(1,.285);
-  let disk=ctx.createLinearGradient(-R*1.75,0,R*1.75,0);
-  disk.addColorStop(0,'rgba(0,0,0,0)');disk.addColorStop(.13,'rgba(68,111,255,.08)');disk.addColorStop(.27,'rgba(139,119,255,.42)');disk.addColorStop(.39,'rgba(225,206,255,.96)');disk.addColorStop(.47,'rgba(255,249,230,1)');disk.addColorStop(.52,'rgba(255,183,112,1)');disk.addColorStop(.64,'rgba(255,126,76,.72)');disk.addColorStop(.79,'rgba(163,102,255,.26)');disk.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.strokeStyle=disk;ctx.lineWidth=R*.23;ctx.shadowBlur=34;ctx.shadowColor='#a98bff';ctx.beginPath();ctx.ellipse(0,0,R*1.52,R*.72,0,0,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,246,225,.9)';ctx.lineWidth=R*.025;ctx.beginPath();ctx.ellipse(0,0,R*1.42,R*.66,0,Math.PI*1.04,Math.PI*1.96);ctx.stroke();
-  ctx.strokeStyle='rgba(255,157,98,.9)';ctx.lineWidth=R*.018;ctx.beginPath();ctx.ellipse(0,0,R*1.33,R*.61,0,Math.PI*.04,Math.PI*.96);ctx.stroke();ctx.restore();
-  // Photon ring / Einstein ring.
-  let ring=ctx.createRadialGradient(0,0,R*.48,0,0,R*.66);ring.addColorStop(0,'rgba(0,0,0,0)');ring.addColorStop(.78,'rgba(0,0,0,0)');ring.addColorStop(.88,'rgba(255,244,221,.98)');ring.addColorStop(.94,'rgba(255,174,113,.8)');ring.addColorStop(1,'rgba(152,121,255,0)');
-  ctx.fillStyle=ring;ctx.beginPath();ctx.arc(0,0,R*.66,0,Math.PI*2);ctx.fill();
-  // Black event horizon: perfectly dark, swallowing all light behind it.
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,R*.515,0,Math.PI*2);ctx.fill();
+  ctx.save();
+  ctx.translate(cx,cy);
+  const tilt=.235, spin=phase*.12;
+  const outer=R*2.35, inner=R*.68;
+
+  // Distant, gravitationally lensed glow surrounding the photon sphere.
+  let halo=ctx.createRadialGradient(0,0,R*.48,0,0,R*1.52);
+  halo.addColorStop(0,'rgba(0,0,0,0)');
+  halo.addColorStop(.43,'rgba(0,0,0,0)');
+  halo.addColorStop(.53,'rgba(130,150,255,.10)');
+  halo.addColorStop(.61,'rgba(190,177,255,.16)');
+  halo.addColorStop(.72,'rgba(90,95,170,.055)');
+  halo.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,R*1.52,0,Math.PI*2);ctx.fill();
+
+  // The far side of the accretion disk bends upward behind the black hole.
+  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
+  const back=ctx.createLinearGradient(-outer,0,outer,0);
+  back.addColorStop(0,'rgba(80,115,255,0)');
+  back.addColorStop(.18,'rgba(104,132,255,.16)');
+  back.addColorStop(.34,'rgba(177,181,255,.75)');
+  back.addColorStop(.47,'rgba(245,239,255,1)');
+  back.addColorStop(.53,'rgba(255,244,226,.96)');
+  back.addColorStop(.69,'rgba(255,160,110,.48)');
+  back.addColorStop(1,'rgba(110,90,190,0)');
+  ctx.lineCap='round';
+  ctx.shadowBlur=30;ctx.shadowColor='rgba(164,160,255,.8)';
+  ctx.strokeStyle=back;ctx.lineWidth=R*.22;
+  ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,Math.PI,Math.PI*2);ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=R*.025;
+  ctx.beginPath();ctx.ellipse(0,0,R*1.45,R*.88,0,Math.PI,Math.PI*2);ctx.stroke();
+  ctx.restore();
+
+  // Soft gravitational lensing arcs: light from the far side appears above and below the horizon.
+  ctx.save();ctx.scale(1,.82);
+  ctx.shadowBlur=20;ctx.shadowColor='rgba(210,218,255,.9)';
+  ctx.strokeStyle='rgba(222,224,255,.72)';ctx.lineWidth=R*.035;
+  ctx.beginPath();ctx.arc(0,0,R*.67,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+  ctx.strokeStyle='rgba(174,157,255,.42)';ctx.lineWidth=R*.018;
+  ctx.beginPath();ctx.arc(0,0,R*.73,Math.PI*.08,Math.PI*.92);ctx.stroke();
+  ctx.restore();
+
+  // Black event horizon with a subtle, absolutely dark center.
+  let shadow=ctx.createRadialGradient(-R*.16,-R*.2,R*.08,0,0,R*.61);
+  shadow.addColorStop(0,'#000000');shadow.addColorStop(.78,'#000000');shadow.addColorStop(1,'#020207');
+  ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,Math.PI*2);ctx.fill();
+
+  // The near side of the disk crosses in front of the horizon.
+  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
+  const front=ctx.createLinearGradient(-outer,0,outer,0);
+  front.addColorStop(0,'rgba(95,119,255,0)');
+  front.addColorStop(.13,'rgba(103,135,255,.22)');
+  front.addColorStop(.27,'rgba(190,190,255,.82)');
+  front.addColorStop(.40,'rgba(255,250,255,1)');
+  front.addColorStop(.48,'rgba(255,247,226,1)');
+  front.addColorStop(.56,'rgba(255,202,157,.98)');
+  front.addColorStop(.70,'rgba(255,126,91,.62)');
+  front.addColorStop(.86,'rgba(158,112,255,.22)');
+  front.addColorStop(1,'rgba(70,80,170,0)');
+  ctx.shadowBlur=34;ctx.shadowColor='rgba(255,202,170,.62)';
+  ctx.strokeStyle=front;ctx.lineWidth=R*.19;
+  ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,0,Math.PI);ctx.stroke();
+  ctx.shadowBlur=0;
+  // Fine turbulent filaments give the plasma disk depth instead of a single flat stripe.
+  for(let i=0;i<5;i++){
+   const rr=R*(1.30+i*.075), alpha=.22-i*.027;
+   ctx.strokeStyle='rgba(226,220,255,'+alpha+')';ctx.lineWidth=R*.009;
+   ctx.beginPath();ctx.ellipse(0,0,rr,rr*.61,0,.05+spin*.05,Math.PI-.05+spin*.05);ctx.stroke();
+  }
+  ctx.restore();
+
+  // A thin photon ring remains visible around the silhouette.
+  ctx.save();ctx.scale(1,.94);
+  ctx.shadowBlur=17;ctx.shadowColor='rgba(226,222,255,.9)';
+  ctx.strokeStyle='rgba(238,232,255,.78)';ctx.lineWidth=R*.012;
+  ctx.beginPath();ctx.arc(0,0,R*.596,0,Math.PI*2);ctx.stroke();
+  ctx.shadowBlur=0;ctx.restore();
   ctx.restore();
  }
  function draw(){
