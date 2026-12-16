@@ -59,6 +59,25 @@
   ctx.shadowBlur=0;
   ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=R*.025;
   ctx.beginPath();ctx.ellipse(0,0,R*1.45,R*.88,0,Math.PI,Math.PI*2);ctx.stroke();
+
+  // Turbulent, rotating plasma filaments on the far side of the disk.
+  for(let i=0;i<34;i++){
+   const band=i/34, base=R*(1.17+band*.66), drift=phase*(.16+band*.10);
+   const hue=i%7===0?'205,196,255':i%4===0?'255,190,139':'255,226,194';
+   ctx.beginPath();
+   for(let j=0;j<=54;j++){
+    const a=Math.PI+(Math.PI*j/54);
+    const wave=Math.sin(a*7+i*1.71+drift)*R*.012+Math.sin(a*15-i*.83-drift*.7)*R*.006;
+    const rr=base+wave;
+    const x=Math.cos(a+drift*.018)*rr;
+    const y=Math.sin(a+drift*.018)*rr*.61;
+    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.strokeStyle='rgba('+hue+','+(.10+(i%5)*.025)+')';
+   ctx.lineWidth=R*(.0025+(i%3)*.0012);
+   ctx.shadowBlur=i%6===0?8:0;ctx.shadowColor='rgba(255,190,145,.5)';ctx.stroke();
+  }
+  ctx.shadowBlur=0;
   ctx.restore();
 
   // Soft gravitational lensing arcs: light from the far side appears above and below the horizon.
@@ -90,6 +109,26 @@
   ctx.shadowBlur=34;ctx.shadowColor='rgba(255,202,170,.62)';
   ctx.strokeStyle=front;ctx.lineWidth=R*.19;
   ctx.beginPath();ctx.ellipse(0,0,R*1.68,R*1.02,0,0,Math.PI);ctx.stroke();
+  ctx.shadowBlur=0;
+  // Dense, uneven plasma streams flow around the near side; their brightness
+  // varies with orbital phase instead of forming a static neon ellipse.
+  for(let i=0;i<42;i++){
+   const band=i/42, base=R*(1.18+band*.72), drift=phase*(.18+band*.13);
+   const hue=i%8===0?'255,226,199':i%5===0?'255,151,108':'220,218,255';
+   ctx.beginPath();
+   for(let j=0;j<=64;j++){
+    const a=Math.PI*j/64;
+    const wave=Math.sin(a*8+i*1.37+drift)*R*.014+Math.sin(a*19-i*1.13-drift)*R*.005;
+    const rr=base+wave;
+    const x=Math.cos(a+drift*.022)*rr;
+    const y=Math.sin(a+drift*.022)*rr*.61;
+    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   const shimmer=.5+.5*Math.sin(phase*.7+i*2.13);
+   ctx.strokeStyle='rgba('+hue+','+(.07+shimmer*.15)+')';
+   ctx.lineWidth=R*(.0022+(i%4)*.0011);
+   ctx.shadowBlur=i%7===0?9:0;ctx.shadowColor='rgba(255,179,133,.6)';ctx.stroke();
+  }
   ctx.shadowBlur=0;
   // Fine turbulent filaments give the plasma disk depth instead of a single flat stripe.
   for(let i=0;i<5;i++){
