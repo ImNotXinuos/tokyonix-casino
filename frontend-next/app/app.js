@@ -293,6 +293,7 @@
     button.disabled = true;
     document.body.classList.add("rolling");
     const prepared = state.preparedDrop;
+    state.preparedDrops.delete(String(state.selected.id));
     const requestId = crypto.randomUUID();
     const openPayload = {engine:"next",case_id:state.selected.id,requestId,reservationId:prepared.reservationId};
     let commitPromise;
