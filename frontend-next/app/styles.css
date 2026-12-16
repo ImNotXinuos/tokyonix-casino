@@ -292,3 +292,37 @@ body,button,input,select,textarea{font-family:"Manrope",sans-serif}
   .listing-price-dialog{padding:20px}
   .welcome-stats{justify-content:flex-start}
 }
+
+/* TOKYONIX confirmed brand asset */
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.brand-mark.large img{width:100%;height:100%}
+.splash-mark img{display:block;width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 0 16px rgba(216,243,106,.18))}
+.app-lock-mark img{display:block;width:100%;height:100%;object-fit:contain}
+/* Keep the listing dialog as the only scrollable surface while it is open. */
+body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-behavior:none}
+.listing-price-backdrop{overflow:hidden;overscroll-behavior:contain}
+.listing-price-dialog{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.listing-price-dialog .page-row{min-width:0;flex-wrap:wrap}
+.listing-price-dialog .page-row>div:last-child{min-width:0;overflow-wrap:anywhere}
+/* Compact favorite-case card instead of a full-width stretched panel. */
+.favorite-case-card{display:inline-block;width:fit-content;max-width:100%;vertical-align:top;padding:16px 18px}
+.favorite-case-layout{display:flex;align-items:center;gap:14px;min-width:0}
+.favorite-case-icon{width:58px;height:58px;flex:0 0 58px;object-fit:contain}
+.favorite-case-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.favorite-case-copy h2{margin:0 0 2px}
+.favorite-case-name{display:block;max-width:min(100%,260px);overflow-wrap:anywhere;line-height:1.35}
+.favorite-case-copy .page-muted{font-size:10px}
+@media(max-width:640px){.favorite-case-card{width:100%}.favorite-case-layout{gap:12px}.favorite-case-name{max-width:calc(100vw - 150px)}}
+/* Visual skin picker for promo rewards. */
+.promo-skin-picker{grid-column:1/-1;width:100%;min-width:0}
+.promo-skin-picker[hidden]{display:none}
+.promo-skin-selected{display:flex;flex-direction:column;gap:3px;margin:10px 0;padding:10px 12px;border:1px solid rgba(216,243,106,.2);border-radius:10px;background:rgba(216,243,106,.045);font-size:11px}
+.promo-skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px;max-height:430px;overflow:auto;padding:2px 3px 8px;overscroll-behavior:contain}
+.promo-skin-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#141a22;color:var(--text);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.promo-skin-card:hover{border-color:rgba(216,243,106,.4);transform:translateY(-2px)}
+.promo-skin-card.selected{border-color:var(--lime);background:rgba(216,243,106,.09);box-shadow:0 0 0 1px rgba(216,243,106,.12)}
+.promo-skin-art{height:82px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.035);overflow:hidden}
+.promo-skin-art img{width:94%;height:94%;object-fit:contain}
+.promo-skin-card strong{font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+.promo-skin-card>span:not(.promo-skin-art),.promo-skin-card small{font-size:8px;color:#8c97a4}
+@media(max-width:640px){.promo-skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:380px}.promo-skin-art{height:92px}}
