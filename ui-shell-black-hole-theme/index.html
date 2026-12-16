@@ -44,7 +44,7 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
    if(p[0]>-24&&p[0]<w+24&&p[1]>-24&&p[1]<h+24){
     ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.atan2(uy,ux));
     ctx.globalAlpha=s.a*tw;
-    ctx.shadowBlur=4+proximity*9;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
+    ctx.shadowBlur=7+proximity*18;ctx.shadowColor=s.hue===220?'#9ecaff':'#b9a2ff';
     // Draw the star as one tapered, glowing body, growing toward the black hole.
     const grad=ctx.createLinearGradient(0,0,length,0);
     grad.addColorStop(0,s.hue===220?'rgba(225,240,255,1)':'rgba(245,235,255,1)');
@@ -92,7 +92,7 @@ let t;function toast(s){let e=document.getElementById('toast');e.textContent=s;e
    const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;
    ctx.beginPath();ctx.arc(x,y,p.s,0,Math.PI*2);ctx.fillStyle='rgba(230,211,255,'+p.o+')';ctx.shadowBlur=7;ctx.shadowColor='#bda2ff';ctx.fill();
   }
-  ctx.shadowBlur=0;drawHole();phase+=.012;
+  ctx.shadowBlur=0;drawHole();phase+=.035;
   if(!reduce)raf=requestAnimationFrame(draw);
  }
  resize();draw();let timer;
