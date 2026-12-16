@@ -154,7 +154,9 @@
       const color = s.rarity_color || rarityColors[s.rarity] || "#9aa4ae";
       return '<article class="skin-item"><div class="skin-image" style="background:'+safe(s.rarity_background || 'rgba(255,255,255,.025)')+'"><img loading="lazy" src="'+safe(imagePath(s.image_url))+'" alt="'+safe(s.name)+'"></div><div class="skin-rarity" style="color:'+safe(color)+'">'+safe(s.rarity || "ITEM")+'</div><div class="skin-name">'+safe(s.name)+'</div><div class="skin-price">'+fmt(s.price_gold)+' G</div></article>';
     }).join("") || '<div class="empty-state">Предметы пока не загружены.</div>';
-    $("open-case").disabled = !item.ready || state.opening;
+    const currentBalance = Number(String(state.player?.gold ?? 0).replace(/^G/i, ""));
+    const enoughGold = currentBalance >= Number(item.price_gold || 0);
+    $("open-case").disabled = !item.ready || state.opening || !enoughGold;
     $("open-case").textContent = item.ready ? "Открыть за " + fmt(item.price_gold) + " GOLD ↗" : "Недоступно";
     $("open-case").onclick = openSelectedCase;
     $("case-modal").hidden = false;
@@ -218,6 +220,11 @@
     if (!state.selected || state.opening) return;
     if (!initData) { toast("Открой приложение через Telegram"); return; }
     const selectedCase = state.selected;
+    const currentBalance = Number(String(state.player?.gold ?? 0).replace(/^G/i, ""));
+    if (currentBalance < Number(selectedCase.price_gold || 0)) {
+      toast("Недостаточно GOLD для открытия этого кейса");
+      return;
+    }
     const pool = (selectedCase.contents || []).filter(item => item && item.id && item.image_url);
     if (!pool.length) { toast("В этом кейсе пока нет доступных предметов"); return; }
 
