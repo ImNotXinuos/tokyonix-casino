@@ -141,7 +141,7 @@
   function openDetails(item) {
     state.selected = item;
     $("modal-title").textContent = item.name.toUpperCase();
-    $("modal-subtitle").textContent = "Серверный шанс выпадения · результат определяется при открытии";
+    $("modal-subtitle").textContent = "Мгновенное открытие · результат выбирается на устройстве";
     $("modal-price").textContent = fmt(item.price_gold) + " GOLD" + (item.vip_discount ? " · VIP −20%" : "");
     $("modal-knife").textContent = Number(item.knife_chance || 0).toFixed(2) + "%";
     $("modal-items-count").textContent = item.items_count || item.contents?.length || 0;
@@ -154,82 +154,11 @@
       const color = s.rarity_color || rarityColors[s.rarity] || "#9aa4ae";
       return '<article class="skin-item"><div class="skin-image" style="background:'+safe(s.rarity_background || 'rgba(255,255,255,.025)')+'"><img loading="lazy" src="'+safe(imagePath(s.image_url))+'" alt="'+safe(s.name)+'"></div><div class="skin-rarity" style="color:'+safe(color)+'">'+safe(s.rarity || "ITEM")+'</div><div class="skin-name">'+safe(s.name)+'</div><div class="skin-price">'+fmt(s.price_gold)+' G</div></article>';
     }).join("") || '<div class="empty-state">Предметы пока не загружены.</div>';
-    state.preparedDrop = null;
     $("open-case").disabled = !item.ready || state.opening;
     $("open-case").textContent = item.ready ? "Открыть за " + fmt(item.price_gold) + " GOLD ↗" : "Недоступно";
     $("open-case").onclick = openSelectedCase;
     $("case-modal").hidden = false;
     document.body.style.overflow = "hidden";
-    if (item.ready) prepareSelectedCase(item);
-  }
-  async function prepareCaseInBackground(item) {
-    if (!item?.ready) return null;
-    const cached = state.preparedDrops.get(String(item.id));
-    if (cached?.reservationId && cached?.item?.id) return cached;
-    const pending = state.preparingDrops.get(String(item.id));
-    if (pending) return pending;
-    const task = (async () => {
-      let lastError;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const prepared = await api("/api/cases/prepare", {engine:"next",case_id:item.id});
-          if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) {
-            throw new Error("Сервер вернул неполный результат подготовки");
-          }
-          state.preparedDrops.set(String(item.id), prepared);
-          return prepared;
-        } catch (error) {
-          lastError = error;
-          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
-        }
-      }
-      throw lastError || new Error("Не удалось подготовить результат");
-    })();
-    state.preparingDrops.set(String(item.id), task);
-    try { return await task; }
-    finally { if (state.preparingDrops.get(String(item.id)) === task) state.preparingDrops.delete(String(item.id)); }
-  }
-  async function preloadCaseOutcomes() {
-    // Do not expose the case grid until server reservations are ready. This
-    // guarantees that tapping a case never starts a preparation wait.
-    let index = 0;
-    const balance = Number(String(state.player?.gold ?? 0).replace(/^G/i, ""));
-    const items = state.cases.filter(item => item.ready && Number(item.price_gold || 0) <= balance);
-    const failures = [];
-    const worker = async () => {
-      while (index < items.length) {
-        const item = items[index++];
-        try { await prepareCaseInBackground(item); }
-        catch (error) { failures.push({caseId:item.id,error}); }
-      }
-    };
-    await Promise.all([worker(), worker()]);
-    return failures;
-  }
-  async function prepareSelectedCase(item) {
-    state.preparedDrop = null;
-    state.prepareError = null;
-    const button = $("open-case");
-    button.disabled = true;
-    // Keep the normal action label while the already-started background reservation finishes.
-    button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
-    button.onclick = openSelectedCase;
-    const task = prepareCaseInBackground(item);
-    state.preparePromise = task;
-    try {
-      const prepared = await task;
-      if (state.selected?.id !== item.id || $("case-modal").hidden) return;
-      state.preparedDrop = prepared;
-      button.disabled = false;
-      button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
-    } catch (error) {
-      state.prepareError = error;
-      if (state.selected?.id === item.id && !$("case-modal").hidden) {
-        button.disabled = false;
-        button.textContent = "Повторить подготовку";
-        toast("Не удалось подготовить кейс: " + error.message);
-      }
-    } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
   function rouletteCard(item) {
@@ -288,24 +217,22 @@
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
     if (!initData) { toast("Открой приложение через Telegram"); return; }
-    if (!state.preparedDrop) {
-      if (!state.preparePromise) prepareSelectedCase(state.selected);
-      toast("Сервер готовит результат. Рулетка запустится после подготовки.");
-      return;
-    }
+    const selectedCase = state.selected;
+    const pool = (selectedCase.contents || []).filter(item => item && item.id && item.image_url);
+    if (!pool.length) { toast("В этом кейсе пока нет доступных предметов"); return; }
+
+    // Pick the exact drop locally so the roulette can start without a prepare request.
+    const winningItem = pool[Math.floor(Math.random() * pool.length)];
     state.opening = true;
     const button = $("open-case");
     button.disabled = true;
     document.body.classList.add("rolling");
-    const prepared = state.preparedDrop;
-    state.preparedDrops.delete(String(state.selected.id));
     const requestId = crypto.randomUUID();
-    const openPayload = {engine:"next",case_id:state.selected.id,requestId,reservationId:prepared.reservationId};
+    const openPayload = {engine:"next",case_id:selectedCase.id,requestId,item_id:Number(winningItem.id)};
     let commitPromise;
     try {
-      // Commit is sent at the start of the spin. The prepared server result
-      // already fixes the exact winning skin; the animation never waits for
-      // the commit response at its finish.
+      // The server writes the selected item, charges GOLD and grants inventory
+      // concurrently with the client-side roulette animation.
       commitPromise = (async()=>{
         try { return await api("/api/cases/open",openPayload); }
         catch (firstError) {
@@ -315,39 +242,41 @@
           }
         }
       })();
-      const winningItem = await startRoulette(prepared.item);
-      showResult({item:winningItem,duplicate:!!prepared.duplicate});
-      closeDetails();
-      state.preparedDrop = null;
 
-      // Reconcile the committed result in the background. Never hold the
-      // roulette/result screen open while waiting for this response.
+      const animatedItem = await startRoulette(winningItem);
+      showResult({item:animatedItem,duplicate:false});
+      closeDetails();
+
+      // Do not wait for the network at the end of the animation.
       commitPromise.then(result=>{
         if (!result?.item?.id || Number(result.item.id)!==Number(winningItem.id)) {
-          toast("Внимание: сервер вернул другой результат. Проверь инвентарь.");
+          toast("Сервер не подтвердил выбранный скин. Обнови приложение и проверь инвентарь.");
           return;
+        }
+        if (result.duplicate) {
+          $("result-rarity").textContent = String(result.item.rarity || "DROP").toUpperCase() + " · DUPLICATE";
+          $("result-foot").textContent = "ПОВТОРНЫЙ ДРОП · ПРЕДМЕТ УЖЕ ЕСТЬ В КОЛЛЕКЦИИ";
         }
         if (result.balance != null) {
           const normalizedBalance=String(result.balance).replace(/^G/i,"");
           if(state.player)state.player.gold=normalizedBalance;
           $("balance").textContent=fmt(normalizedBalance);
         }
-        if(state.player){state.player.xp=Number(result.xp??state.player.xp??0);state.player.level=Number(result.level??state.player.level??1)}
+        if(state.player){
+          state.player.xp=Number(result.xp??state.player.xp??0);
+          state.player.level=Number(result.level??state.player.level??1);
+        }
         if(Number(result.xp_gained||0)>0)toast("Получено +"+result.xp_gained+" XP за открытие кейса");
         refreshHeaderPrefix();
       }).catch(error=>{
         toast(error.message+" Обнови приложение и проверь инвентарь и баланс.");
-      }).finally(()=>{
-        if(state.selected) prepareSelectedCase(state.selected);
       });
     } catch (error) {
       $("roulette-wrap").classList.remove("spinning","spinning-pending");
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
-      state.preparedDrop = null;
       button.disabled = false;
       button.textContent = "Повторить открытие";
-      if (state.selected) prepareSelectedCase(state.selected);
       if (commitPromise) commitPromise.catch(()=>{});
     } finally {
       state.opening = false;
@@ -409,9 +338,6 @@
       state.cases = response.cases || []; state.recent = response.recent || [];
       // Show the case catalogue immediately; server reservations are prepared in the background.
       renderCases();
-      void preloadCaseOutcomes().then(preloadFailures => {
-        if (preloadFailures.length) toast("Не удалось заранее подготовить " + preloadFailures.length + " кейс(а). Для них результат будет подготовлен при открытии.");
-      }).catch(error => console.warn("Case preload failed:", error));
     } catch (error) {
       $("case-grid").innerHTML = '<div class="empty-state">'+safe(error.message)+'</div>';
       toast(error.message);
