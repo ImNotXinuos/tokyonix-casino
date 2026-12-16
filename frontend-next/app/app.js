@@ -22,45 +22,27 @@
     if(audioState.ctx.state==="suspended")audioState.ctx.resume().catch(()=>{});if(!audioState.eqFrame)initEqualizer();return true;
   }
   function initEqualizer(){
-    const canvas=$("audio-equalizer");if(!canvas)return;if(audioState.eqCanvas===canvas&&audioState.eqFrame)return;
-    audioState.eqCanvas=canvas;
+    if(audioState.eqFrame)return;
     let previousBass=0,kickFlash=0,glow=0;
-    const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));};
-    resize();window.addEventListener("resize",resize,{passive:true});
+    const root=document.documentElement;
     const draw=()=>{
       audioState.eqFrame=requestAnimationFrame(draw);
-      const ctx=canvas.getContext("2d");if(!ctx||!audioState.analyser)return;
-      const w=canvas.width,h=canvas.height;if(!w||!h)return;
+      if(!audioState.analyser||!audioState.eqData)return;
       audioState.analyser.getByteFrequencyData(audioState.eqData);
+      // Track the sub-bass/kick energy and its sudden attack.
       let bass=0;for(let i=1;i<=5;i++)bass+=audioState.eqData[i]||0;bass/=5;
       const rise=bass-previousBass;
-      if(bass>42&&rise>Math.max(7,previousBass*.13))kickFlash=Math.min(1,kickFlash+.72);
+      if(bass>38&&rise>Math.max(6,previousBass*.12))kickFlash=Math.min(1,kickFlash+.78);
       previousBass=bass;
-      const bassLevel=Math.max(0,Math.min(1,(bass-18)/105));
       kickFlash*=.84;
-      const target=Math.min(1,bassLevel*.62+kickFlash*.9);
-      glow+=(target-glow)*(target>glow?.58:.16);
-      ctx.clearRect(0,0,w,h);
-      const centerX=Math.min(w*.28,Math.max(w*.13,150*(window.devicePixelRatio||1)));
-      const centerY=h*.52;
-      const radius=Math.min(w*.72,(h*2.8+glow*h*9)*(1+glow*.78));
-      const alpha=.025+glow*.34;
-      const halo=ctx.createRadialGradient(centerX,centerY,0,centerX,centerY,Math.max(1,radius));
-      halo.addColorStop(0,"rgba(216,243,106,"+alpha.toFixed(3)+")");
-      halo.addColorStop(.28,"rgba(177,211,91,"+(alpha*.62).toFixed(3)+")");
-      halo.addColorStop(.68,"rgba(132,159,75,"+(alpha*.18).toFixed(3)+")");
-      halo.addColorStop(1,"rgba(132,159,75,0)");
-      ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
-      if(kickFlash>.035){
-        const flashRadius=Math.min(w*.8,radius*(1.15+kickFlash*.32));
-        const flash=ctx.createRadialGradient(centerX,centerY,0,centerX,centerY,Math.max(1,flashRadius));
-        flash.addColorStop(0,"rgba(229,255,158,"+(kickFlash*.24).toFixed(3)+")");
-        flash.addColorStop(.42,"rgba(216,243,106,"+(kickFlash*.12).toFixed(3)+")");
-        flash.addColorStop(1,"rgba(216,243,106,0)");
-        ctx.fillStyle=flash;ctx.fillRect(0,0,w,h);
-      }
+      const level=Math.max(0,Math.min(1,(bass-14)/105));
+      const target=Math.min(1,level*.62+kickFlash*.9);
+      glow+=(target-glow)*(target>glow?.58:.15);
+      // Animate the existing lime ambient glow behind every workspace tab.
+      root.style.setProperty("--beat-glow",glow.toFixed(3));
+      root.style.setProperty("--beat-pulse",(kickFlash*.9+level*.24).toFixed(3));
     };
-    if(!audioState.eqFrame)draw();
+    draw();
   }
   function audioTone(freq,end,duration,type,level,dest,when){
     const c=audioState.ctx;if(!c||!dest)return;const t=when??c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(1,freq),t);if(end)o.frequency.exponentialRampToValueAtTime(Math.max(1,end),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(dest);o.start(t);o.stop(t+duration+.02);
