@@ -211,7 +211,8 @@
     state.prepareError = null;
     const button = $("open-case");
     button.disabled = true;
-    button.textContent = "ПОДГОТАВЛИВАЕМ РЕЗУЛЬТАТ...";
+    // Keep the normal action label while the already-started background reservation finishes.
+    button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
     button.onclick = openSelectedCase;
     const task = prepareCaseInBackground(item);
     state.preparePromise = task;
@@ -406,10 +407,11 @@
       if(!window.__tokyonixPresenceVisibility){document.addEventListener("visibilitychange",sendPresence);window.__tokyonixPresenceVisibility=true;}
       const response = await api("/api/cases", { engine:"next" });
       state.cases = response.cases || []; state.recent = response.recent || [];
-      $("case-grid").innerHTML = '<div class="empty-state">Загружаем результаты кейсов...</div>';
-      const preloadFailures = await preloadCaseOutcomes();
+      // Show the case catalogue immediately; server reservations are prepared in the background.
       renderCases();
-      if (preloadFailures.length) toast("Не удалось заранее подготовить " + preloadFailures.length + " кейс(а). Повтори попытку для них.");
+      void preloadCaseOutcomes().then(preloadFailures => {
+        if (preloadFailures.length) toast("Не удалось заранее подготовить " + preloadFailures.length + " кейс(а). Для них результат будет подготовлен при открытии.");
+      }).catch(error => console.warn("Case preload failed:", error));
     } catch (error) {
       $("case-grid").innerHTML = '<div class="empty-state">'+safe(error.message)+'</div>';
       toast(error.message);
