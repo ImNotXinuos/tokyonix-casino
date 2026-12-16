@@ -51,62 +51,53 @@ body{padding-bottom:0}.topbar{z-index:30}.brand-mark img{width:100%;height:100%;
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
-/* ENERGY MOTION — distinct visual language: electric bursts, traveling borders, particles */
-#screen{position:relative;isolation:isolate}
-#screen:before{content:"";position:absolute;z-index:8;pointer-events:none;inset:-2px;background:radial-gradient(ellipse at 50% 45%,rgba(216,243,106,.24),transparent 58%),linear-gradient(112deg,transparent 25%,rgba(216,243,106,.3) 48%,rgba(255,255,255,.16) 51%,transparent 69%);opacity:0;transform:scale(.88)}
-body.energy-transition #screen:before{animation:energyBurst .68s cubic-bezier(.15,.8,.2,1) both}
-.demo-content{animation:energyScreen .32s cubic-bezier(.16,.85,.25,1) both;transform-origin:50% 50%}
-.demo-content.leaving{animation:energyScreenOut .12s ease-in both}
-.demo-content .welcome-row,.demo-content .featured,.demo-content .section-head{animation:energySnap .38s cubic-bezier(.15,.9,.25,1) both}
-.demo-content .featured{animation-delay:.035s}
-.demo-content .section-head{animation-delay:.07s}
-.demo-case{position:relative;isolation:isolate;overflow:hidden;animation:energySnap .38s cubic-bezier(.15,.9,.25,1) both;animation-delay:calc(.018s * var(--card-index,0));will-change:transform}
-.demo-case:before{content:"";position:absolute;z-index:3;inset:0;padding:1px;border-radius:inherit;background:conic-gradient(from var(--energy-angle,0deg),transparent 0 42%,rgba(216,243,106,.95) 52%,rgba(255,255,255,.6) 56%,transparent 66% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;pointer-events:none}
-.demo-case:hover:before{opacity:1;animation:energyBorder 1.6s linear infinite}
-.demo-case:hover{transform:translateY(-4px) scale(1.012);border-color:rgba(216,243,106,.5);box-shadow:0 12px 30px #0008,0 0 24px rgba(216,243,106,.13)}
+/* ENERGY MOTION — restrained, aligned and consistent */
+#screen{position:relative}
+.demo-content{animation:energyEnter .28s cubic-bezier(.22,.7,.25,1) both;transform-origin:50% 0}
+.demo-content.leaving{animation:energyExit .14s ease-in both;pointer-events:none}
+.demo-content .welcome-row,.demo-content .featured,.demo-content .section-head{animation:energyContentIn .32s cubic-bezier(.22,.7,.25,1) both}
+.demo-content .featured{animation-delay:.025s}
+.demo-content .section-head{animation-delay:.045s}
+.demo-case{position:relative;isolation:isolate;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.demo-case:hover{transform:translateY(-3px);border-color:rgba(216,243,106,.42);box-shadow:0 10px 24px #0007,0 0 0 1px rgba(216,243,106,.08)}
+.demo-case:focus-visible,.demo-link:focus-visible,.demo-bottom-nav button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 .demo-case-art{overflow:hidden}
-.demo-case-art:before,.demo-case-art:after{border-color:rgba(216,243,106,.28);box-shadow:0 0 18px rgba(216,243,106,.09)}
-.demo-case-art:before{animation:energyOrbit 4s linear infinite}
-.demo-case-art:after{animation:energyOrbitReverse 5.5s linear infinite}
-.demo-case-box{transition:transform .2s ease,box-shadow .2s ease}
-.demo-case:hover .demo-case-box{transform:translateY(-5px) rotate(5deg) scale(1.1);box-shadow:0 0 12px #d8f36a66,0 0 42px #d8f36a33}
+.demo-case-art:before,.demo-case-art:after{border-color:rgba(216,243,106,.2);box-shadow:0 0 12px rgba(216,243,106,.06)}
+.demo-case-art:before{animation:energyOrbit 14s linear infinite}
+.demo-case-art:after{animation:energyOrbitReverse 18s linear infinite}
+.demo-case-box{transition:transform .22s ease,box-shadow .22s ease}
+.demo-case:hover .demo-case-box{transform:translateY(-3px) rotate(-4deg);box-shadow:0 0 10px #d8f36a44,0 0 25px #d8f36a20}
 .demo-modal-backdrop.show{animation:energyBackdrop .18s ease-out both}
-.demo-modal{animation:energyPop .32s cubic-bezier(.12,1.15,.28,1) both;border-color:rgba(216,243,106,.32);box-shadow:0 25px 90px #000c,0 0 38px rgba(216,243,106,.09)}
-.demo-modal:before{content:"";position:absolute;pointer-events:none;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(115deg,transparent 15%,rgba(216,243,106,.8) 48%,transparent 72%);background-size:220% 100%;animation:energyEdge 2.4s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.demo-modal{animation:energyModalIn .26s cubic-bezier(.2,.75,.25,1) both;border-color:rgba(216,243,106,.24);box-shadow:0 25px 80px #000c,0 0 24px rgba(216,243,106,.06)}
 .demo-big-art{position:relative}
-.energy-particle{position:absolute;z-index:4;width:4px;height:4px;border-radius:50%;background:#eaff9b;box-shadow:0 0 8px 2px #d8f36a99;pointer-events:none;animation:energyParticle var(--particle-time,1.15s) ease-out forwards}
-.demo-big-art .demo-case-box{animation:energyFloat 1.9s ease-in-out infinite;filter:drop-shadow(0 0 13px #d8f36a55)}
-.demo-action{box-shadow:0 0 0 1px #d8f36a55,0 7px 25px #d8f36a25;transition:transform .14s,box-shadow .14s}
-.demo-action:hover{transform:translateY(-2px);box-shadow:0 0 0 1px #eaff9b,0 0 28px #d8f36a66}
-.demo-action:active{transform:scale(.95)}
-.demo-track.spinning{animation:energyRoll 2.65s cubic-bezier(.08,.82,.16,1) forwards}
-.demo-link.active:after{transform:scaleX(1);box-shadow:0 0 8px var(--lime),0 0 20px #d8f36a99}
-.demo-link.active{color:#f3ffd1;text-shadow:0 0 14px #d8f36a55}
-.demo-bottom-nav button.active{color:var(--lime);background:linear-gradient(135deg,#d8f36a28,#d8f36a08);box-shadow:inset 0 0 0 1px #d8f36a55,0 0 18px #d8f36a22;animation:energyNav .3s cubic-bezier(.15,1.5,.3,1) both}
-.demo-bottom-nav button.active span{text-shadow:0 0 12px #d8f36a}
-@keyframes energyBurst{0%{opacity:0;transform:scale(.72)}18%{opacity:1}55%{opacity:.7;transform:scale(1.02)}100%{opacity:0;transform:scale(1.12)}}
-@keyframes energyScreen{0%{opacity:0;transform:translate3d(0,8px,0) scale(.99)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-@keyframes energyScreenOut{to{opacity:0;transform:translate3d(0,-4px,0)}}
-@keyframes energySnap{0%{opacity:0;transform:translate3d(0,12px,0) scale(.97)}70%{opacity:1;transform:translate3d(0,-2px,0) scale(1.008)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-@keyframes energyPop{0%{opacity:0;transform:translate3d(0,12px,0) scale(.94)}75%{opacity:1;transform:translate3d(0,-3px,0) scale(1.012)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+.energy-particle{position:absolute;z-index:4;width:3px;height:3px;border-radius:50%;background:#eaff9b;box-shadow:0 0 7px 2px #d8f36a88;pointer-events:none;animation:energyParticle var(--particle-time,1s) ease-out forwards}
+.demo-big-art .demo-case-box{animation:energyFloat 2.8s ease-in-out infinite;filter:drop-shadow(0 0 9px #d8f36a33)}
+.demo-action{box-shadow:0 0 0 1px #d8f36a44,0 6px 18px #d8f36a18;transition:transform .16s,box-shadow .16s}
+.demo-action:hover{transform:translateY(-1px);box-shadow:0 0 0 1px #d8f36a88,0 0 18px #d8f36a33}
+.demo-track.spinning{animation:energyRoll 2.65s cubic-bezier(.12,.72,.16,1) forwards}
+.demo-link.active:after{box-shadow:0 0 7px #d8f36a88}
+.demo-link.active{color:#f0f7d9}
+.demo-bottom-nav button.active{color:var(--lime);background:#d8f36a16;box-shadow:inset 0 0 0 1px #d8f36a38}
+.demo-bottom-nav button.active span{text-shadow:0 0 8px #d8f36a88}
+@keyframes energyEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes energyExit{to{opacity:0;transform:translateY(-5px)}}
+@keyframes energyContentIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes energyModalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes energyBackdrop{from{opacity:0}to{opacity:1}}
-@keyframes energyEdge{to{background-position:220% 0}}
-@keyframes energyBorder{to{--energy-angle:360deg}}
-@keyframes energyFloat{0%,100%{transform:scale(1.45) rotate(-8deg) translateY(0)}50%{transform:scale(1.52) rotate(3deg) translateY(-8px)}}
+@keyframes energyFloat{0%,100%{transform:scale(1.45) rotate(-8deg) translateY(0)}50%{transform:scale(1.45) rotate(-5deg) translateY(-4px)}}
 @keyframes energyOrbit{to{transform:rotate(360deg)}}
 @keyframes energyOrbitReverse{to{transform:rotate(-360deg)}}
-@keyframes energyParticle{0%{opacity:0;transform:translate3d(0,10px,0) scale(.4)}18%{opacity:1}100%{opacity:0;transform:translate3d(var(--particle-x,0px),var(--particle-y,-65px),0) scale(0)}}
-@keyframes energyRoll{0%{transform:translate3d(0,0,0)}72%{transform:translate3d(-900px,0,0)}88%{transform:translate3d(-1015px,0,0)}100%{transform:translate3d(-1040px,0,0)}}
-@keyframes energyNav{0%{transform:scale(.84)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
-@media(max-width:650px){.demo-case:hover{transform:none}.demo-case:active{transform:scale(.97)}.demo-content{transform-origin:50% 20%}.demo-modal{max-height:90vh;overflow-y:auto}}
-@media(prefers-reduced-motion:reduce){.demo-case,.demo-content,.demo-modal,.demo-big-art .demo-case-box{animation:none!important;will-change:auto!important}.demo-modal:before{animation:none!important}#screen:before{display:none!important}.energy-particle{display:none!important}}
+@keyframes energyParticle{0%{opacity:0;transform:translate3d(0,5px,0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate3d(var(--particle-x,0px),var(--particle-y,-55px),0) scale(0)}}
+@keyframes energyRoll{0%{transform:translateX(0)}72%{transform:translateX(-900px)}88%{transform:translateX(-1015px)}100%{transform:translateX(-1040px)}}
+@media(max-width:650px){.demo-case:hover{transform:none}.demo-case:active{transform:scale(.985)}.demo-content{transform-origin:50% 0}.demo-modal{max-height:90vh;overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){.demo-case,.demo-content,.demo-modal,.demo-big-art .demo-case-box{animation:none!important;transition:none!important;will-change:auto!important}.energy-particle{display:none!important}}
 
 </style></head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
 <header class="topbar"><a class="brand" href="#" aria-label="TOKYONIX"><span class="brand-mark"><img src="https://i.ibb.co/fzMQsnkd/Gemini-Generated-Image-b0gc5rb0gc5rb0gc.png" alt="TOKYONIX"></span><span class="brand-word">TOKYO<span>NIX</span><small>CASE PROJECT</small></span></a><div class="topbar-right"><div class="balance-pill"><span class="coin">G</span><span>— — —</span><small>GOLD</small></div><div class="profile-chip"><span class="profile-avatar">T</span><span class="profile-chip-copy"><span>DEMO</span><small>PREVIEW</small></span><span class="online-dot"></span></div></div></header>
 <nav class="demo-nav"><div class="demo-nav-inner" id="desktopNav"></div></nav>
-<main class="shell"><div id="screen" class="demo-content"></div></main>
+<main class="shell"><div id="screen"></div></main>
 <nav class="demo-bottom-nav" id="mobileNav"></nav>
 <div class="demo-modal-backdrop" id="caseModal"><section class="demo-modal"><button class="demo-close" id="closeModal">×</button><div class="demo-modal-head"><div class="demo-big-art"><div class="demo-case-box"></div></div><div><div class="eyebrow left">TOKYONIX CASE</div><h2 id="modalName">CASE PREVIEW</h2><p>Демонстрация карточки и анимации открытия. Никаких игровых действий.</p><button class="demo-action" id="demoOpen">Посмотреть анимацию <span>↗</span></button></div></div><div class="demo-roulette"><div class="demo-roulette-label"><span>CASE ROULETTE</span><span>VISUAL PREVIEW</span></div><div class="demo-track-window"><div class="demo-track" id="demoTrack"></div></div><p class="demo-note" id="demoNote">Только визуальная демонстрация — предметы не выдаются.</p></div></section></div>
 <script>
@@ -119,7 +110,7 @@ function render(id){let content="";
 if(id==="cases"){content='<section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> THE CASE EXPERIENCE <span class="eyebrow-line"></span></div><h1>Твоя следующая<br><em>легенда</em> начинается здесь.</h1><p class="welcome-copy">Демонстрационная оболочка TOKYONIX. Здесь можно посмотреть оформление, карточки и переходы.</p></div><div class="welcome-stats"><div><strong>—</strong><span>КЕЙСОВ В КАТАЛОГЕ</span></div></div></section><section class="featured"><div class="featured-copy"><div class="featured-tag"><span></span> ВЫБОР TOKYONIX</div><p class="featured-kicker">ВИЗУАЛЬНЫЙ ПРЕДПРОСМОТР</p><h2>NEBULA</h2><p class="featured-description">Макет главного баннера и блока выбранного кейса.</p><div class="featured-bottom"><button class="primary-button" data-case="NEBULA">Смотреть кейс <span>↗</span></button><span class="featured-price">— <small>GOLD</small></span></div></div><div class="featured-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="featured-glow"></div><div class="demo-case-box" style="transform:scale(1.7) rotate(-8deg)"></div></div></section><section class="section-head"><div><div class="eyebrow left">THE COLLECTION</div><h2>Выбери свой кейс<span class="accent-dot">.</span></h2></div></section>'+caseCards();}
 else{content='<section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> TOKYONIX PROJECT <span class="eyebrow-line"></span></div><h1>'+pages.find(p=>p[0]===id)[1]+'<span class="accent-dot">.</span></h1><p class="welcome-copy">Пустой демонстрационный раздел. Только оболочка и анимация перехода.</p></div></section><section class="demo-placeholder"><div class="demo-empty"><b>✳</b>РАЗДЕЛ ПОКА ПУСТОЙ</div></section>'}
 screen.innerHTML='<div class="demo-content">'+content+'</div>';navMarkup()}
-function go(id){if(id===current||transitioning)return;transitioning=true;document.body.classList.add("energy-transition");screen.firstElementChild?.classList.add("leaving");setTimeout(()=>{current=id;render(id);transitioning=false;setTimeout(()=>document.body.classList.remove("energy-transition"),540)},155)}
+function go(id){if(id===current||transitioning)return;transitioning=true;const outgoing=screen.firstElementChild;if(outgoing){outgoing.classList.add("leaving");outgoing.addEventListener("animationend",()=>{if(!transitioning)return;current=id;render(id);transitioning=false},{once:true});setTimeout(()=>{if(transitioning){current=id;render(id);transitioning=false}},190)}else{current=id;render(id);transitioning=false}}
 document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");if(nav){go(nav.dataset.page);return}const card=e.target.closest("[data-case]");if(card){openCase(card.dataset.case)}});
 function openCase(name){document.getElementById("modalName").textContent=name;document.getElementById("caseModal").classList.add("show");document.body.style.overflow="hidden";buildTrack();const art=document.querySelector(".demo-big-art");art.querySelectorAll(".energy-particle").forEach(p=>p.remove());for(let i=0;i<18;i++){const p=document.createElement("i");p.className="energy-particle";p.style.left=(12+(i*37%78))+"%";p.style.top=(18+(i*23%64))+"%";p.style.setProperty("--particle-x",((i%2?1:-1)*(18+(i*13%55)))+"px");p.style.setProperty("--particle-y",(-24-(i*17%65))+"px");p.style.setProperty("--particle-time",(0.75+(i%5)*.16)+"s");p.style.animationDelay=(i%6)*.035+"s";art.appendChild(p)}document.getElementById("demoNote").textContent="Только визуальная демонстрация — предметы не выдаются."}
 function closeCase(){document.getElementById("caseModal").classList.remove("show");document.body.style.overflow=""}
