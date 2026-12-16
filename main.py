@@ -67,6 +67,14 @@ def case_price_for_player(base_price, is_vip):
     return max(1, (price * 80) // 100) if is_vip else price
 
 
+VIP_PACKAGES = {
+    "VIP_7D": {"stars": 10, "days": 7, "name": "VIP на 7 дней"},
+    "VIP_14D": {"stars": 20, "days": 14, "name": "VIP на 14 дней"},
+    "VIP_30D": {"stars": 50, "days": 30, "name": "VIP на 30 дней"},
+    "VIP_LIFETIME": {"stars": 150, "days": None, "name": "VIP навсегда"},
+}
+
+
 def donation_package_amount(package):
     base_gold = int(package["gold"])
     bonus_percent = int(package["bonus_percent"])
@@ -458,6 +466,7 @@ async def init_db():
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS warning_count INTEGER NOT NULL DEFAULT 0")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE")
+        await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS vip_expires_at TIMESTAMPTZ")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS profile_frame TEXT NOT NULL DEFAULT ''")
         await db.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS nickname_color TEXT NOT NULL DEFAULT ''")
@@ -1180,6 +1189,24 @@ async def donation_successful_payment(message: Message):
                 if not player:
                     await db.execute("UPDATE donation_payments SET status='failed' WHERE payload=$1", payment.invoice_payload)
                     outcome = "player_missing"
+                elif str(order["package_id"]).upper() in VIP_PACKAGES:
+                    vip_package = VIP_PACKAGES[str(order["package_id"]).upper()]
+                    if vip_package["days"] is None:
+                        await db.execute("UPDATE players SET is_vip=TRUE,vip_expires_at=NULL WHERE telegram_id=$1", int(order["telegram_id"]))
+                    else:
+                        await db.execute("""UPDATE players SET is_vip=TRUE,
+                            vip_expires_at=CASE
+                                WHEN is_vip=TRUE AND vip_expires_at IS NULL THEN NULL
+                                WHEN vip_expires_at>NOW() THEN vip_expires_at+make_interval(days=>$2)
+                                ELSE NOW()+make_interval(days=>$2)
+                            END WHERE telegram_id=$1""",
+                            int(order["telegram_id"]), int(vip_package["days"]))
+                    await db.execute(
+                        """UPDATE donation_payments SET status='paid',telegram_charge_id=$2,
+                           provider_charge_id=$3,paid_at=NOW() WHERE payload=$1""",
+                        payment.invoice_payload, payment.telegram_payment_charge_id,
+                        payment.provider_payment_charge_id)
+                    outcome = "vip_paid"
                 else:
                     credited_gold = gold_to_int(order["gold_amount"])
                     new_balance = gold_to_int(player["gold"]) + credited_gold
@@ -1204,7 +1231,10 @@ async def donation_successful_payment(message: Message):
                         payment.provider_payment_charge_id, "G" + str(new_balance),
                     )
                     outcome = "paid"
-    if outcome == "paid":
+    if outcome == "vip_paid":
+        vip_package = VIP_PACKAGES.get(str(order["package_id"]).upper(), {})
+        await message.answer("Оплата прошла успешно! " + str(vip_package.get("name", "VIP")) + " активирован.")
+    elif outcome == "paid":
         await message.answer("Оплата прошла успешно! На баланс TOKYONIX зачислено "
             + format(credited_gold, ",").replace(",", " ") + " GOLD.")
     elif outcome == "not_found":
@@ -1213,9 +1243,21 @@ async def donation_successful_payment(message: Message):
         log.error("Could not credit Telegram Stars payment: player account is missing")
 
 
+async def vip_expiration_loop():
+    while True:
+        try:
+            await pool.execute("UPDATE players SET is_vip=FALSE WHERE is_vip=TRUE AND vip_expires_at IS NOT NULL AND vip_expires_at<=NOW()")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("VIP expiration sweep failed")
+        await asyncio.sleep(60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    vip_task = asyncio.create_task(vip_expiration_loop())
     task = asyncio.create_task(dp.start_polling(bot)) if bot else None
     admin_log_task = asyncio.create_task(admin_log_forwarder()) if bot and ADMIN_LOG_CHANNEL else None
     auction_task = asyncio.create_task(auction_settlement_loop())
@@ -1225,8 +1267,13 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        vip_task.cancel()
         auction_task.cancel()
         dynamic_price_task.cancel()
+        try:
+            await vip_task
+        except asyncio.CancelledError:
+            pass
         if admin_log_task:
             admin_log_task.cancel()
             try:
@@ -1748,7 +1795,10 @@ async def transaction_history(request: Request):
 @app.post("/api/donate/catalog")
 async def donation_catalog(request: Request):
     _, telegram_id = await authenticated_user(request)
-    is_vip = bool(await pool.fetchval("SELECT is_vip FROM players WHERE telegram_id=$1", telegram_id))
+    vip_state = await pool.fetchrow("""SELECT is_vip,vip_expires_at,
+        (is_vip AND (vip_expires_at IS NULL OR vip_expires_at>NOW())) AS active
+        FROM players WHERE telegram_id=$1""", telegram_id)
+    is_vip = bool(vip_state and vip_state["active"])
     packages = []
     for package_id, package in DONATION_GOLD_PACKAGES.items():
         base_gold, bonus_gold, total_gold = donation_package_amount(package)
@@ -1763,7 +1813,9 @@ async def donation_catalog(request: Request):
             "active": is_vip,
             "benefits": ["x2 ежедневная награда GOLD", "x2 ежедневный XP",
                          "скидка 20% на все кейсы", "эксклюзивный VIP-титул"],
-            "purchase_configured": False,
+            "purchase_configured": True,
+            "expires_at": vip_state["vip_expires_at"].isoformat() if is_vip and vip_state and vip_state["vip_expires_at"] else None,
+            "packages": [{"id": key, "name": value["name"], "stars": value["stars"], "days": value["days"]} for key,value in VIP_PACKAGES.items()],
         },
     }
 
@@ -1774,25 +1826,38 @@ async def create_donation_invoice(request: Request):
         raise HTTPException(503, "Оплата Telegram Stars временно недоступна")
     body, telegram_id = await authenticated_user(request)
     package_id = str(body.get("package_id", "")).strip().upper()
+    vip_package = VIP_PACKAGES.get(package_id)
     package = DONATION_GOLD_PACKAGES.get(package_id)
-    if not package:
-        raise HTTPException(400, "Неизвестный пакет GOLD")
-    base_gold, bonus_gold, total_gold = donation_package_amount(package)
-    stars_amount = int(package["stars"])
-    payload = "gold:" + str(telegram_id) + ":" + secrets.token_urlsafe(18)
+    if not vip_package and not package:
+        raise HTTPException(400, "Неизвестный пакет доната")
+    if vip_package:
+        base_gold, bonus_gold, total_gold = 0, 0, 0
+        stars_amount = int(vip_package["stars"])
+        payload = "vip:" + str(telegram_id) + ":" + secrets.token_urlsafe(18)
+        title = "TOKYONIX · " + vip_package["name"]
+        description = "Покупка " + vip_package["name"] + " TOKYONIX"
+        price_label = vip_package["name"]
+        bonus_percent = 0
+    else:
+        base_gold, bonus_gold, total_gold = donation_package_amount(package)
+        stars_amount = int(package["stars"])
+        payload = "gold:" + str(telegram_id) + ":" + secrets.token_urlsafe(18)
+        title = "TOKYONIX GOLD · " + package_id
+        description = format(total_gold, ",").replace(",", " ") + " GOLD для TOKYONIX"
+        price_label = package_id + " GOLD"
+        bonus_percent = int(package["bonus_percent"])
     await pool.execute(
         """INSERT INTO donation_payments
            (payload,telegram_id,package_id,stars_amount,base_gold,bonus_percent,gold_amount,status,expires_at)
            VALUES($1,$2,$3,$4,$5,$6,$7,'pending',NOW()+INTERVAL '30 minutes')""",
         payload, telegram_id, package_id, stars_amount, str(base_gold),
-        int(package["bonus_percent"]), str(total_gold),
+        bonus_percent, str(total_gold),
     )
     try:
         invoice_url = await bot.create_invoice_link(
-            title="TOKYONIX GOLD · " + package_id,
-            description=format(total_gold, ",").replace(",", " ") + " GOLD для TOKYONIX",
+            title=title, description=description,
             payload=payload, provider_token="", currency="XTR",
-            prices=[LabeledPrice(label=package_id + " GOLD", amount=stars_amount)],
+            prices=[LabeledPrice(label=price_label, amount=stars_amount)],
         )
     except Exception:
         log.exception("Failed to create Telegram Stars invoice for package %s", package_id)
@@ -1809,7 +1874,7 @@ async def donation_payment_status(request: Request):
     if not payload:
         raise HTTPException(400, "Не указан платёж")
     row = await pool.fetchrow(
-        """SELECT d.status,d.gold_amount,p.gold
+        """SELECT d.status,d.gold_amount,p.gold,p.is_vip,p.vip_expires_at
            FROM donation_payments d LEFT JOIN players p ON p.telegram_id=d.telegram_id
            WHERE d.payload=$1 AND d.telegram_id=$2""", payload, telegram_id,
     )
@@ -1817,7 +1882,9 @@ async def donation_payment_status(request: Request):
         raise HTTPException(404, "Платёж не найден")
     return {"status": row["status"],
             "gold": gold_to_int(row["gold_amount"]) if row["status"] == "paid" else 0,
-            "balance": gold_to_int(row["gold"]) if row["status"] == "paid" and row["gold"] else None}
+            "balance": gold_to_int(row["gold"]) if row["status"] == "paid" and row["gold"] else None,
+            "vip_active": bool(row["is_vip"] and (row["vip_expires_at"] is None or row["vip_expires_at"] > datetime.now(timezone.utc))) if row["status"] == "paid" else False,
+            "vip_expires_at": row["vip_expires_at"].isoformat() if row["status"] == "paid" and row["vip_expires_at"] else None}
 
 
 @app.post("/api/leaderboard")
@@ -3572,7 +3639,7 @@ async def player_market_api(request: Request):
                     await db.execute("UPDATE players SET profile_prefix_item_id=NULL WHERE telegram_id=$1 AND profile_prefix_item_id=$2", tid, item_id)
                 elif item["item_type"] == "decoration":
                     await db.execute("UPDATE players SET profile_decoration_item_id=NULL WHERE telegram_id=$1 AND profile_decoration_item_id=$2", tid, item_id)
-                listing_id = await db.fetchval("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3) RETURNING id", tid, str(item_id), str(price))
+                listing_id = await db.fetchval("INSERT INTO player_market_listings(seller_id,item_id,price_gold) VALUES($1,$2,$3) RETURNING id", tid, item_id, str(price))
             return {"success":True,"listing_id":int(listing_id),"message":"Предмет выставлен на рынок"}
         elif action == "buy":
             try:
