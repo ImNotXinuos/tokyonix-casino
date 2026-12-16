@@ -2910,7 +2910,8 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
            FROM market_items
            WHERE enabled=TRUE
              AND item_type=ANY($1::text[])
-             AND image_url<>''""",
+             AND image_url<>''
+           ORDER BY id ASC""",
         list(CASE_ITEM_TYPES)
     )
     candidates_by_type = {item_type: [] for item_type in CASE_ITEM_TYPES}
@@ -2919,13 +2920,22 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic",
         5: "Legendary", 6: "Arcane", 7: "Nameless"
     }
+    seen_catalog_images = set()
     for row in rows:
+        # Legacy imports can contain many database rows for the same actual
+        # skin. Treat an identical image within an item type as one candidate.
+        # Keep the lowest existing ID so inventories and historical drops stay intact.
+        item_type = str(row["item_type"])
+        image_identity = (item_type, str(row["image_url"] or "").strip().casefold())
+        if not image_identity[1] or image_identity in seen_catalog_images:
+            continue
         try:
             item_price = gold_to_int(row["price_gold"])
         except (TypeError, ValueError):
             continue
         if item_price <= 0:
             continue
+        seen_catalog_images.add(image_identity)
         rarity_name = str(row["rarity"] or "").strip()
         rarity_folded = rarity_name.casefold()
         rarity = next(
@@ -2983,7 +2993,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
         reserved_prize_ids.add(prize["id"])
 
     signature_payload = {
-        "algorithm": "case-price-caps-exclusive-ladder-v6",
+        "algorithm": "case-price-caps-exclusive-ladder-v7-unique-images",
         "exclusive_prizes": exclusive_prizes,
         "prize_caps": CASE_PRIZE_CAPS,
         "cases": [
@@ -2997,7 +3007,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
     }
     signature = json.dumps(signature_payload, separators=(",", ":"), ensure_ascii=False)
     signature_row = await db.fetchrow(
-        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v6'"
+        "SELECT value FROM runtime_settings WHERE key='case_item_balanced_assignment_signature_v7'"
     )
     if not force and signature_row and str(signature_row["value"]) == signature:
         return
@@ -3143,7 +3153,7 @@ async def sync_case_item_assignments_by_price(db, definitions, force=False):
             )
         await db.execute(
             """INSERT INTO runtime_settings(key,value)
-               VALUES('case_item_balanced_assignment_signature_v6',$1)
+               VALUES('case_item_balanced_assignment_signature_v7',$1)
                ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()""",
             signature
         )
