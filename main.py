@@ -1259,6 +1259,187 @@ async def donation_successful_payment(message: Message):
         log.error("Could not credit Telegram Stars payment: player account is missing")
 
 
+
+def promo_suffix():
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    return "".join(secrets.choice(alphabet) for _ in range(8))
+
+
+def promo_prefix(item):
+    if item["item_type"] == "sticker":
+        return "STICKER_"
+    model = str(item["game_model"] or "").casefold()
+    for key, prefix in (("akr","AKR_"),("m4a1","M4A1_"),("m4","M4_"),
+                        ("awm","AWM_"),("desert eagle","DE_"),("deagle","DE_"),
+                        ("g22","G22_")):
+        if key in model:
+            return prefix
+    safe = re.sub(r"[^A-Za-z0-9]", "", str(item["game_model"] or "ITEM")).upper()[:12]
+    return (safe or "ITEM") + "_"
+
+
+async def create_hourly_auto_promo():
+    if not bot or not AUTOP_POST_CHAT_ID:
+        return
+    async with pool.acquire() as db:
+        async with db.transaction():
+            await db.execute("SELECT pg_advisory_xact_lock(720261216)")
+            state = await db.fetchrow("SELECT next_run_at FROM auto_promo_scheduler WHERE id=1 FOR UPDATE")
+            if not state or state["next_run_at"] > datetime.now(timezone.utc):
+                return
+            item = await db.fetchrow("""SELECT id,name,rarity,item_type,game_model,image_url
+                FROM market_items WHERE enabled=TRUE
+                AND item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')
+                ORDER BY random() LIMIT 1""")
+            reward_item_id = None
+            reward_gold = 0
+            if item and secrets.randbelow(100) < 80:
+                reward_item_id = int(item["id"])
+                max_uses = 1 if str(item["rarity"] or "").casefold() == "nameless" else 10
+                code = promo_prefix(item) + promo_suffix()
+                reward_text = str(item["name"]) + " · " + str(item["rarity"] or "Без редкости")
+                image_url = str(item["image_url"] or "")
+            else:
+                reward_gold = secrets.randbelow(9001) + 1000
+                max_uses = 10
+                code = "GOLD_" + promo_suffix()
+                reward_text = str(reward_gold) + " GOLD"
+                image_url = ""
+            promo = await db.fetchrow("""INSERT INTO promo_codes(code,reward_gold,reward_item_id,max_uses)
+                VALUES($1,$2,$3,$4) RETURNING id""", code, str(reward_gold), reward_item_id, max_uses)
+            payload = {"code":code,"reward":reward_text,"max_uses":max_uses,"image_url":image_url}
+            await db.execute("INSERT INTO auto_promo_posts(promo_id,payload) VALUES($1,$2::jsonb)",
+                promo["id"], json.dumps(payload, ensure_ascii=False))
+            await db.execute("UPDATE auto_promo_scheduler SET next_run_at=NOW()+INTERVAL '1 hour' WHERE id=1")
+            log.info("Generated automatic promo %s, max uses %s", code, max_uses)
+
+
+async def publish_pending_auto_promos():
+    if not bot or not AUTOP_POST_CHAT_ID:
+        return
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT id,payload FROM auto_promo_posts
+            WHERE sent_at IS NULL ORDER BY id LIMIT 5""")
+    for row in rows:
+        data = jsonb_object(row["payload"])
+        message = ("🎁 <b>НОВЫЙ ПРОМОКОД TOKYONIX</b>\n\n"
+            f"🎟 Код: <code>{html.escape(str(data.get('code','')))}</code>\n"
+            f"🎁 Награда: <b>{html.escape(str(data.get('reward','')))}</b>\n"
+            f"👥 Активаций: <b>{int(data.get('max_uses',10))}</b>\n\n"
+            "Успей активировать!")
+        try:
+            photo = str(data.get("image_url") or "")
+            if photo.startswith("/"):
+                photo = WEBAPP_URL.rstrip("/") + photo
+            if photo.startswith("https://"):
+                await bot.send_photo(chat_id=AUTOP_POST_CHAT_ID, photo=photo,
+                    caption=message, message_thread_id=PROMO_TOPIC_ID)
+            else:
+                await bot.send_message(chat_id=AUTOP_POST_CHAT_ID, text=message,
+                    message_thread_id=PROMO_TOPIC_ID)
+            async with pool.acquire() as db:
+                await db.execute("UPDATE auto_promo_posts SET sent_at=NOW() WHERE id=$1 AND sent_at IS NULL", row["id"])
+        except Exception:
+            log.exception("Automatic promo post failed")
+            break
+
+
+async def register_best_drop(db, request_id, telegram_id, case_id, reward, definitions):
+    value = gold_to_int(reward["price_gold"])
+    day = await db.fetchval("SELECT (NOW() AT TIME ZONE 'UTC')::date")
+    await db.execute("SELECT pg_advisory_xact_lock(hashtext($1))", "tokyonix-best-drop:" + str(day))
+    old = await db.fetchrow("SELECT value,payload FROM daily_drop_leaders WHERE record_day=$1 FOR UPDATE", day)
+    if old and value <= int(old["value"]):
+        return
+    player = await db.fetchrow("SELECT player_id,first_name,username FROM players WHERE telegram_id=$1", telegram_id)
+    if not player:
+        return
+    chance = await max_case_drop_chance_percent(db, int(reward["id"]))
+    definition = definitions.get(str(case_id)) or {}
+    previous = jsonb_object(old["payload"]) if old else {}
+    payload = {
+        "player_name":str(player["first_name"] or player["username"] or "Игрок"),
+        "player_id":int(player["player_id"]), "item_name":str(reward["name"]),
+        "rarity":str(reward["rarity"] or "—"), "value":value,
+        "case_name":str(definition.get("name") or case_id), "chance":chance,
+        "time":datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC"),
+        "image_url":str(reward["image_url"] or ""), "previous":previous
+    }
+    await db.execute("""INSERT INTO daily_drop_leaders(record_day,request_id,telegram_id,player_id,item_id,case_id,value,payload)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+        ON CONFLICT(record_day) DO UPDATE SET request_id=EXCLUDED.request_id,
+        telegram_id=EXCLUDED.telegram_id,player_id=EXCLUDED.player_id,item_id=EXCLUDED.item_id,
+        case_id=EXCLUDED.case_id,value=EXCLUDED.value,payload=EXCLUDED.payload,created_at=NOW()
+        WHERE EXCLUDED.value>daily_drop_leaders.value""",
+        day,request_id,telegram_id,int(player["player_id"]),int(reward["id"]),str(case_id),
+        value,json.dumps(payload,ensure_ascii=False))
+    await db.execute("""INSERT INTO best_drop_post_queue(request_id,payload)
+        VALUES($1,$2::jsonb) ON CONFLICT(request_id) DO NOTHING""",
+        request_id,json.dumps(payload,ensure_ascii=False))
+
+
+async def publish_pending_best_drops():
+    if not bot or not AUTOP_POST_CHAT_ID:
+        return
+    async with pool.acquire() as db:
+        rows = await db.fetch("""SELECT id,payload FROM best_drop_post_queue
+            WHERE sent_at IS NULL ORDER BY id LIMIT 10""")
+    for row in rows:
+        data = jsonb_object(row["payload"])
+        message = ("🏆 <b>НОВЫЙ ЛУЧШИЙ ДРОП ДНЯ!</b>\n\n"
+            f"👤 Игрок: <b>{html.escape(str(data.get('player_name','Игрок')))}</b> · ID <b>{data.get('player_id')}</b>\n"
+            f"🎁 Предмет: <b>{html.escape(str(data.get('item_name','Предмет')))}</b>\n"
+            f"💎 Редкость: <b>{html.escape(str(data.get('rarity','—')))}</b>\n"
+            f"💰 Цена при выпадении: <b>{int(data.get('value',0)):,} GOLD</b>\n"
+            f"📦 Кейс: <b>{html.escape(str(data.get('case_name','Кейс')))}</b>\n"
+            f"🎯 Шанс: <b>{float(data.get('chance',0)):.4f}%</b>\n"
+            f"🕒 Время: <b>{html.escape(str(data.get('time','')))}</b>")
+        previous = data.get("previous") or {}
+        if previous:
+            message += ("\n\n⚡ Побит рекорд: "
+                f"<b>{html.escape(str(previous.get('player_name','Игрок')))}</b> — "
+                f"{html.escape(str(previous.get('item_name','Предмет')))} "
+                f"({int(previous.get('value',0)):,} GOLD)")
+        try:
+            photo = str(data.get("image_url") or "")
+            if photo.startswith("/"):
+                photo = WEBAPP_URL.rstrip("/") + photo
+            if photo.startswith("https://"):
+                await bot.send_photo(chat_id=AUTOP_POST_CHAT_ID, photo=photo,
+                    caption=message, message_thread_id=BEST_DROP_TOPIC_ID)
+            else:
+                await bot.send_message(chat_id=AUTOP_POST_CHAT_ID, text=message,
+                    message_thread_id=BEST_DROP_TOPIC_ID)
+            async with pool.acquire() as db:
+                await db.execute("UPDATE best_drop_post_queue SET sent_at=NOW() WHERE id=$1 AND sent_at IS NULL", row["id"])
+        except Exception:
+            log.exception("Best-drop Telegram post failed")
+            break
+
+
+async def auto_promo_loop():
+    while True:
+        try:
+            await create_hourly_auto_promo()
+            await publish_pending_auto_promos()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Hourly promo automation failed")
+        await asyncio.sleep(15)
+
+
+async def best_drop_post_loop():
+    while True:
+        try:
+            await publish_pending_best_drops()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Best-drop delivery failed")
+        await asyncio.sleep(15)
+
+
 async def vip_expiration_loop():
     while True:
         try:
