@@ -208,37 +208,41 @@
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
 
-    // Start moving immediately on click. This visual phase does not wait for
-    // the server-selected item; it keeps looping until the reservation arrives.
-    const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
+    // Client-side visual loop: duplicate the strip and animate across its
+    // exact width. The end of each cycle is visually identical to its start,
+    // so the track never jumps back to zero while waiting for the result.
+    const halfLength = 48;
+    const cells = Array.from({length:halfLength}, () => pool[Math.floor(Math.random() * pool.length)]);
+    const loopCells = [...cells, ...cells];
     const winnerIndex = 72;
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
     track.style.transform = "translateX(0px)";
-    track.innerHTML = cells.map(item => rouletteCard(item)).join("");
+    track.innerHTML = loopCells.map(item => rouletteCard(item)).join("");
     void track.offsetWidth;
+    const loopWidth = track.children[halfLength].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
+    if (!(loopWidth > 0)) throw new Error("Не удалось запустить рулетку");
     wrap.classList.remove("spinning-pending");
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
     const continuous = track.animate(
-      [{transform:"translateX(0px)"},{transform:"translateX(-280px)"}],
-      {duration:620, easing:"linear", iterations:Infinity}
+      [{transform:"translateX(0px)"},{transform:"translateX(" + (-loopWidth) + "px)"}],
+      {duration:Math.max(1800,loopWidth*2.2), easing:"linear", iterations:Infinity}
     );
 
     try {
       const winningItem = await Promise.resolve(winningItemPromise);
       if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Сервер не вернул предмет для рулетки");
 
-      // Keep the current visual position, insert the authoritative winner,
-      // then ease the already-moving roulette into its final stop.
+      // The server prize affects only the final stop. The client-side strip
+      // keeps moving seamlessly and never resets during the waiting phase.
       const currentMatrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
       const currentX = currentMatrix.m41;
       continuous.cancel();
-      cells[winnerIndex] = winningItem;
+      loopCells[24] = winningItem;
+      loopCells[winnerIndex] = winningItem;
       track.style.transform = "translateX(" + currentX + "px)";
-      track.innerHTML = cells.map((item,index) =>
-        rouletteCard(item)
-      ).join("");
+      track.innerHTML = loopCells.map(item => rouletteCard(item)).join("");
       void track.offsetWidth;
 
       const winner = track.children[winnerIndex];
