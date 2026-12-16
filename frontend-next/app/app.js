@@ -97,7 +97,9 @@
     state.preparedDrop = null;
     state.prepareError = null;
     const button = $("open-case");
-    // Prepare the result silently in the background. The player only sees "Открыть".
+    // Reserve the server result before enabling the action, so a click never waits for preparation.
+    button.disabled = true;
+    button.textContent = "Подготавливаем открытие…";
     const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
     state.preparePromise = task;
     try {
@@ -195,17 +197,21 @@
       const prepared = await preparationPromise;
       if (!prepared?.reservationId || !prepared.item?.id) throw state.prepareError || new Error("Сервер не подготовил предмет для открытия.");
       const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
-      let result;
-      try { result = await api("/api/cases/open", openPayload); }
-      catch (firstError) {
-        try { result = await api("/api/cases/open", openPayload); }
-        catch (retryError) {
-          throw new Error("Не удалось подтвердить открытие. Не нажимай открыть повторно — обнови приложение и проверь инвентарь и баланс. " + retryError.message);
+      // The reservation already contains the server-selected winner. Start the roulette immediately
+      // and commit the same reservation in parallel; never wait for /open before animating.
+      const roulettePromise = startRoulette(prepared.item);
+      const commitPromise = (async()=>{
+        try { return await api("/api/cases/open", openPayload); }
+        catch (firstError) {
+          try { return await api("/api/cases/open", openPayload); }
+          catch (retryError) {
+            throw new Error("Не удалось подтвердить открытие. Не нажимай открыть повторно — обнови приложение и проверь инвентарь и баланс. " + retryError.message);
+          }
         }
-      }
+      })();
+      const [winningItem,result] = await Promise.all([roulettePromise,commitPromise]);
       if (!result || !result.item?.id || !result.item?.image_url) throw new Error("Сервер не вернул подтверждённый результат открытия");
-      // The visual winner comes from the committed server response, not a local random choice.
-      await startRoulette(Promise.resolve(result.item));
+      if (Number(result.item.id)!==Number(winningItem.id)) throw new Error("Результат резервирования не совпал с подтверждением сервера. Проверь инвентарь.");
       if (result.balance != null) {
         const normalizedBalance = String(result.balance).replace(/^G/i, "");
         if (state.player) state.player.gold = normalizedBalance;
@@ -342,9 +348,9 @@
   async function renderMarket() {
     const playerMarket=await api("/api/player-market",{action:"list"});
     workspaceState.market=[];
-    workspaceState.playerListings=playerMarket.listings||[];
+    workspaceState.playerListings=[...(playerMarket.listings||[]),...(workspaceState.pendingListings||[])];
     const cards="";
-    const playerCards=workspaceState.playerListings.length?workspaceState.playerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity||"Предмет")+' · Продавец: '+safe(x.seller_name)+' (#'+safe(x.seller_id)+')</div><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-buy="'+x.id+'">Купить</button></div></div></article>').join(""):emptyPage("Игроки пока не выставили предметы.");
+    const playerCards=workspaceState.playerListings.length?workspaceState.playerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity||"Предмет")+' · Продавец: '+safe(x.seller_name)+' (#'+safe(x.seller_id)+')</div><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-buy="'+x.id+'" '+(x.pending?'disabled':'')+'>'+(x.pending?'Публикуется…':'Купить')+'</button></div></div></article>').join(""):emptyPage("Игроки пока не выставили предметы.");
     pageRoot().innerHTML=pageFrame("Рынок","Покупай скины, которые выставили другие игроки.",'<section class="page-panel"><h2>Рынок игроков</h2><p class="page-muted">Цену устанавливает продавец. GOLD получает непосредственно продавец.</p><div class="page-grid">'+playerCards+'</div></section>');
     pageRoot().querySelectorAll("[data-player-buy]").forEach(b=>b.onclick=()=>buyPlayerListing(Number(b.dataset.playerBuy)));
   }
@@ -441,9 +447,20 @@
         try{const amount=BigInt(price);valid=amount>=1n&&amount<=1000000000000000n}catch(_){}
       }
       if(!valid){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
-      const submit=$("listing-price-submit");submit.disabled=true;submit.textContent="Выставляем...";
-      try{const created=await api("/api/player-market",{action:"create",item_id:id,price_gold:price});if(!created?.success||!created?.listing_id)throw new Error("Сервер не подтвердил создание объявления");close();toast("Предмет появился на рынке по твоей цене");showWorkspace("market");}
-      catch(error){submit.disabled=false;submit.textContent="Выставить";toast(error.message)}
+      const submit=$("listing-price-submit");submit.disabled=true;submit.textContent="Выставляем…";
+      const pending={id:"pending-"+id,item_id:id,name:item.name,image_url:item.image_url,rarity:item.rarity,price_gold:price,seller_name:state.player?.first_name||"Ты",seller_id:state.player?.id||0,pending:true};
+      workspaceState.pendingListings=[...(workspaceState.pendingListings||[]).filter(x=>Number(x.item_id)!==id),pending];
+      workspaceState.inventory=workspaceState.inventory.filter(x=>Number(x.id)!==id);
+      close();toast("Предмет отправляется на рынок…");showWorkspace("market");
+      api("/api/player-market",{action:"create",item_id:id,price_gold:price}).then(created=>{
+        if(!created?.success||!created?.listing_id)throw new Error("Сервер не подтвердил создание объявления");
+        workspaceState.pendingListings=(workspaceState.pendingListings||[]).filter(x=>Number(x.item_id)!==id);
+        toast("Предмет опубликован на рынке");if(workspaceState.page==="market")renderMarket();
+      }).catch(error=>{
+        workspaceState.pendingListings=(workspaceState.pendingListings||[]).filter(x=>Number(x.item_id)!==id);
+        workspaceState.inventory.push(item);toast("Не удалось выставить предмет: "+error.message);
+        if(workspaceState.page==="market")showWorkspace("inventory");
+      });
     };
   }
   async function cancelPlayerListing(id){
@@ -604,13 +621,15 @@
     const dropCell=p=>{
       if(!p.item)return '<strong>'+fmt(p.value)+'</strong>';
       const it=p.item;
-      return '<div class="leaderboard-drop"><img class="leaderboard-drop-icon" src="'+safe(imagePath(it.image_url||""))+'" alt="'+safe(it.name)+'"><span class="leaderboard-drop-name">'+safe(it.name)+'</span><div class="leaderboard-case-inline"><img src="'+safe(artUrl({art_key:it.case_art_key||it.case_id}))+'" alt=""><span>'+safe(it.case_name||"Кейс")+'</span></div><small class="leaderboard-drop-meta">'+safe(it.rarity)+' · '+fmt(it.price_gold)+' GOLD</small></div>';
+      return '<div class="leaderboard-drop" tabindex="0" aria-label="'+safe(it.name)+' — показать кейс"><img class="leaderboard-drop-icon" src="'+safe(imagePath(it.image_url||""))+'" alt="'+safe(it.name)+'"><span class="leaderboard-drop-name">'+safe(it.name)+'</span><small class="leaderboard-drop-meta">'+safe(it.rarity)+' · '+fmt(it.price_gold)+' GOLD</small><div class="leaderboard-drop-hover"><span class="leaderboard-case-icon"><img src="'+safe(artUrl({art_key:it.case_art_key||it.case_id}))+'" alt=""></span><span><strong>'+safe(it.case_name||"Кейс")+'</strong><small>Кейс, из которого выпал предмет</small><small>'+safe(it.rarity)+' · '+fmt(it.price_gold)+' GOLD</small></span></div></div>';
     };
     pageRoot().innerHTML=pageFrame("Лидеры","Рейтинги игроков TOKYONIX PROJECT.",'<div class="page-panel"><div class="leaderboard-types">'+options.map(([id,label])=>'<button type="button" data-leaderboard-type="'+id+'" class="page-button '+(workspaceState.leaderboardType===id?"primary":"")+'">'+safe(label)+'</button>').join("")+'</div><div class="page-muted" style="margin-top:12px">Твоё место в выбранном рейтинге: <strong>'+(data.place?("#"+fmt(data.place)):"пока вне топ-10")+'</strong></div><div class="page-muted" style="margin-top:7px">В рейтинге лучших дропов наведи курсор на предмет или нажми на него, чтобы увидеть кейс, редкость и стоимость.</div><div class="page-table-wrap"><table class="page-table"><thead><tr><th>МЕСТО</th><th>ИГРОК</th><th>УРОВЕНЬ</th><th>'+safe(data.record_label||"РЕЗУЛЬТАТ")+'</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td>#'+(i+1)+'</td><td><div><strong>'+safe(p.first_name||p.username||"Игрок")+'</strong><div class="page-muted '+(p.prefix==="Разработчик"?"developer-label":"")+'">'+safe(p.prefix||"")+'</div></div></td><td>'+fmt(p.level)+'</td><td>'+(p.item?dropCell(p):fmt(p.value))+'</td><td><button class="page-button" data-player="'+p.id+'">Профиль</button></td></tr>').join("")+'</tbody></table></div>'+(rows.length?"":emptyPage("Пока нет данных для этого рейтинга."))+'</div>');
-    pageRoot().querySelectorAll("[data-leaderboard-type]").forEach(b=>b.onclick=async()=>{const next=b.dataset.leaderboardType;workspaceState.leaderboardType=next;try{await renderPlayers()}catch(error){toast(error.message)}});
+    pageRoot().querySelectorAll("[data-leaderboard-type]").forEach(b=>b.onclick=async()=>{const next=b.dataset.leaderboardType;if(next===workspaceState.leaderboardType)return;workspaceState.leaderboardType=next;pageRoot().querySelectorAll("[data-leaderboard-type]").forEach(x=>x.classList.toggle("primary",x.dataset.leaderboardType===next));const table=pageRoot().querySelector(".page-table-wrap");if(table){table.classList.add("is-refreshing");table.setAttribute("aria-busy","true")}try{await renderPlayers()}catch(error){toast(error.message)}finally{pageRoot().querySelector(".page-table-wrap")?.classList.remove("is-refreshing")}});
     pageRoot().querySelectorAll("[data-player]").forEach(b=>b.onclick=()=>renderPublicProfile(Number(b.dataset.player)));
   }
   async function renderPublicProfile(id){
+    pageRoot().classList.remove("page-enter");void pageRoot().offsetWidth;pageRoot().classList.add("page-enter");
+    pageRoot().innerHTML=pageFrame("Профиль игрока","Загружаем данные игрока…",'<div class="page-panel profile-loading"><div class="page-skeleton skeleton-avatar"></div><div class="page-skeleton skeleton-line"></div><div class="page-skeleton skeleton-line short"></div><div class="page-skeleton skeleton-block"></div></div>');
     try{
       const d=await api("/api/player/profile",{player_id:id}),p=d.player||{},s=d.stats||{};
       const developer=p.prefix==="Разработчик";
@@ -618,7 +637,7 @@
       const auto=(p.automatic_prefixes||[]).map(x=>'<span class="page-chip auto-prefix">'+safe(x)+'</span>').join("");
       const level=Number(p.level||1),xp=Number(p.xp||0),start=100*(level-1)*(level-1),next=100*level*level,progress=level>=500?100:Math.max(0,Math.min(100,(xp-start)/Math.max(1,next-start)*100));
       const best=s.best_drop;
-      const bestCard=best?'<div class="page-stat"><div class="profile-best-art"><img src="'+safe(imagePath(best.image_url||""))+'" alt="'+safe(best.name)+'"></div><strong>'+fmt(best.price_gold)+'</strong><span>Лучший дроп · GOLD</span><div class="page-muted">'+safe(best.name)+' · '+safe(best.rarity)+'</div></div>':'<div class="page-stat"><strong>—</strong><span>Лучший дроп</span></div>';
+      const bestCard=best?'<div class="page-stat profile-best-drop" tabindex="0"><div class="profile-best-art"><img src="'+safe(imagePath(best.image_url||""))+'" alt="'+safe(best.name)+'"><div class="profile-best-case"><span class="leaderboard-case-icon"><img src="'+safe(artUrl({art_key:best.case_art_key||best.case_id}))+'" alt=""></span><span><strong>'+safe(best.case_name||"Кейс")+'</strong><small>Кейс, из которого выпал предмет</small></span></div></div><strong>'+fmt(best.price_gold)+'</strong><span>Лучший дроп · GOLD</span><div class="page-muted">'+safe(best.name)+' · '+safe(best.rarity)+'</div></div>':'<div class="page-stat"><strong>—</strong><span>Лучший дроп</span></div>';
       pageRoot().innerHTML=pageFrame(p.first_name||p.username||"Профиль игрока","Публичный профиль · ID "+p.id,'<button class="page-button" id="back-players">← К лидерам</button><div class="page-panel" style="margin-top:14px"><div class="page-row" style="justify-content:space-between;align-items:flex-start"><div class="page-row"><div class="page-avatar profile-large-avatar">'+avatarHtml(p.avatar,p.first_name||p.username||"T")+'</div><div><h2 style="margin:0">'+safe(p.first_name||p.username||"Игрок")+'</h2>'+(p.vip?'<span class="page-chip vip-chip">VIP</span>':'')+'<div class="page-muted">ID '+fmt(p.id)+' · <span class="'+(developer?"developer-label":"")+'">'+safe(p.prefix||"Игрок")+'</span></div><div class="page-row" style="margin-top:7px;gap:6px;flex-wrap:wrap">'+auto+'</div></div></div><div class="profile-created"><span>РЕГИСТРАЦИЯ</span><strong>'+new Date(p.created_at).toLocaleDateString("ru-RU")+'</strong></div></div><div class="page-row" style="justify-content:space-between;margin-top:18px"><strong>Уровень '+level+'</strong><span class="page-muted">'+(level>=500?"МАКСИМУМ":fmt(xp-start)+" / "+fmt(next-start)+" XP")+'</span></div><div class="page-progress"><i style="width:'+progress+'%"></i></div></div><div class="page-stat-grid" style="margin-top:16px"><div class="page-stat"><strong>'+fmt(s.cases_opened)+'</strong><span>Кейсов открыто</span></div><div class="page-stat"><strong>'+fmt(s.gold_spent)+'</strong><span>GOLD потрачено</span></div><div class="page-stat"><strong>'+fmt(s.items_received)+'</strong><span>Предметов получено</span></div>'+bestCard+'</div>'+favoriteCaseCard(s.favorite_case)+'<div class="page-panel"><h2>Префиксы</h2><p class="page-muted">Автоматические статусы за достижения и рекорды игроков.</p><div class="page-row" style="flex-wrap:wrap">'+(auto||'<span class="page-muted">Пока нет префиксов.</span>')+'</div></div><div class="page-panel"><h2>Коллекция для обмена</h2><div class="page-grid">'+((d.tradable_items||[]).map(x=>itemCard(x,null)).join("")||emptyPage("Нет доступных предметов."))+'</div></div>');
       $("back-players").onclick=renderPlayers;
     }catch(e){toast(e.message)}
@@ -631,7 +650,7 @@
 
   async function renderChat(){
     const d=await api("/api/chat"),messages=d.messages||[];
-    pageRoot().innerHTML=pageFrame("Общий чат","Сообщения сообщества TOKYONIX.",'<div class="page-panel"><div class="page-message-list" id="chat-messages">'+messages.map(m=>'<article class="page-message"><div class="page-message-meta"><strong>'+safe(m.name)+' '+safe(prefixText(m.prefix))+'</strong><span>'+new Date(m.created_at).toLocaleString("ru-RU")+'</span></div><div class="page-message-text">'+safe(m.message)+'</div></article>').join("")+'</div></div><div class="page-panel"><textarea class="page-textarea" id="chat-input" maxlength="400" placeholder="Напиши сообщение..."></textarea><div class="page-row" style="justify-content:space-between;margin-top:10px"><span class="page-muted">'+(d.muted_until?'Ограничение до '+new Date(d.muted_until).toLocaleString("ru-RU"):'До 400 символов')+'</span><button class="page-button primary" id="chat-send" '+(d.muted_until?'disabled':'')+'>Отправить</button></div></div>');
+    pageRoot().innerHTML=pageFrame("Общий чат","Сообщения сообщества TOKYONIX.",'<div class="page-panel"><div class="page-message-list" id="chat-messages">'+messages.map(m=>'<article class="page-message"><div class="page-message-meta"><strong>'+safe(m.name)+' <span class="'+(m.prefix==="Разработчик"?"developer-label":"")+'">'+safe(prefixText(m.prefix))+'</span></strong><span>'+new Date(m.created_at).toLocaleString("ru-RU")+'</span></div><div class="page-message-text">'+safe(m.message)+'</div></article>').join("")+'</div></div><div class="page-panel"><textarea class="page-textarea" id="chat-input" maxlength="400" placeholder="Напиши сообщение..."></textarea><div class="page-row" style="justify-content:space-between;margin-top:10px"><span class="page-muted">'+(d.muted_until?'Ограничение до '+new Date(d.muted_until).toLocaleString("ru-RU"):'До 400 символов')+'</span><button class="page-button primary" id="chat-send" '+(d.muted_until?'disabled':'')+'>Отправить</button></div></div>');
     $("chat-send").onclick=async()=>{const message=$("chat-input").value.trim();if(!message)return;const button=$("chat-send");button.disabled=true;button.textContent="Отправляем…";try{await api("/api/chat",{action:"send",message});toast("Сообщение отправлено");try{await renderChat()}catch(refreshError){toast("Сообщение отправлено, но список пока не обновился")}}catch(e){toast(e.message);button.disabled=false;button.textContent="Отправить"}};
   }
   async function renderDonate(){
@@ -765,7 +784,7 @@
     }).join("");
     pageRoot().innerHTML=pageFrame("Задания","Выполняй задания, чтобы получать опыт и повышать уровень.",'<div class="page-segment">'+["daily","weekly","permanent"].map(x=>'<button data-task-scope="'+x+'" class="'+(taskScope===x?"active":"")+'">'+labels[x]+'</button>').join("")+'</div><div class="page-muted" style="margin:0 0 14px">'+(taskScope==="daily"?"Сброс каждый день по UTC.":taskScope==="weekly"?"Сброс каждую неделю по UTC.":"Прогресс сохраняется постоянно.")+'</div><div class="page-grid">'+(cards||emptyPage("В этой категории пока нет заданий."))+'</div>');
     pageRoot().querySelectorAll("[data-task-scope]").forEach(b=>b.onclick=()=>{taskScope=b.dataset.taskScope;renderTasks()});
-    pageRoot().querySelectorAll("[data-claim-task]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const result=await api("/api/progress/claim",{id:b.dataset.claimTask});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}if(state.player){state.player.xp=Number(result.xp!=null?Number(state.player.xp||0)+Number(result.xp):state.player.xp||0);state.player.level=Number(result.level??state.player.level??1)}refreshHeaderPrefix();toast(result.message||"Награда получена");await renderTasks()}catch(e){b.disabled=false;toast(e.message)}});
+    pageRoot().querySelectorAll("[data-claim-task]").forEach(b=>b.onclick=async()=>{if(b.disabled)return;const taskId=b.dataset.claimTask;b.disabled=true;b.textContent="Получаем…";b.classList.add("is-pending");try{const result=await api("/api/progress/claim",{id:taskId});if(result.balance!=null){state.player.gold=String(result.balance).replace(/^G/,"");$("balance").textContent=fmt(state.player.gold)}if(state.player){state.player.xp=Number(result.xp!=null?Number(state.player.xp||0)+Number(result.xp):state.player.xp||0);state.player.level=Number(result.level??state.player.level??1)}refreshHeaderPrefix();b.textContent="Получено ✓";b.closest(".page-card")?.classList.add("task-claimed");toast(result.message||"Награда получена");setTimeout(()=>renderTasks(),350)}catch(e){b.disabled=false;b.textContent="Забрать награду";b.classList.remove("is-pending");toast(e.message)}});
   }
 
   function renderSettings(){
