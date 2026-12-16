@@ -123,6 +123,47 @@ body{perspective:1400px;perspective-origin:50% 35%}
 }
 @media(prefers-reduced-motion:reduce){.demo-case,.ambient,.demo-big-art .demo-case-box{transition:none!important;transform:none!important}}
 
+
+/* DEEP 3D MOTION — visible on touch devices and driven by scroll */
+body{perspective:1600px;perspective-origin:50% 45%}
+.ambient-a{transform:translate3d(calc(var(--scroll-parallax-x,0px) + var(--depth-x,0px)),calc(var(--scroll-parallax-y,0px) + var(--depth-y,0px)),0) scale(1.08);will-change:transform}
+.ambient-b{transform:translate3d(calc(var(--scroll-parallax-x,0px)*-.65),calc(var(--scroll-parallax-y,0px)*-.8),0) scale(1.12);will-change:transform}
+.demo-case-grid{perspective:1250px;perspective-origin:50% 48%;gap:16px}
+.demo-case{transform-style:preserve-3d;backface-visibility:hidden;will-change:transform,opacity;transform:perspective(950px) rotateX(var(--scroll-rotate,0deg)) translateY(var(--scroll-lift,0px)) translateZ(var(--scroll-z,0px)) scale(var(--scroll-scale,1));transition:transform .32s cubic-bezier(.2,.7,.2,1),opacity .3s,border-color .3s,box-shadow .3s}
+.demo-case-art{transform-style:preserve-3d;perspective:700px}
+.demo-case-box{transform:translateZ(42px) rotate(-8deg);box-shadow:0 26px 42px #000b,0 0 34px #d8f36a24;transition:transform .42s cubic-bezier(.2,.8,.2,1),filter .35s}
+.demo-case-info{transform:translateZ(20px)}
+.demo-case:hover{transform:perspective(950px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translateY(-9px) translateZ(42px) scale(1.035)}
+.demo-case:hover .demo-case-box{transform:translateZ(66px) rotate(-3deg) scale(1.12);filter:drop-shadow(0 18px 20px #0009)}
+.demo-case:active,.demo-case.touch-selected{transform:perspective(950px) rotateX(0) translateY(-5px) translateZ(48px) scale(1.055);border-color:#d8f36a99;box-shadow:0 32px 55px #000c,0 0 32px #d8f36a35}
+.demo-case:active .demo-case-box,.demo-case.touch-selected .demo-case-box{transform:translateZ(85px) scale(1.16) rotate(-2deg)}
+.demo-case.depth-enter{opacity:.55;--scroll-rotate:8deg;--scroll-lift:38px;--scroll-z:-45px;--scroll-scale:.94}
+.demo-case.depth-visible{opacity:1}
+.demo-content{transform-style:preserve-3d}
+.demo-content .welcome-row{transform:translateZ(34px)}
+.demo-content .featured{transform:translateZ(22px);transform-style:preserve-3d}
+.demo-content .section-head{transform:translateZ(18px)}
+.demo-modal{transform-style:preserve-3d;perspective:1100px}
+.demo-modal-head{transform-style:preserve-3d}
+.demo-big-art{transform-style:preserve-3d;perspective:650px}
+.demo-big-art .demo-case-box{transform:translateZ(65px) scale(1.6) rotate(-8deg);box-shadow:0 35px 48px #000b,0 0 45px #d8f36a35}
+.demo-modal-backdrop.show .demo-big-art .demo-case-box{animation:deepSelectionZoom .65s cubic-bezier(.16,.85,.2,1) both}
+@keyframes deepSelectionZoom{0%{transform:translateZ(0) scale(.8) rotate(-14deg);filter:blur(2px)}65%{transform:translateZ(100px) scale(1.9) rotate(-2deg);filter:blur(0)}100%{transform:translateZ(72px) scale(1.68) rotate(-5deg)}}
+@media(max-width:650px){
+ body{perspective:1150px}
+ .demo-case-grid{perspective:1050px;gap:12px}
+ .demo-case{transition:transform .22s ease-out,opacity .28s,border-color .2s,box-shadow .2s}
+ .demo-case:hover{transform:perspective(900px) rotateX(var(--scroll-rotate,0deg)) translateY(var(--scroll-lift,0px)) translateZ(var(--scroll-z,0px)) scale(var(--scroll-scale,1))}
+ .demo-case:active,.demo-case.touch-selected{transform:perspective(900px) rotateX(-3deg) translateY(-3px) translateZ(38px) scale(1.045)}
+ .demo-case.depth-enter{--scroll-rotate:9deg;--scroll-lift:30px;--scroll-z:-35px;--scroll-scale:.95}
+ .demo-case-box{transform:translateZ(32px) rotate(-8deg)}
+ .demo-case-info{transform:translateZ(12px)}
+ .demo-content .welcome-row{transform:translateZ(22px)}
+ .demo-modal-backdrop.show .demo-big-art .demo-case-box{animation:deepSelectionZoomMobile .55s cubic-bezier(.16,.85,.2,1) both}
+}
+@keyframes deepSelectionZoomMobile{0%{transform:translateZ(0) scale(.78) rotate(-14deg)}70%{transform:translateZ(85px) scale(1.72) rotate(-2deg)}100%{transform:translateZ(62px) scale(1.58) rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.demo-case,.demo-case-box,.ambient-a,.ambient-b{transition:none!important;animation:none!important}}
+
 </style></head>
 <body>
 <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -170,7 +211,35 @@ function enableDeep3D(){
   card.addEventListener("pointerleave",()=>{card.style.setProperty("--tilt-x","0deg");card.style.setProperty("--tilt-y","0deg")});
  });
 }
+
+/* Continuous scroll depth + touch-friendly tilt/parallax */
 let deep3dFrame=0;
+function updateDeepScroll(){
+ deep3dFrame=0;
+ const vh=window.innerHeight||800,center=vh*.52;
+ document.querySelectorAll(".demo-case").forEach(card=>{
+  const r=card.getBoundingClientRect(),cardCenter=r.top+r.height*.5;
+  const distance=Math.min(1,Math.abs(cardCenter-center)/(vh*.72));
+  const signed=(cardCenter-center)/(vh*.72);
+  card.style.setProperty("--scroll-rotate",(signed*-7).toFixed(2)+"deg");
+  card.style.setProperty("--scroll-lift",((1-distance)*-5).toFixed(1)+"px");
+  card.style.setProperty("--scroll-z",((1-distance)*25-12).toFixed(1)+"px");
+  card.style.setProperty("--scroll-scale",(1.015-distance*.025).toFixed(3));
+ });
+ const sy=window.scrollY||0;
+ document.documentElement.style.setProperty("--scroll-parallax-y",(sy*-.105).toFixed(1)+"px");
+ document.documentElement.style.setProperty("--scroll-parallax-x",(Math.sin(sy*.002)*9).toFixed(1)+"px");
+}
+function scheduleDeepScroll(){if(!deep3dFrame)deep3dFrame=requestAnimationFrame(updateDeepScroll)}
+window.addEventListener("scroll",scheduleDeepScroll,{passive:true});
+window.addEventListener("resize",scheduleDeepScroll,{passive:true});
+document.addEventListener("pointerdown",e=>{
+ const card=e.target.closest(".demo-case");
+ if(!card)return;
+ card.classList.add("touch-selected");
+ setTimeout(()=>card.classList.remove("touch-selected"),420);
+},{passive:true});
+
 window.addEventListener("pointermove",e=>{
  if(e.pointerType!=="mouse")return;
  if(deep3dFrame)return;
@@ -186,5 +255,6 @@ render=function(id){deep3dOriginalRender(id);enableDeep3D()};
 const deep3dOriginalOpenCase=openCase;
 openCase=function(name){deep3dOriginalOpenCase(name);document.querySelectorAll(".demo-case").forEach(card=>card.classList.toggle("selected-3d",card.dataset.case===name))};
 enableDeep3D();
+updateDeepScroll();
 
 </script></body></html>
