@@ -393,9 +393,10 @@ async def init_db():
     async with pool.acquire() as db:
         await db.execute("""CREATE TABLE IF NOT EXISTS players (
             telegram_id BIGINT PRIMARY KEY, username TEXT, first_name TEXT NOT NULL DEFAULT '',
-            gold TEXT NOT NULL DEFAULT 'G1000', xp BIGINT NOT NULL DEFAULT 0,
+            gold TEXT NOT NULL DEFAULT 'G2000', xp BIGINT NOT NULL DEFAULT 0,
             level BIGINT NOT NULL DEFAULT 1, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        await db.execute("ALTER TABLE players ALTER COLUMN gold SET DEFAULT 'G2000'")
         await db.execute("""UPDATE players SET
             xp=GREATEST(xp,100*(GREATEST(1,LEAST(500,level))-1)*(GREATEST(1,LEAST(500,level))-1)),
             level=LEAST(500,GREATEST(1,
