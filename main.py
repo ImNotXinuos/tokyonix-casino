@@ -1354,7 +1354,7 @@ async def register_best_drop(db, request_id, telegram_id, case_id, reward, defin
     player = await db.fetchrow("SELECT player_id,first_name,username FROM players WHERE telegram_id=$1", telegram_id)
     if not player:
         return
-    chance = await max_case_drop_chance_percent(db, int(reward["id"]))
+    chance = await max_case_drop_chance_percent(db, int(reward["id"]), str(case_id))
     definition = definitions.get(str(case_id)) or {}
     previous = jsonb_object(old["payload"]) if old else {}
     payload = {
@@ -2762,9 +2762,11 @@ def case_item_weight(item):
     return max(1, int(item["drop_weight"] or 1)) * CASE_RARITY_FACTORS.get(rarity_key, 100)
 
 
-async def max_case_drop_chance_percent(db, item_id):
-    """Return the highest real server-side drop probability for this item across assigned cases."""
+async def max_case_drop_chance_percent(db, item_id, case_id=None):
+    """Return the real server-side drop probability, optionally for one specific case."""
     definitions = await load_case_definitions(db)
+    if case_id is not None:
+        definitions = {str(case_id): definitions.get(str(case_id), {})}
     rows = await db.fetch("""SELECT a.case_id,m.id,m.rarity,m.item_type,
             COALESCE(a.assignment_weight,m.drop_weight,1) AS drop_weight
         FROM case_item_assignments a JOIN market_items m ON m.id=a.item_id
@@ -4372,9 +4374,11 @@ async def admin_promos(request: Request):
                 reward_item_id=None
             elif reward_type=="skin":
                 if reward_item_id<=0: raise HTTPException(400,"Выбери скин для промокода")
-                item=await db.fetchrow("""SELECT id FROM market_items WHERE id=$1 AND enabled=TRUE
+                item=await db.fetchrow("""SELECT id,rarity FROM market_items WHERE id=$1 AND enabled=TRUE
                     AND item_type IN ('weapon_skin','knife_skin','glove_skin','charm','sticker')""",reward_item_id)
                 if not item: raise HTTPException(404,"Скин для награды не найден или отключён")
+                if str(item["rarity"] or "").casefold() == "nameless":
+                    limit = 1
                 reward=0
             else:
                 raise HTTPException(400,"Неизвестный тип награды")
