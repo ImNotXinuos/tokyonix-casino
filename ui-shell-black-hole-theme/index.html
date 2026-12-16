@@ -44,7 +44,10 @@ function accretionDisk(){
   for(let px=0;px<dw;px++){const x=((px+.5)/scale-cx)/R,at=(py*dw+px)*4,r=Math.hypot(x,y);
    if(r<inner||r>outer){data[at+3]=0;continue;}
    const a=Math.atan2(y,x),flow=a-t*.34/Math.pow(r,.7);
-   const turbulence=.82+.08*Math.sin(r*18-flow*5+t*1.7)+.055*Math.sin(r*39+flow*11-t*2.1)+.035*Math.sin(r*83-flow*19+t*3.2);
+   const eddies=Math.sin(flow*5.5-r*8.2+1.25*Math.sin(flow*2.1-t*.55));
+   const filament=Math.pow(Math.max(0,Math.sin(flow*14.5+r*11-t*1.35+Math.sin(flow*3.2)*.8)),5);
+   const fineGrain=Math.sin(r*112-flow*27+t*4.4)*Math.sin(flow*31+r*19-t*2.8);
+   const turbulence=.78+.075*Math.sin(r*18-flow*5+t*1.7)+.052*Math.sin(r*39+flow*11-t*2.1)+.03*Math.sin(r*83-flow*19+t*3.2)+.052*eddies+.045*filament+.012*fineGrain;
    const knots=Math.pow(.5+.5*Math.sin(flow*8+r*10+Math.sin(flow*3)*1.6),5);
    const doppler=1/Math.pow(1-.43*Math.cos(a),2.6);
    const radial=Math.pow(inner/r,1.45)*(1-Math.exp(-(r-inner)*5));
