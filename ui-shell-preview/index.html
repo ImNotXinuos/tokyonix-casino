@@ -51,46 +51,55 @@ body{padding-bottom:0}.topbar{z-index:30}.brand-mark img{width:100%;height:100%;
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
-/* ENERGY MOTION — preview-only, quick directional movement and responsive pulses */
-.shell{perspective:900px}
+/* ENERGY MOTION — distinct visual language: electric bursts, traveling borders, particles */
 #screen{position:relative;isolation:isolate}
-#screen:before{content:"";position:absolute;z-index:5;pointer-events:none;inset:-10px;background:linear-gradient(105deg,transparent 28%,rgba(216,243,106,.13) 48%,rgba(255,255,255,.07) 51%,transparent 68%);transform:translate3d(-120%,0,0) skewX(-18deg);opacity:0}
-body.energy-transition #screen:before{animation:energyFlash .52s cubic-bezier(.2,.8,.2,1) both}
-.demo-content{transform-origin:50% 50%;animation:energyEnter .48s cubic-bezier(.2,.9,.25,1) both}
-.demo-content.leaving{animation:energyExit .15s cubic-bezier(.4,0,.8,.2) both}
-.demo-content .welcome-row,.demo-content .featured,.demo-content .section-head{animation:energyLift .52s cubic-bezier(.2,.9,.25,1) both}
-.demo-content .featured{animation-delay:.045s}
-.demo-content .section-head{animation-delay:.085s}
-.demo-case{animation:energyCard .48s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(.025s * var(--card-index,0));will-change:transform,opacity}
-.demo-case:nth-child(1){--card-index:1}.demo-case:nth-child(2){--card-index:2}.demo-case:nth-child(3){--card-index:3}.demo-case:nth-child(4){--card-index:4}.demo-case:nth-child(5){--card-index:5}.demo-case:nth-child(6){--card-index:6}.demo-case:nth-child(7){--card-index:7}.demo-case:nth-child(8){--card-index:8}
-.demo-case:hover{transform:translate3d(0,-6px,0) scale(1.02);box-shadow:0 18px 34px #0008,0 0 0 1px rgba(216,243,106,.17)}
-.demo-case-art:before{animation:energyOrbit 5s linear infinite}
-.demo-case-art:after{animation:energyOrbitReverse 7s linear infinite}
-.demo-case-box{transition:transform .28s cubic-bezier(.2,.9,.25,1),box-shadow .28s}
-.demo-case:hover .demo-case-box{transform:translate3d(0,-7px,0) rotate(2deg) scale(1.08);box-shadow:0 18px 38px #000a,0 0 38px #d8f36a38}
-.demo-modal-backdrop.show{animation:energyBackdrop .2s ease-out both}
-.demo-modal{animation:energyModal .42s cubic-bezier(.18,1.25,.35,1) both}
-.demo-big-art .demo-case-box{animation:energyFloat 2.8s ease-in-out infinite}
-.demo-action{box-shadow:0 7px 22px #d8f36a22;transition:transform .16s cubic-bezier(.2,.9,.25,1),box-shadow .16s}
-.demo-action:hover{transform:translateY(-3px) scale(1.025);box-shadow:0 12px 30px #d8f36a3a}
-.demo-action:active{transform:scale(.94)}
-.demo-track.spinning{animation:energyRoll 2.75s cubic-bezier(.08,.82,.16,1) forwards}
-.demo-link:after{transition:transform .2s cubic-bezier(.2,.9,.25,1)}
-.demo-bottom-nav button.active{animation:energyNav .32s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes energyFlash{0%{transform:translate3d(-120%,0,0) skewX(-18deg);opacity:0}16%{opacity:1}100%{transform:translate3d(120%,0,0) skewX(-18deg);opacity:0}}
-@keyframes energyEnter{0%{opacity:0;transform:translate3d(0,18px,0) scale(.965)}72%{opacity:1;transform:translate3d(0,-2px,0) scale(1.006)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-@keyframes energyExit{to{opacity:0;transform:translate3d(-9px,0,0) scale(.985)}}
-@keyframes energyLift{0%{opacity:0;transform:translate3d(0,18px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
-@keyframes energyCard{0%{opacity:0;transform:translate3d(0,18px,0) scale(.94)}75%{opacity:1;transform:translate3d(0,-2px,0) scale(1.008)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+#screen:before{content:"";position:absolute;z-index:8;pointer-events:none;inset:-2px;background:radial-gradient(ellipse at 50% 45%,rgba(216,243,106,.24),transparent 58%),linear-gradient(112deg,transparent 25%,rgba(216,243,106,.3) 48%,rgba(255,255,255,.16) 51%,transparent 69%);opacity:0;transform:scale(.88)}
+body.energy-transition #screen:before{animation:energyBurst .68s cubic-bezier(.15,.8,.2,1) both}
+.demo-content{animation:energyScreen .32s cubic-bezier(.16,.85,.25,1) both;transform-origin:50% 50%}
+.demo-content.leaving{animation:energyScreenOut .12s ease-in both}
+.demo-content .welcome-row,.demo-content .featured,.demo-content .section-head{animation:energySnap .38s cubic-bezier(.15,.9,.25,1) both}
+.demo-content .featured{animation-delay:.035s}
+.demo-content .section-head{animation-delay:.07s}
+.demo-case{position:relative;isolation:isolate;overflow:hidden;animation:energySnap .38s cubic-bezier(.15,.9,.25,1) both;animation-delay:calc(.018s * var(--card-index,0));will-change:transform}
+.demo-case:before{content:"";position:absolute;z-index:3;inset:0;padding:1px;border-radius:inherit;background:conic-gradient(from var(--energy-angle,0deg),transparent 0 42%,rgba(216,243,106,.95) 52%,rgba(255,255,255,.6) 56%,transparent 66% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;pointer-events:none}
+.demo-case:hover:before{opacity:1;animation:energyBorder 1.6s linear infinite}
+.demo-case:hover{transform:translateY(-4px) scale(1.012);border-color:rgba(216,243,106,.5);box-shadow:0 12px 30px #0008,0 0 24px rgba(216,243,106,.13)}
+.demo-case-art{overflow:hidden}
+.demo-case-art:before,.demo-case-art:after{border-color:rgba(216,243,106,.28);box-shadow:0 0 18px rgba(216,243,106,.09)}
+.demo-case-art:before{animation:energyOrbit 4s linear infinite}
+.demo-case-art:after{animation:energyOrbitReverse 5.5s linear infinite}
+.demo-case-box{transition:transform .2s ease,box-shadow .2s ease}
+.demo-case:hover .demo-case-box{transform:translateY(-5px) rotate(5deg) scale(1.1);box-shadow:0 0 12px #d8f36a66,0 0 42px #d8f36a33}
+.demo-modal-backdrop.show{animation:energyBackdrop .18s ease-out both}
+.demo-modal{animation:energyPop .32s cubic-bezier(.12,1.15,.28,1) both;border-color:rgba(216,243,106,.32);box-shadow:0 25px 90px #000c,0 0 38px rgba(216,243,106,.09)}
+.demo-modal:before{content:"";position:absolute;pointer-events:none;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(115deg,transparent 15%,rgba(216,243,106,.8) 48%,transparent 72%);background-size:220% 100%;animation:energyEdge 2.4s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.demo-big-art{position:relative}
+.energy-particle{position:absolute;z-index:4;width:4px;height:4px;border-radius:50%;background:#eaff9b;box-shadow:0 0 8px 2px #d8f36a99;pointer-events:none;animation:energyParticle var(--particle-time,1.15s) ease-out forwards}
+.demo-big-art .demo-case-box{animation:energyFloat 1.9s ease-in-out infinite;filter:drop-shadow(0 0 13px #d8f36a55)}
+.demo-action{box-shadow:0 0 0 1px #d8f36a55,0 7px 25px #d8f36a25;transition:transform .14s,box-shadow .14s}
+.demo-action:hover{transform:translateY(-2px);box-shadow:0 0 0 1px #eaff9b,0 0 28px #d8f36a66}
+.demo-action:active{transform:scale(.95)}
+.demo-track.spinning{animation:energyRoll 2.65s cubic-bezier(.08,.82,.16,1) forwards}
+.demo-link.active:after{transform:scaleX(1);box-shadow:0 0 8px var(--lime),0 0 20px #d8f36a99}
+.demo-link.active{color:#f3ffd1;text-shadow:0 0 14px #d8f36a55}
+.demo-bottom-nav button.active{color:var(--lime);background:linear-gradient(135deg,#d8f36a28,#d8f36a08);box-shadow:inset 0 0 0 1px #d8f36a55,0 0 18px #d8f36a22;animation:energyNav .3s cubic-bezier(.15,1.5,.3,1) both}
+.demo-bottom-nav button.active span{text-shadow:0 0 12px #d8f36a}
+@keyframes energyBurst{0%{opacity:0;transform:scale(.72)}18%{opacity:1}55%{opacity:.7;transform:scale(1.02)}100%{opacity:0;transform:scale(1.12)}}
+@keyframes energyScreen{0%{opacity:0;transform:translate3d(0,8px,0) scale(.99)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes energyScreenOut{to{opacity:0;transform:translate3d(0,-4px,0)}}
+@keyframes energySnap{0%{opacity:0;transform:translate3d(0,12px,0) scale(.97)}70%{opacity:1;transform:translate3d(0,-2px,0) scale(1.008)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes energyPop{0%{opacity:0;transform:translate3d(0,12px,0) scale(.94)}75%{opacity:1;transform:translate3d(0,-3px,0) scale(1.012)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes energyBackdrop{from{opacity:0}to{opacity:1}}
-@keyframes energyModal{0%{opacity:0;transform:translate3d(0,24px,0) scale(.91)}72%{opacity:1;transform:translate3d(0,-4px,0) scale(1.015)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-@keyframes energyFloat{0%,100%{transform:scale(1.45) rotate(-8deg) translateY(0)}50%{transform:scale(1.5) rotate(1deg) translateY(-9px)}}
+@keyframes energyEdge{to{background-position:220% 0}}
+@keyframes energyBorder{to{--energy-angle:360deg}}
+@keyframes energyFloat{0%,100%{transform:scale(1.45) rotate(-8deg) translateY(0)}50%{transform:scale(1.52) rotate(3deg) translateY(-8px)}}
 @keyframes energyOrbit{to{transform:rotate(360deg)}}
 @keyframes energyOrbitReverse{to{transform:rotate(-360deg)}}
+@keyframes energyParticle{0%{opacity:0;transform:translate3d(0,10px,0) scale(.4)}18%{opacity:1}100%{opacity:0;transform:translate3d(var(--particle-x,0px),var(--particle-y,-65px),0) scale(0)}}
 @keyframes energyRoll{0%{transform:translate3d(0,0,0)}72%{transform:translate3d(-900px,0,0)}88%{transform:translate3d(-1015px,0,0)}100%{transform:translate3d(-1040px,0,0)}}
-@keyframes energyNav{0%{transform:scale(.88) translateY(2px)}70%{transform:scale(1.1) translateY(-3px)}100%{transform:scale(1) translateY(0)}}
-@media(max-width:650px){.demo-case:hover{transform:none;box-shadow:none}.demo-case:active{transform:scale(.96)}.demo-content{transform-origin:50% 20%}}
-@media(prefers-reduced-motion:reduce){.demo-case,.demo-content,.demo-modal,.demo-big-art .demo-case-box{animation:none!important;will-change:auto!important}#screen:before{display:none!important}}
+@keyframes energyNav{0%{transform:scale(.84)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(max-width:650px){.demo-case:hover{transform:none}.demo-case:active{transform:scale(.97)}.demo-content{transform-origin:50% 20%}.demo-modal{max-height:90vh;overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){.demo-case,.demo-content,.demo-modal,.demo-big-art .demo-case-box{animation:none!important;will-change:auto!important}.demo-modal:before{animation:none!important}#screen:before{display:none!important}.energy-particle{display:none!important}}
 
 </style></head>
 <body>
@@ -112,7 +121,7 @@ else{content='<section class="welcome-row"><div><div class="eyebrow"><span class
 screen.innerHTML='<div class="demo-content">'+content+'</div>';navMarkup()}
 function go(id){if(id===current||transitioning)return;transitioning=true;document.body.classList.add("energy-transition");screen.firstElementChild?.classList.add("leaving");setTimeout(()=>{current=id;render(id);transitioning=false;setTimeout(()=>document.body.classList.remove("energy-transition"),540)},155)}
 document.addEventListener("click",e=>{const nav=e.target.closest("[data-page]");if(nav){go(nav.dataset.page);return}const card=e.target.closest("[data-case]");if(card){openCase(card.dataset.case)}});
-function openCase(name){document.getElementById("modalName").textContent=name;document.getElementById("caseModal").classList.add("show");document.body.style.overflow="hidden";buildTrack();document.getElementById("demoNote").textContent="Только визуальная демонстрация — предметы не выдаются."}
+function openCase(name){document.getElementById("modalName").textContent=name;document.getElementById("caseModal").classList.add("show");document.body.style.overflow="hidden";buildTrack();const art=document.querySelector(".demo-big-art");art.querySelectorAll(".energy-particle").forEach(p=>p.remove());for(let i=0;i<18;i++){const p=document.createElement("i");p.className="energy-particle";p.style.left=(12+(i*37%78))+"%";p.style.top=(18+(i*23%64))+"%";p.style.setProperty("--particle-x",((i%2?1:-1)*(18+(i*13%55)))+"px");p.style.setProperty("--particle-y",(-24-(i*17%65))+"px");p.style.setProperty("--particle-time",(0.75+(i%5)*.16)+"s");p.style.animationDelay=(i%6)*.035+"s";art.appendChild(p)}document.getElementById("demoNote").textContent="Только визуальная демонстрация — предметы не выдаются."}
 function closeCase(){document.getElementById("caseModal").classList.remove("show");document.body.style.overflow=""}
 function buildTrack(){document.getElementById("demoTrack").classList.remove("spinning");document.getElementById("demoTrack").innerHTML=Array.from({length:24},(_,i)=>'<div class="demo-tile">ITEM '+String(i+1).padStart(2,"0")+'</div>').join("")}
 document.getElementById("closeModal").onclick=closeCase;document.getElementById("caseModal").addEventListener("click",e=>{if(e.target.id==="caseModal")closeCase()});
