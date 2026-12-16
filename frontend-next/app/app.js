@@ -141,7 +141,7 @@
   function openDetails(item) {
     state.selected = item;
     $("modal-title").textContent = item.name.toUpperCase();
-    $("modal-subtitle").textContent = "Мгновенное открытие · результат выбирается на устройстве";
+    $("modal-subtitle").textContent = "Мгновенное открытие";
     $("modal-price").textContent = fmt(item.price_gold) + " GOLD" + (item.vip_discount ? " · VIP −20%" : "");
     $("modal-knife").textContent = Number(item.knife_chance || 0).toFixed(2) + "%";
     $("modal-items-count").textContent = item.items_count || item.contents?.length || 0;
