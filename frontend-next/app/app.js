@@ -97,9 +97,11 @@
     state.preparedDrop = null;
     state.prepareError = null;
     const button = $("open-case");
-    // Reserve the server result before enabling the action, so a click never waits for preparation.
-    button.disabled = true;
-    button.textContent = "Подготавливаем открытие…";
+    // Prepare the server-selected winner silently in the background.
+    // The Open button stays available as soon as the case screen appears.
+    button.disabled = false;
+    button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
+    button.onclick = openSelectedCase;
     const task = api("/api/cases/prepare", {engine:"next",case_id:item.id});
     state.preparePromise = task;
     try {
@@ -107,17 +109,11 @@
       if (state.selected?.id !== item.id || $("case-modal").hidden) return;
       if (!prepared.reservationId || !prepared.item?.id || !prepared.item?.image_url) throw new Error("Сервер не подготовил предмет для рулетки");
       state.preparedDrop = prepared;
-      button.disabled = false;
-      button.onclick = openSelectedCase;
-      button.textContent = "Открыть за " + fmt(item.price_gold) + " GOLD ↗";
     } catch (error) {
       state.prepareError = error;
-      if (state.selected?.id === item.id && !$("case-modal").hidden) {
-        button.disabled = true;
-        button.textContent = /Недостаточно GOLD/i.test(error.message) ? "Недостаточно GOLD" : "Не удалось подготовить · повторить";
-        button.onclick = () => prepareSelectedCase(item);
-        toast(error.message);
-      }
+      // Do not block the case screen or replace its Open button on background errors.
+      // If the player clicks, openSelectedCase will retry preparation while the pending
+      // roulette animation is already running.
     } finally { if (state.preparePromise === task) state.preparePromise = null; }
   }
   function closeDetails() { $("case-modal").hidden = true; document.body.style.overflow = ""; }
