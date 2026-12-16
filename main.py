@@ -3405,17 +3405,18 @@ async def case_open(request: Request):
                     raise HTTPException(409,"Идентификатор открытия уже использован")
                 return jsonb_object(previous["result_json"])
             definitions = await load_case_definitions(db)
-            if str(body.get("engine", "")) == "next":
+            if str(body.get("engine", "")) == "next" and body.get("item_id") is None:
                 await sync_case_item_assignments_by_price(db, definitions)
             definition = definitions.get(case_id)
             if not definition:
                 raise HTTPException(400,"Неизвестный кейс")
             if not definition.get("enabled") or int(definition.get("price",0)) <= 0:
                 raise HTTPException(400,"Этот кейс пока не настроен владельцем.")
-            if int(definition.get("knife_weight",0)) < 0 or int(definition.get("knife_weight",0)) >= 200:
-                raise HTTPException(503,"Некорректный шанс выпадения ножей.")
-            if sum(int(v) for v in definition.get("odds",{}).values()) + int(definition.get("knife_weight",0)) != 10000:
-                raise HTTPException(503,"Шансы кейса ещё не настроены на 100%.")
+            if body.get("item_id") is None:
+                if int(definition.get("knife_weight",0)) < 0 or int(definition.get("knife_weight",0)) >= 200:
+                    raise HTTPException(503,"Некорректный шанс выпадения ножей.")
+                if sum(int(v) for v in definition.get("odds",{}).values()) + int(definition.get("knife_weight",0)) != 10000:
+                    raise HTTPException(503,"Шансы кейса ещё не настроены на 100%.")
             player = await db.fetchrow("SELECT gold,xp,level,is_vip FROM players WHERE telegram_id=$1 FOR UPDATE",telegram_id)
             if not player:
                 raise HTTPException(404,"Профиль не найден")
@@ -3423,8 +3424,22 @@ async def case_open(request: Request):
             price = int(definition["price"] * (0.5 if player["is_vip"] else 1))
             if balance < price:
                 raise HTTPException(400,"Недостаточно GOLD для открытия кейса")
+            local_item_id = body.get("item_id")
             reservation_id = str(body.get("reservationId", ""))[:120]
-            if reservation_id:
+            if local_item_id is not None:
+                try:
+                    local_item_id = int(local_item_id)
+                except (TypeError, ValueError):
+                    raise HTTPException(400, "Некорректный выбранный предмет")
+                reward = await db.fetchrow("""SELECT m.id,m.name,m.description,m.rarity,m.rarity_id,m.rarity_color,m.rarity_background,
+                    m.source_price_gold,m.price_gold,m.item_type,m.effect_value,m.image_url,m.auctionable,m.tradable,m.game_model,m.skin_name
+                    FROM market_items m
+                    JOIN case_item_assignments a ON a.item_id=m.id AND a.case_id=$1
+                    WHERE m.id=$2 AND m.enabled=TRUE AND m.image_url<>'' AND m.item_type=ANY($3::text[])""",
+                    case_id, local_item_id, list(CASE_ITEM_TYPES))
+                if not reward:
+                    raise HTTPException(400, "Выбранный предмет не входит в этот кейс")
+            elif reservation_id:
                 reservation = await db.fetchrow("""SELECT telegram_id,case_id,item_id,expires_at > NOW() AS valid,consumed_at
                     FROM case_open_reservations WHERE reservation_id=$1 FOR UPDATE""", reservation_id)
                 if not reservation or int(reservation["telegram_id"]) != int(telegram_id) or str(reservation["case_id"]) != case_id:
