@@ -106,41 +106,12 @@ function shadow(){
  ctx.shadowColor='rgba(255,226,194,.42)';ctx.shadowBlur=9;ctx.strokeStyle='rgba(255,242,223,.86)';ctx.lineWidth=Math.max(.8,R*.006);ctx.beginPath();ctx.arc(0,0,R*.598,0,TAU);ctx.stroke();
  ctx.shadowBlur=0;ctx.strokeStyle='rgba(187,173,158,.19)';ctx.lineWidth=R*.012;ctx.beginPath();ctx.arc(0,0,R*.616,0,TAU);ctx.stroke();ctx.restore();
 }
-function lensedFarSide(){
- // The far side of the disk is bent over the shadow into a thin, uneven arc.
- ctx.save();ctx.translate(cx,cy);ctx.globalCompositeOperation='screen';
- for(let layer=0;layer<3;layer++){
-  ctx.beginPath();
-  const phase=layer*1.7;
-  for(let i=0;i<=150;i++){
-   const q=i/150, x=(q*2-1)*R*.625;
-   const edge=Math.sqrt(Math.max(0,1-(x/(R*.635))**2));
-   const ripple=Math.sin(q*31+t*1.4+phase)*R*.004+Math.sin(q*73-t*1.1+phase)*R*.002;
-   const y=-R*(.585+.105*edge)+ripple+layer*R*.004;
-   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.strokeStyle=layer===0?'rgba(255,230,195,.34)':layer===1?'rgba(255,167,105,.24)':'rgba(181,83,47,.18)';
-  ctx.lineWidth=layer===0?R*.009:layer===1?R*.018:R*.032;
-  ctx.shadowColor=layer===0?'rgba(255,226,190,.65)':'rgba(255,139,77,.38)';
-  ctx.shadowBlur=layer===0?R*.045:R*.065;ctx.stroke();
- }
- // Short, uneven hot knots keep the lensed arc from reading as a perfect ring.
- for(let i=0;i<13;i++){
-  const q=(i+.35)/13,x=(q*2-1)*R*.59;
-  const edge=Math.sqrt(Math.max(0,1-(x/(R*.635))**2));
-  const y=-R*(.585+.105*edge)+Math.sin(i*8.1+t*1.8)*R*.006;
-  const a=.12+.13*(.5+.5*Math.sin(i*4.7+t*1.5));
-  ctx.fillStyle='rgba(255,224,184,'+a+')';ctx.shadowColor='rgba(255,177,116,.7)';ctx.shadowBlur=R*.035;
-  ctx.beginPath();ctx.ellipse(x,y,R*(.012+(i%3)*.004),R*.006,0,0,TAU);ctx.fill();
- }
- ctx.restore();
-}
 function particles(){
  for(const p of dust){p.a+=p.v*2.6;p.r-=p.v*10;if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,TAU);}
   const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;ctx.globalAlpha=p.o*(Math.sin(p.a)>0?.9:.7);ctx.fillStyle=Math.sin(p.a)>0?'#ead9c9':'#c6caff';ctx.beginPath();ctx.arc(x,y,p.s,0,TAU);ctx.fill();}
  ctx.globalAlpha=1;
 }
-function frame(){background();accretionDisk();plasmaVolume();shadow();lensedFarSide();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
+function frame(){background();accretionDisk();plasmaVolume();shadow();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
 resize();frame();
 addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();frame();},160)},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)frame();});
