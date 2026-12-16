@@ -15,155 +15,72 @@
 (()=>{
 'use strict';
 const canvas=document.getElementById('space'),ctx=canvas.getContext('2d',{alpha:false});
-const rayCanvas=document.createElement('canvas'),rayCtx=rayCanvas.getContext('2d',{alpha:true});
-const PI=Math.PI,TAU=PI*2,CRIT=3*Math.sqrt(3)/2;
-let w=0,h=0,dpr=1,cx=0,cy=0,R=130,rsPx=30,t=0,raf=0,timer=0;
-let stars=[],dust=[],map=null,mapB=0,mapP=0,mapStep=0,rayImage=null,rayScale=.48,rayW=0,rayH=0;
+const disk=document.createElement('canvas'),dc=disk.getContext('2d',{alpha:true});
+const PI=Math.PI,TAU=PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let w=0,h=0,dpr=1,cx=0,cy=0,R=130,t=0,raf=0,timer=0,stars=[],dust=[],img=null,dw=0,dh=0,scale=.6;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const rand=(a,b)=>a+Math.random()*(b-a);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const deriv=(u,v)=>[v,1.5*u*u-u];
-// Backward null geodesics in Schwarzschild spacetime, in units where rs=1:
-// u'' + u = 3u²/2. A lookup table makes each rendered pixel inexpensive.
-function buildRayMap(){
- mapB=16;mapP=820;mapStep=8.2/(mapP-1);
- const B=760;map=new Float32Array(B*mapP);
- for(let bi=0;bi<B;bi++){
-  const b=.035+(mapB-.035)*bi/(B-1),off=bi*mapP;
-  let u=1e-7,v=1/b,phi=0;
-  map[off]=1/u;
-  for(let k=1;k<mapP;k++){
-   const step=mapStep;
-   const a=deriv(u,v);
-   const b1=deriv(u+a[0]*step*.5,v+a[1]*step*.5);
-   const c1=deriv(u+b1[0]*step*.5,v+b1[1]*step*.5);
-   const d1=deriv(u+c1[0]*step,v+c1[1]*step);
-   u+=step*(a[0]+2*b1[0]+2*c1[0]+d1[0])/6;
-   v+=step*(a[1]+2*b1[1]+2*c1[1]+d1[1])/6;
-   phi+=step;
-   if(!Number.isFinite(u)||u>=.999||u<=0){map[off+k]=0;continue}
-   map[off+k]=1/u;
-  }
- }
-}
-function radiusAt(b,phi){
- if(b<.035||b>=mapB||phi<0||phi>=8.2)return 0;
- const B=760,bi=(b-.035)/(mapB-.035)*(B-1);
- const i=Math.floor(bi),f=bi-i,p=phi/mapStep,pi=Math.floor(p),q=p-pi;
- if(i<0||i>=B-1||pi<0||pi>=mapP-1)return 0;
- const off=i*mapP,off2=(i+1)*mapP;
- const a=map[off+pi],b0=map[off+pi+1],c=map[off2+pi],d=map[off2+pi+1];
- if(!a||!b0||!c||!d)return 0;
- const x=a+(b0-a)*q,y=c+(d-c)*q;
- return x+(y-x)*f;
-}
 function resize(){
  dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
- canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
- canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
- cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);rsPx=R*.585/CRIT;
- rayScale=Math.min(.56,Math.max(.36,720/Math.max(w,h)));
- rayW=Math.max(2,Math.ceil(w*rayScale));rayH=Math.max(2,Math.ceil(h*rayScale));
- rayCanvas.width=rayW;rayCanvas.height=rayH;
- rayImage=rayCtx.createImageData(rayW,rayH);
- stars=Array.from({length:Math.max(100,Math.floor(w*h/7800))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.2),a:rand(.12,.56),p:rand(0,TAU)}));
+ canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+ cx=w*.5;cy=h*.5;R=Math.min(170,w*.34,h*.30);
+ scale=Math.min(.68,Math.max(.42,760/Math.max(w,h)));dw=Math.ceil(w*scale);dh=Math.ceil(h*scale);
+ disk.width=dw;disk.height=dh;img=dc.createImageData(dw,dh);
+ stars=Array.from({length:Math.max(100,Math.floor(w*h/7800))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.1),a:rand(.12,.48),p:rand(0,TAU)}));
  dust=Array.from({length:130},()=>({a:rand(0,TAU),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.1),o:rand(.18,.58)}));
 }
-function drawBackground(){
- ctx.fillStyle='#020207';ctx.fillRect(0,0,w,h);
- const haze=ctx.createRadialGradient(cx,cy,R*.25,cx,cy,R*3.4);
- haze.addColorStop(0,'rgba(63,55,104,.14)');haze.addColorStop(.45,'rgba(28,27,61,.09)');haze.addColorStop(1,'rgba(0,0,0,0)');
+function background(){
+ ctx.fillStyle='#010103';ctx.fillRect(0,0,w,h);
+ const haze=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,R*3.3);haze.addColorStop(0,'rgba(87,58,39,.10)');haze.addColorStop(.5,'rgba(29,25,30,.07)');haze.addColorStop(1,'rgba(0,0,0,0)');
  ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
- for(const s of stars){
-  const dx=s.x-cx,dy=s.y-cy,dist=Math.hypot(dx,dy);
-  let x=s.x,y=s.y;
-  if(dist<R*2.8){
-   const b=dist/rsPx,root=Math.sqrt(b*b+4*CRIT*CRIT);
-   const scale=(b+root)/(2*Math.max(b,.001));
-   x=cx+dx*scale;y=cy+dy*scale;
-  }
-  ctx.globalAlpha=s.a*(.78+.22*Math.sin(t*.7+s.p));
-  ctx.fillStyle='#d9dcff';ctx.beginPath();ctx.arc(x,y,s.s,0,TAU);ctx.fill();
- }
+ for(const s of stars){const dx=s.x-cx,dy=s.y-cy,d=Math.hypot(dx,dy);let x=s.x,y=s.y;
+  if(d<R*2.8){const b=d/(R*.34),m=(b+Math.sqrt(b*b+3.1))/(2*Math.max(b,.001));x=cx+dx*m;y=cy+dy*m;}
+  ctx.globalAlpha=s.a*(.8+.2*Math.sin(t*.7+s.p));ctx.fillStyle='#d8d2c8';ctx.beginPath();ctx.arc(x,y,s.s,0,TAU);ctx.fill();}
  ctx.globalAlpha=1;
 }
-function sampleDisk(){
- const data=rayImage.data,inc=.30,inner=3.0,outer=13.0;
- for(let py=0;py<rayH;py++){
-  const sy=(py+.5)/rayScale-cy;
-  for(let px=0;px<rayW;px++){
-   const sx=(px+.5)/rayScale-cx,dist=Math.hypot(sx,sy),idx=(py*rayW+px)*4;
-   if(dist>R*3.05){data[idx+3]=0;continue}
-   const b=dist/rsPx,theta=Math.atan2(sy,sx);
-   const psi=Math.atan2(Math.cos(inc),-Math.sin(inc)*Math.sin(theta));
-   let rr=0,hitPhi=0;
-   // Each crossing of the tilted disk plane is a possible lensed image.
-   for(let turn=0;turn<3;turn++){
-    const ph=psi+turn*PI;
-    if(ph>8.15)break;
-    const candidate=radiusAt(b,ph);
-    if(candidate>=inner&&candidate<=outer){rr=candidate;hitPhi=ph;break}
-   }
-   if(!rr){data[idx+3]=0;continue}
-   const orbital=theta+t*(.16/Math.pow(rr,1.5));
-   const beta=Math.min(.48,Math.sqrt(1/(2*rr)));
-   const los=Math.sin(inc)*Math.cos(theta);
-   const doppler=1/Math.pow(1-beta*los,3);
-   const edge=1-Math.sqrt(inner/rr);
-   const emissivity=Math.pow(inner/rr,2.55)*Math.max(.015,edge);
-   const turbulence=.76+.13*Math.sin(rr*5.2-orbital*7.0+t*1.8)+.08*Math.sin(rr*13.1+orbital*17-t*2.4)+.04*Math.sin(rr*29-orbital*31+t*3.7);
-   const intensity=clamp(emissivity*doppler*turbulence*5.8,0,1.6);
-   if(intensity<.012){data[idx+3]=0;continue}
-   const temp=clamp((1.85-rr/outer)/1.5,0,1);
-   const hot=clamp(intensity,0,1);
-   // Thermal palette: inner white-gold, middle amber, outer blue-violet.
-   const red=clamp(72+183*temp+55*hot,0,255);
-   const green=clamp(82+132*temp+25*hot,0,255);
-   const blue=clamp(155-103*temp+45*(1-temp),0,255);
-   data[idx]=red;data[idx+1]=green;data[idx+2]=blue;
-   data[idx+3]=Math.round(255*clamp(intensity*.92,0,.94));
-  }
- }
- rayCtx.putImageData(rayImage,0,0);
- ctx.save();ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=true;
- ctx.drawImage(rayCanvas,0,0,rayW,rayH,0,0,w,h);ctx.restore();
+function accretionDisk(){
+ const data=img.data,flat=.29,inner=.69,outer=2.55;
+ for(let py=0;py<dh;py++){const y=((py+.5)/scale-cy)/R/flat;
+  for(let px=0;px<dw;px++){const x=((px+.5)/scale-cx)/R,at=(py*dw+px)*4,r=Math.hypot(x,y);
+   if(r<inner||r>outer){data[at+3]=0;continue;}
+   const a=Math.atan2(y,x),flow=a-t*.34/Math.pow(r,.7);
+   const turbulence=.82+.08*Math.sin(r*18-flow*5+t*1.7)+.055*Math.sin(r*39+flow*11-t*2.1)+.035*Math.sin(r*83-flow*19+t*3.2);
+   const knots=Math.pow(.5+.5*Math.sin(flow*8+r*10+Math.sin(flow*3)*1.6),5);
+   const doppler=1/Math.pow(1-.43*Math.cos(a),2.6);
+   const radial=Math.pow(inner/r,1.45)*(1-Math.exp(-(r-inner)*5));
+   const edge=Math.min(1,(outer-r)*2.6);
+   const light=clamp(radial*turbulence*(.72+knots*.5)*doppler*1.38*edge,0,1.25);
+   if(light<.015){data[at+3]=0;continue;}
+   const heat=clamp(1.55-r*.48,0,1);
+   data[at]=clamp(112+142*heat+40*light,0,255);
+   data[at+1]=clamp(35+154*heat+24*light,0,255);
+   data[at+2]=clamp(10+68*heat+7*light,0,255);
+   data[at+3]=255*clamp(light*.88,0,.94);
+  }}
+ dc.putImageData(img,0,0);
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=true;ctx.drawImage(disk,0,0,dw,dh,0,0,w,h);ctx.restore();
+ // Irregular luminous streamlines, following differential rotation.
+ ctx.save();ctx.translate(cx,cy);ctx.scale(1,flat);
+ for(let j=0;j<46;j++){const start=j/46*TAU+t*.035,base=.73+(j%7)*.035;ctx.beginPath();
+  for(let k=0;k<=100;k++){const q=k/100,r=base+q*1.76,a=start+q*(1.55+(.2*Math.sin(j*2.4)));const x=Math.cos(a)*r*R,y=Math.sin(a)*r*R;if(!k)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+  ctx.strokeStyle=j%6===0?'rgba(255,230,190,.27)':'rgba(220,126,69,.105)';ctx.lineWidth=j%6===0?1.25:.65;ctx.shadowColor='rgba(255,157,87,.4)';ctx.shadowBlur=j%6===0?6:1;ctx.stroke();}
+ ctx.restore();
 }
-function drawShadow(){
+function shadow(){
  ctx.save();ctx.translate(cx,cy);
- // The shadow diameter is set by the Schwarzschild critical impact parameter.
- const shadow=ctx.createRadialGradient(-R*.08,-R*.12,R*.02,0,0,R*.594);
- shadow.addColorStop(0,'#000');shadow.addColorStop(.96,'#000');shadow.addColorStop(1,'rgba(0,0,0,.96)');
- ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,R*.585,0,TAU);ctx.fill();
- ctx.save();ctx.scale(1,.96);
- ctx.shadowBlur=17;ctx.shadowColor='rgba(225,224,255,.55)';
- ctx.strokeStyle='rgba(255,247,233,.78)';ctx.lineWidth=R*.009;
- ctx.beginPath();ctx.arc(0,0,R*.601,0,TAU);ctx.stroke();
- ctx.shadowBlur=0;ctx.strokeStyle='rgba(145,161,255,.20)';ctx.lineWidth=R*.021;
- ctx.beginPath();ctx.arc(0,0,R*.62,0,TAU);ctx.stroke();
- ctx.restore();ctx.restore();
+ const g=ctx.createRadialGradient(-R*.08,-R*.1,R*.02,0,0,R*.60);g.addColorStop(0,'#000');g.addColorStop(.985,'#000');g.addColorStop(1,'rgba(0,0,0,.98)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R*.585,0,TAU);ctx.fill();
+ ctx.shadowColor='rgba(255,226,194,.42)';ctx.shadowBlur=9;ctx.strokeStyle='rgba(255,242,223,.86)';ctx.lineWidth=Math.max(.8,R*.006);ctx.beginPath();ctx.arc(0,0,R*.598,0,TAU);ctx.stroke();
+ ctx.shadowBlur=0;ctx.strokeStyle='rgba(187,173,158,.19)';ctx.lineWidth=R*.012;ctx.beginPath();ctx.arc(0,0,R*.616,0,TAU);ctx.stroke();ctx.restore();
 }
-function drawDust(){
- for(const p of dust){
-  p.a+=p.v*2.6;p.r-=p.v*10;
-  if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,TAU)}
-  const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;
-  ctx.globalAlpha=p.o*(Math.sin(p.a)>0?.9:.7);
-  ctx.fillStyle=Math.sin(p.a)>0?'#f2d9c4':'#c6caff';
-  ctx.beginPath();ctx.arc(x,y,p.s,0,TAU);ctx.fill();
- }
+function particles(){
+ for(const p of dust){p.a+=p.v*2.6;p.r-=p.v*10;if(p.r<R*.76){p.r=rand(R*1.15,R*2.65);p.a=rand(0,TAU);}
+  const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;ctx.globalAlpha=p.o*(Math.sin(p.a)>0?.9:.7);ctx.fillStyle=Math.sin(p.a)>0?'#ead9c9':'#c6caff';ctx.beginPath();ctx.arc(x,y,p.s,0,TAU);ctx.fill();}
  ctx.globalAlpha=1;
 }
-function draw(){
- drawBackground();
- sampleDisk();
- drawShadow();
- drawDust();
- t+=.016;
- if(!reduced)raf=requestAnimationFrame(draw);
-}
-buildRayMap();resize();draw();
-addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();draw()},160)},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)draw()});
+function frame(){background();accretionDisk();shadow();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
+resize();frame();
+addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();frame();},160)},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)frame();});
 })();
 </script>
 </body>
