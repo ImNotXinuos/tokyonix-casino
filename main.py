@@ -3429,7 +3429,6 @@ async def case_open(request: Request):
             await db.execute("""INSERT INTO case_openings(request_id,telegram_id,case_id,paid_gold,item_id,result_json)
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
             await register_best_drop(db, request_id, telegram_id, case_id, reward, definitions)
-    await publish_pending_best_drops()
     return result
 
 @app.post("/api/cases/sell")
