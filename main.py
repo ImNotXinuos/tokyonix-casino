@@ -1320,13 +1320,13 @@ async def create_hourly_auto_promo():
             if item and secrets.randbelow(100) < 80:
                 reward_item_id = int(item["id"])
                 max_uses = 1 if str(item["rarity"] or "").casefold() == "nameless" else 10
-                code = promo_prefix(item) + promo_suffix()
+                code = (promo_prefix(item) + promo_suffix()).upper()
                 reward_text = str(item["name"]) + " · " + str(item["rarity"] or "Без редкости")
                 image_url = str(item["image_url"] or "")
             else:
                 reward_gold = secrets.randbelow(9001) + 1000
                 max_uses = 10
-                code = "GOLD_" + promo_suffix()
+                code = ("GOLD_" + promo_suffix()).upper()
                 reward_text = str(reward_gold) + " GOLD"
                 image_url = ""
             promo = await db.fetchrow("""INSERT INTO promo_codes(code,reward_gold,reward_item_id,max_uses)
@@ -4378,7 +4378,7 @@ async def redeem_promo(request: Request):
     if not code: raise HTTPException(400,"Введи промокод")
     async with pool.acquire() as db:
         async with db.transaction():
-            promo=await db.fetchrow("SELECT * FROM promo_codes WHERE code=$1 AND enabled=TRUE AND (expires_at IS NULL OR expires_at>NOW()) FOR UPDATE",code)
+            promo=await db.fetchrow("SELECT * FROM promo_codes WHERE upper(code)=$1 AND enabled=TRUE AND (expires_at IS NULL OR expires_at>NOW()) FOR UPDATE",code)
             if not promo: raise HTTPException(404,"Промокод не найден или срок его действия истёк")
             if promo["max_uses"]>0 and promo["used_count"]>=promo["max_uses"]: raise HTTPException(409,"Лимит активаций промокода исчерпан")
             already=await db.fetchval("SELECT EXISTS(SELECT 1 FROM promo_code_claims WHERE code_id=$1 AND telegram_id=$2)",promo["id"],telegram_id)
