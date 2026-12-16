@@ -138,12 +138,45 @@
   }
   ctx.restore();
 
+  // Orbiting plasma knots: hotter, denser clumps embedded in the flow.
+  // Their trails follow the same flattened disk plane and rotate continuously.
+  ctx.save();ctx.rotate(-.10+Math.sin(spin)*.012);ctx.scale(1,tilt);
+  for(let i=0;i<7;i++){
+   const a=phase*(.22+i*.012)+i*2.399;
+   const rr=R*(1.22+(i%4)*.105);
+   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.61;
+   const tail=R*(.10+(i%3)*.035);
+   const grad=ctx.createRadialGradient(x,y,0,x,y,tail);
+   grad.addColorStop(0,i%3===0?'rgba(255,244,218,.95)':'rgba(255,190,145,.76)');
+   grad.addColorStop(.24,'rgba(255,151,112,.38)');
+   grad.addColorStop(1,'rgba(255,112,90,0)');
+   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,tail,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='rgba(255,226,194,.34)';ctx.lineWidth=R*.012;
+   ctx.beginPath();ctx.ellipse(x,y,tail*1.35,tail*.22,a,Math.PI*.08,Math.PI*1.02);ctx.stroke();
+  }
+  ctx.restore();
+
+  // A narrow, strongly lensed secondary arc above the disk.
+  ctx.save();ctx.scale(1,.82);
+  ctx.shadowBlur=22;ctx.shadowColor='rgba(255,226,198,.8)';
+  ctx.strokeStyle='rgba(255,235,213,.62)';ctx.lineWidth=R*.018;
+  ctx.beginPath();ctx.arc(0,0,R*.705,Math.PI*1.17,Math.PI*1.83);ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(157,171,255,.28)';ctx.lineWidth=R*.009;
+  ctx.beginPath();ctx.arc(0,0,R*.755,Math.PI*1.13,Math.PI*1.87);ctx.stroke();
+  ctx.restore();
+
   // A thin photon ring remains visible around the silhouette.
   ctx.save();ctx.scale(1,.94);
-  ctx.shadowBlur=17;ctx.shadowColor='rgba(226,222,255,.9)';
-  ctx.strokeStyle='rgba(238,232,255,.78)';ctx.lineWidth=R*.012;
+  ctx.shadowBlur=24;ctx.shadowColor='rgba(218,220,255,.95)';
+  ctx.strokeStyle='rgba(255,248,238,.76)';ctx.lineWidth=R*.012;
   ctx.beginPath();ctx.arc(0,0,R*.596,0,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;ctx.restore();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(151,165,255,.34)';ctx.lineWidth=R*.027;
+  ctx.beginPath();ctx.arc(0,0,R*.625,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=R*.004;
+  ctx.beginPath();ctx.arc(0,0,R*.579,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
   ctx.restore();
  }
  function draw(){
