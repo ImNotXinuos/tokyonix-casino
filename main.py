@@ -1459,6 +1459,8 @@ async def lifespan(app: FastAPI):
     admin_log_task = asyncio.create_task(admin_log_forwarder()) if bot and ADMIN_LOG_CHANNEL else None
     auction_task = asyncio.create_task(auction_settlement_loop())
     dynamic_price_task = asyncio.create_task(dynamic_skin_price_loop())
+    auto_promo_task = asyncio.create_task(auto_promo_loop()) if bot else None
+    best_drop_task = asyncio.create_task(best_drop_post_loop()) if bot else None
     if not bot:
         log.warning("BOT_TOKEN is not set; bot polling is disabled.")
     try:
@@ -1467,6 +1469,10 @@ async def lifespan(app: FastAPI):
         vip_task.cancel()
         auction_task.cancel()
         dynamic_price_task.cancel()
+        if auto_promo_task:
+            auto_promo_task.cancel()
+        if best_drop_task:
+            best_drop_task.cancel()
         try:
             await vip_task
         except asyncio.CancelledError:
@@ -1485,6 +1491,12 @@ async def lifespan(app: FastAPI):
             await dynamic_price_task
         except asyncio.CancelledError:
             pass
+        for background_task in (auto_promo_task, best_drop_task):
+            if background_task:
+                try:
+                    await background_task
+                except asyncio.CancelledError:
+                    pass
         if task:
             task.cancel()
             try:
@@ -3414,6 +3426,8 @@ async def case_open(request: Request):
                 "auctionable":bool(reward["auctionable"]),"tradable":bool(reward["tradable"])}}
             await db.execute("""INSERT INTO case_openings(request_id,telegram_id,case_id,paid_gold,item_id,result_json)
                 VALUES($1,$2,$3,$4,$5,$6::jsonb)""",request_id,telegram_id,case_id,price,reward["id"],json.dumps(result,ensure_ascii=False))
+            await register_best_drop(db, request_id, telegram_id, case_id, reward, definitions)
+    await publish_pending_best_drops()
     return result
 
 @app.post("/api/cases/sell")
