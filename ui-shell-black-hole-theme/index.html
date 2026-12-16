@@ -17,7 +17,7 @@
 const canvas=document.getElementById('space'),ctx=canvas.getContext('2d',{alpha:false});
 const disk=document.createElement('canvas'),dc=disk.getContext('2d',{alpha:true});
 const PI=Math.PI,TAU=PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let w=0,h=0,dpr=1,cx=0,cy=0,R=130,t=0,raf=0,timer=0,stars=[],dust=[],img=null,dw=0,dh=0,scale=.6;
+let w=0,h=0,dpr=1,cx=0,cy=0,R=130,t=0,raf=0,timer=0,stars=[],dust=[],clumps=[],img=null,dw=0,dh=0,scale=.6;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){
  dpr=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;
@@ -26,7 +26,7 @@ function resize(){
  scale=Math.min(.68,Math.max(.42,760/Math.max(w,h)));dw=Math.ceil(w*scale);dh=Math.ceil(h*scale);
  disk.width=dw;disk.height=dh;img=dc.createImageData(dw,dh);
  stars=Array.from({length:Math.max(100,Math.floor(w*h/7800))},()=>({x:rand(0,w),y:rand(0,h),s:rand(.35,1.1),a:rand(.12,.48),p:rand(0,TAU)}));
- dust=Array.from({length:130},()=>({a:rand(0,TAU),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.1),o:rand(.18,.58)}));
+ dust=Array.from({length:130},()=>({a:rand(0,TAU),r:rand(R*.82,R*2.7),v:rand(.00025,.00105),s:rand(.45,1.1),o:rand(.18,.58)}));\n clumps=Array.from({length:38},(_,i)=>({a:rand(0,TAU),r:rand(.82,2.38),size:rand(.025,.105),speed:rand(.018,.052),phase:rand(0,TAU),hot:i%7===0}));
 }
 function background(){
  ctx.fillStyle='#010103';ctx.fillRect(0,0,w,h);
@@ -65,6 +65,39 @@ function accretionDisk(){
   ctx.strokeStyle=j%6===0?'rgba(255,230,190,.27)':'rgba(220,126,69,.105)';ctx.lineWidth=j%6===0?1.25:.65;ctx.shadowColor='rgba(255,157,87,.4)';ctx.shadowBlur=j%6===0?6:1;ctx.stroke();}
  ctx.restore();
 }
+
+function plasmaVolume(){
+ const flat=.29;
+ ctx.save();ctx.translate(cx,cy);ctx.scale(1,flat);
+ // Keep every turbulent feature physically confined to the visible accretion annulus.
+ ctx.beginPath();ctx.ellipse(0,0,R*2.55,R*2.55,0,0,TAU);ctx.ellipse(0,0,R*.69,R*.69,0,0,TAU,true);ctx.clip('evenodd');
+ ctx.globalCompositeOperation='screen';
+ for(const p of clumps){
+  p.a-=p.speed*.016;
+  const r=p.r+.025*Math.sin(t*1.2+p.phase);
+  const x=Math.cos(p.a)*r*R,y=Math.sin(p.a)*r*R;
+  const pulse=.72+.28*Math.sin(t*2.1+p.phase);
+  const size=p.size*R*(1+.12*Math.sin(t*1.4+p.phase));
+  const g=ctx.createRadialGradient(x-size*.16,y-size*.12,0,x,y,size*2.7);
+  g.addColorStop(0,p.hot?'rgba(255,244,218,'+(0.26*pulse)+')':'rgba(255,197,135,'+(0.17*pulse)+')');
+  g.addColorStop(.24,'rgba(255,151,79,'+(0.105*pulse)+')');
+  g.addColorStop(1,'rgba(177,70,34,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,size*2.7,0,TAU);ctx.fill();
+ }
+ // Narrow, broken wisps add depth without turning the disk into graphic rings.
+ for(let j=0;j<17;j++){
+  const a=j/17*TAU-t*.045,ri=.84+(j%4)*.12,ro=ri+.32+(j%3)*.08;
+  ctx.beginPath();
+  for(let k=0;k<=36;k++){
+   const q=k/36,r=ri+(ro-ri)*q,ang=a+q*.48+.025*Math.sin(q*8+t+j);
+   const x=Math.cos(ang)*r*R,y=Math.sin(ang)*r*R;
+   if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle=j%5===0?'rgba(255,229,190,.18)':'rgba(255,159,99,.075)';
+  ctx.lineWidth=j%5===0?1.05:.55;ctx.stroke();
+ }
+ ctx.restore();
+}
 function shadow(){
  ctx.save();ctx.translate(cx,cy);
  const g=ctx.createRadialGradient(-R*.08,-R*.1,R*.02,0,0,R*.60);g.addColorStop(0,'#000');g.addColorStop(.985,'#000');g.addColorStop(1,'rgba(0,0,0,.98)');
@@ -77,7 +110,7 @@ function particles(){
   const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;ctx.globalAlpha=p.o*(Math.sin(p.a)>0?.9:.7);ctx.fillStyle=Math.sin(p.a)>0?'#ead9c9':'#c6caff';ctx.beginPath();ctx.arc(x,y,p.s,0,TAU);ctx.fill();}
  ctx.globalAlpha=1;
 }
-function frame(){background();accretionDisk();shadow();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
+function frame(){background();accretionDisk();plasmaVolume();shadow();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
 resize();frame();
 addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();frame();},160)},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)frame();});
