@@ -1611,13 +1611,10 @@ async def automatic_prefixes_for_player(db, telegram_id):
 
 async def case_profile_statistics(db, telegram_id: int):
     definitions = await load_case_definitions(db)
-    case_ids = list(definitions.keys())
-    if not case_ids:
-        return {"cases_opened":0,"gold_spent":"0","items_received":0,"best_drop":None,"favorite_case":None}
     totals = await db.fetchrow("""SELECT COUNT(*) AS cases_opened,
             COALESCE(SUM(paid_gold),0) AS gold_spent,
             COUNT(*) AS items_received
-        FROM case_openings WHERE telegram_id=$1 AND case_id=ANY($2::text[])""", telegram_id, case_ids)
+        FROM case_openings WHERE telegram_id=$1""", telegram_id)
     best = await db.fetchrow("""SELECT co.case_id,
             co.result_json->'item'->>'name' AS item_name,
             co.result_json->'item'->>'image_url' AS image_url,
@@ -1625,11 +1622,11 @@ async def case_profile_statistics(db, telegram_id: int):
             CASE WHEN COALESCE(co.result_json->'item'->>'price_gold','') ~ '^[0-9]+$'
                  THEN (co.result_json->'item'->>'price_gold')::numeric ELSE 0 END AS price_gold
         FROM case_openings co
-        WHERE co.telegram_id=$1 AND co.case_id=ANY($2::text[])
-        ORDER BY price_gold DESC,co.id DESC LIMIT 1""", telegram_id, case_ids)
+        WHERE co.telegram_id=$1
+        ORDER BY price_gold DESC,co.id DESC LIMIT 1""", telegram_id)
     favorite = await db.fetchrow("""SELECT case_id,COUNT(*) AS opens
-        FROM case_openings WHERE telegram_id=$1 AND case_id=ANY($2::text[])
-        GROUP BY case_id ORDER BY COUNT(*) DESC,case_id ASC LIMIT 1""", telegram_id, case_ids)
+        FROM case_openings WHERE telegram_id=$1
+        GROUP BY case_id ORDER BY COUNT(*) DESC,case_id ASC LIMIT 1""", telegram_id)
     best_drop = None
     if best:
         definition=definitions.get(str(best["case_id"])) or {}
@@ -1844,10 +1841,13 @@ async def leaderboard(request: Request):
                      THEN (co.result_json->'item'->>'price_gold')::numeric ELSE 0 END AS value
                 FROM case_openings co JOIN players p ON p.telegram_id=co.telegram_id
                 LEFT JOIN admin_users au ON au.telegram_id=p.telegram_id
-                WHERE p.is_deleted=FALSE AND co.case_id=ANY($1::text[])
-                  AND ($2::boolean=FALSE OR co.created_at >= (NOW() AT TIME ZONE 'UTC')::date)
-                ORDER BY co.telegram_id,value DESC,co.created_at DESC""",case_ids,record_type=="best_daily")
-            rows=sorted(rows,key=lambda r:(int(r["value"] or 0),int(r["player_id"])),reverse=True)[:10]
+                WHERE p.is_deleted=FALSE
+                  AND ($1::boolean=FALSE OR co.created_at >= (NOW() AT TIME ZONE 'UTC')::date)
+                ORDER BY co.telegram_id,value DESC,co.created_at DESC""",record_type=="best_daily")
+            rows=sorted(rows,key=lambda r:(int(r["value"] or 0),int(r["player_id"])),reverse=True)
+            own_id=await db.fetchval("SELECT player_id FROM players WHERE telegram_id=$1",telegram_id)
+            own_place=next((idx+1 for idx,r in enumerate(rows) if int(r["player_id"])==int(own_id or 0)),0)
+            rows=rows[:10]
             result=[]
             for r in rows:
                 if int(r["telegram_id"])==int(OWNER_TELEGRAM_ID):
@@ -1864,8 +1864,6 @@ async def leaderboard(request: Request):
                         "rarity":r["rarity"] or "","price_gold":str(int(r["value"] or 0)),
                         "case_id":r["case_id"],"case_name":definition.get("name",str(r["case_id"])),
                         "case_art_key":definition.get("art_key",r["case_id"])}})
-            own_id=await db.fetchval("SELECT player_id FROM players WHERE telegram_id=$1",telegram_id)
-            own_place=next((idx+1 for idx,r in enumerate(result) if r["id"]==int(own_id or 0)),0)
             label="Лучший дроп за день" if record_type=="best_daily" else "Лучший дроп за всё время"
             return {"record_type":record_type,"record_label":label,"players":result,"place":own_place}
         rows=await db.fetch("""WITH case_counts AS (
@@ -3543,9 +3541,12 @@ async def player_market_api(request: Request):
         if action == "create":
             try:
                 item_id = int(body.get("item_id", 0))
-                price = int(str(body.get("price_gold", "")).strip())
             except (TypeError, ValueError):
+                raise HTTPException(400, "Предмет не выбран")
+            price_raw = str(body.get("price_gold", "")).strip().replace(" ", "").replace(",", "")
+            if not price_raw.isascii() or not price_raw.isdigit():
                 raise HTTPException(400, "Укажи целую цену в GOLD")
+            price = int(price_raw)
             if item_id <= 0 or price < 1 or price > 1_000_000_000_000_000:
                 raise HTTPException(400, "Цена должна быть от 1 до 1 000 000 000 000 000 GOLD")
             async with db.transaction():
