@@ -7,13 +7,31 @@
   // Direct HTTPS phonk radio stream (Zeno FM). Playback starts only after an explicit user gesture.
   const MUSIC_STREAM_URL="https://stream.zeno.fm/71ntub27u18uv";
   const soundPrefs={volume:Math.max(0,Math.min(1,Number(localStorage.getItem("tokyonix-music-volume")??0.28))),enabled:false};
-  const audioState={ctx:null,sfxGain:null,analyser:null,eqData:null,musicAnalyser:null,musicFilter:null,musicData:null,eqFrame:0,rouletteTimer:null,rouletteStarted:0,musicAudio:null,musicSource:null};
+  const audioState={ctx:null,sfxGain:null,analyser:null,eqData:null,musicAnalyser:null,musicFilter:null,musicMonitorGain:null,musicData:null,eqFrame:0,rouletteTimer:null,rouletteStarted:0,musicAudio:null,musicSource:null};
   async function setMusicEnabled(enabled){
     soundPrefs.enabled=!!enabled;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.enabled));
     if(!soundPrefs.enabled){if(audioState.musicAudio){audioState.musicAudio.pause();audioState.musicAudio=null;}audioState.musicSource=null;return true;}
     if(!audioState.musicAudio){audioState.musicAudio=new Audio(MUSIC_STREAM_URL);audioState.musicAudio.preload="none";audioState.musicAudio.crossOrigin="anonymous";audioState.musicAudio.volume=soundPrefs.volume;audioState.musicAudio.addEventListener("error",()=>{toast("Радиопоток сейчас недоступен. Попробуй позже.");});}
     ensureAudio();
-    if(audioState.ctx&&!audioState.musicSource){try{audioState.musicAnalyser=audioState.ctx.createAnalyser();audioState.musicAnalyser.fftSize=1024;audioState.musicAnalyser.smoothingTimeConstant=0;audioState.musicData=new Float32Array(audioState.musicAnalyser.fftSize);audioState.musicFilter=audioState.ctx.createBiquadFilter();audioState.musicFilter.type="lowpass";audioState.musicFilter.frequency.value=145;audioState.musicFilter.Q.value=.7;const highpass=audioState.ctx.createBiquadFilter();highpass.type="highpass";highpass.frequency.value=28;highpass.Q.value=.7;audioState.musicSource=audioState.ctx.createMediaElementSource(audioState.musicAudio);audioState.musicSource.connect(highpass);highpass.connect(audioState.musicFilter);audioState.musicFilter.connect(audioState.musicAnalyser);audioState.musicAnalyser.connect(audioState.ctx.destination);}catch(error){console.warn("Music analyser connection failed",error);}}
+    if(audioState.ctx&&!audioState.musicSource){try{
+      audioState.musicAnalyser=audioState.ctx.createAnalyser();
+      audioState.musicAnalyser.fftSize=512;
+      audioState.musicAnalyser.smoothingTimeConstant=0;
+      audioState.musicData=new Float32Array(audioState.musicAnalyser.fftSize);
+      // Detection-only band-pass. The audible music path stays full-range.
+      audioState.musicFilter=audioState.ctx.createBiquadFilter();
+      audioState.musicFilter.type="bandpass";
+      audioState.musicFilter.frequency.value=78;
+      audioState.musicFilter.Q.value=.9;
+      audioState.musicMonitorGain=audioState.ctx.createGain();
+      audioState.musicMonitorGain.gain.value=0;
+      audioState.musicSource=audioState.ctx.createMediaElementSource(audioState.musicAudio);
+      audioState.musicSource.connect(audioState.ctx.destination);
+      audioState.musicSource.connect(audioState.musicFilter);
+      audioState.musicFilter.connect(audioState.musicAnalyser);
+      audioState.musicAnalyser.connect(audioState.musicMonitorGain);
+      audioState.musicMonitorGain.connect(audioState.ctx.destination);
+    }catch(error){console.warn("Music analyser connection failed",error);}}
     try{await audioState.musicAudio.play();return true;}catch(error){soundPrefs.enabled=false;localStorage.setItem("tokyonix-music-enabled","false");throw error;}
   }
   function ensureAudio(){
@@ -23,38 +41,36 @@
   }
   function initEqualizer(){
     if(audioState.eqFrame)return;
-    let previousRms=0,envelope=0,flash=0,glow=0,quietFrames=0;
+    let previousRms=0,noiseFloor=.002,flash=0,glow=0,lastHit=0,quietFrames=0;
     const root=document.documentElement;
     const draw=()=>{
       audioState.eqFrame=requestAnimationFrame(draw);
       const analyser=audioState.musicAnalyser,data=audioState.musicData;
       if(!analyser||!data||!audioState.musicAudio||audioState.musicAudio.paused){
         quietFrames++;
-        if(quietFrames>2){flash*=.72;glow*=.88;root.style.setProperty("--beat-glow",glow.toFixed(3));root.style.setProperty("--beat-pulse",flash.toFixed(3));}
+        if(quietFrames>2){flash*=.72;glow*=.78;root.style.setProperty("--beat-glow",glow.toFixed(3));root.style.setProperty("--beat-pulse",flash.toFixed(3));}
         return;
       }
       quietFrames=0;
-      // Dedicated 28–145 Hz music-only path: no UI/SFX sounds can trigger it.
-      // Time-domain RMS detects the actual kick envelope with no FFT lag.
+      // Analyse only the isolated kick band; playback itself remains full-range.
       analyser.getFloatTimeDomainData(data);
       let square=0,peak=0;
       for(let i=0;i<data.length;i++){const v=data[i];square+=v*v;peak=Math.max(peak,Math.abs(v));}
       const rms=Math.sqrt(square/data.length);
       const rise=rms-previousRms;
-      const adaptiveFloor=Math.max(.0025,envelope*.72);
-      const attack=Math.max(0,rms-Math.max(previousRms,envelope*.78));
-      if(rms>adaptiveFloor&&rise>Math.max(.0008,envelope*.12)&&peak>.012){
-        flash=Math.min(1,flash+Math.min(.95,.38+attack*18));
-      }
+      const now=performance.now();
+      const onset=rms>Math.max(.0035,noiseFloor*1.65)
+        &&rise>Math.max(.0014,noiseFloor*.62)
+        &&peak>Math.max(.018,noiseFloor*7)
+        &&now-lastHit>115;
+      if(onset){flash=1;lastHit=now;}
+      // Slowly track the bass bed so sustained 808 notes do not hold the glow on.
+      noiseFloor+=(Math.min(rms,noiseFloor*1.35)-noiseFloor)*(rms>noiseFloor?.035:.012);
       previousRms=rms;
-      envelope+=(rms-envelope)*(rms>envelope?.32:.075);
-      flash*=.76;
-      const body=Math.max(0,Math.min(1,(envelope-.003)/.055));
-      const hit=Math.max(0,Math.min(1,(peak-.018)/.16));
-      const target=Math.min(1,body*.34+flash*.92+hit*.12);
-      glow+=(target-glow)*(target>glow?.9:.16);
+      flash*=.78;
+      glow+=(flash-glow)*(flash>glow?.88:.22);
       root.style.setProperty("--beat-glow",glow.toFixed(3));
-      root.style.setProperty("--beat-pulse",(flash*.96+body*.16).toFixed(3));
+      root.style.setProperty("--beat-pulse",flash.toFixed(3));
     };
     draw();
   }
