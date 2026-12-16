@@ -437,11 +437,10 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
   .page-skeleton{animation:none!important}
 }
 
-
-/* Persistent sound controls: always reachable, not hidden inside a dynamically rendered page. */
-.audio-dock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 10px;border:1px solid rgba(151,119,255,.28);border-radius:14px;background:rgba(12,15,22,.94);box-shadow:0 8px 30px rgba(0,0,0,.32);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.audio-dock-button{min-height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.06);color:#e9e5ff;font:600 11px/1 inherit;white-space:nowrap;cursor:pointer}
-.audio-dock-button[aria-pressed="true"]{border-color:rgba(183,165,255,.6);background:rgba(138,108,255,.2);color:#d8ccff}
-.audio-dock-volume{display:flex;align-items:center;gap:7px;padding:0 4px;color:#a8a2bb;font-size:9px;white-space:nowrap}
-.audio-dock-volume input{width:82px;accent-color:#9b82ff}
-@media(max-width:520px){.audio-dock{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;justify-content:space-between;gap:5px;padding:7px}.audio-dock-button{padding:0 7px;font-size:10px}.audio-dock-volume{gap:4px}.audio-dock-volume input{width:58px}.audio-dock-volume span{display:none}}
+/* Rhythmic backdrop response for the 2021 drift-phonk mix. */
+.ambient{transition:transform .18s ease,filter .18s ease,opacity .18s ease;will-change:transform,filter}
+body.phonk-kick .ambient-a{transform:scale(1.28) translate3d(12px,-8px,0);filter:blur(78px) brightness(2.15);opacity:.28}
+body.phonk-kick .ambient-b{transform:scale(1.22) translate3d(-10px,6px,0);filter:blur(82px) brightness(1.8);opacity:.23}
+body.phonk-kick:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(154,119,255,.105),transparent 66%);animation:phonk-background-kick .19s ease-out both}
+@keyframes phonk-background-kick{0%{opacity:.9;transform:scale(.965)}100%{opacity:0;transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){body.phonk-kick:after{animation:none}}
