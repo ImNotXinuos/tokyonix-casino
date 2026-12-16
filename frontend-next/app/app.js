@@ -135,42 +135,67 @@
   async function startRoulette(winningItemPromise) {
     const track = $("roulette-track");
     const wrap = $("roulette-wrap");
-    wrap.classList.remove("spinning-pending");
     const viewport = track.parentElement;
     const pool = (state.selected.contents || []).filter(item => item.image_url);
     if (!pool.length) throw new Error("В кейсе нет изображений предметов");
 
-    // Build the center slot from the exact committed server result before measuring it.
-    const winningItem = await Promise.resolve(winningItemPromise);
-    if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Сервер не вернул предмет для рулетки");
+    // Start moving immediately on click. This visual phase does not wait for
+    // the server-selected item; it keeps looping until the reservation arrives.
     const cells = Array.from({length:96}, () => pool[Math.floor(Math.random() * pool.length)]);
     const winnerIndex = 72;
-    cells[winnerIndex] = winningItem;
     track.getAnimations().forEach(animation => animation.cancel());
     track.style.transition = "none";
     track.style.transform = "translateX(0px)";
     track.innerHTML = cells.map(item => rouletteCard(item)).join("");
     void track.offsetWidth;
-
-    const winner = track.children[winnerIndex];
-    const winnerRect = winner.getBoundingClientRect();
-    const viewportRect = viewport.getBoundingClientRect();
-    const targetX = viewportRect.left + viewportRect.width / 2 - (winnerRect.left + winnerRect.width / 2);
+    wrap.classList.remove("spinning-pending");
     wrap.classList.add("spinning");
     $("roulette-status").textContent = "РУЛЕТКА КРУТИТСЯ...";
-    const animation = track.animate(
-      [{transform:"translateX(0px)"},{transform:"translateX(" + targetX + "px)"}],
-      {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
+    const continuous = track.animate(
+      [{transform:"translateX(0px)"},{transform:"translateX(-280px)"}],
+      {duration:620, easing:"linear", iterations:Infinity}
     );
-    try { await animation.finished; }
-    finally {
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-      track.style.transform = "translateX(" + matrix.m41 + "px)";
-      animation.cancel();
+
+    try {
+      const winningItem = await Promise.resolve(winningItemPromise);
+      if (!winningItem || !winningItem.id || !winningItem.image_url) throw new Error("Сервер не вернул предмет для рулетки");
+
+      // Keep the current visual position, insert the authoritative winner,
+      // then ease the already-moving roulette into its final stop.
+      const currentMatrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+      const currentX = currentMatrix.m41;
+      continuous.cancel();
+      cells[winnerIndex] = winningItem;
+      track.style.transform = "translateX(" + currentX + "px)";
+      track.innerHTML = cells.map((item,index) =>
+        index === winnerIndex
+          ? '<div class="roulette-item winner" style="border-bottom:2px solid '+safe(item.rarity_color || rarityColors[item.rarity] || "#8d9aa8")+'"><img loading="eager" src="'+safe(imagePath(item.image_url))+'" alt=""><span>'+safe(item.name || item.skin_name || "ITEM")+'</span></div>'
+          : rouletteCard(item)
+      ).join("");
+      void track.offsetWidth;
+
+      const winner = track.children[winnerIndex];
+      const winnerRect = winner.getBoundingClientRect();
+      const viewportRect = viewport.getBoundingClientRect();
+      const correction = viewportRect.left + viewportRect.width / 2 - (winnerRect.left + winnerRect.width / 2);
+      const targetX = currentX + correction;
+      const animation = track.animate(
+        [{transform:"translateX(" + currentX + "px)"},{transform:"translateX(" + targetX + "px)"}],
+        {duration:4200,easing:"cubic-bezier(.10,.72,.10,1)",iterations:1,fill:"forwards"}
+      );
+      try { await animation.finished; }
+      finally {
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+        track.style.transform = "translateX(" + matrix.m41 + "px)";
+        animation.cancel();
+      }
+      $("roulette-status").textContent = "РУЛЕТКА ОСТАНОВИЛАСЬ";
+      return winningItem;
+    } catch (error) {
+      continuous.cancel();
       wrap.classList.remove("spinning");
+      throw error;
     }
-    $("roulette-status").textContent = "РУЛЕТКА ОСТАНОВИЛАСЬ";
-    return winningItem;
   }
   async function openSelectedCase() {
     if (!state.selected || state.opening) return;
@@ -179,23 +204,22 @@
     const button = $("open-case");
     button.disabled = true;
     document.body.classList.add("rolling");
-    const rouletteWrap=$("roulette-wrap");
-    rouletteWrap.classList.add("spinning-pending");
-    $("roulette-status").textContent="РУЛЕТКА ЗАПУЩЕНА...";
     const requestId = crypto.randomUUID();
+    let roulettePromise = null;
     try {
-      let preparationPromise;
-      if (state.preparedDrop) preparationPromise = Promise.resolve(state.preparedDrop);
-      else {
-        if (!state.preparePromise) prepareSelectedCase(state.selected);
-        preparationPromise = state.preparePromise || Promise.reject(state.prepareError || new Error("Не удалось подготовить открытие кейса."));
-      }
+      // Obtain/reuse the reservation promise without awaiting it.
+      if (!state.preparedDrop && !state.preparePromise) prepareSelectedCase(state.selected);
+      const preparationPromise = state.preparedDrop
+        ? Promise.resolve(state.preparedDrop)
+        : state.preparePromise;
+
+      // Critical: the roulette animation starts synchronously now, while the
+      // server reservation continues in the background.
+      roulettePromise = startRoulette(preparationPromise.then(prepared => prepared?.item));
+
       const prepared = await preparationPromise;
       if (!prepared?.reservationId || !prepared.item?.id) throw state.prepareError || new Error("Сервер не подготовил предмет для открытия.");
       const openPayload = { engine:"next", case_id:state.selected.id, requestId, reservationId:prepared.reservationId };
-      // The reservation already contains the server-selected winner. Start the roulette immediately
-      // and commit the same reservation in parallel; never wait for /open before animating.
-      const roulettePromise = startRoulette(prepared.item);
       const commitPromise = (async()=>{
         try { return await api("/api/cases/open", openPayload); }
         catch (firstError) {
@@ -221,6 +245,9 @@
       state.preparedDrop = null;
     } catch (error) {
       $("roulette-wrap").classList.remove("spinning","spinning-pending");
+      if (roulettePromise) {
+        try { await roulettePromise; } catch (_) {}
+      }
       $("roulette-status").textContent = "ОШИБКА ОТКРЫТИЯ";
       toast(error.message);
       state.preparedDrop = null;
