@@ -348,9 +348,9 @@
   async function renderMarket() {
     const playerMarket=await api("/api/player-market",{action:"list"});
     workspaceState.market=[];
-    workspaceState.playerListings=playerMarket.listings||[];
+    workspaceState.playerListings=[...(playerMarket.listings||[]),...(workspaceState.pendingListings||[])];
     const cards="";
-    const playerCards=workspaceState.playerListings.length?workspaceState.playerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity||"Предмет")+' · Продавец: '+safe(x.seller_name)+' (#'+safe(x.seller_id)+')</div><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-buy="'+x.id+'">Купить</button></div></div></article>').join(""):emptyPage("Игроки пока не выставили предметы.");
+    const playerCards=workspaceState.playerListings.length?workspaceState.playerListings.map(x=>'<article class="page-card"><div class="page-item-art"><img loading="lazy" src="'+safe(imagePath(x.image_url||""))+'" alt="'+safe(x.name)+'"></div><div class="page-card-body"><h3 class="page-card-title">'+safe(x.name)+'</h3><div class="page-muted">'+safe(x.rarity||"Предмет")+' · Продавец: '+safe(x.seller_name)+' (#'+safe(x.seller_id)+')</div><div class="page-price">'+fmt(x.price_gold)+' GOLD</div><div class="page-card-actions"><button class="page-button" data-player-buy="'+x.id+'" '+(x.pending?'disabled':'')+'>'+(x.pending?'Публикуется…':'Купить')+'</button></div></div></article>').join(""):emptyPage("Игроки пока не выставили предметы.");
     pageRoot().innerHTML=pageFrame("Рынок","Покупай скины, которые выставили другие игроки.",'<section class="page-panel"><h2>Рынок игроков</h2><p class="page-muted">Цену устанавливает продавец. GOLD получает непосредственно продавец.</p><div class="page-grid">'+playerCards+'</div></section>');
     pageRoot().querySelectorAll("[data-player-buy]").forEach(b=>b.onclick=()=>buyPlayerListing(Number(b.dataset.playerBuy)));
   }
@@ -447,9 +447,20 @@
         try{const amount=BigInt(price);valid=amount>=1n&&amount<=1000000000000000n}catch(_){}
       }
       if(!valid){toast("Введи целую цену от 1 до 1 000 000 000 000 000 GOLD");return;}
-      const submit=$("listing-price-submit");submit.disabled=true;submit.textContent="Выставляем...";
-      try{const created=await api("/api/player-market",{action:"create",item_id:id,price_gold:price});if(!created?.success||!created?.listing_id)throw new Error("Сервер не подтвердил создание объявления");close();toast("Предмет появился на рынке по твоей цене");showWorkspace("market");}
-      catch(error){submit.disabled=false;submit.textContent="Выставить";toast(error.message)}
+      const submit=$("listing-price-submit");submit.disabled=true;submit.textContent="Выставляем…";
+      const pending={id:"pending-"+id,item_id:id,name:item.name,image_url:item.image_url,rarity:item.rarity,price_gold:price,seller_name:state.player?.first_name||"Ты",seller_id:state.player?.id||0,pending:true};
+      workspaceState.pendingListings=[...(workspaceState.pendingListings||[]).filter(x=>Number(x.item_id)!==id),pending];
+      workspaceState.inventory=workspaceState.inventory.filter(x=>Number(x.id)!==id);
+      close();toast("Предмет отправляется на рынок…");showWorkspace("market");
+      api("/api/player-market",{action:"create",item_id:id,price_gold:price}).then(created=>{
+        if(!created?.success||!created?.listing_id)throw new Error("Сервер не подтвердил создание объявления");
+        workspaceState.pendingListings=(workspaceState.pendingListings||[]).filter(x=>Number(x.item_id)!==id);
+        toast("Предмет опубликован на рынке");if(workspaceState.page==="market")renderMarket();
+      }).catch(error=>{
+        workspaceState.pendingListings=(workspaceState.pendingListings||[]).filter(x=>Number(x.item_id)!==id);
+        workspaceState.inventory.push(item);toast("Не удалось выставить предмет: "+error.message);
+        if(workspaceState.page==="market")showWorkspace("inventory");
+      });
     };
   }
   async function cancelPlayerListing(id){
