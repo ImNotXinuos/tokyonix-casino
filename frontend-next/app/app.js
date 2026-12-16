@@ -416,27 +416,62 @@
     document.querySelectorAll(".project-link").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
     if(page!=="cases") loadWorkspacePage(page);
   }
+  let workspaceRenderToken = 0;
+  function installWorkspaceMotion() {
+    if (document.getElementById("tokyonix-workspace-motion")) return;
+    const style=document.createElement("style");
+    style.id="tokyonix-workspace-motion";
+    style.textContent=`
+      @keyframes tokyonixTabEnter { from { opacity:0; transform:translate3d(0,12px,0); filter:blur(2px); } to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); } }
+      @keyframes tokyonixCardEnter { from { opacity:0; transform:translate3d(0,9px,0) scale(.99); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+      #workspace.page-enter > .page-head, #workspace.page-enter > .page-panel, #workspace.page-enter > .page-grid, #workspace.page-enter > .page-segment, #workspace.page-enter > .page-empty { animation:tokyonixTabEnter .32s cubic-bezier(.2,.75,.25,1) both; }
+      #workspace.page-enter > .page-panel:nth-of-type(2), #workspace.page-enter > .page-grid:nth-of-type(2) { animation-delay:.045s; }
+      #workspace.page-enter .page-card, #workspace.page-enter .upgrade-item { animation:tokyonixCardEnter .28s cubic-bezier(.2,.75,.25,1) both; }
+      #workspace.page-enter .page-card:nth-child(1), #workspace.page-enter .upgrade-item:nth-child(1) { animation-delay:.025s; }
+      #workspace.page-enter .page-card:nth-child(2), #workspace.page-enter .upgrade-item:nth-child(2) { animation-delay:.05s; }
+      #workspace.page-enter .page-card:nth-child(3), #workspace.page-enter .upgrade-item:nth-child(3) { animation-delay:.075s; }
+      #workspace.page-enter .page-card:nth-child(4), #workspace.page-enter .upgrade-item:nth-child(4) { animation-delay:.1s; }
+      #workspace.page-enter .page-card:nth-child(5), #workspace.page-enter .upgrade-item:nth-child(5) { animation-delay:.125s; }
+      #workspace.page-enter .page-card:nth-child(n+6), #workspace.page-enter .upgrade-item:nth-child(n+6) { animation-delay:.14s; }
+      .project-link { transition:color .18s ease, background-color .18s ease, transform .18s ease; }
+      .project-link:active { transform:scale(.97); }
+      @media (prefers-reduced-motion:reduce) {
+        #workspace.page-enter > *, #workspace.page-enter .page-card, #workspace.page-enter .upgrade-item { animation:none !important; }
+        .project-link { transition:none !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
   async function loadWorkspacePage(page) {
-    pageRoot().classList.remove("page-enter");
-    void pageRoot().offsetWidth;
-    pageRoot().classList.add("page-enter");
     const root=pageRoot();
+    const renderToken=++workspaceRenderToken;
+    installWorkspaceMotion();
+    root.classList.remove("page-enter");
     root.innerHTML=emptyPage("Загружаем раздел...");
     try {
-      if(page==="market") return await renderMarket();
-      if(page==="inventory") return await renderInventory();
-      if(page==="upgrade") return await renderUpgrade();
-      if(page==="players") return await renderPlayers();
-      if(page==="chat") return await renderChat();
-      if(page==="profile") return await renderProfile();
-      if(page==="donate") return await renderDonate();
-      if(page==="activity") return await renderActivity();
-      if(page==="tasks") return await renderTasks();
-      if(page==="settings") return renderSettings();
-      if(page==="admin") return await renderAdmin();
+      if(page==="market") await renderMarket();
+      else if(page==="inventory") await renderInventory();
+      else if(page==="upgrade") await renderUpgrade();
+      else if(page==="players") await renderPlayers();
+      else if(page==="chat") await renderChat();
+      else if(page==="profile") await renderProfile();
+      else if(page==="donate") await renderDonate();
+      else if(page==="activity") await renderActivity();
+      else if(page==="tasks") await renderTasks();
+      else if(page==="settings") renderSettings();
+      else if(page==="admin") await renderAdmin();
+      if(renderToken===workspaceRenderToken && workspaceState.page===page) {
+        root.classList.remove("page-enter");
+        void root.offsetWidth;
+        root.classList.add("page-enter");
+      }
     } catch(error) {
+      if(renderToken!==workspaceRenderToken || workspaceState.page!==page) return;
       root.innerHTML=pageFrame("Не удалось загрузить раздел","Запрос к серверу не выполнен.",emptyPage(error.message),'<button class="page-button" id="page-retry">Повторить</button>');
       const retry=$("page-retry"); if(retry) retry.onclick=()=>loadWorkspacePage(page);
+      root.classList.remove("page-enter");
+      void root.offsetWidth;
+      root.classList.add("page-enter");
     }
   }
   async function renderMarket() {
