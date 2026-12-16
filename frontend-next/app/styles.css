@@ -436,3 +436,12 @@ body.listing-price-open{position:fixed;width:100%;overflow:hidden;overscroll-beh
   .leaderboard-drop-hover,.profile-best-case,.workspace.page-enter,.workspace.page-enter .page-panel,.workspace.page-enter .page-card{animation:none!important;transition:none!important;transform:none!important;filter:none!important}
   .page-skeleton{animation:none!important}
 }
+
+
+/* Persistent sound controls: always reachable, not hidden inside a dynamically rendered page. */
+.audio-dock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 10px;border:1px solid rgba(151,119,255,.28);border-radius:14px;background:rgba(12,15,22,.94);box-shadow:0 8px 30px rgba(0,0,0,.32);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.audio-dock-button{min-height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.06);color:#e9e5ff;font:600 11px/1 inherit;white-space:nowrap;cursor:pointer}
+.audio-dock-button[aria-pressed="true"]{border-color:rgba(183,165,255,.6);background:rgba(138,108,255,.2);color:#d8ccff}
+.audio-dock-volume{display:flex;align-items:center;gap:7px;padding:0 4px;color:#a8a2bb;font-size:9px;white-space:nowrap}
+.audio-dock-volume input{width:82px;accent-color:#9b82ff}
+@media(max-width:520px){.audio-dock{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;justify-content:space-between;gap:5px;padding:7px}.audio-dock-button{padding:0 7px;font-size:10px}.audio-dock-volume{gap:4px}.audio-dock-volume input{width:58px}.audio-dock-volume span{display:none}}
