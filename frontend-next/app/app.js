@@ -72,12 +72,39 @@
     };
     draw();
   }
+  function syncAudioDock(){
+    const music=$("audio-music-toggle"),eq=$("audio-eq-toggle"),volume=$("audio-dock-volume");
+    if(music){music.textContent=soundPrefs.music?"♫ Музыка: ВКЛ":"♫ Музыка: ВЫКЛ";music.setAttribute("aria-pressed",String(soundPrefs.music));}
+    if(eq){eq.textContent=soundPrefs.equalizer?"▥ Эквалайзер: ВКЛ":"▥ Эквалайзер: ВЫКЛ";eq.setAttribute("aria-pressed",String(soundPrefs.equalizer));}
+    if(volume)volume.value=String(Math.round(soundPrefs.volume*100));
+  }
+  function initAudioDock(){
+    const music=$("audio-music-toggle"),eq=$("audio-eq-toggle"),volume=$("audio-dock-volume");
+    if(music)music.onclick=()=>{
+      soundPrefs.music=!soundPrefs.music;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));
+      if(soundPrefs.music){ensureAudio();if(audioState.ctx?.state==="suspended")audioState.ctx.resume().then(startPhonk).catch(()=>{});else startPhonk();}
+      else stopPhonk();
+      syncAudioDock();
+    };
+    if(eq)eq.onclick=()=>{
+      soundPrefs.equalizer=!soundPrefs.equalizer;localStorage.setItem("tokyonix-equalizer-enabled",String(soundPrefs.equalizer));
+      if(soundPrefs.equalizer)startMusicEqualizer();else{const canvas=ensureGlobalEqualizer();canvas.style.display="none";stopMusicEqualizer();}
+      syncAudioDock();
+    };
+    if(volume)volume.oninput=()=>{
+      soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));
+      if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);
+      const setting=$("music-volume"),label=$("music-volume-value");if(setting)setting.value=volume.value;if(label)label.textContent=volume.value+"%";
+    };
+    ensureGlobalEqualizer();syncAudioDock();
+  }
   function initSoundControls(){
     const enabled=$("music-enabled"),volume=$("music-volume"),value=$("music-volume-value");if(!enabled||!volume)return;
-    const eqEnabled=$("equalizer-enabled");enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";ensureGlobalEqualizer();if(eqEnabled){eqEnabled.checked=soundPrefs.equalizer;eqEnabled.onchange=()=>{soundPrefs.equalizer=eqEnabled.checked;localStorage.setItem("tokyonix-equalizer-enabled",String(soundPrefs.equalizer));if(soundPrefs.equalizer)startMusicEqualizer();else{const canvas=ensureGlobalEqualizer();canvas.style.display="none";stopMusicEqualizer();}toast(soundPrefs.equalizer?"Эквалайзер включён":"Эквалайзер выключен");};}if(soundPrefs.equalizer)startMusicEqualizer();
-    enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music){ensureAudio();if(audioState.musicGain)audioState.musicGain.gain.setTargetAtTime(soundPrefs.volume,audioState.ctx.currentTime,.12);startPhonk();}else stopPhonk();toast(soundPrefs.music?"Музыка включена":"Музыка выключена");};
+    const eqEnabled=$("equalizer-enabled");enabled.checked=soundPrefs.music;volume.value=String(Math.round(soundPrefs.volume*100));if(value)value.textContent=volume.value+"%";ensureGlobalEqualizer();syncAudioDock();if(eqEnabled){eqEnabled.checked=soundPrefs.equalizer;eqEnabled.onchange=()=>{soundPrefs.equalizer=eqEnabled.checked;localStorage.setItem("tokyonix-equalizer-enabled",String(soundPrefs.equalizer));if(soundPrefs.equalizer)startMusicEqualizer();else{const canvas=ensureGlobalEqualizer();canvas.style.display="none";stopMusicEqualizer();}toast(soundPrefs.equalizer?"Эквалайзер включён":"Эквалайзер выключен");syncAudioDock();};}if(soundPrefs.equalizer)startMusicEqualizer();
+    enabled.onchange=()=>{soundPrefs.music=enabled.checked;localStorage.setItem("tokyonix-music-enabled",String(soundPrefs.music));if(soundPrefs.music){ensureAudio();if(audioState.musicGain)audioState.musicGain.gain.setTargetAtTime(soundPrefs.volume,audioState.ctx.currentTime,.12);startPhonk();}else stopPhonk();syncAudioDock();toast(soundPrefs.music?"Музыка включена":"Музыка выключена");};
     volume.oninput=()=>{soundPrefs.volume=Number(volume.value)/100;localStorage.setItem("tokyonix-music-volume",String(soundPrefs.volume));if(value)value.textContent=volume.value+"%";if(audioState.musicGain&&audioState.ctx)audioState.musicGain.gain.setTargetAtTime(soundPrefs.music?soundPrefs.volume:0,audioState.ctx.currentTime,.06);};
   }
+  initAudioDock();
   const rarityColors = { Rare:"#8d9aa8", Uncommon:"#69b6a0", Common:"#8d9aa8", Epic:"#a77cf1", Legendary:"#e2b45e", Arcane:"#ed6682", Nameless:"#e7c55e" };
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
   const safe = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
