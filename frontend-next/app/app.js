@@ -193,7 +193,8 @@
     // Prepare all affordable, enabled case outcomes after login. Keep the
     // request pressure low and never block the initial app rendering.
     let index = 0;
-    const items = state.cases.filter(item => item.ready);
+    const balance = Number(String(state.player?.gold ?? 0).replace(/^G/i, ""));
+    const items = state.cases.filter(item => item.ready && Number(item.price_gold || 0) <= balance);
     const worker = async () => {
       while (index < items.length) {
         const item = items[index++];
