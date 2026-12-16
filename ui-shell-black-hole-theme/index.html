@@ -108,6 +108,34 @@ function plasmaVolume(){
  }
  ctx.restore();
 }
+function turbulentFilaments(){
+ const flat=.29;
+ ctx.save();ctx.translate(cx,cy);ctx.scale(1,flat);ctx.globalCompositeOperation='screen';
+ ctx.beginPath();ctx.arc(0,0,R*2.55,0,TAU);ctx.arc(0,0,R*.69,0,TAU,true);ctx.clip('evenodd');
+ // Broken, sheared plasma ribbons: each segment rotates faster toward the hole.
+ for(let j=0;j<29;j++){
+  const seed=j*12.9898,base=.84+(j%9)*.177;
+  const drift=t*(.16/Math.pow(base,.78))+(j%2?1:-1)*.13*Math.sin(t*.23+j*1.9);
+  const start=j/29*TAU+drift,len=.19+(j%5)*.065;
+  ctx.beginPath();
+  for(let k=0;k<=42;k++){
+   const q=k/42;
+   const r=base+q*(.12+.025*Math.sin(seed));
+   const a=start+len*q+.035*Math.sin(q*7.5+t*.8+j)*q;
+   const wobble=.018*Math.sin(q*17-t*1.25+j*2.3)+.009*Math.sin(q*31+t*.7+j);
+   const rr=r+wobble;
+   const x=Math.cos(a)*rr*R,y=Math.sin(a)*rr*R;
+   if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  const hot=j%7===0;
+  ctx.strokeStyle=hot?'rgba(255,224,184,.24)':'rgba(246,151,91,.095)';
+  ctx.lineWidth=hot?R*.012:R*(.0045+(j%3)*.0015);
+  ctx.shadowColor=hot?'rgba(255,211,167,.52)':'rgba(255,131,75,.22)';
+  ctx.shadowBlur=hot?R*.045:R*.018;ctx.stroke();
+  if(hot){ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,245,222,.18)';ctx.lineWidth=R*.0028;ctx.stroke();}
+ }
+ ctx.restore();
+}
 function shadow(){
  ctx.save();ctx.translate(cx,cy);
  const g=ctx.createRadialGradient(-R*.08,-R*.1,R*.02,0,0,R*.60);g.addColorStop(0,'#000');g.addColorStop(.985,'#000');g.addColorStop(1,'rgba(0,0,0,.98)');
@@ -120,7 +148,7 @@ function particles(){
   const x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*.31;ctx.globalAlpha=p.o*(Math.sin(p.a)>0?.9:.7);ctx.fillStyle=Math.sin(p.a)>0?'#ead9c9':'#c6caff';ctx.beginPath();ctx.arc(x,y,p.s,0,TAU);ctx.fill();}
  ctx.globalAlpha=1;
 }
-function frame(){background();accretionDisk();plasmaVolume();shadow();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
+function frame(){background();accretionDisk();plasmaVolume();turbulentFilaments();shadow();particles();t+=.016;if(!reduced)raf=requestAnimationFrame(frame);}
 resize();frame();
 addEventListener('resize',()=>{cancelAnimationFrame(raf);clearTimeout(timer);timer=setTimeout(()=>{resize();frame();},160)},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduced)frame();});
