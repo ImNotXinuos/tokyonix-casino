@@ -185,6 +185,35 @@
    ctx.shadowBlur=i%3===0?9:2;ctx.shadowColor='rgba(255,186,148,.65)';ctx.stroke();
   }
   ctx.shadowBlur=0;
+  // Relativistic Doppler beaming: the approaching side is brighter and hotter,
+  // while the receding side stays cooler and dimmer. The bright sector slowly
+  // shifts with the orbital phase instead of being painted as a fixed gradient.
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  for(let i=0;i<3;i++){
+   const shift=phase*.10+i*.035;
+   const gx=Math.cos(shift)*R*.82, gy=Math.sin(shift)*R*.26;
+   const glow=ctx.createRadialGradient(gx,gy,R*.025,gx,gy,R*(.66+i*.12));
+   glow.addColorStop(0,'rgba(255,244,222,'+(.18-i*.035)+')');
+   glow.addColorStop(.28,'rgba(255,179,128,'+(.12-i*.025)+')');
+   glow.addColorStop(1,'rgba(255,120,100,0)');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.ellipse(gx,gy,R*(.72+i*.08),R*(.20+i*.025),-.08,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+  // Small turbulent eddies and short-lived bright knots break up the smooth
+  // disk edge; each patch pulses independently as hot gas shears around the hole.
+  for(let i=0;i<18;i++){
+   const a=phase*(.16+(i%5)*.035)+i*2.399;
+   const rr=R*(1.02+(i%6)*.115);
+   const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.61;
+   const size=R*(.018+(i%4)*.009);
+   const pulse=.35+.65*(.5+.5*Math.sin(phase*1.7+i*2.71));
+   const g=ctx.createRadialGradient(x,y,0,x,y,size*2.8);
+   g.addColorStop(0,'rgba(255,238,213,'+(.48*pulse)+')');
+   g.addColorStop(.35,'rgba(255,160,119,'+(.24*pulse)+')');
+   g.addColorStop(1,'rgba(255,120,100,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,size*2.8,size*.75,a,0,Math.PI*2);ctx.fill();
+  }
   // Fine turbulent filaments give the plasma disk depth instead of a single flat stripe.
   for(let i=0;i<5;i++){
    const rr=R*(1.30+i*.075), alpha=.22-i*.027;
